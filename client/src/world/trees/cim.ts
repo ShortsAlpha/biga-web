@@ -41,6 +41,9 @@ function material(u: Uniforms, reach: { value: number }, card: boolean) {
   return m;
 }
 
+/** Blades and cards; the same shaders `makeGrass` uses. */
+export const grassMaterials = (u: Uniforms) => [false, true].map((card) => material(u, { value: 1 }, card));
+
 export async function makeGrass(o: { renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; greenAt: (x: number, z: number) => Green }) {
   const sheets = await openSheets(o.renderer, o.quality), u = makeUniforms(sheets), reach = { value: LEVEL[o.quality].reach }, group = new THREE.Group(); group.name = 'otlar'; let q: Quality = o.quality;
   const kinds = [{ g: blades(26, 2, 0.0036), m: material(u, reach, false), cap: 0 }, { g: blades(14, 1, 0.006), m: material(u, reach, false), cap: 0 }, { g: cards(), m: material(u, reach, true), cap: 0 }] as unknown as { g: THREE.InstancedBufferGeometry; m: THREE.Material; cap: number; data: Float32Array; buf: THREE.InstancedInterleavedBuffer }[];

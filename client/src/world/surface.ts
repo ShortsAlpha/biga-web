@@ -38,7 +38,9 @@ function normals(p: number[]): number[] {
 }
 const blur = (v: number[], r: number) => v.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - r); k <= Math.min(v.length - 1, i + r); k++) { s += v[k]!; n++; } return s / n; });
 
-export interface Shape { grid: HeightGrid; decks: Deck[] }
+/** `flats`: stretches of road close to a bank that carry their own level across, ten numbers each (see level). */
+export interface Shape { grid: HeightGrid; decks: Deck[]; flats: Float32Array }
+const FLAT = 10;
 export interface Near { c: number; s: number; pl: number } // signed distances: carriageway, outer sidewalk edge, plaza
 
 export class Surface {
@@ -87,9 +89,9 @@ export class Surface {
       }
     });
     if (from instanceof Int16Array) { this.grid = this.buildGrid(from); this.buildDecks(); }
-    else { this.grid = from.grid; this.decks = from.decks; }
+    else { this.grid = from.grid; this.decks = from.decks; this.useFlats(from.flats); }
     this.decks.forEach((d, k) => { const m = Math.max(-d.l0, d.l1) + 3; for (let i = 0; i < d.p.length - 2; i += 2) this.deckGrid.add(...pad(d.p[i]!, d.p[i + 1]!, d.p[i + 2]!, d.p[i + 3]!, m), k); });
-    if (from instanceof Int16Array) this.slipRoads();
+    if (from instanceof Int16Array) { this.underpasses(); this.slipRoads(); }
     const tips = roads.filter((r) => r.bridge && r.car).flatMap((r) => [[r.p[0]!, r.p[1]!], [r.p[r.p.length - 2]!, r.p[r.p.length - 1]!]] as [number, number][]);
     for (const r of roads) if (r.car && !r.bridge && tips.some(([x, z]) => Math.hypot(r.p[0]! - x, r.p[1]! - z) < 1.5 || Math.hypot(r.p[r.p.length - 2]! - x, r.p[r.p.length - 1]! - z) < 1.5)) this.leads.add(r);
     this.buildChannels();
@@ -151,7 +153,17 @@ export class Surface {
     return { a, cols, rows, minX, minZ };
   }
 
-  h(x: number, z: number) { return gridAt(this.grid, x, z); }
+  h(x: number, z: number) { const y = gridAt(this.grid, x, z); return this.flats.length ? this.level(x, z, y) : y; }
+  flats: Float32Array = new Float32Array(0); private readonly flatIdx = new Grid(20);
+  private useFlats(f: Float32Array) { this.flats = f; for (let k = 0; k < f.length / FLAT; k++) { const o = k * FLAT, m = f[o + 8]! + 3.4; this.flatIdx.add(...pad(f[o]!, f[o + 1]!, f[o + 4]!, f[o + 5]!, m), k); } }
+  /** The 5 m grid cannot hold a level road right beside a steep bank: there the road is level across, and the bank starts at its shoulder. */
+  private level(x: number, z: number, y: number) {
+    const ks = this.flatIdx.at(x, z); if (!ks.length) return y; const f = this.flats, by: { id: number; d: number; y: number; w: number }[] = [];
+    for (const k of ks) { const o = k * FLAT, ax = f[o]!, az = f[o + 1]!, dx = f[o + 4]! - ax, dz = f[o + 5]! - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - f[o + 8]!; if (d > 3.3) continue; const id = f[o + 9]!, q = by.find((v) => v.id === id); if (q && q.d <= d) continue; const v = { id, d, y: lerp(f[o + 2]!, f[o + 6]!, t), w: lerp(f[o + 3]!, f[o + 7]!, t) * (1 - smooth(1, 3.3, d)) }; if (q) Object.assign(q, v); else by.push(v); }
+    let w = 0, sum = 0, to = 0; for (const q of by) { const k = 1 - smooth(-2.5, 3.3, q.d); w = Math.max(w, q.w); sum += k; to += q.y * k; } // where two of them fork they share the level
+    if (w <= 0) return y; let main = 99; for (const i of this.segs.at(x, z)) if (this.data.roads[this.seg[i * 7 + 6]!]!.cls !== 'trunk_link') main = Math.min(main, this.dist(i, x, z));
+    return sum > 0 ? lerp(y, to / sum, w * smooth(-0.5, 2, main)) : y;
+  }
 
   private buildDecks() {
     const br = this.data.roads.map((r, i) => ({ r, i })).filter((q) => q.r.bridge && lineLen(q.r.p) > 3), used = new Set<number>();
@@ -209,6 +221,29 @@ export class Surface {
     }
     for (const [k, v] of done) g.a[k] = Math.max(g.a[k]!, v);
   }
+  /** Streets that pass below a bridge lie in a cutting deep enough to drive through; the height data smears the bank over them. */
+  private underpasses() {
+    const R = this.data.roads, caps: { x: number; z: number; y: number; upper: Set<number> }[] = [], ROOM = 5.1;
+    for (const d of this.decks) {
+      if (!d.car) continue; const n = d.s.length - 1, dir = (i: number) => { const x = d.p[i * 2 + 2]! - d.p[i * 2]!, z = d.p[i * 2 + 3]! - d.p[i * 2 + 1]!, l = Math.hypot(x, z) || 1; return [x / l, z / l]; }, upper = new Set<number>();
+      R.forEach((r, i) => { if (!r.car || r.bridge) return; for (const e of [0, r.p.length - 2]) { const q = this.onDeck(d, r.p[e]!, r.p[e + 1]!, 9); if (q && (q.s < 12 || q.s > d.len - 12)) { const o = lineAt(r.p, e ? lineLen(r.p) - 0.1 : 0.1), t = dir(q.s < 12 ? 0 : n - 1); if (Math.abs(o[2] * t[0]! + o[3] * t[1]!) > 0.75) upper.add(i); } } });
+      const from0 = caps.length, lower = new Set<number>();
+      R.forEach((r, i) => { if (!r.car || r.bridge || upper.has(i) || /^(service|track)$/.test(r.cls)) return; const L = lineLen(r.p);
+        for (let t = 0; t <= L; t += 4) { const [x, z, dx, dz] = lineAt(r.p, t), q = this.onDeck(d, x, z, 1); if (!q || q.s < 6 || q.s > d.len - 6) continue; let k = 0; while (k < n - 1 && d.s[k + 1]! < q.s) k++; const u = dir(k); if (Math.abs(dx * u[0]! + dz * u[1]!) > 0.75 || q.y - this.h(x, z) > ROOM || this.inWaterCourse(x, z)) continue; caps.push({ x, z, y: q.y - ROOM, upper }); lower.add(i); } });
+      if (caps.length > from0) for (let hop = 0; hop < 2; hop++) { const tips = [...upper].flatMap((i) => [[R[i]!.p[0]!, R[i]!.p[1]!], [R[i]!.p[R[i]!.p.length - 2]!, R[i]!.p[R[i]!.p.length - 1]!]]); R.forEach((r, i) => { if (r.car && !r.bridge && !lower.has(i) && r.cls !== 'trunk_link') for (const e of [0, r.p.length - 2]) if (tips.some(([x, z]) => Math.hypot(r.p[e]! - x!, r.p[e + 1]! - z!) < 1.5)) upper.add(i); }); } // what continues from the bridge stays up as well
+    }
+    const g = this.grid, set = new Map<number, number>(), reach = 95;
+    for (const c of caps) for (let j = Math.max(0, Math.ceil((c.z - reach - g.minZ) / CELL)); j <= Math.min(g.rows - 1, (c.z + reach - g.minZ) / CELL); j++) for (let i = Math.max(0, Math.ceil((c.x - reach - g.minX) / CELL)); i <= Math.min(g.cols - 1, (c.x + reach - g.minX) / CELL); i++) {
+      const x = g.minX + i * CELL, z = g.minZ + j * CELL, D = Math.hypot(x - c.x, z - c.z), k = j * g.cols + i, low = c.y + Math.max(0, D - 14) * 0.06; if (D > reach || low >= g.a[k]!) continue;
+      let side = 99, top = 99; for (const q of this.segs.at(x, z)) { const id = this.seg[q * 7 + 6]!, r = R[id]!; if (/^(service|track)$/.test(r.cls)) continue; const m = this.dist(q, x, z); if (c.upper.has(id)) top = Math.min(top, m); else if (r.cls !== 'trunk_link') side = Math.min(side, m); }
+      if (side > 12 || top < 3.5) continue; const y = low + Math.max(0, side - 3) * 0.65; if (y < g.a[k]!) set.set(k, Math.min(set.get(k) ?? 1e9, y));
+    }
+    for (const [k, y] of set) g.a[k] = y;
+    this.cut = caps.map((c) => [c.x, c.z, c.y] as [number, number, number]);
+  }
+  /** Places where a street was lowered below a bridge (x, z, level); for checks. */
+  cut: [number, number, number][] = [];
+  private inWaterCourse(x: number, z: number) { return this.data.water.some((w) => { for (let i = 2; i < w.p.length; i += 2) if (segDist(x, z, w.p[i - 2]!, w.p[i - 1]!, w.p[i]!, w.p[i + 1]!) < w.w / 2 + 6) return true; return false; }); }
   /** Slip roads climb evenly between the bank of the main road and the street they leave, whatever the ground does beside them. */
   private slipRoads() {
     const R = this.data.roads, links = R.filter((r) => r.cls === 'trunk_link' && !r.bridge && lineLen(r.p) > 8), key = (x: number, z: number) => `${Math.round(x)},${Math.round(z)}`, meet = new Map<string, number>(), used = new Set<Road>();
@@ -220,7 +255,7 @@ export class Surface {
       for (let side = 0; side < 2; side++) { for (let go = true; go; ) { go = false; const k = end(p, true); if (meet.get(k) !== 2) break; const o = links.find((q) => !used.has(q) && (end(q.p, false) === k || end(q.p, true) === k)); if (o) { used.add(o); half = Math.max(half, o.w / 2); p.push(...(end(o.p, false) === k ? o.p : flip(o.p)).slice(2)); go = true; } } p = flip(p); }
       chains.push({ p, half });
     }
-    const g = this.grid, best = new Map<number, { d: number; y: number }>();
+    const g = this.grid, best = new Map<number, { d: number; y: number }>(), done: { p: number[]; y: number[]; half: number }[] = [];
     for (const c of chains) {
       const p = resample(c.p, CELL), N = p.length / 2, raw: number[] = [], pin: boolean[] = [];
       for (let i = 0; i < N; i++) { // on the bank of the main road its level holds; where the link passes under a bridge the ground does
@@ -229,7 +264,7 @@ export class Surface {
         for (const d of this.decksAt(x, z)) { const q = d.car && this.onDeck(d, x, z, 3); if (q && q.y - h < 2.6) { y = q.y; on = true; } } raw.push(y); pin.push(on);
       }
       const y = raw.slice(); for (let it = 0; it < 400; it++) for (let i = 1; i < N - 1; i++) if (!pin[i]) y[i] = lerp((y[i - 1]! + y[i + 1]!) / 2, raw[i]!, 0.01);
-      const reach = c.half + 13;
+      done.push({ p, y, half: c.half }); const reach = c.half + 13;
       for (let i = 0; i < N - 1; i++) { const ax = p[i * 2]!, az = p[i * 2 + 1]!, dx = p[i * 2 + 2]! - ax, dz = p[i * 2 + 3]! - az, q = dx * dx + dz * dz || 1;
         for (let v = Math.max(0, Math.ceil((Math.min(az, az + dz) - reach - g.minZ) / CELL)); v <= Math.min(g.rows - 1, (Math.max(az, az + dz) + reach - g.minZ) / CELL); v++) for (let u = Math.max(0, Math.ceil((Math.min(ax, ax + dx) - reach - g.minX) / CELL)); u <= Math.min(g.cols - 1, (Math.max(ax, ax + dx) + reach - g.minX) / CELL); u++) {
           const x = g.minX + u * CELL, z = g.minZ + v * CELL, t = clamp(((x - ax) * dx + (z - az) * dz) / q, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t), k = v * g.cols + u; if (d < reach && d < (best.get(k)?.d ?? Infinity)) best.set(k, { d, y: lerp(y[i]!, y[i + 1]!, t) });
@@ -240,6 +275,13 @@ export class Surface {
       let main = 99; for (const i of this.segs.at(x, z)) { const r = R[this.seg[i * 7 + 6]!]!; if (r.car && r.cls !== 'trunk_link') main = Math.min(main, this.dist(i, x, z)); } // metres to the edge of the nearest other road
       const w = smooth(2, 7, main) * (1 - smooth(8.5, 17, b.d)); g.a[k] = lerp(g.a[k]!, b.y - 0.02, w); // a node beside a road shapes its edge too, so it stays with that road
     }
+    const flats: number[] = [];
+    for (const [id, { p, y, half }] of done.entries()) {
+      const n = normals(p), N = p.length / 2, e = half + 0.9, need = y.map((v, i) => { const x = p[i * 2]!, z = p[i * 2 + 1]!, nx = n[i * 2]! * e, nz = n[i * 2 + 1]! * e, a = this.h(x + nx, z + nz), b = this.h(x - nx, z - nz); return Math.max(Math.abs(a - b) / (2 * e), Math.abs(this.h(x, z) - v) / 3) > 0.035; });
+      const w = y.map((_, i) => { let m = 0; for (let j = Math.max(0, i - 6); j <= Math.min(N - 1, i + 6); j++) if (need[j]) m = Math.max(m, 1 - smooth(8, 30, Math.abs(i - j) * CELL)); return m; });
+      for (let i = 0; i < N - 1; i++) if (w[i]! > 0 || w[i + 1]! > 0) flats.push(p[i * 2]!, p[i * 2 + 1]!, y[i]! - 0.02, w[i]!, p[i * 2 + 2]!, p[i * 2 + 3]!, y[i + 1]! - 0.02, w[i + 1]!, half, id);
+    }
+    this.useFlats(new Float32Array(flats));
   }
   /** Makes the ground meet a deck end without a step; `d` points away from the bridge. */
   private levelEnd(x: number, z: number, d: number[], half: number, y: number) {

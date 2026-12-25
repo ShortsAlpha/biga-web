@@ -153,11 +153,11 @@ describe('getting in', () => {
   });
 });
 
-it('takes the code in capitals from any keyboard', async () => {
+it('takes the key in capitals from any keyboard', async () => {
   for (const code of [CODE.toUpperCase(), CODE.toLocaleUpperCase('tr'), CODE.toLowerCase(), CODE.replaceAll('ı', 'i')]) {
     const c = await new Client('A').connect(code);
     all.push(c);
-    await c.wait('welcome');
+    expect((await c.wait('welcome')).friend).toBe(true);
     await c.close();
   }
 });

@@ -1,5 +1,5 @@
 // Mahalle verisi için ortak: uydu kayması, piksel maskeleri, bağlı bileşenler, en küçük dikdörtgen.
-import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { tmpdir } from 'node:os'; import { spawnSync } from 'node:child_process'; import { gunzipSync } from 'node:zlib';
 import { ROOT, PLAY, BOUNDS, Grid, bbox, centroid, inPoly } from '../lib/geo.mjs'; import { mosaic } from '../steps/sat.mjs';
 export const HERE = path.dirname(fileURLToPath(import.meta.url)), GSD = .456; // m/piksel
 export const world = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'client/public/world/world.json'), 'utf8'));
@@ -33,3 +33,10 @@ export function minRect(pts) { // dışbükey örtü üzerinden en küçük dikd
   if (!best) return null; if (best.w > best.l) { [best.l, best.w] = [best.w, best.l]; best.a += Math.PI / 2; } return best;
 }
 export function hsv(R, G, B) { const M = Math.max(R, G, B), m = Math.min(R, G, B), d = M - m; let h = 0; if (d) h = M === R ? ((G - B) / d + 6) % 6 : M === G ? (B - R) / d + 2 : (R - G) / d + 4; return [h * 60, M ? d / M : 0, M]; }
+
+// Oyundaki gerçek zemin (client/src/world/surface.ts): genişletilen caddeler, dönel kavşak ve refüjler world.json'da yoktur. Hazır zemin eskiyse önce yenilenir.
+export async function ground() {
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'client/src/world/tools/bake.mjs')], { cwd: ROOT, encoding: 'utf8' }); if (r.status) throw new Error('zemin hazırlanamadı: ' + r.stderr); console.log(r.stdout.trim().split('\n').at(-1));
+  const { build } = await import('vite'), W = path.join(ROOT, 'client/src/world'), tmp = path.join(tmpdir(), 'biga-mahalle-' + process.pid); await build({ configFile: false, logLevel: 'error', root: W, resolve: { alias: { '@shared': path.join(ROOT, 'shared') } }, build: { ssr: path.join(W, 'bake.ts'), outDir: tmp, emptyOutDir: true, minify: false, rolldownOptions: { output: { entryFileNames: 'bake.mjs' } } }, ssr: { noExternal: true } });
+  const B = await import(pathToFileURL(path.join(tmp, 'bake.mjs')).href), b = gunzipSync(fs.readFileSync(path.join(ROOT, 'client/public/zemin/zemin.bin'))), s = B.surfaceOf(fs.readFileSync(path.join(ROOT, 'client/public/world/world.json'), 'utf8'), B.unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))); fs.rmSync(tmp, { recursive: true, force: true }); return s;
+}

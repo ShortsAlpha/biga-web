@@ -7,6 +7,7 @@ const surfaces = [
 const rooms = [
   'S_CLOTHES', 'S_CLOTHES2', 'S_SHOES', 'S_MARKET', 'S_MARKET2', 'S_JEWEL', 'S_PHARM', 'S_PHONE', 'S_APPL', 'S_FURN', 'S_CAFE', 'S_CAFE2',
   'S_FOOD', 'S_FOOD2', 'S_BARBER', 'S_OFFICE', 'S_ESTATE', 'S_HARD', 'S_GENERIC', 'S_EMPTY', 'S_WORK',
+  'S_TEA', 'S_MEAT', 'S_FISH', 'S_GREENS', 'S_FABRIC', 'S_BOOKS', 'S_FLOWER', 'S_OPTIC', 'S_BAKERY',
 ] as const;
 export type RoomName = (typeof rooms)[number];
 export type LayerName = (typeof surfaces)[number] | RoomName;

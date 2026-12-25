@@ -14,12 +14,6 @@ const { createWorld } = await import('../world/index'), world = await createWorl
 const { smooth } = await import('../world/geo'), { sunAt } = await import('../world/sky');
 let hour = 14, calm = 0, last = performance.now(), n = 0; const times: number[] = [];
 const extra: ((dt: number, t: number) => void)[] = [];
-/** Trial of the two-map sun without touching sky.ts: __v.twoSuns(true). */
-let old: THREE.DirectionalLight | null = null, fresh: import('./sun').Sun | null = null;
-const twoSuns = async (on: boolean) => {
-  if (!fresh) { fresh = (await import('./sun')).createSun(); scene.traverse((o) => { if ((o as THREE.DirectionalLight).isDirectionalLight && !old) old = o as THREE.DirectionalLight; }); scene.add(fresh.light); const d = new THREE.Vector3(); extra.push(() => { d.copy(old!.position).sub(old!.target.position).normalize(); fresh!.aim(d); fresh!.light.color.copy(old!.color); fresh!.light.intensity = old!.intensity; }); }
-  fresh.light.visible = on; old!.visible = !on;
-};
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); times.push(now - last); if (times.length > 300) times.shift(); last = now; n++;
   for (const f of extra) f(dt, now / 1000);
@@ -29,15 +23,15 @@ renderer.setAnimationLoop(() => {
 });
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const take = async () => { times.length = 0; timer.clear(); await pause(1100); const s = [...times].sort((a, b) => a - b), r = timer.report() as Record<string, { dusuk: number; orta: number }>; return { kare: +(s[s.length >> 1] ?? 0).toFixed(1), ekrankarti: +Object.values(r).reduce((a, q) => a + q.orta, 0).toFixed(2), sahne: r.sahne?.orta }; };
-/** What single parts cost at the present place: the whole picture, without drawing shadows anew, with two suns, without the street probe. */
+/** What single parts cost at the present place: the whole picture, then without drawing the shadows anew, then without the street around the camera. */
 const bench = async () => {
   timer.on = true; const o: Record<string, unknown> = {}; o.hepsi = await take();
   renderer.shadowMap.autoUpdate = false; o.golgeYenilenmeden = await take(); renderer.shadowMap.autoUpdate = true;
-  await twoSuns(true); await pause(2500); o.ikiGunes = await take(); renderer.shadowMap.autoUpdate = false; o.ikiGunesYenilenmeden = await take(); renderer.shadowMap.autoUpdate = true; timer.on = false; return o;
+if (view) { view.tune.probe = false; o.sokaksiz = await take(); view.tune.probe = true; } timer.on = false; return o;
 };
 (window as unknown as Record<string, unknown>).__v = {
   bench,
-  twoSuns, THREE, world, scene, camera, renderer, view, timer, extra, get calm() { return calm; }, get frames() { return n; },
+  THREE, world, scene, camera, renderer, view, timer, extra, get calm() { return calm; }, get frames() { return n; },
   look(x: number, z: number, yaw: number, pitch: number, h: number, y = 1.7) { hour = h; camera.position.set(x, world.groundAt(x, z) + y, z); camera.rotation.set((pitch * Math.PI) / 180, (yaw * Math.PI) / 180, 0); calm = 0; },
   stats() { const s = [...times].sort((a, b) => a - b); return { ms: +(s[s.length >> 1] ?? 0).toFixed(2), calls: renderer.info.render.calls, tri: +(renderer.info.render.triangles / 1e6).toFixed(2), gpu: timer.report() }; }, clear() { times.length = 0; timer.clear(); },
 };

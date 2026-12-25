@@ -100,7 +100,7 @@ function edge(o: Out, P: Prep, L: Look, e: number, fr: Frame, gf: Frame, ga: num
     const groundAt = (x: number) => ga + ((gb - ga) * x) / W;
     for (const s of slots) {
       if (s.u0 < u - 0.01) continue; const m = 0.09; gap(u, s.u0 + m);
-      const a = s.u0 + m, c = s.u1 - m, yb = Math.max(groundAt(a), groundAt(c)) + 0.03, pl = s.place >= 0 ? places[s.place] : undefined, plan = planShop(b.id, s, W, pl, P.clear[e]!, P.room[e]!);
+      const a = s.u0 + m, c = s.u1 - m, yb = Math.max(groundAt(a), groundAt(c)) + 0.03, pl = s.place >= 0 ? places[s.place] : undefined, plan = planShop(b.id, s, W, pl, P.clear[e]!, P.room[e]!), main = mainSlot(P, s); if (main) plan.spec = planShop(b.id, main, edgeLen(P, main.edge), pl, 9).spec; // köşeyi dönen parça asıl tabelanın rengini alır
       if (yG - yb < 2.35) skirt(o, fr, a, c, ga, gb, yG, up, lod);
       else if (lod === 2) { const sp = plan.spec; skirt(o, fr, a, c, ga, gb, yb + 0.1, up, 2); fr.rect(g, a, c, yb + 0.1, yb + 2.7, 0, { layer: 'WHITE', col: sp ? [70, 72, 74] : [150, 150, 148] }); fr.rect(g, a, c, yb + 2.7, yb + 3.5, 0, { layer: 'WHITE', col: sp ? sp.bg : [180, 176, 168], mode: MODE.SIGN, lit: sp ? 0.3 : 0 }); if (yG > yb + 3.5) fr.rect(g, a, c, yb + 3.5, yG, 0, up); }
       else shop(o, { fr, plan, yb, yt: yG, d: inn, lod, rent, room: cols.some((t, k) => t === 'B' && (k + 1) * bay > a && k * bay < c) ? 0 : yT - yG /* balkon varsa çıkma tabela yok */, wall: up, clear: P.clear[e]!, road: P.room[e]!, mute: pl?.name === 'MAĞAZA' /* veride adı yok */ || repeated(P, s) });
@@ -183,6 +183,11 @@ function upperSigns(o: Out, P: Prep, L: Look, e: number, fr: Frame, W: number, l
 /** Sıva yaması ve dökülme; pencere boşluğuna gelmemesi için yalnız dolu duvar parçasına çağrılır. */
 function patches(o: Out, fr: Frame, W: number, y0: number, y1: number, age: number, L: Look, r: Rng, u0 = 0): void {
   if (W < 0.7 || y1 - y0 < 0.8) return; const n = Math.round(age * (0.4 + (W * (y1 - y0)) / 26)); for (let i = 0; i < n; i++) { const peel = r.chance(0.55 * age), w = Math.min(W * 0.95, r.range(0.6, 2.1)), h = Math.min(y1 - y0, w * r.range(0.6, 1.2)), u = u0 + r.range(0, Math.max(0.01, W - w)), y = r.range(y0, Math.max(y0 + 0.01, y1 - h)); decal(o, fr, u, u + w, y, y + h, 0.006, 'DECAL', peel ? 2 : 1, peel ? [255, 255, 255] : scale(mixc(L.wall, [186, 182, 174], 0.55), 1.5), peel ? 1 : 0.55); if (r.chance(0.3)) decal(o, fr, u, u + w, y, y + h * 1.3, 0.007, 'DECAL2', 2, [90, 84, 76], 0.7); }
+}
+const edgeLen = (P: Prep, e: number): number => { const j = (e + 1) % P.n; return Math.hypot(P.p[j * 2]! - P.p[e * 2]!, P.p[j * 2 + 1]! - P.p[e * 2 + 1]!); };
+/** Aynı dükkânın en geniş parçası; bu parça zaten oysa null. */
+function mainSlot(P: Prep, s: ShopSlot): ShopSlot | null {
+  if (s.place < 0) return null; let best: ShopSlot = s, bw = (s.t1 - s.t0) * edgeLen(P, s.edge) + 0.02; for (const q of P.b.shops ?? []) if (q.place === s.place) { const w = (q.t1 - q.t0) * edgeLen(P, q.edge); if (w > bw) { bw = w; best = q; } } return best === s ? null : best;
 }
 /** Aynı dükkân aynı yüzde iki göze yayılıyorsa ad yalnız en geniş gözde yazar; sokak köşesinde iki yüz de tabelalıdır. */
 function repeated(P: Prep, s: ShopSlot): boolean {

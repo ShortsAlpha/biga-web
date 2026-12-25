@@ -155,6 +155,28 @@ describe('people and parked cars', () => {
     expect(cars.length).toBeGreaterThan(300);
     expect(accepted(cars)).toEqual([]);
     expect(new Set(cars.map((c) => c.id)).size).toBe(cars.length);
+    // Something to drive close to every place where players appear in the middle of the town.
+    for (const a of town.areas) {
+      if (a.kind !== 'plaza' || !a.name) continue;
+      const n = a.p.length / 2;
+      const [x, z] = [0, 1].map((k) => a.p.reduce((sum, v, i) => (i % 2 === k ? sum + v / n : sum), 0)) as [number, number];
+      expect(cars.filter((c) => Math.hypot(c.x - x, c.z - z) < 75).length).toBeGreaterThanOrEqual(3);
+    }
+    // Each at the edge of a street: not in a park, a field or the bed of the river.
+    for (const c of cars) {
+      if (c.kind === 'otobus' || c.kind === 'ikikapili') continue;
+      let edge = Infinity;
+      for (const r of town.roads) {
+        if (!r.car) continue;
+        for (let i = 0; i + 3 < r.p.length; i += 2) {
+          const [ax, az] = [r.p[i]!, r.p[i + 1]!];
+          const [dx, dz] = [r.p[i + 2]! - ax, r.p[i + 3]! - az];
+          const t = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / (dx * dx + dz * dz || 1)));
+          edge = Math.min(edge, Math.hypot(c.x - ax - dx * t, c.z - az - dz * t) - r.w / 2);
+        }
+      }
+      expect(edge).toBeLessThan(3);
+    }
     // Village buses on their yard, even if the world names no places for them.
     expect(cars.filter((c) => c.kind === 'otobus').length).toBeGreaterThanOrEqual(6);
   });

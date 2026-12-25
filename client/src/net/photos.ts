@@ -1,12 +1,12 @@
 /**
- * Pictures that only members of the group may see. The room hands out a key at the door and forgets it when the player
- * leaves; the pictures themselves are never on the public part of the site.
+ * Pictures that only friends may see. The room hands them a key at the door and forgets it when the player
+ * leaves; guests get none and are never asked for the pictures again; the pictures themselves are never on the public part of the site.
  */
 let key = '';
 let waiting: (() => void)[] = [];
 export function setPhotoKey(k: string): void {
   key = k;
-  for (const go of waiting.splice(0)) go();
+  if (k) for (const go of waiting.splice(0)) go();
 }
 const cache = new Map<string, Promise<ImageBitmap | null>>();
 

@@ -7,6 +7,7 @@ import type { Quality } from '../types';
 import { innerAtlas, outerAtlas, PHOTOS } from './atlas';
 import { ROOMS } from './dukkanlar';
 import { makeFace, type Face } from './face';
+import { MORPHS } from './head';
 import { cupMesh, dropLabel, holdCup, label, makeFigure, PART, type Figure } from './figure';
 import { shellOf } from './front';
 import { Kit, LAYERS, type Buf } from './kit';
@@ -64,7 +65,7 @@ export interface Interiors {
 }
 const NEAR = 60, BUILD = 115, FAR = 280; // metres: inside drawn, inside prepared, fronts drawn
 
-interface Body { p: Person; fig: Figure; cup: THREE.Mesh | null; face: Face | null; mood: [number, number, number, number]; group: THREE.Group; tag: THREE.Sprite | null; bubble: THREE.Sprite | null; until: number; since: number; ready: boolean; now: ReturnType<typeof newPose>; want: ReturnType<typeof newPose>; yaw: number; head: [number, number, number]; leg: string; fresh: boolean; wake: number; woke: string; greet: number; shout: number; act: Act; vx: number; vz: number }
+interface Body { p: Person; fig: Figure; cup: THREE.Mesh | null; face: Face | null; mood: number[]; finish: (() => Promise<void>) | null; group: THREE.Group; tag: THREE.Sprite | null; bubble: THREE.Sprite | null; until: number; since: number; ready: boolean; now: ReturnType<typeof newPose>; want: ReturnType<typeof newPose>; yaw: number; head: [number, number, number]; leg: string; fresh: boolean; wake: number; woke: string; greet: number; shout: number; act: Act; vx: number; vz: number }
 
 export async function createInteriors(o: { data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number }): Promise<Interiors> {
   const { data, renderer, heightAt } = o, group = new THREE.Group(); group.name = 'dukkanlar'; group.matrixAutoUpdate = false; let quality = o.quality, gone = false;
@@ -81,10 +82,13 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
 
   // --- fronts, giant pictures, goods on the pavement
   const merge = (list: Buf[]): Buf => { const [a, ...rest] = list as [Buf, ...Buf[]]; for (const b of rest) { const n = a.pos.length / 3; for (const k of ['pos', 'nor', 'uv', 'col', 'lay', 'item'] as const) for (const v of b[k]) a[k].push(v); for (const v of b.idx) a.idx.push(v + n); } return a; };
+  while (!outer.step(8)) await new Promise<void>((r) => { setTimeout(r, 0); }); // signs are there from the first picture on
   let outMat = outsideMaterial(set, outer.texture, night, quality === 'dusuk'); const pane = glassMaterial(veil, glow); trash.push(pane);
   const mesh = (b: Buf, m: THREE.Material, name: string, order = 0, baked?: Uint8Array) => { const q = new THREE.Mesh(geometry(b, baked), m); q.name = name; q.matrixAutoUpdate = false; q.renderOrder = order; parts[name] = b.tris; trash.push(q.geometry); return q; };
   const far = mesh(merge(shops.map((s) => s.kit.far)), outMat, 'cephe'), street = mesh(merge(shops.map((s) => s.kit.out)), outMat, 'kaldirim'), windows = mesh(merge(shops.map((s) => s.kit.glass)), pane, 'cam', 3);
   far.castShadow = far.receiveShadow = street.castShadow = street.receiveShadow = true; group.add(far, street, windows);
+  // Never drawn: the rooms are built when somebody comes near, their shaders are translated with the town's
+  if (shops[0]) for (const thin of [false, true]) { const q = new THREE.Mesh(far.geometry, insideMaterial(set, inner.texture, shops[0].light, quality === 'dusuk', thin)); q.visible = false; q.name = 'prova'; group.add(q); trash.push(q.material as THREE.Material); }
 
   // --- steam over cups and stove, dust in the light of the doors
   const steam = (() => {
@@ -98,15 +102,15 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
   })(); group.add(steam);
 
   // --- people
-  let names: Record<string, string> = {}; const nameTag = (t: string) => label(t.slice(0, 24), { size: 44, back: 'rgba(12,18,26,0.62)', color: '#ffffff' }), bodies: Body[] = []; let toMake = [...PEOPLE], visitors: readonly Visitor[] = []; const where = new Map<number | string, string | null>();
+  let names: Record<string, string> = {}; const nameTag = (t: string) => label(t.slice(0, 24), { size: 44, back: 'rgba(12,18,26,0.62)', color: '#ffffff' }), bodies: Body[] = []; let visitors: readonly Visitor[] = []; const where = new Map<number | string, string | null>();
   let sculptor: Worker | null = null; const waiting = new Map<string, (h: HeadParts) => void>();
   const sculpt = (id: string) => new Promise<HeadParts>((done) => { waiting.set(id, done); sculptor ??= new Worker(new URL('./head.worker.ts', import.meta.url), { type: 'module' }); sculptor.onmessage = ({ data: m }: MessageEvent<{ id: string; parts: HeadParts }>) => { waiting.get(m.id)?.(m.parts); waiting.delete(m.id); if (!waiting.size) { sculptor?.terminate(); sculptor = null; } }; sculptor.postMessage({ id, size: quality === 'dusuk' ? 512 : 704 }); });
   const make = (p: Person) => {
     const fig = makeFigure(p.looks, p.level), g = new THREE.Group(); g.scale.setScalar(p.size); g.add(fig.mesh); parts[p.id] = fig.triangles; let tag: THREE.Sprite | null = null;
     if (names[p.id]) { tag = nameTag(names[p.id]!); g.add(tag); } group.add(g); fig.mesh.userData.kisi = p.id;
-    const cup = p.post ? null : cupMesh(); if (cup) g.add(cup); bodies.push({ p, fig, cup, face: null, mood: [0, 0, 0, 0], group: g, tag, bubble: null, until: 0, since: 0, ready: false, now: newPose(), want: newPose(), yaw: p.post?.yaw ?? 0, head: [0, 0, 0], leg: '', fresh: true, wake: 0, woke: '', greet: 9, shout: 9, act: 'dur', vx: 0, vz: 0 }); const b = bodies.at(-1)!; g.visible = false; void (async () => { // his own head follows from the worker; nobody is shown without one
-      if (p.looks.own) { const f = makeFace(await sculpt(p.id), aniso); if (gone) { f.dispose(); return; } b.face = f; fig.bones[2]!.add(f.near, f.far); parts[p.id] = fig.triangles + f.triangles; }
-      await ready([fig.mesh, ...(cup ? [cup] : []), ...(b.face ? [b.face.near, b.face.far] : [])]); b.ready = true; })();
+    const cup = p.post ? null : cupMesh(); if (cup) g.add(cup); bodies.push({ p, fig, cup, face: null, mood: [0, 0, 0, 0, 0], finish: null, group: g, tag, bubble: null, until: 0, since: 0, ready: false, now: newPose(), want: newPose(), yaw: p.post?.yaw ?? 0, head: [0, 0, 0], leg: '', fresh: true, wake: 0, woke: '', greet: 9, shout: 9, act: 'dur', vx: 0, vz: 0 }); const b = bodies.at(-1)!; g.visible = false; b.finish = async () => { // his own head follows from the worker; nobody is shown without one
+      if (p.looks.own) { const f = makeFace(await sculpt(p.id), aniso); if (gone) { f.dispose(); return; } b.face = f; f.soft(quality !== 'dusuk'); fig.bones[2]!.add(f.near, f.far); parts[p.id] = fig.triangles + f.triangles; }
+      await ready([fig.mesh, ...(cup ? [cup] : []), ...(b.face ? [b.face.near, b.face.far] : [])]); b.ready = true; };
   };
   const self: Interiors = {
     group, seats, open: new Set(shops.map((s) => s.room.building)), solids: shells.flatMap((s) => s.solids), onOccasion: null, clock: () => Date.now(), litInside,
@@ -133,7 +137,7 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
       for (const b of bodies) live(b, dt, D);
     },
     setQuality(q) {
-      if (q === quality) return; const lite = q === 'dusuk', was = quality === 'dusuk'; quality = q; if (lite === was) return; const m = outsideMaterial(set, outer.texture, night, lite); far.material = street.material = m; outMat.dispose(); outMat = m;
+      if (q === quality) return; const lite = q === 'dusuk', was = quality === 'dusuk'; quality = q; for (const b of bodies) b.face?.soft(!lite); if (lite === was) return; const m = outsideMaterial(set, outer.texture, night, lite); far.material = street.material = m; outMat.dispose(); outMat = m;
       for (const s of shops) for (const e of s.meshes) { const old = e.material as THREE.ShaderMaterial; e.material = insideMaterial(set, inner.texture, s.light, lite, old.transparent); old.dispose(); }
     },
     settled: () => !busy && bodies.every((b) => b.ready),
@@ -153,9 +157,8 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
   async function ready(list: THREE.Object3D[]): Promise<void> { let scene: THREE.Object3D = group; while (scene.parent) scene = scene.parent; const c = new THREE.PerspectiveCamera(), was = list.map((q) => q.visible); list.forEach((q) => { q.visible = true; }); const all = list.map((q) => renderer.compileAsync(q, c, scene as THREE.Scene)); list.forEach((q, i) => { q.visible = was[i]!; }); await Promise.all(all).catch(() => undefined); }
   /** Builds the rooms bit by bit when somebody comes near. */
   function build(D: number) {
-    busy = false; if (!timed('dış atlas', () => outer.step(5))) { busy = true; return; } if (D > BUILD) return;
+    busy = false; if (D > BUILD) return;
     if (!painted) { busy = true; if (!timed('iç atlas', () => inner.step(5))) return; painted = true; pictures.splice(0).forEach((f) => f()); return; }
-    const p = toMake.shift(); if (p) { busy = true; timed(p.id, () => make(p)); return; }
     for (const s of shops) {
       if (s.state === 2) continue; busy = true;
       if (s.state === 0) { s.state = 1; const q = timed('ışık girdisi', () => bakeInput(s.kit, s.shell)); worker ??= new Worker(new URL('./bake.worker.ts', import.meta.url), { type: 'module' }); worker.onmessage = ({ data: m }: MessageEvent<{ id: number; out: Uint8Array[] }>) => { shops[m.id]!.baked = m.out; if (shops.every((v) => v.baked || v.state === 2)) { worker?.terminate(); worker = null; } }; worker.postMessage({ id: shops.indexOf(s), q }, [q.items.buffer, ...q.meshes.flatMap((v) => [v.pos.buffer, v.nor.buffer, v.item.buffer])]); return; }
@@ -163,6 +166,7 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
       ([[s.kit.solid, false], [s.kit.clear, true]] as const).forEach(([b, thin], k) => { const m = timed(`${s.room.id} ağı`, () => mesh(b, insideMaterial(set, inner.texture, s.light, quality === 'dusuk', thin), `${s.room.id}${thin ? '-ince' : ''}`, thin ? 2 : 0, s.baked![k])); trash.pop(); m.visible = false; s.meshes.push(m); group.add(m); for (const q of [b.pos, b.nor, b.uv, b.col, b.lay, b.item, b.idx]) q.length = 0; });
       s.baked = null; void ready(s.meshes).then(() => { s.state = 2; }); return;
     }
+    if (shops.every((s) => s.state === 2)) for (const b of bodies) if (b.finish) { void b.finish(); b.finish = null; busy = true; return; } // rooms first, then the heads
   }
   /** Somebody has something to say; the recorded line wins over the written one. */
   function occasion(b: Body, why: Occasion) {
@@ -187,10 +191,12 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
     const open = speak ? Math.sin(b.since * 17) + Math.sin(b.since * 11.3) > 0.15 : act === 'uyu' || (b.shout > 0 && b.shout < 1.8) || (act === 'gul' && Math.sin(t * 9) > -0.4), cupUp = act === 'kahve' || act === 'otur' && !stand && b.p.id === 'sahip' && b.wake <= 0;
     if (b.cup) { b.cup.visible = cupUp; if (cupUp) { g.updateMatrixWorld(true); holdCup(b.cup, b.fig.bones, g, act === 'kahve' ? sip(t) : 0); } }
     if (b.face) { // expression: mouth, smile, gravity, lids
-      const shut = act === 'uyu' ? 1 : (ms / 1000 + b.p.id.length * 0.7) % 4.3 < 0.13 ? 1 : act === 'telefon' ? 0.45 : 0, want = [speak ? 0.12 + 0.4 * Math.max(0, Math.sin(b.since * 17) + Math.sin(b.since * 11.3)) * 0.7 : act === 'uyu' ? 0.62 : b.shout > 0 && b.shout < 1.8 ? 1 : act === 'gul' ? 0.42 : 0, act === 'gul' ? 1 : act === 'pazu' ? 0.55 : b.greet < 2.5 ? 0.8 : act === 'anlat' || act === 'dinle' ? 0.25 : 0.08, act === 'ciddi' || act === 'omuz' ? 1 : b.shout > 0 && b.shout < 2 ? 0.9 : 0, shut];
-      want.forEach((v, i) => { b.mood[i] = b.mood[i]! + (v - b.mood[i]!) * ease(i === 3 ? 38 : i ? 6 : 20, dt); b.face!.set((['agiz', 'gulus', 'ciddi', 'kapak'] as const)[i]!, b.mood[i]!); }); const close = Math.hypot(eye.x - x, eye.z - z) < 7.5; b.face.near.visible = close; b.face.far.visible = !close; b.face.near.castShadow = b.face.far.castShadow = !self.inside(x, z) && D < 45;
+      const shut = act === 'uyu' ? 1 : (ms / 1000 + b.p.id.length * 0.7) % 4.3 < 0.13 ? 1 : act === 'telefon' ? 0.45 : 0, angry = b.shout > 0 && b.shout < 2, want = [ // jaw, smile, grin, gravity, lids
+        speak ? 0.1 + 0.38 * Math.max(0, Math.sin(b.since * 17) + Math.sin(b.since * 11.3)) * 0.7 : act === 'uyu' ? 0.8 : angry ? 0.9 : 0, act === 'gul' ? 0 : b.greet < 2.5 ? 0.9 : act === 'anlat' || act === 'dinle' ? 0.3 : act === 'uyu' ? 0 : 0.1,
+        act === 'gul' ? (b.p.id === 'sahip' ? 1 : 0.7) * (0.88 + 0.12 * Math.sin(t * 3)) : act === 'pazu' ? 0.55 : angry ? 0.35 : 0, act === 'ciddi' || act === 'omuz' ? 1 : angry ? 0.9 : 0, shut];
+      want.forEach((v, i) => { b.mood[i] = b.mood[i]! + (v - b.mood[i]!) * ease(i === 4 ? 38 : i ? 6 : 20, dt); b.face!.set(MORPHS[i]!, b.mood[i]!); }); const close = Math.hypot(eye.x - x, eye.z - z) < 7.5; b.face.near.visible = close; b.face.far.visible = !close; b.face.near.castShadow = b.face.far.castShadow = !self.inside(x, z) && D < 45;
     }
-    b.fig.show.value = (act === 'telefon' ? 1 << PART.telefon : 0) | (n?.shoes ? 1 << PART.galos : 0) | (n?.buds ? 1 << PART.kulaklik : 0) | (act === 'uyu' || (ms / 1000 + b.p.id.length * 0.7) % 4.3 < 0.12 ? 1 << PART.gozkapak : 0) | (open ? 1 << PART.agiz : 0);
+    b.fig.show.value = (act === 'telefon' ? 1 << PART.telefon : 0) | (n?.shoes ? 1 << PART.galos : 0) | (n?.buds && (act === 'telefon' || act === 'raf' || act === 'yuru') ? 1 << PART.kulaklik : 0) | (act === 'omuz' || act === 'goster' ? 1 << PART.isaret : 1 << PART.el) | (act === 'uyu' || (ms / 1000 + b.p.id.length * 0.7) % 4.3 < 0.12 ? 1 << PART.gozkapak : 0) | (open ? 1 << PART.agiz : 0);
     b.fig.mesh.castShadow = !self.inside(x, z) && D < 45; const dist = Math.hypot(eye.x - x, eye.z - z), top = seated && n?.sit === 'sandalye' ? 1.5 : 1.9; if (b.tag) { b.tag.visible = dist < 45; const s = clamp(dist * 0.036, 0.11, 0.8) / b.p.size; b.tag.scale.set(s * (b.tag.userData.ratio as number), s, 1); b.tag.position.y = top; }
     if (b.bubble) { const s = (clamp(dist * 0.04, 0.12, 0.6) * (b.bubble.userData.lines as number)) / b.p.size; b.bubble.scale.set(s * (b.bubble.userData.ratio as number), s, 1); b.bubble.position.y = top + (b.tag ? b.tag.scale.y + 0.03 : 0); }
   }
@@ -198,5 +204,7 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
     for (const v of visitors) { const now = self.inside(v.x, v.z), was = where.get(v.id); if (was !== undefined && now && now !== was) { const b = bodies.filter((q) => !q.p.post && q.act !== 'uyu' && q.act !== 'ciddi' && q.act !== 'omuz' && q.greet > 8 && self.inside(q.group.position.x, q.group.position.z) === now)[0]; if (b) { b.greet = 0; occasion(b, 'selam'); } } where.set(v.id, now); }
     const own = shops.map((s) => ({ s, d: Math.hypot((s.shell.box[0] + s.shell.box[2]) / 2 - eye.x, (s.shell.box[1] + s.shell.box[3]) / 2 - eye.z) })).sort((a, b) => a.d - b.d); step(dt, camera, n, hour); setSlots(own.map((q) => q.s.light));
   };
+  // Bodies are put together behind the loading screen, one at a time, so that walking up to the shops costs nothing
+  for (const p of PEOPLE) { await new Promise<void>((r) => { setTimeout(r, 0); }); timed(p.id, () => make(p)); }
   return self;
 }

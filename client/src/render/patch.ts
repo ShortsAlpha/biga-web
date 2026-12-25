@@ -13,11 +13,12 @@ import * as THREE from 'three';
  * One block of values that all materials read by reference:
  * [0] direction of the sun, haze per metre · [1] glow of the haze towards the sun, haze per metre of height
  * [2] white balance, night 0..1 · [3] reflection strength, height of the town's ground, colourfulness of the soft light, 1 = old picture
+ * [4] colour of the haze: the horizon of the sky, a little greyer · how much of the plain distance fog stays
  */
-export const VIEW = new Float32Array(16);
-VIEW.set([0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 20, 1, 0]);
+export const VIEW = new Float32Array(20);
+VIEW.set([0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 20, 1, 0, 0, 0, 0, 0]);
 const uView = { value: VIEW };
-const DECL = '#ifndef HAS_VIEW\n#define HAS_VIEW\nuniform vec4 uView[4];\n#endif\n';
+const DECL = '#ifndef HAS_VIEW\n#define HAS_VIEW\nuniform vec4 uView[5];\n#endif\n';
 
 /** Scene light (exposed) to screen colour, linear: soft shoulder, light toe, bright colours fade to white as on film. */
 export const LOOK_GLSL = /* glsl */ `
@@ -67,9 +68,14 @@ vec3 CustomToneMapping(vec3 c){
     float hd = length( vFogRay ); vec3 hr = vFogRay / max( hd, 1e-3 );
     float hk = uView[1].w * vFogRay.y, he = abs( hk ) > 1e-3 ? ( 1.0 - exp( - hk ) ) / hk : 1.0;
     float haze = 1.0 - exp( - uView[0].w * hd * he * exp( - uView[1].w * max( cameraPosition.y - uView[3].y, 0.0 ) ) );
-    fogFactor = 1.0 - ( 1.0 - fogFactor ) * ( 1.0 - haze );
-    fogAir = fogColor * mix( vec3( 0.8, 0.92, 1.1 ), vec3( 1.0 ), min( 1.0, fogFactor * 1.6 ) );
+    // Far hills keep some of their own green and brown; what covers them is the colour of the sky just above them, not a blue of its own
+    fogFactor = 1.0 - pow( 1.0 - fogFactor, uView[4].w ) * ( 1.0 - haze ); fogAir = uView[4].rgb;
     float hs = max( dot( hr, uView[0].xyz ), 0.0 ); hs *= hs; fogAir += uView[1].rgb * hs * hs * hs;
+    // three lays the fog over the finished colour, so the air has to go through the same tone and colour steps first
+    #ifdef TONE_MAPPING
+      fogAir = toneMapping( fogAir );
+    #endif
+    fogAir = linearToOutputTexel( vec4( fogAir, 1.0 ) ).rgb;
   }
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogAir, fogFactor );
 #endif\n`;

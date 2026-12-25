@@ -56,6 +56,8 @@ export class Sky {
     this.group.add(this.dome, this.sun, this.sun.target, this.hemi); scene.fog = this.fog; this.pmrem = new THREE.PMREMGenerator(renderer);
     this.sun.shadow.bias = -0.0003; this.sun.shadow.normalBias = 0.05; this.sun.shadow.camera.near = 1; this.sun.shadow.camera.far = 520;
   }
+  /** The next update draws everything anew, after a rehearsal. */
+  renew() { this.last = this.envHour = -99; }
   setQuality(q: Quality) {
     const size = q === 'yuksek' ? 4096 : q === 'orta' ? 2048 : 0; this.sun.castShadow = size > 0; this.half = q === 'yuksek' ? 95 : 70; this.reflect = q !== 'dusuk';
     if (size && this.sun.shadow.mapSize.x !== size) { this.sun.shadow.mapSize.set(size, size); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }

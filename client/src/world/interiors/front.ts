@@ -51,6 +51,7 @@ function front(k: Kit, s: Shell, f: Front): void {
         const sill = b.sill ?? 0.1; k.buf = k.far; k.box((b.s0 + b.s1) / 2, (sill + low) / 2, -T / 2, w, sill - low, T, m, 'k'); k.buf = k.solid; k.sheet([b.s1, low, -T], [b.s0, low, -T], [b.s1, sill, -T], s.room.wall.low ? mat('ahsap', s.room.wall.low.color, 0.5) : inner, 0.3); k.box((b.s0 + b.s1) / 2, sill + 0.01, -T / 2, w, 0.02, T + 0.05, m, 'b');
         const n = Math.max(1, Math.round(w / 0.95)); for (let i = 0; i <= n; i++) { const u = b.s0 + ((w - P) * i) / n; bar(u, u + P, sill, f.head - P); } bar(b.s0, b.s1, sill + 0.02, sill + 0.02 + P); pane(b.s0 + P, b.s1 - P, sill + 0.02 + P, f.head - P);
       } else {
+        k.buf = k.glass; k.quad([b.s0, 0, -0.07], [b.s1, 0, -0.07], [b.s1, f.head, -0.07], [b.s0, f.head, -0.07], mat('cam', '#ffffff'), [2, 0, 2, 0, 2, 0, 2, 0]); k.buf = k.solid; // closes the doorway while the room behind is not drawn
         bar(b.s0, b.s0 + P, 0, f.head - P); bar(b.s1 - P, b.s1, 0, f.head - P); k.box((b.s0 + b.s1) / 2, 0.006, -T / 2, w, 0.02, T + 0.04, mat('mermer', '#b9b4aa', 0.4)); k.buf = k.far; k.box((b.s0 + b.s1) / 2, low / 2 + 0.005, 0, w, -low + 0.01, 0.03, mat('mermer', '#a8a297', 0.6), 'k'); k.buf = k.solid;
         for (const l of b.leaves ?? []) { // the leaf turns inwards around its hinge
           const left = l.at === 's0', h = f.head - P - 0.02, a = ((left ? 1 : -1) * l.deg * Math.PI) / 180; k.at(left ? b.s0 + P : b.s1 - P, 0.012, -0.07, a, () => {

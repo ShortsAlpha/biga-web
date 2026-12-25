@@ -101,6 +101,39 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
     expect(least).toBeGreaterThan(0.25);
   }, 120_000);
 
+  it('stays on the asphalt in the curves', async () => {
+    const pieces = town.roads.filter((r) => r.car).flatMap((r) => Array.from({ length: r.p.length / 2 - 1 }, (_, i) => [r.p[i * 2]!, r.p[i * 2 + 1]!, r.p[i * 2 + 2]!, r.p[i * 2 + 3]!, r.w / 2] as const));
+    const grid = new Map<string, (typeof pieces)[number][]>();
+    for (const s of pieces)
+      for (let a = Math.floor((Math.min(s[0], s[2]) - 12) / 30); a <= (Math.max(s[0], s[2]) + 12) / 30; a++)
+        for (let b = Math.floor((Math.min(s[1], s[3]) - 12) / 30); b <= (Math.max(s[1], s[3]) + 12) / 30; b++) (grid.get(`${a},${b}`) ?? grid.set(`${a},${b}`, []).get(`${a},${b}`)!).push(s);
+    /** Metres beyond the edge of the nearest street. */
+    const beyond = (x: number, z: number) => {
+      let m = Infinity;
+      for (const [ax, az, bx, bz, h] of grid.get(`${Math.floor(x / 30)},${Math.floor(z / 30)}`) ?? []) {
+        const [dx, dz] = [bx - ax, bz - az];
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t) - h);
+      }
+      return m;
+    };
+    let [seen, out, worst] = [0, 0, 0];
+    for (const l of [...(await buildTraffic(town, 60, heart(town), allowed)), ...loops]) {
+      const [w, d] = [SPECS[l.kind].width / 2, SPECS[l.kind].length * 0.4];
+      for (let s = 0; s < l.period; s += 0.5) {
+        const p = place(l, s, spot());
+        let o = -1;
+        for (const f of [-d, 0, d]) for (const c of [-w, w]) o = Math.max(o, beyond(p.x - Math.sin(p.yaw) * f + Math.cos(p.yaw) * c, p.z - Math.cos(p.yaw) * f - Math.sin(p.yaw) * c));
+        seen++;
+        if (o > 0.25) out++;
+        worst = Math.max(worst, o);
+      }
+    }
+    console.log(`kaldırıma taşan: %${((out / seen) * 100).toFixed(2)}, en çok ${worst.toFixed(2)} m`);
+    expect(out / seen).toBeLessThan(0.004);
+    expect(worst).toBeLessThan(1);
+  }, 120_000);
+
   it('parks one minibus and one van where they can be taken', async () => {
     const cars = await buildFleet(town, { groundAt: () => 0, collide: (x, z) => ({ x, z, hit: false, nx: 0, nz: 0 }) }, border, heart(town));
     expect(cars.filter((c) => c.kind === 'belediye')).toHaveLength(1);
@@ -145,7 +178,8 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
         }
       }
     }
-    expect(worst.step).toBeLessThan(4);
+    // 82 km/h on the ring road.
+    expect(worst.step).toBeLessThan(4.6);
     expect(worst.turn).toBeLessThan(1.2);
     expect(worst.checked).toBeGreaterThan(20);
     expect(worst).toMatchObject({ out: 0, wrong: 0 });

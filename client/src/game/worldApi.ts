@@ -14,6 +14,8 @@ export interface World {
   update(dt: number, camera: THREE.Camera, hour: number): void;
   setQuality(q: Quality): void;
   dispose(): void;
+  /** Ground and houses around the camera are there: what somebody sees who arrives. */
+  here?(): boolean;
   /** 0 by day, 1 at night, from the height of the sun. */
   night?(): number;
   /** Places kept free for vehicles that players may take. */
@@ -30,7 +32,7 @@ export interface World {
 export interface Chair { x: number; y: number; z: number; yaw: number; /** Where one stands after getting up; else where one came from. */ out?: readonly [number, number]; kind?: string }
 export interface Slot { kind: string; x: number; z: number; yaw: number }
 export interface Push { x: number; z: number; hit: boolean; nx: number; nz: number }
-export interface WorldOptions { scene: THREE.Scene; renderer: THREE.WebGLRenderer; quality: Quality; onProgress?: (p: number) => void }
+export interface WorldOptions { scene: THREE.Scene; renderer: THREE.WebGLRenderer; quality: Quality; /** false: shaders are waited for by the caller (Game.load). */ link?: boolean; onProgress?: (p: number, text?: string) => void; /** As soon as the town's data is there, long before the town itself. */ onData?: (d: WorldData) => void }
 export type CreateWorld = (o: WorldOptions) => Promise<World>;
 
 /** What physics needs of it. */

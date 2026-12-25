@@ -1,6 +1,9 @@
+import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
 import type * as THREE from 'three';
 import type { Quality } from '../types';
-import { makeGrass, type Green } from './cim';
+import { grassMaterials, makeGrass, type Green } from './cim';
+import { openSheets, orderSmall } from './doku';
+import { bakeMaterial, farDepth, farMaterial, makeUniforms, meshDepth, meshMaterial } from './malzeme';
 import { Forest, type Placed } from './orman';
 
 /** Trees and greenery. Positions and kinds come from the ground code; everything about their looks lives in this folder. */
@@ -13,6 +16,15 @@ export { greenItems, treeItems, trunkRadius, type Place } from './yerlestir';
 export async function createTrees(o: { renderer: THREE.WebGLRenderer; quality: Quality; items: TreeItem[] }): Promise<Layer> {
   const f = await Forest.make({ renderer: o.renderer, quality: o.quality, items: o.items as Placed[], set: 'agac' });
   return { group: f.group, update: (dt, camera, _night, wind) => f.update(dt, camera, wind), setQuality: (q) => f.setQuality(q), dispose: () => f.dispose() };
+}
+
+/** The programs that prepare sheets and tree pictures. */
+export const orderTreeTools = (renderer: THREE.WebGLRenderer): Promise<void> => orderSmall(renderer, [bakeMaterial(makeUniforms({ leaf: null as never, slope: null as never }))]);
+/** One mesh per shader of trees and greenery, for translating them while the town's data is still on its way. Never drawn. */
+export async function seedTrees(o: { renderer: THREE.WebGLRenderer; quality: Quality }): Promise<THREE.Object3D> {
+  const sheets = await openSheets(o.renderer, o.quality), u = makeUniforms(sheets), group = new Group(), g = new BufferGeometry(), smooth = o.quality !== 'dusuk'; for (const n of ['position', 'normal']) g.setAttribute(n, new BufferAttribute(new Float32Array(9), 3));
+  const near = Object.assign(new Mesh(g, meshMaterial(u)), { isBatchedMesh: true, _colorsTexture: null }), far = new Mesh(g, farMaterial(u)); near.customDepthMaterial = meshDepth(u); far.customDepthMaterial = farDepth(u); near.castShadow = far.castShadow = true;
+  for (const m of [near, far]) (m.material as THREE.Material).alphaToCoverage = smooth; group.add(near, far, ...grassMaterials(u).map((m) => new Mesh(g, m))); return group;
 }
 
 /** Clipped and planted things with a fixed place: hedge piece of 1.5 m along x, ball, spiral and tiered cypress, flower bed, bush. */

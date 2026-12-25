@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { lampLit } from '../../world/shared';
 import { AREA, FACE, HIGH, STEP, WIDE } from '../models/body/paint';
-import { BONES, MAP_GLSL, crowdGeometry, painted } from '../models/human';
+import { BONES, MAP_GLSL, crowdGeometry, lampOnPeople, painted } from '../models/human';
 import { bake, CLIPS, type Clip } from './poses';
 
 /** The shared body plus what people of a trade wear and carry; each person shows the parts of his `mask`. */
@@ -75,6 +74,49 @@ class Cloth {
     this.bone.push(...w);
     this.uv.push(...PLAIN);
   }
+  /** How far the skin of the head lies from its axis, looking out at angle `a` (0 = front) from height `y`. */
+  private skinAt(a: number, y: number): number {
+    const [dx, dz] = [Math.sin(a), -Math.cos(a)];
+    let far = 0;
+    for (let t = 0; t < this.pos.length / 3; t += 3) {
+      if (this.slot[t * 4] !== SKIN || this.slot[t * 4 + 2]) continue;
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = this.pos.slice(t * 3, t * 3 + 9) as [number, number, number, number, number, number, number, number, number];
+      if (Math.min(ay, by, cy) > y || Math.max(ay, by, cy) < y || Math.min(ay, by, cy) < 1.5) continue;
+      // Across the ray the triangle is cut in the plane of height y.
+      const cut: [number, number][] = [];
+      for (const [px, py, pz, qx, qy, qz] of [[ax, ay, az, bx, by, bz], [bx, by, bz, cx, cy, cz], [cx, cy, cz, ax, ay, az]] as const)
+        if (py <= y !== qy <= y) { const k = (y - py) / (qy - py); cut.push([px + (qx - px) * k, pz + (qz - pz) * k]); }
+      if (cut.length < 2) continue;
+      const [[x0, z0], [x1, z1]] = cut as [[number, number], [number, number]];
+      const [s0, s1] = [x0 * dz - z0 * dx, x1 * dz - z1 * dx];
+      if (s0 > 0 === s1 > 0) continue;
+      const k = s0 / (s0 - s1);
+      far = Math.max(far, (x0 + (x1 - x0) * k) * dx + (z0 + (z1 - z0) * k) * dz);
+    }
+    return far;
+  }
+  /** A thin piece on the skin of the head; `f` gives angle, height and how far it stands off for a place 0..1 across and up. */
+  patch(cols: number, rows: number, part: number, colour: number, f: (i: number, j: number) => { a: number; y: number; out: number }): this {
+    const grid = Array.from({ length: rows + 1 }, (_, j) => Array.from({ length: cols + 1 }, (_, i) => {
+      const { a, y, out } = f(i / cols, j / rows);
+      const r = (this.skinAt(a, y) || 0.08) + out;
+      return [Math.sin(a) * r, y, -Math.cos(a) * r];
+    }));
+    const at = (i: number, j: number) => grid[Math.min(rows, Math.max(0, j))]![Math.min(cols, Math.max(0, i))]!;
+    const normal = (i: number, j: number) => {
+      const [l, r, d, u] = [at(i - 1, j), at(i + 1, j), at(i, j - 1), at(i, j + 1)];
+      const [x, y, z] = [r[0]! - l[0]!, r[1]! - l[1]!, r[2]! - l[2]!];
+      const [p, q, s] = [u[0]! - d[0]!, u[1]! - d[1]!, u[2]! - d[2]!];
+      // Up times right looks out of the face.
+      const n = [q * z - s * y, s * x - p * z, p * y - q * x];
+      const k = Math.hypot(...n) || 1;
+      return n.map((v) => v / k);
+    };
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++)
+        for (const [a, b] of [[i, j], [i, j + 1], [i + 1, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]] as const) this.corner(at(a, b), normal(a, b), FIXED, part, on(B.head), { colour });
+    return this;
+  }
   /** Takes over a body made by human.ts, for the given hair styles only. */
   take(g: THREE.BufferGeometry, styles: number[]): this {
     const [p, n, s, b, uv] = [g.getAttribute('position'), g.getAttribute('normal'), g.getAttribute('aSlot'), g.getAttribute('aBone'), g.getAttribute('uv')];
@@ -105,6 +147,29 @@ class Cloth {
 const skirt = (x: number, y: number, w: W): W => (y > 0.86 ? w : [B.legL, B.legR, Math.min(1, Math.max(0, x / 0.22 + 0.5))]);
 const FRONT = { from: -Math.PI * 0.94, to: -Math.PI * 0.06, caps: false } as const;
 
+/** Moustache and beard grow on the very face they are on: each point is found on its skin and stands off a few millimetres; the edges end in it. */
+function beards(c: Cloth, fine: 1 | 2): void {
+  const [cols, rows] = [fine * 6, fine * 3];
+  const mouth = 0.4;
+  for (const [part, colour] of [[PART.biyik, 0x1d1613], [PART.sakal, 0xb9b4ab]] as const)
+    c.patch(cols, 2 * fine, part, colour, (i, j) => {
+      const q = i * 2 - 1;
+      const v = j * 2 - 1;
+      // Droops a little and thins out towards the corners of the mouth.
+      const y = 1.6085 - 0.0062 * q * q + v * 0.0056 * (1 - 0.75 * q ** 4);
+      return { a: q * mouth, y, out: 0.0034 * (1 - v * v) * (1 - 0.6 * q ** 4) - 0.0008 };
+    });
+  // From ear to ear under the lower lip, fullest at the chin.
+  c.patch(cols * 2, rows, PART.sakal, 0xb9b4ab, (i, j) => {
+    const a = (i * 2 - 1) * 1.5;
+    const w = Math.abs(a);
+    const rise = (from: number, to: number) => { const t = Math.min(1, Math.max(0, (w - from) / (to - from))); return t * t * (3 - 2 * t); };
+    const upper = 1.5865 + 0.021 * rise(0.2, 0.46) + 0.034 * rise(0.75, 1.5);
+    const lower = 1.5535 + 0.04 * rise(0.55, 1.5);
+    return { a, y: lower + (upper - lower) * j, out: Math.sin(Math.min(1, j * 1.15 + 0.06) * Math.PI) ** 0.6 * (0.0062 - 0.003 * rise(0.5, 1.4)) - 0.0008 };
+  });
+}
+
 function wear(c: Cloth, n: number, women: boolean, men: boolean): Cloth {
   const [h, t] = [on(B.hips), on(B.torso)];
   c.tube([[0.5, 0.215, 0.185, h], [0.72, 0.2, 0.165, h], [0.9, 0.185, 0.135, h], [0.98, 0.178, 0.127, [B.hips, B.torso, 0.25]], [1.08, 0.166, 0.118, [B.hips, B.torso, 0.75]]], n, EXTRA, PART.etek, { caps: false, fit: 0.008, w: skirt });
@@ -118,11 +183,7 @@ function wear(c: Cloth, n: number, women: boolean, men: boolean): Cloth {
     c.tube([[0.8, 0.198, 0.145, h], [0.93, 0.185, 0.13, h], [1.02, 0.175, 0.125, [B.hips, B.torso, 0.4]], [1.12, 0.168, 0.12, [B.hips, B.torso, 0.85]]], n, TOP, PART.ceket, { caps: false, fit: 0.008, w: skirt });
     c.tube([[0.94, 0.182, 0.128, [B.hips, B.torso, 0.15]], [1.1, 0.168, 0.12, [B.hips, B.torso, 0.8]], [1.22, 0.181, 0.13, t], [1.33, 0.19, 0.13, t], [1.4, 0.172, 0.113, t]], n, EXTRA, PART.yelek, { from: -Math.PI * 0.42, to: Math.PI * 1.42, caps: false, fit: 0.011 });
     c.tube([[1.7, 0.09, 0.108, on(B.head)], [1.775, 0.094, 0.112, on(B.head)], [1.8, 0.07, 0.088, on(B.head)]], n, FIXED, PART.bone, { colour: 0xf4f3ee });
-    // A moustache lies on the lip and bends around it; three pieces, thinner towards the corners of the mouth.
-    for (const [part, colour] of [[PART.biyik, 0x1d1613], [PART.sakal, 0xb9b4ab]] as const)
-      for (const [from, to, h, y] of [[-0.21, 0.21, 0.0062, 1.6085], [0.19, 0.36, 0.0046, 1.6068], [-0.36, -0.19, 0.0046, 1.6068]] as const)
-        c.tube([[y - h, 0.0655, 0.0835, on(B.head), 0, -0.0065], [y - h * 0.5, 0.0672, 0.0868, on(B.head), 0, -0.0065], [y + h * 0.4, 0.0672, 0.0872, on(B.head), 0, -0.0065], [y + h, 0.066, 0.084, on(B.head), 0, -0.0065]], 5, FIXED, part, { colour, from: -Math.PI / 2 + from, to: -Math.PI / 2 + to, caps: false });
-    c.tube([[1.545, 0.034, 0.036, on(B.head), 0, -0.05], [1.56, 0.053, 0.056, on(B.head), 0, -0.034], [1.59, 0.063, 0.073, on(B.head), 0, -0.018], [1.625, 0.072, 0.087, on(B.head), 0, -0.003]], n >> 1, FIXED, PART.sakal, { colour: 0xb9b4ab, from: -Math.PI, to: 0, caps: false });
+    beards(c, n > 10 ? 2 : 1);
     c.box([-0.14, 1.462, -0.02], [0.07, 0.02, 0.24], FIXED, PART.havlu, B.torso, 0xf2f1ec).box([-0.145, 1.36, -0.132], [0.075, 0.2, 0.014], FIXED, PART.havlu, B.torso, 0xf2f1ec);
     // Serving tray with tea, carried in front of the left shoulder.
     c.tube([[1.262, 0.15, 0.15, t, -0.21, -0.33], [1.28, 0.165, 0.165, t, -0.21, -0.33]], n, FIXED, PART.tepsi, { colour: 0xc9ccd0 });
@@ -235,7 +296,7 @@ export class NpcMesh {
         }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNpc;').replace('#include <map_fragment>', `diffuseColor.rgb *= vNpc; ${MAP_GLSL}`);
       // Street lamps reach people as they reach the pavement.
-      lampLit(s, 0.6);
+      lampOnPeople(s);
     };
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
     // Tests run without a page to draw on.

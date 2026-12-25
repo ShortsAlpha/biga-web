@@ -1085,7 +1085,7 @@
     {"id": "e13", "kind": "industrial", "f": 1, "h": 6.2, "roof": "metal", "rc": "#a59c90", "wc": "#c4c2bb", "p": [776, -1024, 753, -994, 806, -946, 833, -974]},
     {"id": "e12", "name": "Halkbank", "kind": "shop", "f": 6, "h": 20.5, "roof": "flat", "rc": "#4a4e52", "wc": "#d3d6d8", "look": "panel", "only": true, "p": [58, -7.8, 46.6, -9, 44.4, 10.9, 55.8, 12.1]},
     {"id": "e14", "kind": "shop", "f": 1, "h": 3.4, "roof": "metal", "rc": "#b9b4ac", "wc": "#e6dcc6", "look": "timber", "p": [36.2, -13.5, 36.4, -7.4, 40.6, -7, 41.2, -13]},
-    {"id": "e15", "kind": "shop", "f": 1, "h": 3.4, "roof": "metal", "rc": "#9a6a50", "wc": "#e0d3b6", "look": "timber", "p": [36.8, -5, 33.5, 6, 39.4, 6, 40.1, -5]},
+    {"id": "e15", "kind": "shop", "f": 1, "h": 3.4, "roof": "metal", "rc": "#9a6a50", "wc": "#e0d3b6", "look": "timber", "p": [36.8, -5, 33.5, 6, 39.4, 6, 40.1, -5], "bosKenar": [0, 1, 3]},
     {
       "id": "e16",
       "kind": "shop",
@@ -1164,11 +1164,12 @@
       "a2": [41.6, 9.8],
       "b1": [-107, 52.4],
       "b2": [-107.5, 41],
-      "3292881658": [-201.3, -95.5],
-      "3292881657": [-221, -89.0],
+      "3292881658": [-206, -92.5],
+      "3292881657": [-214, -89.85],
       "c1": [64.5, 15.4],
       "c2": [56, 14.0],
-      "c3": [37.5, 12.0]
+      "c3": [37.5, 12.0],
+      "s1": [-220.5, -91]
     },
     "add": [
       {"id": 3074467001, "like": "w307446700", "tags": {"name": "Cengiz Topel Caddesi", "genislik": 4}, "nodes": ["j2", "j3", "11443389857"]},
@@ -1181,7 +1182,8 @@
       {"way": "w322513848", "from": "3292881646", "to": "3125952356", "nodes": ["3292881646", "j2", "j1", "3125952356"]},
       {"way": "w307446700", "from": "3125952356", "to": "3292881580", "nodes": ["3125952356"]},
       {"way": "w322513802", "from": "12951559147", "to": "3292881614", "nodes": ["12951559147", "a1", "3292881614"]},
-      {"way": "w1344820427", "from": "3292881580", "to": "12319143467", "nodes": ["3292881580", "b1", "12319143467"]}
+      {"way": "w1344820427", "from": "3292881580", "to": "12319143467", "nodes": ["3292881580", "b1", "12319143467"]},
+      {"way": "w322513871", "from": "3292881657", "to": "3292881656", "nodes": ["3292881657", "s1", "3292881656"]}
     ]
   },
   "splits": {"w1323974896": {"a": [-50, 141.2], "b": [-30, 139]}, "w1323974491": {"a": [-50, 252.6], "b": [-28, 253.6]}},
@@ -1196,6 +1198,27 @@
     {"name": "Kevser Özengil Caddesi", "w": 14, "median": 2, "box": [100, -380, 260, 80]},
     {"name": "Şevketbey Sokak", "w": 3.6},
     {"way": "w1455916941", "w": 2.6},
-    {"way": "w322513738.1", "w": 4.2}
+    {"way": "w322513738.1", "w": 4.2},
+    {"name": "401. Sokak", "surface": "paving"},
+    {"name": "402. Sokak", "surface": "paving"},
+    {"name": "403. Sokak", "surface": "paving"},
+    {"name": "404. Sokak", "surface": "paving"},
+    {"name": "406. Sokak", "surface": "paving"},
+    {"name": "408. Sokak", "surface": "paving"},
+    {"name": "451. Sokak", "surface": "paving"},
+    {"name": "452. Sokak", "surface": "paving"},
+    {"name": "453. Sokak", "surface": "paving"},
+    {"name": "454. Sokak", "surface": "paving"},
+    {"name": "455. Sokak", "surface": "paving"},
+    {"name": "457. Sokak", "surface": "paving"},
+    {"name": "459. Sokak", "surface": "paving"},
+    {"name": "461. Sokak", "surface": "paving"},
+    {"name": "463. Sokak", "surface": "paving"},
+    {"name": "Kaymakam Mahmut Kaya Caddesi", "surface": "paving"},
+    {"name": "Çan Caddesi", "surface": "asphalt"},
+    {"name": "Gümüşçay Caddesi", "surface": "asphalt"},
+    {"name": "Açıkgöz Caddesi", "surface": "asphalt"},
+    {"way": "w322513871", "w": 2.6},
+    {"way": "w322513871.1", "w": 3.6}
   ]
 }

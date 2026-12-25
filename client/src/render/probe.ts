@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { programsOf } from './programs';
 
 /**
  * The real street around the camera as a small cube picture: what car paint, shop windows and mirror glass reflect, and
@@ -38,7 +39,9 @@ export class Probe {
     if (this.side >= 0 && this.wait-- <= 0) {
       this.wait = this.filled ? QUIET : 0; const r = this.renderer, auto = r.shadowMap.autoUpdate, old = r.toneMappingExposure, hidden = this.skip.filter((o) => o.visible);
       r.shadowMap.autoUpdate = false; r.toneMappingExposure = -1; for (const o of hidden) o.visible = false; if (!this.filled && first) scene.environment = first;
-      r.setRenderTarget(this.cubes[0]!, this.side); r.render(scene, this.rig.children[this.side] as THREE.PerspectiveCamera);
+      const programs = programsOf(r), missing = programs.missing;
+      r.setRenderTarget(this.cubes[0]!, this.side); programs.gate = true; try { r.render(scene, this.rig.children[this.side] as THREE.PerspectiveCamera); } finally { programs.gate = false; }
+      if (programs.missing > missing) this.hour = -99; // something had no program yet: the next picture follows at once
       r.shadowMap.autoUpdate = auto; r.toneMappingExposure = old; for (const o of hidden) o.visible = true;
       if (++this.side > 5) { this.side = -1; this.mixing = this.filled ? 0 : 0.999; }
     } else if (this.mixing < 1) {
@@ -47,5 +50,6 @@ export class Probe {
     }
     return this.filled || this.map ? (this.map?.texture ?? null) : null;
   }
+  get material() { return this.mat; }
   dispose() { for (const c of this.cubes) c.dispose(); this.map?.dispose(); this.pmrem.dispose(); this.mat.dispose(); }
 }

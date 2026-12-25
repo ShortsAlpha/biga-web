@@ -28,7 +28,7 @@ Mat take(int k,float m,vec3 t,bool organic){
   o.c=c/max(uAvg[k],vec3(.01))*t; return o; }
 /** Mix by height: the higher grains of one stay visible in the other. */
 Mat over(Mat a,Mat b,float t){ if(t<=0.) return a; if(t>=1.) return b; float x=a.h+1.-t,y=b.h+t,m=max(x,y)-.22; x=max(x-m,0.); y=max(y-m,0.); float w=y/(x+y); a.c=mix(a.c,b.c,w); a.n=mix(a.n,b.n,w); a.ao=mix(a.ao,b.ao,w); a.r=mix(a.r,b.r,w); a.h=mix(a.h,b.h,w); return a; }
-vec3 satAt(vec2 p,float bias){ vec2 a=(p-uLowBox.xy)*uLowBox.zw; a=1.-abs(1.-mod(a,2.)); vec3 c=texture2D(uSatLow,a,bias).rgb; vec2 b=(p-uHighBox.xy)*uHighBox.zw; if(uHasHigh>.5&&b.x>.001&&b.y>.001&&b.x<.999&&b.y<.999) c=texture2D(uSatHigh,b,bias+1.).rgb; return c; }
+vec3 satAt(vec2 p,float bias){ vec2 a=(p-uLowBox.xy)*uLowBox.zw; a=1.-abs(1.-mod(a,2.)); vec3 c=texture2D(uSatLow,a,bias).rgb; vec2 b=(p-uHighBox.xy)*uHighBox.zw; if(uHasHigh>.5&&b.x>.001&&b.y>.001&&b.x<.999&&b.y<.999){ vec4 hi=texture2D(uSatHigh,b,bias+1.); c=mix(c,hi.rgb/max(hi.a,.01),smoothstep(.5,1.,hi.a)); } return c; }
 /** Fallen leaves and small litter: returns colour and cover. */
 vec4 litter(vec2 p,float dens){ vec4 o=vec4(0.); { vec2 g=p*6.,i=floor(g); vec2 r=h22(i); float a=h21(i+5.1); if(a<=dens){ vec2 q=g-i-.5-(r-.5)*.55; float an=r.x*6.28; q=mat2(cos(an),-sin(an),sin(an),cos(an))*q; float d=length(q*vec2(1.,2.1))-.2*(.7+r.y*.5); float w=1.-smoothstep(0.,gCd*.006+.03,d); vec3 c=r.y<.5?vec3(.25,.15,.05):r.y<.75?vec3(.34,.25,.07):r.y<.988?vec3(.13,.1,.05):vec3(.55,.54,.5); o=vec4(c*(.75+.5*r.x)*(1.-.4*smoothstep(-.1,0.,-abs(q.y))),w); } } return o; }
 /** Thin branching cracks: distance to the borders of warped cells. */

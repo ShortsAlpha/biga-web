@@ -1,6 +1,7 @@
+import { invitation } from './invite';
 import { PROTOCOL, type ClientMsg, type ErrorCode, type Pose, type ServerMsg } from '@shared/protocol';
 
-export interface Who { code: string; name: string; color: string; woman: boolean }
+export interface Who { name: string; color: string; woman: boolean }
 export type NetStatus = 'kapali' | 'baglaniyor' | 'acik' | 'koptu';
 export interface NetEvents {
   message(m: ServerMsg): void;
@@ -10,7 +11,7 @@ export interface NetEvents {
 }
 
 /** These need the player; everything else is tried again. */
-const FINAL: ErrorCode[] = ['kod', 'dolu', 'surum', 'baska', 'bekle'];
+const FINAL: ErrorCode[] = ['dolu', 'surum', 'baska', 'bekle'];
 const PING_MS = 10_000;
 
 export class Net {
@@ -75,7 +76,8 @@ export class Net {
     this.heard = performance.now();
     ws.onopen = () => {
       const p = this.on.pose();
-      ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL, ...this.who!, sid: this.sid, b: __BUILD__, ...(p ? { p } : {}) } satisfies ClientMsg));
+      const key = invitation();
+      ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL, ...this.who!, ...(key ? { key } : {}), sid: this.sid, b: __BUILD__, ...(p ? { p } : {}) } satisfies ClientMsg));
     };
     ws.onmessage = (e) => {
       this.heard = performance.now();

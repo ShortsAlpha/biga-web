@@ -5,10 +5,17 @@ import { SQUARE } from './places';
 import { LAMP_GLSL, U } from './shared';
 import { FRAG, FRAG_FAR, FRAG_HEAD, VERT_HEAD } from './groundShader';
 import type { GroundSet } from './materials';
+import { programsOf } from '../render/programs';
 import { noisePicture } from './textures';
 import { CELL, CHUNK, type Surface } from './surface';
 
 /** Ground material: satellite colour far away, generated materials close up. One program for terrain, streets, bridges and walls. */
+
+/** What draws the satellite pictures and reads them back; asked for before the big shaders, or it would wait behind them. */
+export function orderPainters(renderer: THREE.WebGLRenderer): Promise<void> {
+  const rt = new THREE.WebGLRenderTarget(1, 1), map = new THREE.Texture(), scene = new THREE.Scene(), g = new THREE.PlaneGeometry(2, 2); for (const m of [new THREE.MeshBasicMaterial({ map, toneMapped: false, depthTest: false, side: THREE.DoubleSide }), new THREE.MeshBasicMaterial({ map, toneMapped: false })]) scene.add(new THREE.Mesh(g, m));
+  return programsOf(renderer).order(() => { const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1)); renderer.setRenderTarget(old); });
+}
 
 /** Draws satellite pictures of one resolution into a single texture whose first row is the north edge (v grows with z). */
 export async function satellite(renderer: THREE.WebGLRenderer, data: WorldData, base: string, res: 'low' | 'high', maxSize: number) {
@@ -18,13 +25,17 @@ export async function satellite(renderer: THREE.WebGLRenderer, data: WorldData, 
     for (let k = 0; k < 4; k++) { try { const r = await fetch(base + file, k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(String(r.status)); return await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' }); } catch (e) { if (k === 3) console.warn('Uydu karosu atlandı', file, e); else await new Promise((n) => setTimeout(n, 250 * 2 ** k)); } }
     return null;
   };
-  const got = (await Promise.all(list.map(async (s) => ({ s, pic: await load(s.file) })))).filter((q): q is { s: (typeof list)[number]; pic: ImageBitmap } => !!q.pic); if (!got.length || (res === 'high' && got.length < list.length)) { got.forEach((q) => q.pic.close()); return null; }
+  const got = (await Promise.all(list.map(async (s) => ({ s, pic: await load(s.file) })))).filter((q): q is { s: (typeof list)[number]; pic: ImageBitmap } => !!q.pic); if (!got.length) return null;
   const pics = got.map((q) => q.pic); list = got.map((q) => q.s);
   const m = Math.min(...list.map((s, i) => (s.maxX - s.minX) / pics[i]!.width)), size = Math.min(maxSize, renderer.capabilities.maxTextureSize), k = Math.min(1 / m, size / w, size / h);
   const rt = new THREE.WebGLRenderTarget(Math.round(w * k), Math.round(h * k), { colorSpace: THREE.SRGBColorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8 });
   const cam = new THREE.OrthographicCamera(box[0], box[2], -box[3], -box[1], -1, 1), scene = new THREE.Scene(), junk: { dispose(): void }[] = [];
   list.forEach((s, i) => { const t = new THREE.Texture(pics[i]); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const g = new THREE.PlaneGeometry(s.maxX - s.minX + 0.5, s.maxZ - s.minZ + 0.5), mt = new THREE.MeshBasicMaterial({ map: t, toneMapped: false, depthTest: false, side: THREE.DoubleSide }), q = new THREE.Mesh(g, mt); q.position.set((s.minX + s.maxX) / 2, -(s.minZ + s.maxZ) / 2, 0); scene.add(q); junk.push(t, g, mt); });
-  const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(old);
+  const put = () => { // where no picture lies the target stays empty (alpha 0) and the coarse picture shows
+    const old = renderer.getRenderTarget(), tint = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+    renderer.setClearColor(0, 0); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(old); renderer.setClearColor(tint, alpha);
+  };
+  await programsOf(renderer).order(put); put();
   junk.forEach((j) => j.dispose()); pics.forEach((p) => p.close());
   return { rt, box: new THREE.Vector4(box[0], box[1], 1 / w, 1 / h) };
 }
@@ -49,12 +60,12 @@ export function squareTexture(): THREE.Texture {
 
 /** Noise for wear and variation, read from a picture: cheaper to run and far quicker to compile than computing it. */
 export function noiseTexture() { const t = new THREE.DataTexture(noisePicture(), 256, 256); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
-export interface GroundTextures { set: GroundSet; noise: THREE.Texture; low: THREE.Texture; lowBox: THREE.Vector4; high: THREE.Texture | null; highBox: THREE.Vector4; square: THREE.Texture }
+export interface GroundTextures { set: GroundSet; noise: THREE.Texture; low: THREE.Texture | null; lowBox: THREE.Vector4; high: THREE.Texture | null; highBox: THREE.Vector4; square: THREE.Texture }
 /** `far`: the coarse mesh that shows wherever no detailed tile is ready. */
-export function groundMaterial(t: GroundTextures, o: { paint?: boolean; far?: { mask: THREE.Texture; cols: number; rows: number } } = {}) {
+export function groundMaterial(t: GroundTextures, o: { paint?: boolean; far?: { mask: THREE.Texture | null } } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.5 });
   if (o.paint) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; } else if (o.far) { m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 2; }
-  const uniforms = { ...U, uNoise: { value: t.noise }, uCol: { value: t.set.color }, uNrm: { value: t.set.normal }, uOrh: { value: t.set.orh }, uIdx: { value: t.set.index }, uM: { value: t.set.metres }, uAvg: { value: t.set.avg }, uSatLow: { value: t.low }, uSatHigh: { value: t.high ?? t.low }, uLowBox: { value: t.lowBox }, uHighBox: { value: t.highBox }, uHasHigh: { value: t.high ? 1 : 0 }, uSquare: { value: t.square }, uPhoto: { value: t.set.photo ? 1 : 0 }, uMask: { value: o.far?.mask ?? null } };
+  const uniforms = { ...U, uNoise: { value: t.noise }, uCol: { value: t.set.color }, uNrm: { value: t.set.normal }, uOrh: { value: t.set.orh }, uIdx: { value: t.set.index }, uM: { value: t.set.metres }, uAvg: { value: t.set.avg }, uSatLow: { get value() { return t.low; } }, uSatHigh: { get value() { return t.high ?? t.low; } }, uLowBox: { get value() { return t.lowBox; } }, uHighBox: { get value() { return t.highBox; } }, uHasHigh: { get value() { return t.high ? 1 : 0; } }, uSquare: { value: t.square }, uPhoto: { value: t.set.photo ? 1 : 0 }, uMask: { get value() { return o.far?.mask ?? null; } } }; // read when drawn: the satellite picture and the mask come later than the shader
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VERT_HEAD}${o.far ? 'uniform sampler2D uMask; attribute vec2 tile;' : ''}`)

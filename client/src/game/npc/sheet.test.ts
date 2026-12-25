@@ -3,6 +3,7 @@ import { deflateSync, crc32 } from 'node:zlib';
 import type * as THREE from 'three';
 import { it } from 'vitest';
 import { random } from '../math';
+import { figure } from '../models/body/figure';
 import { buildMeshes, PART, type Body, type NpcMesh } from './body';
 import { Furniture, type Piece } from './furniture';
 import { dressed, man, oldMan, woman } from './looks';
@@ -62,6 +63,20 @@ class Sheet {
       this.tri(q, slot > 6 ? rgb(S.getW(i)) : col[slot]!);
     }
   }
+  /** A head from any side: turned by `turn`, looked at from `up` radians above. */
+  head(corners: { n: number; at: (i: number) => number[]; colour: (i: number) => number[] | null }, x: number, y: number, s: number, turn: number, up: number) {
+    const [c, q, cu, su] = [Math.cos(turn), Math.sin(turn), Math.cos(up), Math.sin(up)];
+    for (let i = 0; i < corners.n; i += 3) {
+      const col = corners.colour(i);
+      if (!col) continue;
+      const t = [0, 1, 2].map((k) => {
+        const p = corners.at(i + k);
+        const [px, py, pz] = [p[0]! * c + p[2]! * q, p[1]! - 1.65, -p[0]! * q + p[2]! * c];
+        return [x - px * s, y - (py * cu - pz * su) * s];
+      });
+      if (t.every((p) => p[1]! > y - 0.2 * s && p[1]! < y + 0.17 * s)) this.tri(t.map((p, k) => { const o = corners.at(i + k); const [py, pz] = [o[1]! - 1.65, -o[0]! * q + o[2]! * c]; return [p[0]!, p[1]!, (pz * cu - py * su) * s]; }), col);
+    }
+  }
   save(name: string) {
     const raw = Buffer.alloc((W * 3 + 1) * H);
     for (let y = 0; y < H; y++) Buffer.from(this.px.buffer, y * W * 3, W * 3).copy(raw, y * (W * 3 + 1) + 1);
@@ -92,6 +107,27 @@ it.runIf(out)('poz ve kıyafet sayfaları', () => {
     people.person(m.low, m.bones, s.body, 'dur', 0.3, x + 50, y, 150, -0.3);
   });
   people.save('kisiler');
+  const VIEWS = [[0, 0.1], [1.57, 0.1], [3.14, 0.35], [0.5, 1.35]] as const;
+  // Heads of the townspeople: everything that belongs to a head, near, middle and far.
+  const heads = new Sheet();
+  const kinds: [NpcMesh, number, number, string][] = [[m.men, 0, PART.biyik, 'biyik'], [m.men, 0, PART.sakal, 'ak'], [m.men, 3, PART.biyik, 'kasket'], [m.women, 1, 0, 'uzun'], [m.women, 2, 0, 'ortu'], [m.mid, 0, PART.biyik, 'orta'], [m.low, 0, 0, 'uzak']];
+  kinds.forEach(([mesh, style, mask], k) => {
+    const g = mesh.mesh.geometry;
+    const [P, S] = [g.getAttribute('position')!, g.getAttribute('aSlot')!];
+    const cols = ['#caa08a', '#50627a', '#333333', '#222222', '#3d291b', '#17100d', '#50627a'].map((c) => rgb(parseInt(c.slice(1), 16)));
+    VIEWS.forEach(([turn, up], v) => heads.head({ n: P.count, at: (i) => [P.getX(i), P.getY(i), P.getZ(i)], colour: (i) => { const [st, part, slot] = [S.getY(i), S.getZ(i), S.getX(i)]; return (st >= 0 && st !== style) || (part && !((mask >> (part - 1)) & 1)) ? null : slot > 6 ? rgb(S.getW(i)) : cols[slot]!; } }, 110 + k * 212, 140 + v * 245, 620, turn, up));
+  });
+  heads.save('baslar');
+  // Heads of players and walkers: every cut at the finest level and at the one of the crowd.
+  for (const level of [2, 1, 0] as const) {
+    const sheet = new Sheet();
+    ([[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [2, 0], [3, 0]] as const).forEach(([style, cut], k) => {
+      const c = figure(level, { fem: style === 1 || style === 2 ? 1 : 0, fat: 0, cut: 0.3 }, { style, wear: [1, 1, cut] });
+      const cols: Record<number, number[]> = { 0: rgb(0xcaa08a), 1: rgb(0x50627a), 4: rgb(style === 2 ? 0x8a4f58 : style === 3 ? 0x5a4f3f : 0x3d291b), 5: rgb(0x17100d), 8: rgb(0xf1ede6) };
+      VIEWS.forEach(([turn, up], v) => sheet.head({ n: c.slot.length, at: (i) => c.pos.slice(i * 3, i * 3 + 3), colour: (i) => cols[c.slot[i]!] ?? null }, 85 + k * 166, 140 + v * 245, 480, turn, up));
+    });
+    sheet.save(`saclar-${level}`);
+  }
   const f = new Furniture(4);
   const things = new Sheet();
   const g = f.mesh.geometry;

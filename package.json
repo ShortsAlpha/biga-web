@@ -21,6 +21,7 @@
     "prebuild": "node client/src/world/tools/bake.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/big-shoulders": "^5.3.1",
     "@fontsource-variable/overpass": "^5.2.0",
     "@preact/signals": "^2.12.0",
     "preact": "^11.3.0",

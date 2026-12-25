@@ -6,6 +6,7 @@ import type { Look } from './look';
 import type { Prep } from './prep';
 import { mixc, Rng, scale, type RGB } from './rng';
 import { decal } from './shops';
+import { brandRow } from './brands';
 import { signFor } from './signs';
 import { ringArea } from './skeleton';
 import { FONT, putText, upperTr } from './text';
@@ -52,7 +53,8 @@ export function workshop(o: Out, P: Prep, L: Look, e: number, fr: Frame, ga: num
     const s = pl ? 0 : rr.next(); if (s < 0.6 || pl) {
       const h = Math.min(rr.range(0.95, 1.25), Math.max(0.6, yT - top + 0.55)), y0 = Math.min(yT - h + 0.45, yT - 0.1 - h * 0.45), spec = pl ? signFor(pl, rr) : null, [bg, fg] = spec ? [spec.bg, spec.fg] : rr.pick(BOARDS), faded = !pl && rr.chance(0.2), x0 = u0 + 0.12, x1 = u1 - 0.12, hand = !pl && !faded && rr.chance(0.25), over = y0 + h > yT - 0.25, d0 = over ? 0.3 : 0.02, dd = d0 + 0.08; // saçak alnını geçen tabela onun önünde durur
       fr.box(g, x0, x1, y0, y0 + h, d0, dd, flat(faded ? mixc(bg, [206, 202, 190], 0.75) : scale(bg, 0.95), !faded && rr.chance(0.3) ? 0.3 : 0), y0 + h > yT ? 'B' : ''); if (lod === 0) for (const u of [x0 + 0.6, x1 - 0.6]) fr.box(g, u, u + 0.05, y0 - 0.1, y0 + h, 0, d0 + 0.02, paint([80, 82, 84]), 'f');
-      if (!faded) { const t = pl ? upperTr(pl.name) : trade(rr); putText(o.text, fr, t, m, y0 + h * 0.31, h * (hand ? 0.36 : 0.42), (x1 - x0) * 0.86, dd + 0.012, { font: hand ? FONT.dar : rr.pick([FONT.kalin, FONT.duz, FONT.dar]), col: fg, lit: 0 }); }
+      if (spec?.brand) { if (lod < 2) brandRow(o, fr, spec.brand, m, y0 + h / 2, h, (x1 - x0) * 0.86, dd + 0.012, spec.fg, spec.bg, lod, spec.sub?.toLocaleUpperCase('tr-TR')); }
+      else if (!faded) { const t = pl ? upperTr(pl.name) : trade(rr); putText(o.text, fr, t, m, y0 + h * 0.31, h * (hand ? 0.36 : 0.42), (x1 - x0) * 0.86, dd + 0.012, { font: hand ? FONT.dar : rr.pick([FONT.kalin, FONT.duz, FONT.dar]), col: fg, lit: 0 }); }
       if (lod === 0) decal(o, fr, x0, x1, y0, y0 + h, dd + 0.018, 'DECAL', 0, [104, 94, 80], 0.35 + L.age * 0.45);
     }
   }

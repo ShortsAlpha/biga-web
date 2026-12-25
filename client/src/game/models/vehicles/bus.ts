@@ -4,6 +4,7 @@ import { BUS_SEAT, SPECS } from '../../specs';
 import { bead, bowl } from './cars';
 import { GRILLE, buildBody, seat, steeringWheel, type Body, type Level, type P3, type Pane, type Shape } from './body';
 import { openness } from './open';
+import { word } from './marks';
 import type { CarModel, SignAt } from './model';
 
 const { black, stop, geri, amber, seal, chrome, steel, paint, trim, dark } = STUFF;
@@ -83,6 +84,8 @@ export function bus(level: Level): CarModel {
   signs.push({ what: 'soz', x: -0.2, y: 2.3, z: 3.615, ry: 0, w: 1.24, h: 0.155 });
   signs.push({ what: 'koop', x: 0, y: 1.22, z: zr(0, 1.22) + 0.006, ry: 0, w: 1.0, h: 0.125 });
   for (const m of [1, -1]) signs.push({ what: 'koop', x: m * (b.x(0.8, 0.84) + 0.004), y: 0.86, z: 0.73, ry: (m * Math.PI) / 2, w: 1.04, h: 0.13 });
+
+  if (level > 1) word(b, signs, -1, 'ISUZU', 0, 0.935, 0.05), word(b, signs, 1, 'ISUZU', -0.56, 0.93, 0.05);
 
   roof(b);
   if (level) {

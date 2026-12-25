@@ -24,18 +24,21 @@ export function openness(shells: Shell[], half: [number, number, number]): (x: n
   for (let k = 0; k < nz; k++) for (let j = 0; j < pad; j++) for (let i = 0; i < nx; i++) g[at(i, j, k)] = 0.55;
   const blur = (src: Float32Array, r: number) => {
     let a = src;
+    const size = a.length;
     for (const [step, count] of [[1, nx], [nx, ny], [nx * ny, nz]] as const) {
-      const b = new Float32Array(a.length);
-      for (let start = 0; start < a.length; start++) {
-        if (Math.floor(start / step) % count) continue;
-        let sum = 0;
-        for (let q = 0; q <= r; q++) sum += a[start + q * step]!;
-        for (let q = 0; q < count; q++) {
-          b[start + q * step] = sum / (2 * r + 1);
-          if (q + r + 1 < count) sum += a[start + (q + r + 1) * step]!;
-          if (q - r >= 0) sum -= a[start + (q - r) * step]!;
+      const b = new Float32Array(size);
+      const [k, line, ahead] = [1 / (2 * r + 1), step * count, (r + 1) * step];
+      for (let block = 0; block < size; block += line)
+        for (let start = block; start < block + step; start++) {
+          const last = start + line;
+          let sum = 0;
+          for (let q = 0; q <= r; q++) sum += a[start + q * step]!;
+          for (let at = start; at < last; at += step) {
+            b[at] = sum * k;
+            if (at + ahead < last) sum += a[at + ahead]!;
+            if (at - r * step >= start) sum -= a[at - r * step]!;
+          }
         }
-      }
       a = b;
     }
     return a;

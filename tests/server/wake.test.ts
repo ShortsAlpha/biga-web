@@ -73,7 +73,8 @@ describe('a room that wakes up again', () => {
     await sleep(1100);
     const x = await drive(a, 2, 14, 4);
     a.drive(x, 0, undefined, 0);
-    await sleep(300);
+    // Cars are written at most every two seconds; soon after the stop, not at the next round of SAVE_MS.
+    await sleep(2_300);
     await server.stop();
     await server.start();
     const c = new Client('C');
@@ -111,7 +112,7 @@ it('turns away a tab that was built with another town', async () => {
   }
 });
 
-it('shows the personal pictures only to those who are in', async () => {
+it('shows the personal pictures only to friends who are in', async () => {
   const get = (name: string, key?: string) => fetch(`http://127.0.0.1:${PORT}/api/foto/${name}`, key ? { headers: { 'X-Anahtar': key } } : {});
   expect((await get('foto-salon')).status).toBe(403);
   expect((await get('foto-salon', 'x'.repeat(36))).status).toBe(403);
@@ -122,6 +123,8 @@ it('shows the personal pictures only to those who are in', async () => {
   const { key } = await c.wait('welcome');
   expect((await get('yok', key)).status).toBe(404);
   expect((await get('__proto__', key)).status).toBe(404);
+  // The people in the shops have no names, not even for friends.
+  expect((await get('adlar', key)).status).toBe(404);
   if (existsSync('data/ref/ikikapili/foto-salon.jpg')) {
     const r = await get('foto-salon', key);
     expect(r.status).toBe(200);

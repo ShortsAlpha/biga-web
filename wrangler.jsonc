@@ -10,8 +10,14 @@
     "run_worker_first": ["/api/*"]
   },
   "durable_objects": { "bindings": [{ "name": "CITY", "class_name": "CityRoom" }] },
+  // Per household. An evening needs a few: joining, three pictures, coming back after a broken line. Six people behind one
+  // address whose line breaks again and again stay below it; a program that knocks all the time does not.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1870", "simple": { "limit": 120, "period": 60 } }],
+  // Only the game's own address: the other two would be doors without the rules of the zone.
+  "workers_dev": false,
+  "preview_urls": false,
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CityRoom"] }],
-  // ROOM_CODE is a secret: .dev.vars locally (see .dev.vars.example), `wrangler secret put ROOM_CODE` in production.
+  // ROOM_CODE, the key in the invitation link, is a secret: .dev.vars locally (see .dev.vars.example), `wrangler secret put ROOM_CODE` in production.
   // One log line per WebSocket message would use up the free quota in an evening.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "dev": { "ip": "127.0.0.1", "port": 8795 }

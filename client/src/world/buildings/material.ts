@@ -8,7 +8,7 @@ import { LAYER, LAYER_NAMES, ROOM_COUNT, SIZE, SURFACE_COUNT } from './layers';
 type Uni<T> = { value: T };
 export interface Shared {
   uTex: Uni<THREE.DataArrayTexture | null>; uRel: Uni<THREE.DataArrayTexture | null>; uSdf: Uni<THREE.Texture | null>;
-  uNight: Uni<number>; uLitFrac: Uni<number>; uClock: Uni<number>; uSky: Uni<THREE.Color>; uHorizon: Uni<THREE.Color>; uNearMask: Uni<THREE.DataTexture | null>;
+  uNight: Uni<number>; uDusk: Uni<number>; uLitFrac: Uni<number>; uClock: Uni<number>; uSky: Uni<THREE.Color>; uHorizon: Uni<THREE.Color>; uNearMask: Uni<THREE.DataTexture | null>;
 }
 export type Kind = 'near' | 'far' | 'cut' | 'text';
 

@@ -2,6 +2,7 @@ import { SPECS } from '../../specs';
 import { STUFF, Shell, type Stuff } from '../shell';
 import type { Level, P3 } from './body';
 import { openness } from './open';
+import { free } from './marks';
 import type { CarModel, SignAt } from './model';
 
 const { black, dark, paint, chrome, steel, stop, amber, far, seal } = STUFF;
@@ -90,6 +91,7 @@ export function scooter(level: Level): CarModel {
   s.pipe([[-0.08, 0.74, 0.72], [-0.08, 0.86, 0.78]], 0.01, steel, 4);
   s.box(0, 1.02, 0.86, 0.36, 0.3, 0.28, { color: '#24282c', rough: 0.55 }, soft(0.035));
   if (level) s.box(0, 1.1, 0.86, 0.37, 0.012, 0.29, { color: '#c0392b', rough: 0.5 });
+  if (full) for (const m of [1, -1]) signs.push(free('MONDIAL', m * 0.169, 0.56, 0.36, (m * Math.PI) / 2, 0.028));
   signs.push({ what: 'soz', x: 0, y: 1.0, z: 1.002, ry: 0, w: 0.33, h: 0.041 });
   return {
     body: s.build(level ? openness([s], [spec.width / 2, spec.height, spec.length / 2]) : undefined), glass: null, signs,

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { STEP, forward, makeCar, stepCar, type Car, type CarInput } from '../client/src/game/car';
 import { still, sway, type Swaying } from '../client/src/game/models/vehicles/sway';
+import { MARKS, markAt } from '../client/src/game/models/vehicles/marks';
+import { nameOf } from '../client/src/game/vehicleMesh';
 import { CAR_KINDS, SPECS, type CarKind } from '../client/src/game/specs';
 import type { Ground } from '../client/src/game/worldApi';
 
@@ -99,5 +101,25 @@ describe('springs', () => {
     const o: Swaying = { spec: SPECS.otobus, ax: 0, ay: 0, leanP: 0, leanR: 0, heave: 0, ...still() };
     for (let i = 0; i < 5000; i++) sway(o, 0, STEP);
     expect([o.leanP, o.leanR, o.heave, o.tip]).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('makes', () => {
+  it('names every vehicle by make and model', () => {
+    const makes = /Renault|Fiat|Dacia|Ford|Massey Ferguson|Isuzu|Karsan|Volkswagen|Tofaş|Mondial/;
+    for (const kind of CAR_KINDS) expect(SPECS[kind].label).toMatch(makes);
+  });
+  it('the boxy one is called on the screen what it says at its back', () => {
+    const names = new Set(Array.from({ length: 40 }, (_, i) => nameOf('eski', `p${i}`)));
+    expect([...names].sort()).toEqual(['Tofaş Doğan', 'Tofaş Şahin']);
+    expect(nameOf('sedan', 'p1')).toBe('Fiat Egea');
+  });
+  it('every badge and word has a place of its own in the picture', () => {
+    const at = MARKS.map((t) => markAt(t));
+    at.forEach(([x, y, w, h], i) => {
+      expect(x + w).toBeLessThanOrEqual(2048);
+      expect(y + h).toBeLessThanOrEqual(2048);
+      at.slice(i + 1).forEach(([a, b, c, d]) => expect(x < a + c && a < x + w && y < b + d && b < y + h).toBe(false));
+    });
   });
 });

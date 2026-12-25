@@ -38,8 +38,8 @@ export interface Shape {
   crease?: [number, number, number?];
   /** How much higher the middle of the bonnet is than its edges. */
   dome?: number;
-  /** Two folds in the bonnet: distance from the middle, height. */
-  folds?: [number, number];
+  /** Two folds in the bonnet: distance from the middle, height, how much they draw together per metre towards the nose, how wide they are. */
+  folds?: [number, number, number?, number?];
   /** How far the wheel arches stand out. */
   flare?: number;
   front: End;
@@ -59,6 +59,11 @@ export interface Shape {
   pillar: 'seal' | 'paint';
   /** Colour of the posts beside windscreen and rear window; the third one of the edges right beside the rear glass. */
   posts?: [Stuff, Stuff, Stuff?];
+  /** Where the side windows end below the eaves, as a share of their height; how much the eaves drop towards the front and the rear end. */
+  rail?: number;
+  arc?: [number, number];
+  /** The posts behind the side windows run into the body without a seam. */
+  flush?: boolean;
   /** Film on the side and rear windows. */
   tint?: Stuff;
   /** The slope between nose and windscreen, where it is not painted. */
@@ -149,16 +154,19 @@ const FLAT = new Map<Stuff, Stuff>([[STUFF.clear, STUFF.lens], [STUFF.red, STUFF
 const BEHIND = new Map<Stuff, Stuff>([[STUFF.clear, STUFF.lens], [STUFF.red, { color: '#6d1013', rough: 0.2, metal: 0.4 }], [STUFF.orange, { color: '#c98a4a', rough: 0.2, metal: 0.6 }]]);
 const DEEP = 0.05;
 
+/** What one sees in a gap: never quite black. */
+const SLIT: Stuff = { color: '#232426', rough: 0.9 };
+
 /** A gap between panels: a dark line, and on the nearest cars the rounded edges of the sheet metal on both sides of it. */
 export function gap(s: Shell, pts: P3[], ns: P3[], level: Level, stuff: Stuff = STUFF.paint): void {
   if (level < 2) return;
   const n = pts.length;
   const side = pts.map((_, i) => unit(cross(ns[i]!, sub(pts[Math.min(n - 1, i + 1)]!, pts[Math.max(0, i - 1)]!))));
   const at = (i: number, w: number, up: number): P3 => [0, 1, 2].map((k) => pts[i]![k]! + side[i]![k]! * w + ns[i]![k]! * up) as P3;
-  const w = level > 2 ? 0.0024 : 0.0042;
-  s.sheet(pts.map((_, i) => [at(i, w, 0.003), at(i, -w, 0.003)]), () => STUFF.dark, undefined, { normals: ns.map((q) => [q, q]) });
+  const w = level > 2 ? 0.0014 : 0.0024;
+  s.sheet(pts.map((_, i) => [at(i, w, 0.003), at(i, -w, 0.003)]), () => SLIT, undefined, { normals: ns.map((q) => [q, q]) });
   if (level < 3) return;
-  const b = 0.0052;
+  const b = 0.004;
   const tilt = (i: number, d: number): P3 => unit([0, 1, 2].map((k) => ns[i]![k]! * 0.62 + side[i]![k]! * d) as P3);
   s.sheet(pts.map((_, i) => [at(i, w + b, 0.0006), at(i, w, 0.0031)]), () => stuff, undefined, { normals: ns.map((q, i) => [q, tilt(i, -0.78)]) });
   s.sheet(pts.map((_, i) => [at(i, -w, 0.0031), at(i, -w - b, 0.0006)]), () => stuff, undefined, { normals: ns.map((q, i) => [tilt(i, 0.78), q]) });
@@ -225,7 +233,7 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
   const r = shape.round;
   const lid = (z: number, px: number, u: number) => {
     let y = belt(z) + (z < g0 ? shape.dome ?? 0.035 : lerp(shape.dome ?? 0.035, 0.035, smooth(g0, g0 + 0.3, z))) * (1 - u * u) * smooth(0, 0.35, depth(z));
-    if (full && shape.folds && z < g0) y += shape.folds[1] * Math.exp(-(((px - shape.folds[0] - (z - g0) * 0.06) / 0.055) ** 2)) * smooth(0.03, 0.5, z + Ef) * smooth(g0 + 0.02, g0 - 0.25, z);
+    if (full && shape.folds && z < g0) y += shape.folds[1] * Math.exp(-(((px - shape.folds[0] - (z - g0) * (shape.folds[2] ?? 0.06)) / (shape.folds[3] ?? 0.055)) ** 2)) * smooth(0.03, 0.5, z + Ef) * smooth(g0 + 0.02, g0 - 0.25, z);
     return y;
   };
   const skin = (z: number, k: 0 | 1 | 2, v: number): P3 => {
@@ -377,7 +385,7 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
     // Engine bay and boot are closed boxes, so that nobody looks through a lamp and out behind.
     const roof = belt(-Ef + 0.14) - 0.07;
     s.box(0, (shape.sill + roof) / 2, (-Ef + g0) / 2 + 0.06, plan(-Ef + 0.13) * 2 - 0.2, roof - shape.sill, g0 + Ef - 0.16, STUFF.dark);
-    if (!shape.bed) s.box(0, (shape.sill + belt(Er)) / 2 - 0.02, Er - 0.16 - lean(R, belt(Er)), plan(Er - 0.16) * 2 - 0.16, belt(Er) - shape.sill - 0.2, 0.12, STUFF.dark);
+    if (!shape.bed) s.box(0, (shape.sill + belt(Er)) / 2 - 0.02, Er - 0.16 - lean(R, belt(Er)), plan(Er - 0.1) * 2 - 0.3, belt(Er) - shape.sill - 0.26, 0.12, STUFF.dark);
   }
   // Underneath: closed between the wheels, so that no light falls through onto the road.
   s.box(0, shape.sill + 0.055, 0, spec.track - 0.3, 0.09, spec.length - 0.36, STUFF.dark);
@@ -428,7 +436,7 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
   const mid = (g1 + g2) / 2;
   const long = (g2 - g1) / 2;
   const T = shape.top;
-  const eaveY = (z: number) => shape.roof - T.crown - T.r - 0.045 * ((z - mid) / long) ** 2;
+  const eaveY = (z: number) => shape.roof - T.crown - T.r - (shape.arc?.[z < mid ? 0 : 1] ?? 0.045) * ((z - mid) / long) ** 2;
   const eaveX = (z: number) => T.x - 0.02 * ((z - mid) / long) ** 4;
   const roofY = (z: number) => eaveY(z) + T.r + T.crown;
   const footX = (z: number) => x(z, belt(z) - r) - r - 0.008;
@@ -449,7 +457,10 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
     }
     return row;
   };
-  const ts = by(level, [0, 0.9, 1], [0, 0.05, 0.89, 1], [0, 0.045, 0.45, 0.87, 0.905, 1], [0, 0.02, 0.045, 0.2, 0.4, 0.6, 0.75, 0.87, 0.89, 0.905, 0.95, 1]);
+  // Upper edge of the glass and of its rubber.
+  const r0 = shape.rail ?? 0.87;
+  const r1 = r0 + 0.035;
+  const ts = by(level, [0, 0.9, 1], [0, 0.05, r0 + 0.02, 1], [0, 0.045, 0.45, r0, r1, 1], [0, 0.02, 0.045, 0.2, 0.4, 0.6, 0.75, r0, r0 + 0.02, r1, (r1 + 1) / 2, 1]);
   const bulge = shape.bulge ?? 0.02;
   const film = (full && shape.tint) || STUFF.glass;
   const pane = (q: Stuff) => ((q === STUFF.glass || q === film) && full ? glass : s);
@@ -489,12 +500,12 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
       if (j >= ts.length - 1) return STUFF.paint;
       const zm = (cols[i]!.b + cols[i + 1]!.b) / 2;
       const v = (ts[j]! + ts[j + 1]!) / 2;
-      if (inHole(m, zm, 9) && v < 0.905) return null;
+      if (inHole(m, zm, 9) && v < r1) return null;
       const kind = kinds[i]!;
-      if (v > 0.905) return STUFF.paint;
-      if (kind === 'on' || kind === 'arka') return v < 0.045 && level && !(kind === 'arka' && shape.back === HOLE) ? STUFF.seal : kind === 'on' ? postF : postR;
+      if (v > (level > 1 ? r1 : 0.9)) return STUFF.paint;
+      if (kind === 'on' || kind === 'arka') return v < 0.045 && level && !(kind === 'arka' && (shape.back === HOLE || shape.flush)) ? STUFF.seal : kind === 'on' ? postF : postR;
       if (kind === 'direk') return shape.pillar === 'paint' ? STUFF.paint : STUFF.gloss;
-      if (kind === 'cerceve' || (level && (v < 0.045 || v > 0.87))) return STUFF.seal;
+      if (kind === 'cerceve' || (level && (v < 0.045 || v > r0))) return STUFF.seal;
       return film;
     }, pane, full ? { back: (_, __, q) => (q === STUFF.glass || q === film ? null : q === STUFF.seal || q === STUFF.gloss ? INSIDE : STUFF.lining) } : {});
   }
@@ -583,10 +594,20 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
       for (const h of shape.handles) {
         if (m > 0 && shape.hole && h.z > shape.hole[0] && h.z < shape.hole[1]) continue;
         const X = x(h.z, h.y);
-        s.ball(m * (X - 0.004), h.y - 0.004, h.z, 0.007, 0.03, 0.075, h.stuff === STUFF.paint ? STUFF.shade : STUFF.dark, level > 2 ? 12 : 6);
-        s.box(m * (X + 0.022), h.y + 0.004, h.z, 0.016, 0.024, 0.18, h.stuff, { round: 0.008 });
-        for (const d of [-0.074, 0.074]) s.box(m * (X + 0.009), h.y + 0.004, h.z + d, 0.022, 0.02, 0.026, h.stuff, level > 2 ? { round: 0.006 } : {});
-        if (level > 2) s.rod(m * (X + 0.002), h.y + 0.002, h.z + 0.118, 0.009, 0.006, 'x', STUFF.chrome, 10);
+        s.ball(m * (X - 0.004), h.y - 0.004, h.z, 0.007, 0.03, 0.075, h.stuff === STUFF.paint ? CUP : STUFF.dark, level > 2 ? 12 : 6);
+        if (h.stuff === STUFF.paint) {
+          // A grip that stands well off the door, thicker in the middle, with its shade on the sheet metal below.
+          const rows = [-0.098, -0.09, -0.06, 0, 0.06, 0.09, 0.098].map((d, i) => {
+            const [o, t] = [[0.006, 0.008], [0.024, 0.014], [0.036, 0.0175], [0.04, 0.0185], [0.036, 0.0175], [0.024, 0.014], [0.006, 0.008]][i]!;
+            const row = [[-1, 0.2], [-0.8, 0.8], [0, 1], [0.8, 0.8], [1, 0.2]].map(([a, k]): P3 => [m * (X + o! * k! + 0.001), h.y + 0.006 + a! * t!, h.z + d]);
+            return m > 0 ? row : row.reverse();
+          });
+          s.sheet(rows, () => STUFF.paint);
+          s.ball(m * (X - 0.0045), h.y - 0.017, h.z, 0.0065, 0.011, 0.088, UNDER, level > 2 ? 12 : 6);
+        } else s.box(m * (X + 0.022), h.y + 0.004, h.z, 0.018, 0.024, 0.18, h.stuff, { round: 0.008 });
+        if (h.stuff !== STUFF.paint) for (const d of [-0.074, 0.074]) s.box(m * (X + 0.009), h.y + 0.004, h.z + d, 0.022, 0.02, 0.026, h.stuff, level > 2 ? { round: 0.006 } : {});
+        // One lock, at the driver's door.
+        if (level > 2 && m < 0 && h === shape.handles[0]) s.rod(m * (X + 0.002), h.y + 0.002, h.z + 0.118, 0.009, 0.006, 'x', STUFF.chrome, 10);
       }
       const top = (z: number, px: number): [P3, P3] => {
         const xe = x(z, belt(z) - r) - r;
@@ -653,6 +674,8 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
   return { s, glass, level, spec, shape, x, belt, zf, zr, roofY, wall, sideGap, round };
 }
 
+const UNDER: Stuff = { color: '#5d5f61', paint: true, rough: 0.7 };
+const CUP: Stuff = { color: '#8f9193', paint: true, rough: 0.4 };
 /** Marks where doors of their own close the rear: open on near cars, painted on the others. */
 export const HOLE: Stuff = { color: '#ffffff', paint: true };
 /** Marks a patch as an open grille. */
@@ -672,9 +695,9 @@ export function mirrors(b: Body, z: number, o: { w?: number; h?: number; stuff?:
     b.s.box(m * (x + arm * 0.6), y - h * 0.32, z, arm + 0.1, 0.035, 0.07, STUFF.black, b.level > 2 ? { round: 0.014 } : {});
     if (b.level > 2) {
       // Shell: round towards the wind, a black rim, the glass set back in it, an indicator strip.
-      b.s.ball(X, y, z - 0.012, w * 0.52, h * 0.56, 0.07, stuff, 16);
-      b.s.box(X, y, z + 0.045, w * 1.0, h * 1.02, 0.05, STUFF.black, { round: 0.02 });
-      b.s.box(X, y, z + 0.0705, w * 0.88, h * 0.86, 0.004, MIRROR);
+      b.s.ball(X, y, z - 0.012, w * 0.54, h * 0.6, 0.075, stuff, 16);
+      b.s.box(X, y - h * 0.03, z + 0.045, w * 0.94, h * 0.9, 0.05, STUFF.black, { round: 0.022 });
+      b.s.box(X, y - h * 0.03, z + 0.0705, w * 0.84, h * 0.76, 0.004, MIRROR);
       continue;
     }
     b.s.box(X, y, z, w, h, 0.1, stuff, b.level > 1 ? { round: 0.035 } : {});

@@ -36,12 +36,16 @@ try {
   for (let i = 0; !(await p.run(game ? '!!window.__biga?.ready' : '!!window.__v').catch(() => false)); i++) { if (i > 155) throw new Error('açılmadı: ' + (await p.run('document.title')) + p.errors.join('\n').slice(0, 2500)); if (i % 10 === 9) console.log(Math.round((Date.now() - t0) / 1000), await p.run(`document.title + ' ' + (document.querySelector('#ui')?.innerText ?? '').match(/%\\s?\\d+|\\d+\\s?%/)?.[0] + ' ' + (() => { const r = performance.getEntriesByType('resource'), l = r.at(-1); return r.length + ' dosya, son ' + l?.name.split('/').pop() + ' ' + Math.round((l?.responseEnd ?? 0) / 1000) + ' sn'; })()`).catch((e) => e.message.slice(0, 80)), p.errors.join(' ').slice(0, 900)); await sleep(1000); } console.log('açıldı', Date.now() - t0, 'ms');
   let told = 0; const tell = () => { const e = [...new Set(p.errors)].filter((x) => !/GPU stall/.test(x)); for (; told < Math.min(e.length, 8); told++) console.log('KONSOL', e[told].slice(0, 1800)); };
   tell(); if (opt('view')) await p.run(game ? `__goruntu.setQuality('${opt('view')}')` : `__v.world.setQuality('${opt('view')}'); __v.view.setQuality('${opt('view')}')`); if (opt('eval')) console.log('eval', JSON.stringify(await p.run(opt('eval'))));
+  if (game) { // through the entry form, as a player does it
+    await p.run(`(() => { const put = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; const i = [...document.querySelectorAll('#ui input')].filter((e) => !/radio|color|range|checkbox/.test(e.type)); for (const e of i) put(e, 'Deneme'); [...document.querySelectorAll('#ui button')].find((b) => /gir/i.test(b.textContent))?.click(); })()`);
+    await sleep(2500);
+  }
   if (game) for (const name of want.length ? want : Object.keys(VIEWS)) {
     const [x, z, yaw, , h] = VIEWS[name].at; await p.run(`__biga.setHour(${h}); __biga.teleport(${x}, ${z}, ${(yaw * Math.PI) / 180})`); await sleep(5000);
     await p.run('__goruntu.timer.on=true; __goruntu.timer.clear()'); await sleep(2500); console.log(name, JSON.stringify(await p.run('({ ...__biga.stats(), gpu: __goruntu.timer.report() })'))); await p.run('__goruntu.timer.on=false');
     await p.shot(join(dir, `oyun-${opt('quality') ?? 'yuksek'}-${name}.png`)); tell();
   } else for (const name of want.length ? want : Object.keys(VIEWS)) {
-    const v = VIEWS[name];
+    const v = VIEWS[name]; if (opt('devam') && statSync(join(dir, `${name}.png`), { throwIfNoEntry: false })) continue; // --devam: only what is still missing
     if (v.run) await p.run(v.run); await p.run(`__v.look(${v.at.join(',')})`); await sleep(400); await p.until('__v.calm > 25', 25_000).catch(() => console.log('durulmadı', name));
     if (opt('time')) { await p.run('__v.timer.on=true'); await sleep(300); await p.run('__v.clear()'); await sleep(1200); console.log(name, JSON.stringify(await p.run('__v.stats()'))); await p.run('__v.timer.on=false'); }
     if (opt('bench')) console.log(name, JSON.stringify(await p.run('__v.bench()')));

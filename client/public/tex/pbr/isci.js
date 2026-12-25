@@ -4,7 +4,7 @@ const LIN = new Float32Array(256), SRGB = new Uint8Array(4097);
 for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
 for (let i = 0; i <= 4096; i++) { const c = i / 4096; SRGB[i] = Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055)); }
 async function pixels(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
+  const r = await fetch(url, { priority: 'low' }); if (!r.ok) throw new Error(`${r.status} ${url}`);
   const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), g = new OffscreenCanvas(b.width, b.height).getContext('2d', { willReadFrequently: true });
   g.drawImage(b, 0, 0); b.close(); return g.getImageData(0, 0, g.canvas.width, g.canvas.height).data;
 }

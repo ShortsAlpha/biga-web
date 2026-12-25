@@ -118,7 +118,7 @@ export class Furniture {
     this.mesh = new THREE.BatchedMesh(max, total, 1, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
     const mat = this.mesh.material as THREE.MeshStandardMaterial;
     mat.onBeforeCompile = (s) => {
-      lampLit(s, 0.6);
+      lampLit(s, 0.9);
       s.vertexShader = s.vertexShader.replace('vWp=(modelMatrix*q).xyz;', '\n#ifdef USE_BATCHING\n q=batchingMatrix*q;\n#endif\n vWp=(modelMatrix*q).xyz;');
     };
     mat.customProgramCacheKey = () => 'npc-esya';

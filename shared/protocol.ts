@@ -1,8 +1,9 @@
 /** Messages between the browser and the CityRoom. Everything a client sends passes through `parseClient`. */
 
 /** Raise it whenever messages or the lists both sides derive from the world change. */
-export const PROTOCOL = 4;
-export const MAX_PLAYERS = 8;
+export const PROTOCOL = 7;
+/** Guests are turned away above this; friends always get in. */
+export const MAX_PLAYERS = 12;
 export const STATE_HZ = 12;
 /** Others are drawn this far in the past, so that there is nearly always a next state to move towards; it follows the measured delay. */
 export const INTERP_MS = { start: 220, least: 150, most: 300 };
@@ -15,11 +16,41 @@ export const MSG_MAX = 1024;
 export const VEHICLES_MAX = 64;
 /** Metres per second. The fastest car does about 47; the rest is slack for falling and jitter. */
 export const SPEED_MAX = 75;
-/** Only a sanity check, far outside the town: the real border is `meta.play` in the world data, which the server does not load. */
-export const EDGE = { minX: -20000, maxX: 20000, minZ: -20000, maxZ: 20000, minY: -500, maxY: 2000 };
+/** A little outside `meta.bounds` of the world data, which the server does not load; protocol.test.ts compares them. */
+export const EDGE = { minX: -2900, maxX: 4100, minZ: -3400, maxZ: 2950, minY: -500, maxY: 2000 };
 
 export const KINDS = ['hatchback', 'sedan', 'suv', 'ticari', 'traktor', 'minibus', 'taksi', 'otobus', 'eski', 'pikap', 'motor', 'belediye', 'ikikapili', 'golf8'] as const;
 export type Kind = (typeof KINDS)[number];
+
+/** What somebody found wrong while walking through the town: storeys, wall colour, roof, a sign, a kind of shop, no such building, one missing; for a spot ground, tree, street or thing. */
+export const FIX_KINDS = ['kat', 'renk', 'cati', 'tabela', 'tur', 'yok', 'eksik', 'zemin', 'agac', 'yol', 'esya', 'diger'] as const;
+export type FixKind = (typeof FIX_KINDS)[number];
+export const FIX_TEXT_MAX = 200;
+export const FIXES_MAX = 400;
+/** The building as the town has it at the moment, so that an old note can still be understood later. */
+export interface FixNow { f: number; h: number; kind: string; look: string; wc: string; roof: string; rc: string; name: string; /** Signs of its shops, one after the other. */ signs: string }
+export interface FixDraft {
+  /** Made by the writer's browser: sent twice after a broken line it is still one note. */
+  id: string;
+  /** Building, '' for a spot. */
+  b: string;
+  k: FixKind;
+  /** The spot looked at. */
+  at: [number, number, number];
+  /** Where the writer stood, and where he looked: x, y, z, yaw, pitch. */
+  p: [number, number, number, number, number];
+  /** Side of the outline looked at and how far along it, 0..1; -1 for none. */
+  e: number;
+  t: number;
+  /** How it should be: "4", "#d6b872", "flat", the right name. */
+  v: string;
+  /** The shop it is about. */
+  s: string;
+  x: string;
+  now: FixNow | null;
+}
+/** With the writer's name and the room's time. */
+export interface Fix extends FixDraft { n: string; c: number }
 
 /** What a walking body is doing. */
 export const ANIMS = ['dur', 'yuru', 'kos', 'zipla', 'otur'] as const;
@@ -38,7 +69,7 @@ export interface PlayerInfo { id: number; name: string; color: string; /** Woman
 export interface VehicleInfo { id: string; kind: Kind; color: string; p: Pose; seats: number[] }
 
 export type ClientMsg =
-  | { t: 'hello'; v: number; code: string; name: string; color: string; woman: boolean; sid: string; /** Build of the page: old and new pages compute different towns. */ b: string; p?: Pose }
+  | { t: 'hello'; v: number; /** From the invitation link; without it, or with a wrong one, the sender is a guest. */ key?: string; name: string; color: string; woman: boolean; sid: string; /** Build of the page: old and new pages compute different towns. */ b: string; p?: Pose }
   /** Walking, with the speed along x and z. `k` is the sender's idea of the server clock, `tp` marks a deliberate jump. */
   | { t: 's'; k: number; p: Pose; a: number; v: Speed; tp?: 1 }
   /** Driving; the vehicle is the one the server has the sender in. */
@@ -49,11 +80,17 @@ export type ClientMsg =
   | { t: 'away'; on: boolean }
   /** Sets the time of day for the whole room; null goes back to the real one. */
   | { t: 'hour'; h: number | null }
+  /** Traffic cars that are held up around this player, see `Held` in client/src/game/flow.ts. */
+  | { t: 'q'; k: number; l: number[][] }
+  | { t: 'fix'; d: FixDraft }
+  | { t: 'fixdel'; id: string }
+  /** Asks for the whole list. */
+  | { t: 'fixes' }
   | { t: 'ping'; c: number };
 
-export type ErrorCode = 'kod' | 'dolu' | 'surum' | 'baska' | 'hiz' | 'bekle' | 'mesaj' | 'sessiz';
+export type ErrorCode = 'dolu' | 'surum' | 'baska' | 'hiz' | 'bekle' | 'mesaj' | 'sessiz';
 export type ServerMsg =
-  | { t: 'welcome'; you: number; now: number; players: PlayerInfo[]; vehicles: VehicleInfo[]; chat: ChatLine[]; shift: number; /** For /api/foto/, valid while the line is up. */ key: string; /** What stands on the plates of the friend's car; empty: made up. */ plate: string }
+  | { t: 'welcome'; you: number; now: number; players: PlayerInfo[]; vehicles: VehicleInfo[]; chat: ChatLine[]; shift: number; /** Came with the invitation link. */ friend: boolean; /** For /api/foto/, valid while the line is up; empty for guests. */ key: string; /** What stands on the plates of the friend's car; empty: made up. */ plate: string }
   | { t: 'err'; code: ErrorCode }
   | { t: 'join'; p: PlayerInfo }
   | { t: 'leave'; i: number }
@@ -70,17 +107,28 @@ export type ServerMsg =
   | { t: 'away'; i: number; on: boolean }
   /** `shift`: hours by which the room's clock is ahead of the one in Biga; `h` is what player `n` asked for. */
   | { t: 'hour'; n: string; h: number | null; shift: number }
+  /** Guests may change the time of day only once a minute. */
+  | { t: 'wait' }
+  /** To everybody; for the writer it is also the receipt. */
+  | { t: 'fix'; f: Fix }
+  | { t: 'fixdel'; id: string }
+  | { t: 'fixes'; list: Fix[] }
+  /** The list is full. */
+  | { t: 'fixno'; id: string }
+  | { t: 'q'; i: number; k: number; l: number[][] }
   | { t: 'pong'; c: number; s: number };
 /** Time of day in Biga, which keeps UTC+3 all year. */
 export const bigaHour = (unixMs: number) => (unixMs / 3.6e6 + 3) % 24;
 export interface ChatLine { i: number; n: string; c: string; x: string; s: number }
 
 /** Close codes; the client does not come back by itself after these. */
-export const CLOSE: Record<ErrorCode, number> = { kod: 4001, dolu: 4002, surum: 4003, baska: 4004, hiz: 4005, bekle: 4006, mesaj: 4007, sessiz: 4008 };
+export const CLOSE: Record<ErrorCode, number> = { dolu: 4002, surum: 4003, baska: 4004, hiz: 4005, bekle: 4006, mesaj: 4007, sessiz: 4008 };
 
 const num = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && v >= lo && v <= hi;
 const COLOR = /^#[0-9a-f]{6}$/;
 const VEHICLE = /^[pt]\d{1,6}$/;
+const FIX_ID = /^[a-z0-9]{8,24}$/;
+const BUILDING = /^\w{0,24}$/;
 const BUILD = /^[\w.:-]{1,40}$/;
 const SID = /^[0-9a-zA-Z-]{8,40}$/;
 const TURN = Math.PI * 4;
@@ -96,8 +144,31 @@ const isSpeed = (v: unknown): v is Speed => Array.isArray(v) && v.length === 2 &
 /** Without control characters, zero-width and direction marks, and with single spaces. */
 export function cleanText(v: unknown, max: number): string {
   if (typeof v !== 'string') return '';
-  const s = v.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]/gu, ' ').replace(/\s+/gu, ' ').trim();
+  // Letters and signs without a shape count as nothing: a name of them would be invisible.
+  // Piles of accents would grow over the lines above.
+  const s = v.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\u115f\u1160\u2800\u3164\uffa0]/gu, ' ').replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/\s+/gu, ' ').trim();
   return [...s].slice(0, max).join('').trim();
+}
+
+const place = (v: unknown): v is number[] => Array.isArray(v) && num(v[0], EDGE.minX, EDGE.maxX) && num(v[1], EDGE.minY, EDGE.maxY) && num(v[2], EDGE.minZ, EDGE.maxZ);
+function parseNow(v: unknown): FixNow | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const m = v as Record<string, unknown>;
+  if (!num(m.f, 0, 60) || !num(m.h, 0, 200)) return null;
+  return { f: m.f, h: m.h, kind: cleanText(m.kind, 12), look: cleanText(m.look, 12), wc: cleanText(m.wc, 7), roof: cleanText(m.roof, 12), rc: cleanText(m.rc, 7), name: cleanText(m.name, 60), signs: cleanText(m.signs, 300) };
+}
+export function parseFix(v: unknown): FixDraft | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const m = v as Record<string, unknown>;
+  if (typeof m.id !== 'string' || !FIX_ID.test(m.id) || typeof m.b !== 'string' || !BUILDING.test(m.b) || !FIX_KINDS.includes(m.k as FixKind)) return null;
+  if (!place(m.at) || m.at.length !== 3 || !place(m.p) || m.p.length !== 5 || !num(m.p[3], -TURN, TURN) || !num(m.p[4], -2, 2)) return null;
+  if (!num(m.e, -1, 500) || !Number.isInteger(m.e) || !num(m.t, 0, 1)) return null;
+  const d: FixDraft = {
+    id: m.id, b: m.b, k: m.k as FixKind, at: m.at as FixDraft['at'], p: m.p as FixDraft['p'], e: m.e, t: m.t,
+    v: cleanText(m.v, 60), s: cleanText(m.s, 60), x: cleanText(m.x, FIX_TEXT_MAX), now: m.b ? parseNow(m.now) : null,
+  };
+  // "Something else" without a word helps nobody.
+  return d.k === 'diger' && !d.x ? null : d;
 }
 
 /** The message with exactly the known fields, or null. */
@@ -114,10 +185,10 @@ export function parseClient(raw: unknown): ClientMsg | null {
   switch (m.t) {
     case 'hello': {
       const name = cleanText(m.name, NAME_MAX);
-      if (!num(m.v, 0, 1e6) || typeof m.code !== 'string' || m.code.length > 64 || !name) return null;
+      if (!num(m.v, 0, 1e6) || (m.key !== undefined && (typeof m.key !== 'string' || m.key.length > 128)) || !name) return null;
       if (typeof m.color !== 'string' || !COLOR.test(m.color) || typeof m.sid !== 'string' || !SID.test(m.sid)) return null;
       if (typeof m.b !== 'string' || !BUILD.test(m.b)) return null;
-      return { t: 'hello', v: m.v, code: m.code, name, color: m.color, woman: m.woman === true, sid: m.sid, b: m.b, ...(isPose(m.p) ? { p: m.p } : {}) };
+      return { t: 'hello', v: m.v, ...(m.key ? { key: m.key as string } : {}), name, color: m.color, woman: m.woman === true, sid: m.sid, b: m.b, ...(isPose(m.p) ? { p: m.p } : {}) };
     }
     case 's':
       return num(m.k, 0, 1e14) && isPose(m.p) && num(m.a, 0, ANIMS.length - 1) && Number.isInteger(m.a) && isSpeed(m.v) ? { t: 's', k: m.k, p: m.p, a: m.a, v: m.v, ...tp } : null;
@@ -138,6 +209,18 @@ export function parseClient(raw: unknown): ClientMsg | null {
       return typeof m.on === 'boolean' ? { t: 'away', on: m.on } : null;
     case 'hour':
       return m.h === null || num(m.h, 0, 23.999) ? { t: 'hour', h: m.h } : null;
+    case 'q':
+      return num(m.k, 0, 1e14) && Array.isArray(m.l) && m.l.length <= 24 && m.l.every((h) => Array.isArray(h) && h.length === 4 && Number.isInteger(h[0]) && num(h[0], 0, 999) && num(h[1], 0, 1e5) && num(h[2], 0, 100) && num(h[3], -400, 400))
+        ? { t: 'q', k: m.k, l: m.l as number[][] }
+        : null;
+    case 'fix': {
+      const d = parseFix(m.d);
+      return d ? { t: 'fix', d } : null;
+    }
+    case 'fixdel':
+      return typeof m.id === 'string' && FIX_ID.test(m.id) ? { t: 'fixdel', id: m.id } : null;
+    case 'fixes':
+      return { t: 'fixes' };
     case 'ping':
       return num(m.c, 0, 1e14) ? { t: 'ping', c: m.c } : null;
     default:

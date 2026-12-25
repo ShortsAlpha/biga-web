@@ -1,6 +1,8 @@
 import type { Building } from '@shared/world';
 import { describe, expect, it } from 'vitest';
 import { ROOMS } from './dukkanlar';
+import { buildHead } from './head';
+import { HEADS } from './heads';
 import { script, whereIs } from './people';
 import { clearance, Shell } from './solids';
 
@@ -22,5 +24,10 @@ describe('shops', () => {
   });
   it('stop the camera at walls and let it through doors', () => {
     const y = shells[1]!.y + 1.5, a = { x: -27, y, z: 58.3 }; expect(clearance(shells, a, { x: -27, y, z: 62 })).toBeLessThan(0.35); expect(clearance(shells, a, { x: -31, y, z: 58.3 })).toBe(1); expect(clearance(shells, a, { x: -27, y: y + 3, z: 58.3 })).toBeLessThan(0.3);
+  });
+});
+describe('heads', () => {
+  it('are whole, keep to their budget and move only where they should', () => {
+    for (const spec of Object.values(HEADS)) { const h = buildHead(spec, true); expect(h.idx.length / 3).toBeLessThan(19_000); expect(h.pos.every(Number.isFinite) && h.nor.every(Number.isFinite)).toBe(true); expect(Math.max(...h.idx)).toBeLessThan(h.pos.length / 3); for (const m of h.morphs) expect(Math.max(...m.pos.map(Math.abs))).toBeLessThan(40); }
   });
 });

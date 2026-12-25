@@ -71,14 +71,16 @@ export class Client {
   id = 0;
   constructor(readonly name: string, readonly sid: string = crypto.randomUUID()) {}
 
-  async connect(code = CODE, extra: Partial<Extract<ClientMsg, { t: 'hello' }>> = {}): Promise<this> {
+  /** With the invitation's key a friend, with null a guest; `from` pretends an address of the outside world. */
+  async connect(key: string | null = CODE, extra: Partial<Extract<ClientMsg, { t: 'hello' }>> = {}, from = ''): Promise<this> {
     this.got.length = 0;
     this.closed = null;
-    this.ws = new WebSocket(`ws://127.0.0.1:${PORT}/api/ws`);
+    // Node's own takes headers, the types follow the browser.
+    this.ws = new WebSocket(`ws://127.0.0.1:${PORT}/api/ws`, (from ? { headers: { 'CF-Connecting-IP': from } } : undefined) as unknown as string[]);
     this.ws.onmessage = (e) => this.got.push(JSON.parse(e.data as string) as ServerMsg);
     this.ws.onclose = (e) => (this.closed = e.code);
     await new Promise((done, fail) => ((this.ws.onopen = done), (this.ws.onerror = fail)));
-    this.send({ t: 'hello', v: PROTOCOL, code, name: this.name, color: '#336699', woman: false, sid: this.sid, b: 'dev', p: [0, 0, 0, 0], ...extra });
+    this.send({ t: 'hello', v: PROTOCOL, ...(key ? { key } : {}), name: this.name, color: '#336699', woman: false, sid: this.sid, b: 'dev', p: [0, 0, 0, 0], ...extra });
     return this;
   }
   async join(p?: Pose): Promise<this> {
@@ -135,7 +137,7 @@ export async function deadLine(name: string, sid: string): Promise<{ socket: Soc
   await new Promise((done) => socket.once('connect', done));
   socket.write(`GET /api/ws HTTP/1.1\r\nHost: 127.0.0.1:${PORT}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
   while (!text.includes('\r\n\r\n')) await sleep(10);
-  const body = Buffer.from(JSON.stringify({ t: 'hello', v: PROTOCOL, code: CODE, name, color: '#336699', sid, b: 'dev', p: [0, 0, 0, 0] }));
+  const body = Buffer.from(JSON.stringify({ t: 'hello', v: PROTOCOL, key: CODE, name, color: '#336699', sid, b: 'dev', p: [0, 0, 0, 0] }));
   const mask = randomBytes(4);
   const head = body.length < 126 ? Buffer.from([0x81, 0x80 | body.length]) : Buffer.from([0x81, 0xfe, body.length >> 8, body.length & 255]);
   socket.write(Buffer.concat([head, mask, Buffer.from(body.map((v, i) => v ^ mask[i & 3]!))]));

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createWorld, type World } from '../../world/index';
+import { U } from '../../world/shared';
 import type { Quality } from '../worldApi';
 import { createNpcs, type Car } from './index';
 
@@ -24,12 +25,18 @@ async function plain(): Promise<Pick<World, 'data' | 'groundAt' | 'collide' | 'c
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a958c }));
   floor.receiveShadow = true;
   scene.background = new THREE.Color(0xa9c0d0);
-  scene.add(sun, sun.target, floor, new THREE.HemisphereLight(0xdfe9f2, 0x8a8172, 1.6));
+  scene.add(sun, sun.target, floor);
+  // After 20 o'clock the sun is gone and a street lamp stands over everybody.
+  const lamp = new THREE.DataTexture(new Uint8Array([200]), 1, 1, THREE.RedFormat);
+  lamp.needsUpdate = true;
+  U.uLamp.value = lamp;
+  const sky = new THREE.HemisphereLight(0xdfe9f2, 0x8a8172, 1.6);
+  scene.add(sky);
   const data = (await (await fetch('/world/world.json')).json()) as World['data'];
   return {
     data, slots: [], fittings: [], groundAt: () => 0, clearance: () => 1, settled: () => true,
     collide: (x, z) => ({ x, z, hit: false, nx: 0, nz: 0 }),
-    update: (_dt, c) => { sun.target.position.copy(c.position); sun.position.copy(c.position).add(new THREE.Vector3(18, 30, 12)); },
+    update: (_dt, c, h) => { const night = h > 20 ? 1 : 0; U.uNight.value = night; sun.intensity = night ? 0 : 3; sky.intensity = night ? 0.12 : 1.6; sun.target.position.copy(c.position); sun.position.copy(c.position).add(new THREE.Vector3(18, 30, 12)); },
   };
 }
 const world = query.has('duz') ? await plain() : await createWorld({ scene, renderer, quality, onProgress: (p) => void (document.title = `dünya %${Math.round(p * 100)}`) });

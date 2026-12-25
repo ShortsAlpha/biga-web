@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { programsOf } from '../../render/programs';
 import type { Quality } from '../types';
-import { aside, Blit, openSheets } from './doku';
+import { aside, Blit, openSheets, shrinkMaterial } from './doku';
 import { bakeMaterial, farDepth, farMaterial, makeUniforms, meshDepth, meshMaterial, SIDES, type Uniforms } from './malzeme';
 import { LEAF_MEAN } from './ort';
 import type { Built, ModelInfo } from './uret';
@@ -8,7 +9,7 @@ import type { Built, ModelInfo } from './uret';
 /** A forest: near copies are one multi-draw of real meshes, everything else one instanced draw of pictures that light like the mesh. */
 export interface Placed { kind: string; x: number; y: number; z: number; h: number; r: number; seed: number; yaw?: number; kirec?: boolean }
 /** Distances in metres for a tree of 9 m; bigger trees keep their detail longer. */
-const LEVEL = { dusuk: { full: 6, light: 28, shade: 20, size: 80, keep: 0.75 }, orta: { full: 14, light: 50, shade: 30, size: 128, keep: 1 }, yuksek: { full: 27, light: 72, shade: 42, size: 176, keep: 1 } } as const;
+const LEVEL = { dusuk: { full: 6, light: 28, shade: 20, size: 104, keep: 0.75 }, orta: { full: 14, light: 50, shade: 30, size: 128, keep: 1 }, yuksek: { full: 27, light: 72, shade: 42, size: 176, keep: 1 } } as const;
 const CELL = 32;
 
 /** three draws an object marked `isBatchedMesh` with WEBGL_multi_draw; the lists are filled here instead of by BatchedMesh, because main view and shadow need different ones. */
@@ -29,10 +30,10 @@ export class Forest {
   private atlas: THREE.WebGLRenderTarget | null = null; private quality: Quality; private readonly P: Float32Array; private readonly M: Uint8Array; private readonly rad: Float32Array;
   private readonly cells = new Map<string, number[]>(); private near: { i: number; d: number }[] = []; private readonly at = new THREE.Vector3(1e9, 0, 0); private readonly f = new THREE.Frustum(); private readonly m4 = new THREE.Matrix4(); private readonly ball = new THREE.Sphere(); private readonly eye = new THREE.Vector3(); private shadeCount = 0;
 
-  static async make(o: { renderer: THREE.WebGLRenderer; quality: Quality; items: Placed[]; set: 'agac' | 'cali' }) { const [sheets, built] = await Promise.all([openSheets(o.renderer, o.quality), grow(o.set, LEVEL[o.quality].keep, [...new Set(o.items.map((t) => t.kind))])]); return new Forest(o.renderer, o.quality, o.items, sheets, built, o.set === 'cali' ? 0.8 : 1); }
+  static async make(o: { renderer: THREE.WebGLRenderer; quality: Quality; items: Placed[]; set: 'agac' | 'cali' }) { const [sheets, built] = await Promise.all([openSheets(o.renderer, o.quality), grow(o.set, LEVEL[o.quality].keep, [...new Set(o.items.map((t) => t.kind))])]); const f = new Forest(o.renderer, o.quality, o.items, sheets, built, o.set === 'cali' ? 0.8 : 1); await programsOf(o.renderer).order(() => f.setQuality(o.quality)); f.atlas?.dispose(); f.atlas = null; f.u.uGrid.value.z = 0; f.setQuality(o.quality); return f; }
 
   private constructor(private readonly renderer: THREE.WebGLRenderer, quality: Quality, items: Placed[], sheets: Awaited<ReturnType<typeof openSheets>>, b: Built, private readonly reach: number) {
-    this.quality = quality; this.models = b.models; this.u = makeUniforms(sheets); this.trash.push({ dispose: () => sheets.close() });
+    this.quality = quality; this.models = b.models; this.u = makeUniforms(sheets); this.baking = bakeMaterial(this.u); this.trash.push({ dispose: () => sheets.close() });
     const g = new THREE.BufferGeometry(), at = (g2: THREE.BufferGeometry) => { g2.setAttribute('position', pos); g2.setAttribute('normal', nrm); g2.setAttribute('uv', uv); g2.setAttribute('dat', dat); g2.setIndex(idx); g2.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); }, pos = new THREE.BufferAttribute(b.pos, 3), nrm = new THREE.BufferAttribute(b.nrm, 4, true), uv = new THREE.BufferAttribute(b.uv, 2), dat = new THREE.BufferAttribute(b.dat, 4), idx = new THREE.BufferAttribute(b.idx, 1); at(g); this.trash.push(g);
     // --- which model, how large
     const n = (this.count = items.length), by = new Map<string, number[]>(); this.models.forEach((m, i) => { const l = by.get(m.name); if (l) l.push(i); else by.set(m.name, [i]); }); const rows = Math.max(1, Math.ceil(n / 64)), inst = new Float32Array(128 * rows * 4), S = Math.max(4, Math.ceil(Math.sqrt(n * 4) / 4) * 4), mats = new Float32Array(S * S * 4), A = new Float32Array(n * 4), B = new Float32Array(n * 4), C = new Float32Array(n * 4); this.P = new Float32Array(n * 4); this.M = new Uint8Array(n); this.rad = new Float32Array(n);
@@ -51,24 +52,37 @@ export class Forest {
     // --- far pictures
     const fg = new THREE.InstancedBufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); fg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); fg.setIndex([0, 1, 2, 0, 2, 3]); fg.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); fg.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); fg.setAttribute('iC', new THREE.InstancedBufferAttribute(C, 4)); fg.instanceCount = n; fg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     const fm = farMaterial(this.u), fd = farDepth(this.u); this.trash.push(fg, fm, fd); this.leafy = [mat, fm]; const F = new THREE.Mesh(fg, fm); F.frustumCulled = false; F.matrixAutoUpdate = false; F.castShadow = F.receiveShadow = true; F.customDepthMaterial = fd; F.renderOrder = 3; F.name = 'agac-uzak'; F.onBeforeShadow = (_r, _o, _c, light) => { const e = (light as THREE.Camera).matrixWorld.elements; this.u.uSun.value.set(e[8]!, e[9]!, e[10]!).normalize(); };
-    this.group.name = 'agaclar'; this.group.add(this.main, this.shade, F); this.bakeGeometry = new THREE.InstancedBufferGeometry(); at(this.bakeGeometry); this.bakeGeometry.instanceCount = SIDES * 3; this.trash.push(this.bakeGeometry); this.setQuality(quality);
+    this.group.name = 'agaclar'; this.group.add(this.main, this.shade, F); this.bakeGeometry = new THREE.InstancedBufferGeometry(); at(this.bakeGeometry); this.bakeGeometry.instanceCount = SIDES * 3; this.trash.push(this.bakeGeometry, { dispose: () => { this.baking.dispose(); this.shrink.dispose(); } });
   }
   private readonly bakeGeometry: THREE.InstancedBufferGeometry; private leafy: THREE.Material[] = [];
 
-  /** Takes the pictures of all models, twice as large as needed, and shrinks them into one sheet. */
-  private bake(size: number) {
-    const cols = Math.max(1, Math.min(3, this.models.length)), rows = Math.ceil(this.models.length / cols), w = SIDES * size, h = 3 * size, big = new THREE.WebGLRenderTarget(w * 2, h * 2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), rt = new THREE.WebGLRenderTarget(w * cols, h * rows, { depthBuffer: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }), mat = bakeMaterial(this.u), mesh = new THREE.Mesh(this.bakeGeometry, mat), scene = new THREE.Scene(), cam = new THREE.Camera(); mesh.frustumCulled = false; scene.add(mesh);
-    const small = new Blit(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: big.texture } }, vertexShader: 'varying vec2 q; void main(){ q=position.xy*.5+.5; gl_Position=vec4(position,1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 q; void main(){ gl_FragColor=texture2D(t,q); }' })), lum = (c: readonly number[]) => c[0]! * 0.25 + c[1]! * 0.65 + c[2]! * 0.1;
-    aside(this.renderer, () => { this.renderer.setRenderTarget(rt); this.renderer.clear(); this.models.forEach((m, i) => {
-      (mat.uniforms.box!.value as THREE.Vector3).set(...m.box); (mat.uniforms.lum!.value as THREE.Vector2).set(lum(LEAF_MEAN[m.leaf]!), lum(LEAF_MEAN[m.bark]!)); this.bakeGeometry.setDrawRange(...m.near); this.renderer.setRenderTarget(big); this.renderer.clear(); this.renderer.render(scene, cam);
-      rt.viewport.set((i % cols) * w, Math.floor(i / cols) * h, w, h); if (i === this.models.length - 1) rt.texture.generateMipmaps = true; this.renderer.setRenderTarget(rt); small.draw(this.renderer);
-    }); }); rt.viewport.set(0, 0, w * cols, h * rows);
-    big.dispose(); mat.dispose(); small.dispose(); this.atlas?.dispose(); this.atlas = rt; this.u.uAtlas.value = rt.texture; this.u.uGrid.value.set(cols, rows, size, 0);
+  /** Kept, so that another size of the pictures needs no new programs. */
+  private readonly baking: THREE.ShaderMaterial;
+  private readonly shrink = new Blit(shrinkMaterial());
+  /** Takes the pictures of all models, twice as large as needed, and shrinks them into one sheet; one model at a step. The old sheet stays until the last one. */
+  private *bake(size: number): Generator<void, void> {
+    const cols = Math.max(1, Math.min(3, this.models.length)), rows = Math.ceil(this.models.length / cols), w = SIDES * size, h = 3 * size, big = new THREE.WebGLRenderTarget(w * 2, h * 2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), rt = new THREE.WebGLRenderTarget(w * cols, h * rows, { depthBuffer: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }), mat = this.baking, mesh = new THREE.Mesh(this.bakeGeometry, mat), scene = new THREE.Scene(), cam = new THREE.Camera(); mesh.frustumCulled = false; scene.add(mesh);
+    const small = this.shrink, lum = (c: readonly number[]) => c[0]! * 0.25 + c[1]! * 0.65 + c[2]! * 0.1;
+    let whole = false;
+    try {
+      aside(this.renderer, () => { this.renderer.setRenderTarget(rt); this.renderer.clear(); });
+      for (const [i, m] of this.models.entries()) {
+        aside(this.renderer, () => {
+          (mat.uniforms.box!.value as THREE.Vector3).set(...m.box); (mat.uniforms.lum!.value as THREE.Vector2).set(lum(LEAF_MEAN[m.leaf]!), lum(LEAF_MEAN[m.bark]!)); this.bakeGeometry.setDrawRange(...m.near); this.renderer.setRenderTarget(big); this.renderer.clear(); this.renderer.render(scene, cam);
+          small.material.uniforms.t!.value = big.texture; rt.viewport.set((i % cols) * w, Math.floor(i / cols) * h, w, h); if (i === this.models.length - 1) rt.texture.generateMipmaps = true; this.renderer.setRenderTarget(rt); small.draw(this.renderer);
+        });
+        if (i < this.models.length - 1) yield;
+      }
+      rt.viewport.set(0, 0, w * cols, h * rows); whole = true; this.atlas?.dispose(); this.atlas = rt; this.u.uAtlas.value = rt.texture; this.u.uGrid.value.set(cols, rows, size, 0);
+    } finally { big.dispose(); if (!whole) rt.dispose(); }
   }
-  setQuality(q: Quality) { const l = LEVEL[q]; this.quality = q; this.u.uLod.value.set(l.full, l.light, l.shade); for (const m of this.leafy) { m.alphaToCoverage = q !== 'dusuk'; m.needsUpdate = true; } // `dusuk` draws without multisampling
-    if (this.u.uGrid.value.z !== l.size && this.models.length) this.bake(l.size); this.at.set(1e9, 0, 0); }
+  /** Pictures of another size, made while the game runs: one model in a frame. */
+  private job: Generator<void, void> | null = null;
+  setQuality(q: Quality) { const l = LEVEL[q]; this.quality = q; this.u.uLod.value.set(l.full, l.light, l.shade); for (const m of this.leafy) if (m.alphaToCoverage !== (q !== 'dusuk')) { m.alphaToCoverage = q !== 'dusuk'; m.needsUpdate = true; } // `dusuk` draws without multisampling
+    this.job?.return(); this.job = null; if (this.u.uGrid.value.z !== l.size && this.models.length) { const job = this.bake(l.size); if (this.atlas) this.job = job; else while (!job.next().done); } this.at.set(1e9, 0, 0); }
 
   update(dt: number, camera: THREE.Camera, wind: number) {
+    if (this.job?.next().done) this.job = null;
     const l = LEVEL[this.quality], P = this.P, e = this.eye.setFromMatrixPosition(camera.matrixWorld); this.u.uT.value += dt; this.u.uWind.value += (wind - this.u.uWind.value) * Math.min(1, dt); this.u.uCam.value.copy(e);
     if (this.at.distanceToSquared(e) > 6) { // candidates and their order change slowly
       this.at.copy(e); this.near.length = 0; const R = l.light * 2.1 * this.reach + 6, c0 = Math.floor((e.x - R) / CELL), c1 = Math.floor((e.x + R) / CELL), z0 = Math.floor((e.z - R) / CELL), z1 = Math.floor((e.z + R) / CELL);
@@ -81,5 +95,5 @@ export class Forest {
     }
     this.main._multiDrawCount = this.main.end(); this.shadeCount = this.shade.end();
   }
-  dispose() { for (const t of this.trash) t.dispose(); this.atlas?.dispose(); this.group.clear(); }
+  dispose() { this.job?.return(); for (const t of this.trash) t.dispose(); this.atlas?.dispose(); this.group.clear(); }
 }

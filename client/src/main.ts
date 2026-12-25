@@ -7,7 +7,8 @@ import type { Loop } from './game/traffic';
 import type { TrafficJob } from './game/traffic.worker';
 import type { CreateWorld } from './game/worldApi';
 import type { Who } from './net/net';
-import { mount } from './ui/app';
+import { mount, type Place } from './ui/app';
+import { PLACES, lastPlace } from './ui/places';
 import * as ui from './ui/state';
 
 const query = new URLSearchParams(location.search);
@@ -21,16 +22,23 @@ if (asked) ui.settings.value = { ...ui.settings.value, quality: asked, auto: fal
 const canvas = document.querySelector<HTMLCanvasElement>('#oyun')!;
 const game = new Game(canvas);
 // ?solo=1: without a server, for looking around while developing.
-ui.solo.value = query.has('solo');
+ui.friend.value = ui.solo.value = query.has('solo');
 
 let wanted: Who | null = null;
+/** Where the player wants to begin; asked for only when the town is there. Null: one of the squares. */
+let start_: () => Place | null = () => null;
 function join(): void {
   if (!wanted || !ui.ready.value) return;
   const w = wanted;
   wanted = null;
   game.prepare();
-  if (ui.solo.value) enter();
-  else game.net.join(w);
+  const at = start_();
+  if (at) game.teleport(at.x, at.z, at.yaw);
+  // The drop into the street waits for the street.
+  void game.arrive().then(() => {
+    if (ui.solo.value) enter();
+    else game.net.join(w);
+  });
 }
 
 /** The mouse is captured only now that the town is really there; if that takes too long after the click, the next click does it. */
@@ -41,7 +49,8 @@ function enter(): void {
 }
 
 mount(document.querySelector<HTMLElement>('#ui')!, game, {
-  join(who) {
+  join(who, start) {
+    start_ = start;
     ui.me.value = who;
     ui.save('biga-oyuncu', ui.me.value);
     // Inside the click: browsers allow sound only there.
@@ -87,6 +96,7 @@ const hook = {
   chairs: (x: number, z: number, r: number) => game.chairsNear(x, z, r),
   lines: () => ui.lines2.value,
   fixed: () => game.fixedRounds(),
+  folk: () => game.folkNear(),
   /** Is a place inside the play area? */
   inside: (x: number, z: number) => game.border.contains(x, z, 5),
 };
@@ -110,14 +120,24 @@ function traffic(job: TrafficJob): TrafficPlan {
   return { loops, lines: (signs) => loops.then(() => answer<Lines>({ signs })).finally(() => w.terminate()) };
 }
 
+/** For the entry screen; it never goes back. */
+function report(share: number, text?: string): void {
+  ui.load.value = Math.max(ui.load.peek(), share);
+  if (text) ui.loadText.value = text;
+}
+
 async function start(): Promise<void> {
   const source = real['./world/index.ts'];
   const stub = query.has('stub') || !source;
   const cars = traffic(stub ? { data: stubData() } : { url: `${location.origin}${import.meta.env.BASE_URL}world/world.json` });
-  const create = stub ? createStub : (await source()).createWorld;
-  const world = await create({ scene: game.scene, renderer: game.renderer, quality: ui.settings.value.quality, onProgress: (p) => (ui.progress.value = Math.min(0.95, p)) });
-  await game.load(world, cars);
-  ui.progress.value = 1;
+  const making = stub ? Promise.resolve(createStub) : source().then((m) => m.createWorld);
+  // The form is painted first, then the work begins.
+  await Promise.race([new Promise((r) => requestAnimationFrame(() => setTimeout(r))), new Promise((r) => setTimeout(r, 200))]);
+  game.cast();
+  const create = await making;
+  const world = await create({ scene: game.scene, renderer: game.renderer, quality: ui.settings.value.quality, link: false, onData: (d) => (ui.town.value = d), onProgress: (p, text) => report(p * 0.7, text) });
+  await game.load(world, cars, (p, text) => report(0.7 + p * 0.29, text), lastPlace() ?? PLACES[0] ?? null);
+  report(1, 'Biga hazır');
   hook.ready = true;
   join();
 }

@@ -1,0 +1,29 @@
+{
+  "_aciklama": [
+    "Dükkân türünü adındaki belirgin kelimeye göre düzeltir; bütün yerleştirmeden sonra çalışır, yalnız türü (vitrin, tabela rengi) değiştirir, hiçbir dükkân yer değiştirmez.",
+    "Önce adlar (tam ad), sonra kurallar (ilk eşleşen; ad Türkçe harfsiz ve küçük harfe çevrilir). haric: kelime geçse bile dokunulmayan adlar.",
+    "Yeni düzeltme: adlar'a bir satır. Denemek için: node tools/build.mjs --yalniz, değişenler data/cache/turler.log'da."
+  ],
+  "kurallar": [
+    ["otel", "\\botel\\b|\\bhotel\\b"],
+    ["oto", "\\boto\\b|\\bauto\\b|kaporta|rot ?balans|\\bakul?u?\\b"],
+    ["elektrik", "bobinaj"],
+    ["firin", "unlu mam"],
+    ["pide", "etli ekmek"],
+    ["manav", "taze bahce|\\bmanav|mini hal halk"],
+    ["market", "\\bsut\\b"],
+    ["zuccaciye", "\\btaki\\b"],
+    ["aktar", "\\bbaharat\\b|aricilik"],
+    ["internetkafe", "internet cafe"],
+    ["guzellik", "solaryum"],
+    ["ofis", "ilkokul|kizilay|zabita|sosyal guvenlik|ziraat odasi|kooperatifi\\b|derneg|surucu kursu|hasere|(ingiliz|egitim|amerikanca) kultur"],
+    ["yapi", "prefabrik|cam balkon"]
+  ],
+  "haric": ["İkikapılı Baharat"],
+  "adlar": {
+    "Çalışkan Bakliyat": "kuruyemis", "Papuç Evi": "ayakkabi", "Kasapoglu Et Pazarı": "kasap", "Yarenler Pide Lahmacun Kebap": "pide", "Zevk Av-Kamp-Balık": "av", "Kösemin Kıratanesi": "cayevi", "Biga Ciğercisi": "lokanta", "Doy&Ye&ikram & Home": "lokanta",
+    "Moda City İnşaat": "yapi", "Mutfakstilim.com": "mobilya", "Çavuşköylü Mobilya Aksesuar": "mobilya", "Çilek Odası": "mobilya", "Bellona": "mobilya", "İstikbal Showroom": "mobilya", "Emre Güvenlik Teknolojileri": "elektronik",
+    "Profilo": "beyazesya", "Çelik Soğutma": "beyazesya", "Casper": "bilgisayar", "Vodafone": "telefon", "Turkcell": "telefon", "Migros": "market", "CarrefourSA Mini": "market", "PTT": "kargo", "Jotun": "hirdavat", "Tekzen": "hirdavat", "Turyap": "emlak",
+    "Euromaster": "oto", "Motolux": "oto", "KMG Rent": "oto", "Tow Center": "oto", "LPG": "oto", "Atiker ve Prins": "oto", "Troy Deri": "giyim", "Sabir Deri": "giyim"
+  }
+}

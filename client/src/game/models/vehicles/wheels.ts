@@ -25,9 +25,9 @@ export function emblem(s: Shell, at: (a: number, b: number) => [number, number, 
 /** Tread and outer face, all there is to see of a wheel from forty metres. */
 export function disc(): THREE.BufferGeometry {
   const s = new Shell();
-  s.add(new THREE.CylinderGeometry(1, 1, 1, 9, 1, true).rotateZ(Math.PI / 2), STUFF.tyre);
-  s.add(new THREE.CircleGeometry(1, 9).rotateY(Math.PI / 2).translate(0.5, 0, 0), STUFF.tyre);
-  s.add(new THREE.CircleGeometry(0.68, 9).rotateY(Math.PI / 2).translate(0.52, 0, 0), { color: '#8f9498', rough: 0.45, metal: 0.4 });
+  s.add(new THREE.CylinderGeometry(1, 1, 1, 13, 1, true).rotateZ(Math.PI / 2), STUFF.tyre);
+  s.add(new THREE.CircleGeometry(1, 13).rotateY(Math.PI / 2).translate(0.5, 0, 0), STUFF.tyre);
+  s.add(new THREE.CircleGeometry(0.68, 13).rotateY(Math.PI / 2).translate(0.52, 0, 0), { color: '#8f9498', rough: 0.45, metal: 0.4 });
   return s.build();
 }
 
@@ -35,7 +35,7 @@ export function disc(): THREE.BufferGeometry {
 export function buildWheel(detail: boolean | 0 | 1 | 2, style: WheelStyle = 'jant'): THREE.BufferGeometry {
   const level = detail === true ? 1 : detail === false ? 0 : detail;
   const s = new Shell();
-  const n = level > 1 ? 24 : level ? 14 : 10;
+  const n = level > 1 ? 24 : level ? 14 : 18;
   const ring = (pts: [number, number][], stuff: Stuff, sides = n) => {
     const g = new THREE.LatheGeometry(pts.map(([r, x]) => new THREE.Vector2(r, x)), sides);
     g.rotateZ(-Math.PI / 2);
@@ -66,7 +66,7 @@ export function buildWheel(detail: boolean | 0 | 1 | 2, style: WheelStyle = 'jan
     for (let i = 0; i < 16; i++) for (const m of [-1, 1]) turned(i + (m > 0 ? 0.5 : 0), 16, new THREE.BoxGeometry(0.13, 0.012, 0.022).rotateZ(m * -0.32), STUFF.dark, m * 0.42, 0.98);
   } else ring([[q, -0.44], [q + 0.1, -0.5], [0.95, -0.47], [0.99, -0.36], [1, -0.18], [1, 0.18], [0.99, 0.36], [0.95, 0.47], [q + 0.1, 0.5], [q, 0.44]], STUFF.tyre);
 
-  const rim: Stuff = style === 'traktor' ? { color: '#e0c93e', rough: 0.45 } : style === 'sac' || style === 'kapak' ? GREY : STUFF.rim;
+  const rim: Stuff = style === 'traktor' ? { color: '#c9ccc9', rough: 0.45 } : style === 'sac' || style === 'kapak' ? GREY : style === 'golf' ? { color: '#54585b', rough: 0.45, metal: 0.6 } : STUFF.rim;
   ring([[q + 0.018, 0.44], [q + 0.012, 0.46], [q - 0.008, 0.455], [q - 0.022, 0.41], [q - 0.05, 0.28], [q - 0.06, -0.3]], rim);
   ring([[0.001, -0.34], [q, -0.4]], STUFF.dark);
   if (style === 'golf') {
@@ -74,9 +74,9 @@ export function buildWheel(detail: boolean | 0 | 1 | 2, style: WheelStyle = 'jan
     turned(0.12, 1, new THREE.BoxGeometry(0.2, 0.22, 0.36), { color: '#5b5e61', rough: 0.55, metal: 0.4 }, -0.06, 0.47);
     ring([[q, -0.3], [0.5, -0.3]], STUFF.dark);
     // Five pairs of broad blades with a narrow slot between the two of a pair.
-    const blade: Stuff = { color: '#b9bdc0', rough: 0.3, metal: 0.75 };
+    const blade: Stuff = { color: '#c6cacd', rough: 0.36, metal: 0.55 };
     for (let i = 0; i < 5; i++) for (const d of [-1, 1])
-      spoke(i, 5, [{ r: 0.12, w: 0.052, x: 0.27, d: 0.16, z: d * 0.06 }, { r: 0.3, w: 0.066, x: 0.315, d: 0.14, z: d * 0.083 }, { r: 0.5, w: 0.088, x: 0.365, d: 0.13, z: d * 0.109 }, { r: q - 0.03, w: 0.112, x: 0.41, d: 0.16, z: d * 0.137 }], blade);
+      spoke(i, 5, [{ r: 0.12, w: 0.036, x: 0.27, d: 0.16, z: d * 0.05 }, { r: 0.3, w: 0.05, x: 0.315, d: 0.14, z: d * 0.067 }, { r: 0.5, w: 0.082, x: 0.365, d: 0.13, z: d * 0.1 }, { r: q - 0.03, w: 0.116, x: 0.41, d: 0.16, z: d * 0.137 }], blade);
     ring([[0.21, 0.1], [0.205, 0.26], [0.18, 0.285], [0.15, 0.285]], blade, level > 1 ? 24 : 12);
     ring([[0.152, 0.27], [0.15, 0.3], [0.14, 0.305], [0.001, 0.308]], STUFF.gloss, level > 1 ? 24 : 12);
     for (let i = 0; i < 5; i++) turned(i + 0.5, 5, new THREE.CylinderGeometry(0.026, 0.026, 0.03, 6).rotateZ(Math.PI / 2), STUFF.dark, 0.297, 0.24);

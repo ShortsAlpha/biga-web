@@ -8,8 +8,10 @@ import { buildLayout, CARS, STRIDE, TREE_STRIDE } from '../../world/layout';
 import { Surface } from '../../world/surface';
 import { landmarkFor } from '../../world/buildings/registry';
 import { createNpcs, type Fitting } from './index';
+import { buildMeshes, PART } from './body';
 import { FISH_LANE, frontOf } from './doors';
 import { Plan } from './ground';
+import { kerb } from '../traffic';
 import { share, type Curve } from './hours';
 import { arrange, whereAt, type Kind, type Person, type Scene } from './place';
 
@@ -19,6 +21,31 @@ const run = (data: WorldData, plan: Plan, slots: { x: number; z: number; yaw: nu
   for (const _ of arrange({ data, plan, slots, fittings }, s)) void _;
   return s;
 };
+
+describe('bıyık ve sakal', () => {
+  it('yüzün üstünde durur, dışarı bakar, burnu geçmez', () => {
+    const m = buildMeshes();
+    for (const mesh of [m.men, m.mid]) {
+      const g = mesh.mesh.geometry;
+      const [p, n, s] = [g.getAttribute('position')!, g.getAttribute('normal')!, g.getAttribute('aSlot')!];
+      let nose = 0;
+      const hair: number[] = [];
+      for (let i = 0; i < p.count; i++) {
+        const part = s.getZ(i);
+        if (!part && s.getX(i) === 0 && p.getY(i) > 1.56) nose = Math.min(nose, p.getZ(i));
+        if (part === Math.log2(PART.biyik) + 1 || part === Math.log2(PART.sakal) + 1) hair.push(i);
+      }
+      expect(hair.length).toBeGreaterThan(100);
+      for (const i of hair) {
+        expect(p.getZ(i)).toBeGreaterThan(nose + (mesh === m.men ? 0.006 : -0.004));
+        const l = Math.hypot(p.getX(i), p.getZ(i));
+        expect((n.getX(i) * p.getX(i) + n.getZ(i) * p.getZ(i)) / l).toBeGreaterThan(-0.35);
+      }
+      const out = hair.filter((i) => n.getX(i) * p.getX(i) + n.getZ(i) * p.getZ(i) > 0).length;
+      expect(out / hair.length).toBeGreaterThan(0.95);
+    }
+  });
+});
 
 describe('saatler', () => {
   const at = (c: Curve, h: number) => share(c, h);
@@ -129,6 +156,12 @@ describe.runIf(existsSync(dir + 'world.json'))('Biga', { timeout: 150_000 }, () 
     expect(here(3)).toBeLessThan(here(11) * 0.03);
     expect(here(23.5)).toBeLessThan(here(20) * 0.35);
   });
+  it('kimse araba yolunda beklemez', () => {
+    const road = kerb(data);
+    const on = scene.people.filter((p) => road(p.x, p.z) < -0.2);
+    console.info('yolda duran', on.length, on.slice(0, 8).map((p) => `${p.kind} ${p.x.toFixed(0)},${p.z.toFixed(0)} ${road(p.x, p.z).toFixed(1)}`).join(' | '));
+    expect(on.length).toBeLessThanOrEqual(scene.people.length * 0.01);
+  });
   it('konuşanı bulur, araçtan kaçar, bütçede kalır', () => {
     const n = createNpcs({ data, groundAt: ground, quality: 'yuksek', collide, slots, fittings });
     const cam = new THREE.PerspectiveCamera(60, 1.8, 0.1, 500);
@@ -144,8 +177,10 @@ describe.runIf(existsSync(dir + 'world.json'))('Biga', { timeout: 150_000 }, () 
     expect(me).toMatchObject({ konu: p.konu, kadin: p.kadin });
     console.info('üçgen', n.group.children.map((c) => (c as THREE.InstancedMesh).geometry.getAttribute('position').count / 3).join(' '));
     n.talking(p.id, 3);
-    const v = { x: me!.x - 6, z: me!.z, speed: 8, vx: 8, vz: 0 };
-    for (let i = 0; i < 40; i++) (v.x += 8 / 60), n.update(1 / 60, t, 11, cam, [v], []);
+    // Along the shop front, a hand's breadth on the street side of him, as a car on the pavement would come.
+    const [ux, uz] = [Math.cos(p.yaw), -Math.sin(p.yaw)];
+    const v = { x: me!.x - ux * 6 - Math.sin(p.yaw) * 0.1, z: me!.z - uz * 6 - Math.cos(p.yaw) * 0.1, speed: 8, vx: ux * 8, vz: uz * 8 };
+    for (let i = 0; i < 40; i++) (v.x += (ux * 8) / 60), (v.z += (uz * 8) / 60), n.update(1 / 60, t, 11, cam, [v], []);
     const moved = n.near(p.x, p.z, 5).find((q) => q.id === p.id)!;
     expect(Math.hypot(moved.x - me!.x, moved.z - me!.z)).toBeGreaterThan(0.15);
     expect(n.stats().triangles).toBeLessThan(60_000);

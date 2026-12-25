@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LAMP_GLSL, U } from '../../../world/shared';
+import { drawMarks, markAt } from './marks';
 import type { SignAt } from './model';
 
 /** Villages around Biga the buses go to. */
@@ -115,6 +116,7 @@ function draw(): HTMLCanvasElement {
     plateOf(g, plate(i), (i % 8) * 256, 384 + Math.floor(i / 8) * 56);
   }
   town(g, fit, sans);
+  drawMarks(g);
   return c;
 }
 type Fit = (text: string, x: number, y: number, w: number, font: (px: number) => string, px: number) => void;
@@ -317,9 +319,10 @@ function town(g: CanvasRenderingContext2D, fit: Fit, sans: (px: number) => strin
   }
 }
 /** Place of a sign's text in the picture: left, bottom, width, height, 0..1. */
-function boxOf(what: SignAt['what'], id: string, line?: number): Box {
+function boxOf(what: SignAt['what'], id: string, line?: number, text = ''): Box {
   const h = hash(id);
   const px = (x: number, y: number, w: number, hh: number): Box => [(x + 0.5) / W, 1 - (y + hh - 0.5) / H, (w - 1) / W, (hh - 1) / H];
+  if (what === 'rozet' || what === 'yazi') return px(...markAt(text));
   if (what === 'hedef') return px((h % 4) * 512, Math.floor((h % 12) / 4) * 64, 512, 64);
   if (what === 'soz') return px((h % 4) * 512, 192 + (Math.floor(h / 8) % 2) * 64, 512, 64);
   if (what === 'taksi') return px(0, 320, 256, 64);
@@ -413,14 +416,15 @@ export class Signs {
     if (this.n >= this.max || (sign.only && !((sign.only >> variant) & 1))) return;
     const i = this.n++;
     const words = sign.what === 'plaka' ? plate ?? sign.text : undefined;
-    const key = words ? `=${words}` : `${sign.what}${id}|${line ?? ''}`;
+    const mark = sign.what === 'rozet' || sign.what === 'yazi';
+    const key = words ? `=${words}` : mark ? `${sign.what}${sign.text}` : `${sign.what}${id}|${line ?? ''}`;
     let b = this.boxes.get(key);
-    if (!b) this.boxes.set(key, (b = words ? ownBox(words) : boxOf(sign.what, id, line)));
+    if (!b) this.boxes.set(key, (b = words ? ownBox(words) : boxOf(sign.what, id, line, sign.text)));
     this.m.makeRotationFromEuler(this.e.set(sign.rx ?? 0, sign.ry, 0)).setPosition(sign.x, sign.y, sign.z).scale(this.s.set(sign.w, sign.h, 1)).premultiply(base);
     this.mesh.setMatrixAt(i, this.m);
     this.uv.setXYZW(i, ...b);
     // Boards are always lit; plates by their small lamp.
-    this.glow.setX(i, sign.what === 'hedef' ? 1.1 + lights * 1.6 : sign.what === 'taksi' ? 0.15 + lights * 1.6 : lights * 0.35);
+    this.glow.setX(i, sign.what === 'hedef' ? 1.1 + lights * 1.6 : sign.what === 'taksi' ? 0.15 + lights * 1.6 : mark ? 0 : lights * 0.35);
   }
   flush(): void {
     this.mesh.count = this.n;

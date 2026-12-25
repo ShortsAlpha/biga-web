@@ -2,6 +2,7 @@ import { roadGap } from './roadGap';
 import type { Area, Building, Place, Road } from '@shared/world';
 import { building } from './facade';
 import { newOut, type Out } from './geo';
+import type { Ready } from './hazir';
 import type { Ctx } from './landmarks';
 import { prepare, type Prep } from './prep';
 import { makeLook } from './look';
@@ -17,7 +18,10 @@ export interface BuilderInit { buildings: Building[]; places: Place[]; roads: Ro
 export class Builder {
   readonly prep: Prep[];
   private readonly road = new Set<number>();
-  constructor(private readonly i: BuilderInit) {
+  private asked: { h: Set<number>; road: Set<[number, number]> } | null = null;
+  /** `ready`: hazırlık dosyadan geldi (hazir.ts), hesaplanmaz. */
+  constructor(private readonly i: BuilderInit, private readonly ready?: Ready) {
+    if (ready) { this.prep = ready.prep; for (let k = 0; k < ready.road.length; k += 2) this.road.add(this.cell(ready.road[k]!, ready.road[k + 1]!)); return; }
     const ind = i.areas.filter((a) => a.kind === 'industrial').map((a) => a.p);
     for (const r of i.roads) if (r.car || !/^(footway|steps|path|cycleway|track)$/.test(r.cls)) for (let k = 0; k + 3 < r.p.length; k += 2) { // 1,5 m ızgarada yol yüzeyi
       const ax = r.p[k]!, az = r.p[k + 1]!, dx = r.p[k + 2]! - ax, dz = r.p[k + 3]! - az, L = Math.hypot(dx, dz) || 1, w = r.w / 2 + 0.6;
@@ -25,12 +29,15 @@ export class Builder {
     }
     this.prep = prepare(i.buildings, i.ground, this.onRoad, (x, z) => ind.some((p) => insideRing(p, x, z)), roadGap(i.roads));
   }
-  private rk(x: number, z: number): number { return (Math.floor(x / 1.5) + 50000) * 100000 + Math.floor(z / 1.5) + 50000; }
+  private cell(i: number, j: number): number { return (i + 50000) * 100000 + j + 50000; }
+  private rk(x: number, z: number): number { return this.cell(Math.floor(x / 1.5), Math.floor(z / 1.5)); }
+  /** Bundan sonra sorulan yükseklik düğümlerini ve yol çıkan gözleri toplar (hazir.ts bunları dosyaya yazar). */
+  record(): { h: Set<number>; road: Set<[number, number]> } { return (this.asked = { h: new Set(), road: new Set() }); }
   private readonly hAt = (x: number, z: number): number => {
-    const m = this.i.hm, u = Math.max(0, Math.min(m.cols - 1.001, (x - m.minX) / m.step)), v = Math.max(0, Math.min(m.rows - 1.001, (z - m.minZ) / m.step)), a = Math.floor(u), b = Math.floor(v), p = u - a, q = v - b, h = (i: number, j: number) => m.h[j * m.cols + i]!;
+    const m = this.i.hm, u = Math.max(0, Math.min(m.cols - 1.001, (x - m.minX) / m.step)), v = Math.max(0, Math.min(m.rows - 1.001, (z - m.minZ) / m.step)), a = Math.floor(u), b = Math.floor(v), p = u - a, q = v - b; if (this.asked) for (const k of [b * m.cols + a, b * m.cols + a + 1, (b + 1) * m.cols + a, (b + 1) * m.cols + a + 1]) this.asked.h.add(k); const h = (i: number, j: number) => m.h[j * m.cols + i]!;
     return (h(a, b) * (1 - p) + h(a + 1, b) * p) * (1 - q) + (h(a, b + 1) * (1 - p) + h(a + 1, b + 1) * p) * q;
   };
-  private readonly onRoad = (x: number, z: number): boolean => this.road.has(this.rk(x, z));
+  private readonly onRoad = (x: number, z: number): boolean => { const yes = this.road.has(this.rk(x, z)); if (yes) this.asked?.road.add([Math.floor(x / 1.5), Math.floor(z / 1.5)]); return yes; };
   one(o: Out, k: number, lod: number, sink?: number[][]): void {
     const P = this.prep[k]!, L = landmarkFor(P);
     if (L) { const c: Ctx = { o, P, lod, places: this.i.places, hAt: this.hAt, solidRing: (p) => { sink?.push(p); }, onRoad: this.onRoad }; L(c); return; }
@@ -46,6 +53,7 @@ export class Builder {
     return new Uint16Array(out);
   }
   colliders(): number[][] {
+    if (this.ready) return this.ready.colliders;
     const s: number[][] = []; for (const P of this.prep) if (P.type === 'merdivenli') { const q = stairRing(P, makeLook(P.b, Math.abs(ringArea(P.p)), P.busy, P.type, P.site)); if (q) s.push(q); }
     this.prep.forEach((P, k) => { if (landmarkFor(P)) this.safe(newOut(), k, 1, s); }); return s; }
 }

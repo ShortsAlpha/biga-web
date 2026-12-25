@@ -1,9 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { Bucket, CHAT_MAX, NAME_MAX, askedFor, cleanText, parseClient } from '@shared/protocol';
+import { existsSync, readFileSync } from 'node:fs';
+import { Bucket, CHAT_MAX, EDGE, NAME_MAX, askedFor, cleanText, parseClient } from '@shared/protocol';
 
 const parse = (m: unknown) => parseClient(JSON.stringify(m));
-const hello = { t: 'hello', v: 1, code: 'x', name: 'Şule', color: '#aabbcc', woman: true, sid: 'abcdefgh-1', b: 'dev' };
+const hello = { t: 'hello', v: 1, key: 'x', name: 'Şule', color: '#aabbcc', woman: true, sid: 'abcdefgh-1', b: 'dev' };
 const d = [1, 2, 3, 0, 0, 0, 10, -4, 0.2];
+
+it('EDGE lies around the whole town, but not far beyond', () => {
+  const file = 'client/public/world/world.json';
+  if (!existsSync(file)) return;
+  const b = (JSON.parse(readFileSync(file, 'utf8')) as { meta: { bounds: { minX: number; maxX: number; minZ: number; maxZ: number } } }).meta.bounds;
+  for (const d of [b.minX - EDGE.minX, EDGE.maxX - b.maxX, b.minZ - EDGE.minZ, EDGE.maxZ - b.maxZ]) {
+    expect(d).toBeGreaterThan(50);
+    expect(d).toBeLessThan(600);
+  }
+});
+
+it('the page leaves an open line before it sends anything, except at home', () => {
+  const script = /<script>([\s\S]*?)<\/script>/.exec(readFileSync('client/index.html', 'utf8'))![1]!;
+  const visit = (href: string) => {
+    let to = '';
+    const { protocol, hostname } = new URL(href);
+    new Function('location', script)({ protocol, hostname, href, replace: (x: string) => (to = x) });
+    return to;
+  };
+  expect(visit('http://biga.example.com/?a=1#davet=x')).toBe('https://biga.example.com/?a=1#davet=x');
+  for (const same of ['https://biga.example.com/', 'http://localhost:5190/', 'http://127.0.0.1:5190/?solo=1', 'http://[::1]:5190/']) expect(visit(same)).toBe('');
+});
 
 describe('parseClient', () => {
   it('accepts every kind of message', () => {
@@ -14,6 +37,9 @@ describe('parseClient', () => {
     expect(parse({ t: 'out', p: [0, 0, 0, 0] })?.t).toBe('out');
     expect(parse({ t: 'chat', x: '  selam   millet ' })).toEqual({ t: 'chat', x: 'selam millet' });
     expect(parse({ t: 'away', on: true })).toEqual({ t: 'away', on: true });
+    expect(parse({ t: 'q', k: 5, l: [[12, 3.25, 0, -290]] })).toEqual({ t: 'q', k: 5, l: [[12, 3.25, 0, -290]] });
+    expect(parse({ t: 'q', k: 5, l: Array(25).fill([1, 1, 1, 1]) })).toBeNull();
+    expect(parse({ t: 'q', k: 5, l: [[1.5, 1, 1, 1]] })).toBeNull();
     expect(parse({ t: 'hour', h: 21.5 })).toEqual({ t: 'hour', h: 21.5 });
     expect(parse({ t: 'hour', h: null })).toEqual({ t: 'hour', h: null });
     expect(parse({ t: 'hour', h: 24 })).toBeNull();
@@ -47,6 +73,12 @@ describe('parseClient', () => {
   it('cuts names and chat by character and cleans them', () => {
     expect([...cleanText('😀'.repeat(50), NAME_MAX)]).toHaveLength(NAME_MAX);
     expect(cleanText('İğdır\u202e\u0000 Çağ', 20)).toBe('İğdır Çağ');
+    // Nothing but signs without a shape is no name; between letters they are a space.
+    for (const c of ['\u2800', '\u115f', '\u1160', '\uffa0', '\u3164']) {
+      expect(cleanText(c.repeat(3), NAME_MAX)).toBe('');
+      expect(cleanText(`Ali${c}`, NAME_MAX)).toBe('Ali');
+      expect(parse({ ...hello, name: c })).toBeNull();
+    }
     expect((parse({ t: 'chat', x: 'ş'.repeat(500) }) as { x: string }).x).toHaveLength(CHAT_MAX);
   });
 });

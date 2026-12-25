@@ -485,13 +485,16 @@ export function shellMaterial(o: { glass?: boolean; parked?: boolean } = {}): TH
       s.fragmentShader = s.fragmentShader
         .replace('#include <roughnessmap_fragment>', `
           float open=vObj.a, inside=step(5.5,vStuff.w), paint=step(.2,vOwn.z)*(1.-inside);
+          // Windows of the simpler bodies: closed, but one still feels seats and the light of the far side behind them.
+          float pane=step(vStuff.y,.05)*step(vStuff.z,.3)*(1.-step(.5,vStuff.w));
+          if(pane>.5){ float far=n13(vec3(vObj.x*.4,vObj.y*3.1,vObj.z*1.9)); diffuseColor.rgb=mix(vec3(.006,.008,.01),vec3(.075,.085,.092),smoothstep(.35,.8,far)); }
           float hi=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)), lo=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
           // Silver, grey, blue and dark colours are metallic paints; white, beige, yellow and red ones are not.
           float flaky=paint*step(.9,vStuff.z)*(1.-smoothstep(.45,.62,hi))*(1.-smoothstep(.02,.1,diffuseColor.r-diffuseColor.b));
           // Dust settles low, behind the wheels and where rain does not reach.
           float grain=n13(vObj.xyz*6.)*.55+n13(vObj.xyz*21.)*.3+n13(vObj.xyz*70.)*.15;
           float low=smoothstep(.95,.15,vObj.y);
-          float dirt=(1.-inside)*clamp((low*low*1.25+.1+.35*(1.-open))*vOwn.y*1.25*smoothstep(.15,.9,grain+low*.25),0.,.78);
+          float dirt=(1.-inside)*clamp((low*low*1.25+.1+.35*(1.-open))*vOwn.y*1.25*smoothstep(.15,.9,grain+low*.25),0.,.78)*(1.-.7*pane);
           diffuseColor.rgb=mix(diffuseColor.rgb, vec3(.21,.175,.13)*(.75+.5*grain), dirt*.8);
           float roughnessFactor=mix(vStuff.y,.95,dirt);`)
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=(paint>.5 ? flaky*.3 : vStuff.z)*(1.-dirt);')
@@ -499,7 +502,7 @@ export function shellMaterial(o: { glass?: boolean; parked?: boolean } = {}): TH
           if(flaky>.01){ float near=1.-smoothstep(.0006,.0032,length(fwidth(vObj.xyz)));
             if(near>0.){ vec3 c=floor(vObj.xyz*1100.); normal=normalize(normal+(vec3(h13(c),h13(c+7.),h13(c+13.))-.5)*.34*near*flaky); } }`)
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-          material.clearcoat=paint*(1.-dirt);`)
+          material.clearcoat=max(paint,pane)*(1.-dirt);`)
         .replace('#include <aomap_fragment>', `
           reflectedLight.indirectDiffuse*=open; reflectedLight.directDiffuse*=mix(1.,open,.45);
           float so=clamp(pow(saturate(dot(geometryNormal,geometryViewDir))+open, exp2(-16.*material.roughness-1.))-1.+open,0.,1.);
@@ -508,7 +511,7 @@ export function shellMaterial(o: { glass?: boolean; parked?: boolean } = {}): TH
             clearcoatSpecularIndirect*=so;
           #endif`);
   };
-  m.customProgramCacheKey = () => `shell6${o.glass ? 'g' : ''}${o.parked ? 'p' : ''}`;
+  m.customProgramCacheKey = () => `shell7${o.glass ? 'g' : ''}${o.parked ? 'p' : ''}`;
   return m;
 }
 /** Stripe, variant and dirt of the parked car with a number; `parkedVariant` is the same for the signs. */

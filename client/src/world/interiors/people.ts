@@ -22,16 +22,16 @@ export const PEOPLE: readonly Person[] = [
   {
     id: 'sahip', size: 1.055, level: 1,
     looks: {
-      body: { style: 0, size: 1, top: '#dddbd5', bottom: '#4f6f99', skin: '#d2a184', hair: '#2e1d14', shoe: '#d9d8d4', wear: { top: TOP.tisort, bottom: BOTTOM.kot, cut: CUT.yana, face: FACE.genc }, shape: { fem: 0, fat: -0.18, cut: 0.35 } },
-      chest: 1.14, arms: 1.3, own: { neck: 0.056 }, chain: true,
+      body: { style: 0, size: 1, top: '#dddbd5', bottom: '#4f6f99', skin: '#d8a58a', hair: '#2e1d14', shoe: '#d9d8d4', wear: { top: TOP.tisort, bottom: BOTTOM.kot, cut: CUT.yana, face: FACE.genc }, shape: { fem: 0, fat: -0.18, cut: 0.35 } },
+      chest: 1.1, arms: 1.28, own: { neck: 0.055 }, hang: 'bol', chain: true,
     },
     lines: { selam: ['Hoş geldin, gel otur!', 'Ooo, hoş geldin!', 'Kahven benden.'], uyandi: ['Uyumuyordum ya!', 'Ha? Gözümü dinlendiriyordum.'], korna: ['Basma şu kornaya!', 'Duyduk, duyduk!'], pazu: ['Bak bak, taş gibi.', 'Bugün kol günü.'], poz: ['Çektin mi?'], sohbet: ['Papatya çayı iç, bak nasıl uyuyorsun.', 'Bir kahve daha?'] },
   },
   {
     id: 'dost', size: 1.015, level: 1,
     looks: {
-      body: { style: 0, size: 1, top: '#5c5b4d', bottom: '#1d1e21', skin: '#c69473', hair: '#15100d', shoe: '#ecebe6', wear: { top: TOP.kazak, bottom: BOTTOM.kumas, cut: CUT.kivircik, face: FACE.erkek }, shape: { fem: 0, fat: 0.22, cut: 1 } },
-      chest: 1.08, arms: 1.12, own: { neck: 0.061 }, print: '#d9d7cc',
+      body: { style: 0, size: 1, top: '#5c5b4d', bottom: '#1d1e21', skin: '#cf9d7f', hair: '#15100d', shoe: '#ecebe6', wear: { top: TOP.kazak, bottom: BOTTOM.kumas, cut: CUT.kivircik, face: FACE.erkek }, shape: { fem: 0, fat: 0.22, cut: 1 } },
+      chest: 1.08, arms: 1.12, own: { neck: 0.06 }, hang: 'genis', print: '#d9d7cc',
     },
     lines: { selam: ['Selam!', 'Naber?'], korna: ['Ne basıyorsun ya!'], uyku: ['Yine uyumuş, bak.', 'Şuna bak şuna.'], poz: ['İşte bu adam!'], pazu: ['Tamam, indir artık.'], sohbet: ['Yok artık, ciddi misin?', 'Dün olanı anlatayım mı?'] },
   },

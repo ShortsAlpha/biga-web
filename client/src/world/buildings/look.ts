@@ -19,8 +19,9 @@ export interface Look {
 }
 /** Duvar rengi. Gezide görülen sıcak karışım: hardal, somon, zeytin, bej, gri; veri elle belirlenmişse ona dokunulmaz. */
 const WARM: readonly RGB[] = [[214, 170, 98], [224, 186, 120], [220, 160, 130], [206, 142, 112], [160, 154, 112], [222, 200, 160], [232, 216, 180], [206, 184, 148], [188, 158, 126], [178, 176, 170], [198, 196, 188], [212, 178, 162], [226, 192, 176], [196, 186, 200], [170, 184, 180], [236, 230, 214]];
-/** Villa duvarları (docs/gezi/baris-manco.md): yarısı krem, bej, beyaz; beşte biri gri, antrasit; kalanı renkli. */
-const VILLA: readonly (readonly RGB[])[] = [[[238, 234, 224], [236, 226, 200], [228, 214, 186], [240, 238, 232]], [[214, 210, 202], [168, 168, 166], [104, 106, 110]], [[226, 196, 172], [186, 116, 94], [216, 182, 92], [128, 116, 128], [152, 148, 108], [168, 196, 150], [150, 180, 200]]];
+/** Villa duvarları. Renkli ikizler veride tek tek işaretli; kalanlarda docs/gezi/acikgoz.md payları: beyaz, krem, bej %65, gri %18, hardal %6, pembe %6, açık mavi %3, yeşil %2. */
+const VILLA: readonly (readonly RGB[])[] = [[[238, 234, 224], [236, 226, 200], [228, 214, 186], [240, 238, 232]], [[214, 210, 202], [168, 168, 166], [104, 106, 110]], [[216, 182, 92], [222, 186, 104], [226, 190, 180], [196, 128, 104], [168, 192, 208], [170, 190, 156]]];
+const villaWall = (r: Rng): RGB => { const q = r.next(); return r.pick(VILLA[q < 0.65 ? 0 : q < 0.83 ? 1 : 2]!); };
 function tone(b: BuildingX, r: Rng, keep: boolean): RGB {
   const w = hex(b.wc); if (keep || b.kind === 'mosque' || b.kind === 'industrial' || b.kind === 'shed') return w;
   if (r.next() < (b.zone === 'carsi' ? 0.72 : b.zone === 'merkez' ? 0.55 : 0.35)) return mixc(r.pick(WARM), w, r.range(0, 0.25));
@@ -66,10 +67,11 @@ export function makeLook(b: BuildingX, area: number, busy = false, type: OuterTy
     pipe: r.pick<RGB>([[224, 224, 220], [120, 78, 54], [150, 152, 152]]), ribbon: pub,
   };
   // Dış mahalle türleri (docs/gezi): ortak görünüş
-  if (type === 'villa') Object.assign(out, { wall: r.pick(VILLA[(q2 => q2 < 0.5 ? 0 : q2 < 0.7 ? 1 : 2)(r.next())]!), wallLayer: 'PLASTER', accentLayer: r.chance(0.6) ? 'RUBBLE' : 'ASHLAR', accent: r.pick<RGB>([[196, 178, 150], [168, 150, 128], [206, 200, 190]]), strip: true, kilim: 0, balconyP: 1, balcony: r.pick<Balcony>(['demir', 'cam', 'dolu']), round: false, age: r.range(0, 0.35), roofCol: r.chance(0.25) ? [74, 74, 78] : [178, 84, 58], cornice: true, win: r.chance(0.5) ? 'WIN_ANTH' : 'WIN_PVC' });
+  if (type === 'villa') Object.assign(out, { wall: villaWall(r), wallLayer: 'PLASTER', accentLayer: r.chance(0.6) ? 'RUBBLE' : 'ASHLAR', accent: r.pick<RGB>([[196, 178, 150], [168, 150, 128], [206, 200, 190]]), strip: true, kilim: 0, balconyP: 1, balcony: r.pick<Balcony>(['demir', 'cam', 'dolu']), round: false, age: r.range(0, 0.35), roofCol: r.chance(0.3) ? [74, 74, 78] : [178, 84, 58], cornice: true, win: r.chance(0.5) ? 'WIN_ANTH' : 'WIN_PVC' });
   else if (type === 'site') Object.assign(out, { seed, wall: r.pick<RGB>([[232, 218, 192], [226, 200, 172], [222, 222, 214], [214, 196, 166], [234, 206, 186]]), wallLayer: 'PLASTER', accentLayer: 'PLASTER', accent: r.pick<RGB>([[178, 96, 78], [150, 118, 92], [196, 142, 84], [128, 136, 142], [120, 140, 112]]), strip: true, band: true, kilim: 0, balconyP: 1, round: false, age: r.range(0.1, 0.5), roofCol: r.pick<RGB>([[204, 116, 98], [196, 104, 86], [210, 128, 108]]), timber: false });
   else if (type === 'merdivenli') Object.assign(out, { wallLayer: 'PLASTER_OLD', kilim: 0, strip: false, age: r.range(0.5, 1), balcony: 'demir', timber: false });
   else if (type === 'atolye') Object.assign(out, { wall: r.pick<RGB>([[196, 188, 172], [178, 174, 166], [206, 194, 168], [168, 170, 168], [204, 178, 150], [150, 160, 166]]), wallLayer: b.h >= 6.2 && r.chance(0.75) ? 'METAL' : r.chance(0.12) ? 'BRICK' : 'PLASTER_OLD', kilim: 0, strip: false, timber: false, age: r.range(0.6, 1) });
+  if (said && type === 'villa' && b.roof !== 'flat') out.roofCol = mixc(hex(b.rc), [176, 88, 62], 0.45); // sitelerde çatı rengi uydudan
   if (said) { out.wall = wall; if (cladLayer) out.wallLayer = cladLayer; } // binaya özel veri (tools/overrides.json) tür görünüşünü ezer
   return out;
 }

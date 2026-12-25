@@ -3,6 +3,7 @@ import { SPECS } from '../../specs';
 import { STUFF, Shell, type Stuff } from '../shell';
 import { steeringWheel, type Level, type P3 } from './body';
 import { openness } from './open';
+import { free } from './marks';
 import type { CarModel, SignAt } from './model';
 
 const { black, dark, paint, chrome, steel, stop, amber, far } = STUFF;
@@ -68,6 +69,10 @@ export function tractor(level: Level): CarModel {
   s.box(0, 1.3, 0.06, 0.42, 0.34, 0.12, paint, full ? { round: 0.03 } : {});
   s.box(0, 0.86, 1.71, 0.52, 0.115, 0.014, STUFF.plate);
   signs.push({ what: 'plaka', x: 0, y: 0.86, z: 1.7185, ry: 0, w: 0.51, h: 0.107 });
+  if (full) {
+    for (const m of [1, -1]) signs.push(free('MASSEY FERGUSON', m * (prof(-0.45)[0] * 1.02 + 0.006), 1.135, -0.42, (m * Math.PI) / 2, 0.06));
+    signs.push({ what: 'rozet', text: 'massey', x: 0, y: 1.135, z: -1.766, ry: Math.PI, w: 0.13, h: 0.13 });
+  }
   if (level) {
     for (let i = 0; i < 9; i++) s.box(0, 0.82 + i * 0.045, -1.752, i > 4 ? 0.2 : 0.42, 0.012, 0.016, chrome);
     s.box(0, 0.5, 1.72, 0.12, 0.08, 0.3, steel);

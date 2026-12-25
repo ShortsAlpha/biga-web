@@ -1,7 +1,8 @@
 // Tabela kimliği: tür ve marka → renk, yazı tipi, vitrin dokusu, tente. Logo görseli yok; bilinen zincirlerde yalnız renk.
 import type { Place } from '@shared/world';
+import { brandColours, brandOf, dealer, type Brand } from './brands';
 import type { LayerName } from './layers';
-import { hex, type Rng, type RGB } from './rng';
+import { hex, type Rng, type RGB, strHash } from './rng';
 import { FONT, upperTr, type FontId } from './text';
 
 export type Goods = 'kasa' | 'kova' | 'ayakkabi' | 'masa' | 'aski' | 'cuval';
@@ -10,7 +11,8 @@ export interface SignSpec {
   bg: RGB; fg: RGB; fg2?: RGB; accent?: RGB;
   font: FontId;
   style: 'panel' | 'letters' | 'light';  // boydan pano | duvara tek tek harf | ışıklı kutu
-  inside: LayerName;
+  brand?: Brand; // zincir: tabelayı brands.ts çizer
+  inside: LayerName; posters?: boolean; // posters: camda indirim yazısı olabilir
   awning?: RGB; stripes?: boolean;
   frame: RGB;
   blade: 'eczane' | 'yazi' | null;
@@ -106,11 +108,26 @@ const BRANDS: [RegExp, Pal, FontId?][] = [
 const lumOf = (h: string) => { const c = hex(h); return c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; };
 const lower = (s: string) => s.toLocaleLowerCase('tr-TR');
 
+/** Vitrinin ardındaki oda: önce addan (veride türü yanlış olabilir), sonra türden. Çekiliş kullanmaz; kapı sırası bozulmaz. */
+const BY_NAME: [RegExp, LayerName][] = [
+  [/k[ıi]raathane|kahvehane|çay (evi|oca|bah)|çayevi/, 'S_TEA'], [/bobinaj|akü|lastik|kaporta|ekspertiz|rot balans|oto (cam|servis|tamir|elektrik|yıkama)/, 'S_WORK'], [/zabıta|noter|\bptt\b|kurs|dernek|parti|muhtar|sendika|büro/, 'S_OFFICE'],
+  [/çanta|kundura|deri\b/, 'S_SHOES'], [/bal[ıi]k/, 'S_FISH'], [/baklava|börek|unlu mam|simit|dondurma|pasta/, 'S_BAKERY'], [/baharat|kuruyemi|aktar/, 'S_MARKET'], [/playstation|oyun merkezi/, 'S_OFFICE'], [/arçelik|vestel|beko|bosch|profilo|siemens|regal|altus/, 'S_APPL'], [/perde|halı|tekstil|çeyiz/, 'S_FABRIC'], [/turkcell|vodafone|telekom|iletişim/, 'S_PHONE'],
+];
+const BY_CAT: Record<string, readonly LayerName[]> = {
+  eczane: ['S_PHARM'], banka: ['S_OFFICE'], kuyumcu: ['S_JEWEL'], optik: ['S_OPTIC'], kofte: ['S_FOOD', 'S_FOOD2'], doner: ['S_FOOD2'], cigkofte: ['S_FOOD'], kokorec: ['S_FOOD2', 'S_FOOD'], pide: ['S_FOOD', 'S_FOOD2'], pizza: ['S_FOOD'], burger: ['S_FOOD'], balikci: ['S_FISH'], lokanta: ['S_FOOD2', 'S_FOOD'], bufe: ['S_MARKET'],
+  firin: ['S_BAKERY'], pastane: ['S_BAKERY'], kuruyemis: ['S_MARKET'], aktar: ['S_MARKET'], kasap: ['S_MEAT'], manav: ['S_GREENS'], pazar: ['S_GREENS'], cayevi: ['S_TEA'], kafe: ['S_CAFE', 'S_CAFE2'], bar: ['S_CAFE'], telefon: ['S_PHONE'], gelinlik: ['S_CLOTHES2'], ayakkabi: ['S_SHOES'], cocuk: ['S_CLOTHES2'], giyim: ['S_CLOTHES', 'S_CLOTHES2'], tuhafiye: ['S_FABRIC'], perde: ['S_FABRIC'], hali: ['S_FABRIC'], zuccaciye: ['S_GENERIC'],
+  mobilya: ['S_FURN'], beyazesya: ['S_APPL'], bilgisayar: ['S_PHONE'], elektronik: ['S_APPL', 'S_PHONE'], elektrik: ['S_HARD'], kirtasiye: ['S_BOOKS'], foto: ['S_OFFICE'], matbaa: ['S_OFFICE'], oto: ['S_HARD', 'S_WORK'], akaryakit: ['S_MARKET2'], tarim: ['S_HARD'], hirdavat: ['S_HARD'], av: ['S_HARD'], emlak: ['S_ESTATE'], sigorta: ['S_OFFICE'], turizm: ['S_ESTATE', 'S_OFFICE'], market: ['S_MARKET', 'S_MARKET2'], terzi: ['S_CLOTHES'],
+  kuafor: ['S_BARBER'], guzellik: ['S_BARBER'], cicekci: ['S_FLOWER'], petshop: ['S_GENERIC'], veteriner: ['S_PHARM'], spor: ['S_OFFICE'], internetkafe: ['S_OFFICE'], isitme: ['S_OFFICE'], otel: ['S_OFFICE'], ganyan: ['S_TEA'], yapi: ['S_OFFICE'], kargo: ['S_OFFICE'], ofis: ['S_OFFICE'], muzik: ['S_BOOKS'], magaza: ['S_GENERIC'], diger: ['S_GENERIC'],
+};
+const SALE = new Set(['giyim', 'cocuk', 'ayakkabi', 'gelinlik', 'mobilya', 'beyazesya', 'elektronik', 'perde', 'hali', 'zuccaciye', 'tuhafiye', 'telefon', 'optik', 'magaza']);
+export function roomOf(p: { name: string; cat: string }): LayerName {
+  const low = lower(p.name), n = BY_NAME.find(([re]) => re.test(low)); if (n) return n[1]; const list = BY_CAT[p.cat] ?? BY_CAT.magaza!; return list[strHash(p.name) % list.length]!;
+}
 export function catOf(p: Place): Cat { return CATS[p.cat] ?? CATS.magaza!; }
 export type PlaceX = Place & { sign?: { bg?: string; fg?: string } };
 export function signFor(p: PlaceX, r: Rng): SignSpec {
-  const cat = catOf(p), low = lower(p.name);
-  const br = BRANDS.find(([re]) => re.test(low) || (p.brand !== undefined && re.test(lower(p.brand))));
+  const cat = catOf(p), low = lower(p.name), brand = brandOf(low, p.brand && p.cat !== 'cayevi' ? lower(p.brand) : '');
+  const br = BRANDS.find(([re]) => re.test(low) || (p.brand !== undefined && re.test(lower(p.brand)))) ?? (brand ? ([brand.re, [...brand.v[0]!]] as [RegExp, Pal]) : undefined);
   const pal = br ? br[1] : r.pick(cat.pal);
   const font = br ? (br[2] ?? (r.chance(0.5) ? kalin : kalin)) : r.pick(cat.fonts);
   let text = p.name.trim();
@@ -118,18 +135,20 @@ export function signFor(p: PlaceX, r: Rng): SignSpec {
   if (p.cat === 'eczane' && !/eczane/i.test(low)) text += font === elyazi ? ' Eczanesi' : ' ECZANESİ';
   // Alt satır yalnız adda geçmeyen türü yazar; telefon gibi uydurma bilgi konmaz
   let sub: string | undefined;
-  if (!br && cat.sub && r.chance(0.62)) { const s = r.pick(cat.sub), key = lower(s).split(/[ -]/)[0]!; if (!low.includes(key.slice(0, 5))) sub = s; }
+  if (!br && cat.sub && r.chance(0.62)) { const s = r.pick(cat.sub), key = lower(s).split(/[ -]/)[0]!; if (!low.includes(key.slice(0, 5)) && !BY_NAME.some(([re]) => re.test(low))) sub = s; } // adı başka iş söylüyorsa türün alt yazısı çelişir
   const style = br ? 'light' : r.next() < 0.34 ? 'panel' : r.next() < 0.3 ? 'light' : 'letters';
   const aw = cat.aw === undefined && !br && r.chance(0.22) ? r.pick<RGB>([[52, 98, 62], [112, 72, 48], [222, 208, 176], [150, 34, 32]]) : cat.aw && r.chance(br ? 0 : 0.62) ? hex(r.pick(cat.aw)) : undefined;
   const gd = GOODS[p.cat], own = !!p.sign?.bg;
   if (p.cat === 'eczane') { // kabartma kırmızı ECZANE, altında küçük siyah ad
     return { text: 'ECZANE', sub: upperTr(/eczane/i.test(low) ? p.name : p.name + ' Eczanesi'), bg: [250, 250, 250], fg: [212, 17, 27], fg2: [24, 24, 26], font: r.pick([kalin, duz]), style: 'letters', inside: 'S_PHARM', frame: r.pick<RGB>([[228, 230, 230], [60, 62, 66]]), blade: 'eczane', pier: false };
   }
-  return {
+  const spec: SignSpec = {
     pier: r.chance(br ? 0.25 : 0.55), goods: gd && r.chance(gd[1]) ? gd[0] : undefined,
-    text, sub, bg: hex(p.sign?.bg ?? pal[0]), fg: hex(p.sign?.fg ?? (own ? (lumOf(p.sign!.bg!) > 140 ? '#1a1a1a' : '#ffffff') : pal[1])), accent: pal[2] && !own ? hex(pal[2]) : undefined, font, style, inside: cat.inside,
+    text, sub, posters: SALE.has(p.cat), bg: hex(p.sign?.bg ?? pal[0]), fg: hex(p.sign?.fg ?? (own ? (lumOf(p.sign!.bg!) > 140 ? '#1a1a1a' : '#ffffff') : pal[1])), accent: pal[2] && !own ? hex(pal[2]) : undefined, font, style, inside: roomOf(p),
     awning: aw, stripes: aw ? r.chance(0.4) : undefined,
     frame: r.pick<RGB>([[52, 55, 58], [228, 230, 230], [148, 150, 150], [96, 62, 38], [30, 30, 32]]),
     blade: r.next() < (cat.blade ?? 0.18) ? 'yazi' : null,
   };
+  if (brand) { const [bg, fg] = brandColours(brand, p.sign?.bg); Object.assign(spec, { brand, bg, fg, sub: dealer(brand, p.name), accent: undefined, awning: undefined, pier: false, style: 'light', font: brand.font ?? kalin, blade: spec.blade ?? (brand.badge && p.cat !== 'market' ? 'yazi' : null) }); }
+  return spec;
 }

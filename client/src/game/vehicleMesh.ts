@@ -4,7 +4,7 @@ import { buildCar, buildWheel, type CarModel } from './models/carbody';
 import { CLOCK, shellMaterial } from './models/shell';
 import type { Level } from './models/vehicles/body';
 import { Shade } from './models/vehicles/shade';
-import { order } from './models/vehicles/shop';
+import { hurry, order } from './models/vehicles/shop';
 import { Signs, lookOf, trimOf } from './models/vehicles/signs';
 import { WHEEL_STYLES, disc, styleOf, type WheelStyle } from './models/vehicles/wheels';
 import { CAR_KINDS, SPECS, type CarKind } from './specs';
@@ -121,6 +121,9 @@ function shadowed(full: THREE.BufferGeometry, simple: THREE.BufferGeometry): THR
   return g;
 }
 
+/** The name one reads on the screen: like `label`, only that one body went by two names, and each car says at its back which. */
+export const nameOf = (kind: CarKind, id: string): string => (kind === 'eski' && lookOf(id).variant % 2 ? 'Tofaş Doğan' : SPECS[kind].label);
+
 const WHITE = new THREE.Color(1, 1, 1);
 const DOOR_OPEN_S = 2.1;
 interface Built { model: CarModel; body: Pool; glass: Pool | null }
@@ -139,6 +142,7 @@ export class VehicleMesh {
   /** By kind: level 0 to 3. The better ones come from a worker and are put in place one by one. */
   private readonly built_ = new Map<CarKind, (Built | undefined)[]>();
   private readonly arrived: [CarKind, Level, CarModel][] = [];
+  private readonly asked = new Set<string>();
   private readonly wheels = new Map<string, Pool>();
   private readonly drum = buildWheel(0);
   private readonly wheelMid: Pool;
@@ -168,12 +172,24 @@ export class VehicleMesh {
 
   constructor(private readonly kinds: readonly CarKind[] = CAR_KINDS) {
     for (const kind of kinds) this.place(kind, 0, buildCar(kind, 0));
-    // The middle ones of all kinds first, they cast the shadows of the others too.
-    for (const level of [1, 2, 3] as const) for (const kind of kinds) void order(kind, level).then((m) => this.arrived.push([kind, level, m]));
     this.wheelMid = new Pool(this.drum, this.mat, 400, false);
     this.wheelFar = new Pool(disc(), this.mat, 1200, false);
     this.beams = makeBeams(160);
     this.group.add(this.wheelMid.mesh, this.wheelFar.mesh, this.signs.mesh, this.shade.mesh, this.beams);
+    // The better models with their windows arrive late; the shader of the glass is translated with the others.
+    this.group.add(new Pool(new THREE.BufferGeometry().copy(this.drum), this.glassMat, 1, false).mesh);
+  }
+  /** Asks for a better model the first time one is needed; the middle one always comes first, it casts the shadows of the others. */
+  private want(kind: CarKind, level: Level, near = 1000): void {
+    for (let l = 1; l <= level; l++) {
+      const key = kind + l;
+      if (this.asked.has(key)) {
+        hurry(kind, l as Level, near);
+        continue;
+      }
+      this.asked.add(key);
+      void order(kind, l as Level, near).then((m) => this.arrived.push([kind, l as Level, m]));
+    }
   }
   private wheel(style: WheelStyle, level: 1 | 2): Pool {
     const key = style + level;
@@ -202,6 +218,7 @@ export class VehicleMesh {
   }
   /** All models in place, for pictures and tests. */
   async finish(): Promise<void> {
+    for (const kind of this.kinds) this.want(kind, 3);
     await Promise.all(this.kinds.flatMap((kind) => ([1, 2, 3] as const).map((l) => order(kind, l))));
     await new Promise((r) => setTimeout(r));
     for (const a of this.arrived.splice(0)) this.place(...a);
@@ -246,6 +263,7 @@ export class VehicleMesh {
     const levels = this.built_.get(v.kind);
     if (!levels) return;
     let level: Level = hero ? 3 : distance < this.detailRange * (v.busy ? 0.7 : 0.3) ? 2 : distance < this.detailRange * 0.75 ? 1 : 0;
+    if (level && !levels[level]) this.want(v.kind, level, distance);
     while (level > 0 && !levels[level]) level--;
     const pool = levels[level]!;
     let c = this.colours.get(v.color);

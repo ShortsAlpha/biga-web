@@ -40,7 +40,13 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   const lots = data.areas.filter((a) => a.kind === 'parking').map((a) => a.p);
   // Village buses first: they need the most room. The world names their places; without them, side by side on their own yard.
   const small = KINDS.filter((k) => k !== 'otobus' && k !== 'belediye' && k !== VAN && k !== FRIEND);
-  const reserved = data.spawns.length * small.length;
+  // Players appear at the spawns and on the squares with a name.
+  const squares = data.areas.filter((a) => a.kind === 'plaza' && a.name).map(({ p }) => {
+    const n = p.length / 2;
+    return { x: p.reduce((s, v, i) => (i % 2 ? s : s + v / n), 0), z: p.reduce((s, v, i) => (i % 2 ? s + v / n : s), 0) };
+  });
+  const places = [...data.spawns, ...squares];
+  const reserved = places.length * small.length;
   {
     const bus = 'otobus' as const;
     n = reserved;
@@ -103,8 +109,11 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     put(FRIEND, FRIEND_WHITE, car.x, car.z, car.yaw, 0, true);
   }
 
-  // One of each kind close to every place where players appear: at the edge of the nearest streets, else wherever there is room.
-  for (const [i, s] of data.spawns.entries()) {
+  /** Is the ground there as high as the street beside it? Not down a bank, nor in the bed of the river. */
+  const level = (x: number, z: number, p: { x: number; z: number }) => Math.abs(ground.groundAt(x, z) - ground.groundAt(p.x, p.z)) < 0.7;
+
+  // One of each kind close to every place where players appear, always at the edge of a street, the nearest ones first.
+  for (const [i, s] of places.entries()) {
     await tick();
     const rnd = random(900 + i);
     let k = 0;
@@ -115,21 +124,15 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
       k++;
     };
     const p = { x: 0, z: 0, dx: 0, dz: 0 };
-    let street = 0;
-    for (const r of nearRoads(data, s.x, s.z, 70)) {
+    for (const reach of [45, 110, 190]) for (const r of nearRoads(data, s.x, s.z, reach + 25)) {
       const len = lengthOf(r.p);
       const off = Math.max(r.w / 2 + 1.6, 2.6);
-      if (!street) along(r.p, len / 2, p), (street = yawOf(p.dx, p.dz));
       for (let d = 8; d < len - 8 && k < small.length; d += 3.5) {
         along(r.p, d, p);
         const far = Math.hypot(p.x - s.x, p.z - s.z);
-        if (far < 45 && far > 4) next(p.x - p.dz * off, p.z + p.dx * off, yawOf(p.dx, p.dz));
+        const [x, z] = [p.x - p.dz * off, p.z + p.dx * off];
+        if (far < reach && far > 4 && level(x, z, p)) next(x, z, yawOf(p.dx, p.dz));
       }
-    }
-    for (let q = 0; q < 700 && k < small.length; q++) {
-      const a = q * 2.4;
-      const d = 7 + Math.sqrt(q) * 2.4;
-      next(s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, street);
     }
   }
   n = reserved + BUSES;
@@ -157,7 +160,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
       const off = clamp(r.w / 2 + 0.2, 2.6, 9);
       const x = p.x - p.dz * off * side;
       const z = p.z + p.dx * off * side;
-      if (lane(x, z, i) || lots.some((a) => inside(a, x, z))) n++;
+      if (lane(x, z, i) || !level(x, z, p) || lots.some((a) => inside(a, x, z))) n++;
       else put(kind, color, x, z, yawOf(p.dx * side, p.dz * side));
     }
   }

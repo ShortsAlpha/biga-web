@@ -121,8 +121,9 @@ export function outsideMaterial(set: PbrSet, pics: THREE.Texture, night: { value
 export function glassMaterial(far: { value: number }, glow: { value: THREE.Color }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0, roughness: 0.04, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide }); m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uFar: far, uGlow: glow }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFar; uniform vec3 uGlow;')
-      .replace('#include <opaque_fragment>', `float veil=mix(.05,1.,uFar); outgoingLight*=gl_FrontFacing?1.:.25; outgoingLight+=uGlow*uFar; gl_FragColor=vec4(outgoingLight,veil);`)
+    Object.assign(s.uniforms, { uFar: far, uGlow: glow }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDoor;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDoor=step(1.5,uv.x);'); // uv.x = 2: an open doorway, there only from afar
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFar; uniform vec3 uGlow; varying float vDoor;')
+      .replace('#include <opaque_fragment>', `float veil=mix(vDoor>.5?0.:.05,1.,uFar); outgoingLight*=(gl_FrontFacing?1.:.25)*(vDoor>.5?uFar*.2:1.); outgoingLight+=uGlow*uFar; gl_FragColor=vec4(outgoingLight,veil);`)
       .replace('#include <premultiplied_alpha_fragment>', '');
   };
   m.customProgramCacheKey = () => 'dukkan-cam'; m.name = 'cam'; return m;

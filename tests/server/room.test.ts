@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 
 describe('CityRoom', () => {
-  it('lets in with the code, however it is written, and shows who is there', async () => {
+  it('knows a friend by the key, however it is written, and shows who is there', async () => {
     const a = await join('Şule');
     const b = new Client('Çağrı');
     all.push(b);
@@ -34,9 +34,11 @@ describe('CityRoom', () => {
     expect((await old.wait('err')).code).toBe('surum');
     expect(await old.gone()).toBe(CLOSE.surum);
     for (let i = 0; i < MAX_PLAYERS; i++) await join(`Oyuncu ${i}`);
-    const more = await new Client('Fazla').connect();
+    const more = await new Client('Fazla').connect(null);
     expect((await more.wait('err')).code).toBe('dolu');
     expect(await more.gone()).toBe(CLOSE.dolu);
+    // Friends always get in.
+    await join('Geç kalan');
     const rude = await new Client('Kaba').connect(CODE, { name: '' });
     expect(await rude.gone()).toBe(CLOSE.mesaj);
   });
@@ -164,6 +166,12 @@ describe('CityRoom', () => {
     expect(await a.wait('hour')).toMatchObject({ n: 'B', h: null, shift: 0 });
   });
 
+  it('tells the others where a held-up traffic car is', async () => {
+    const [a, b] = [await join('A'), await join('B')];
+    a.send({ t: 'q', k: Date.now(), l: [[14, 7.5, 0, 0]] });
+    expect(await b.wait('q')).toMatchObject({ i: a.id, l: [[14, 7.5, 0, 0]] });
+  });
+
   it('answers the clock', async () => {
     const a = await join('A');
     a.send({ t: 'ping', c: 123.5 });
@@ -199,13 +207,11 @@ describe('CityRoom', () => {
   }, 180_000);
 
   // Last: it uses up the guesses of this address.
-  it('refuses wrong codes, and after too many also the right one', async () => {
-    for (let i = 0; i < 8; i++) {
-      const c = await new Client('Meraklı').connect(`tahmin-${i}`);
-      expect((await c.wait('err')).code).toBe('kod');
-      expect(await c.gone()).toBe(CLOSE.kod);
+  it('takes a wrong key for a guest, and after too many also the right one', async () => {
+    for (let i = 0; i < 9; i++) {
+      const c = await new Client('Meraklı').connect(i < 8 ? `tahmin-${i}` : CODE);
+      expect((await c.wait('welcome')).friend).toBe(false);
+      await c.close();
     }
-    const c = await new Client('Meraklı').connect();
-    expect((await c.wait('err')).code).toBe('bekle');
   });
 });

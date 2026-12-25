@@ -1,12 +1,12 @@
 import type { Road } from '@shared/world';
 import { bbox, clamp, Grid, hash2, inPoly, lineAt, lineLen, polyDist, rng, segDist } from './geo';
-import { BUS_LOT, BUS_STOPS, DRESSED_MEDIANS, EXTRA_LIGHTS, FENCED, GRAVEL_LOTS, KEEP_OUT, GROVES, LANDMARKS, railOf, SQUARE_LAWNS, TAXIS, TREE_ROWS, WIDE_STREETS } from './places';
+import { BUS_LOT, BUS_STOPS, DRESSED_MEDIANS, DUR_SIGNS, EXTRA_LIGHTS, FENCED, GRAVEL_LOTS, KEEP_OUT, GROVES, LANDMARKS, railOf, SQUARE_LAWNS, TAXIS, TREE_ROWS, WIDE_STREETS } from './places';
 import { Mesh } from './chunk';
 import { L, type MeshData } from './layers';
 import { type Surface } from './surface';
 
 /** Decides where trees and street furniture stand. Runs in a worker; the same data always gives the same town. */
-export const KINDS = [ 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duraklevha', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet'] as const;
+export const KINDS = [ 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duraklevha', 'dur', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet'] as const;
 export type Kind = (typeof KINDS)[number];
 /** Trees by species; height and crown radius in metres, `kirec` = trunk whitewashed. The order is the number stored in `Layout.trees`. */
 export const SPECIES = ['cinar', 'fistikcami', 'cam', 'sedir', 'ladin', 'servi', 'palmiye', 'akcaagac', 'ihlamur', 'kavak', 'sogut', 'akasya', 'zeytin', 'meyve', 'fidan'] as const;
@@ -61,6 +61,14 @@ export function buildLayout(s: Surface): Layout {
   const areas = d.areas.map((a) => ({ ...a, bb: bbox(a.p) })), areaAt = (x: number, z: number, re: RegExp) => areas.find((a) => re.test(a.kind) && x > a.bb[0] && x < a.bb[2] && z > a.bb[1] && z < a.bb[3] && inPoly(x, z, a.p));
 
   for (const q of KEEP_OUT) put(q.x, q.z, q.r);
+  const durs: { x: number; z: number }[] = []; for (const q of DUR_SIGNS) { // on the right of the street that ends there, facing whoever arrives
+    let best = 14, at: { x: number; z: number; yaw: number } | null = null;
+    for (const r of d.roads) if (r.car && !r.bridge && (!q.road || r.name === q.road)) for (const e of [0, 1]) {
+      if (r.oneway && (r.oneway === 1) !== (e === 1)) continue; const L = lineLen(r.p), end = lineAt(r.p, e ? L : 0), D = Math.hypot(end[0] - q.x, end[1] - q.z); if (D >= best || L < 12) continue;
+      const g = e ? 1 : -1; for (let b = 5; b < Math.min(16, L - 2); b += 0.5) { const [ax, az, tx, tz] = lineAt(r.p, e ? L - b : b), dx = tx * g, dz = tz * g, o = r.w / 2 + 0.35, x = ax - dz * o, z = az + dx * o; if (s.near(x, z).c < 0.2 || s.wallAt(x, z, 1) < 0.45) continue; best = D; at = { x, z, yaw: Math.atan2(dx, dz) }; break; }
+    }
+    if (at) { add('dur', at.x, at.z, at.yaw); put(at.x, at.z, 0.4); durs.push(at); }
+  }
   for (const q of EXTRA_LIGHTS) lights.push(q.x, s.groundAt(q.x, q.z) + q.h, q.z);
   // --- hand-made places before anything generated
   for (const m of LANDMARKS) {
@@ -121,20 +129,20 @@ export function buildLayout(s: Surface): Layout {
     }
   };
   for (const b of s.bays) for (let i = 0, n = b.length; i < n / 2 - 2; i += 2) { // bays at right angles along a street: from its edge outwards
-    const ax = b[i]!, az = b[i + 1]!, bx = b[i + 2]!, bz = b[i + 3]!, l = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / l, dz = (bz - az) / l, g = inPoly(ax + dx * l * 0.5 - dz, az + dz * l * 0.5 + dx, b) ? 1 : -1; for (let t = 0; t < l; t += 0.5) { const x = ax + dx * t - dz * 2.75 * g, z = az + dz * t + dx * 2.75 * g, yaw = Math.atan2(-dx, -dz) + (Math.PI / 2) * g; if (!hits(x, z, yaw)) stall(x, z, yaw, b, 0.78); }
+    const ax = b[i]!, az = b[i + 1]!, bx = b[i + 2]!, bz = b[i + 3]!, l = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / l, dz = (bz - az) / l, g = inPoly(ax + dx * l * 0.5 - dz, az + dz * l * 0.5 + dx, b) ? 1 : -1; for (let t = 0; t < l; t += 0.5) { const x = ax + dx * t - dz * 2.75 * g, z = az + dz * t + dx * 2.75 * g, yaw = Math.atan2(-dx, -dz) + (Math.PI / 2) * g; if (!hits(x, z, yaw)) stall(x, z, yaw, b, 0.62); }
   }
   for (const q of GRAVEL_LOTS) { // left anyhow on a gravel plot
     const b = bbox(q.ring); if (q.van) { put(q.van.x, q.van.z, 2.4); sg.add(q.van.x, q.van.z, q.van.x, q.van.z, stalls.push(q.van.x, q.van.z, q.van.yaw, 1.5, 3.4) / 5 - 1); }
     for (let i = 0, n = 0; i < 160 && n < q.cars; i++) { const x = b[0] + R() * (b[2] - b[0]), z = b[1] + R() * (b[3] - b[1]), yaw = (R() < 0.6 ? 0.1 : 1.6) + (R() - 0.5) * 0.7, m = stalls.length, l = bays.length; stall(x, z, yaw, q.ring, 1); if (stalls.length > m) n++; bays.length = l; }
   }
   for (const a of areas) {
-    if (a.kind !== 'parking' || !inPlay(a.p[0]!, a.p[1]!)) continue; const z0 = s.zoneAt((a.bb[0] + a.bb[2]) / 2, (a.bb[1] + a.bb[3]) / 2), fill = z0 === 2 ? 0.86 : z0 === 1 ? 0.6 : 0.4, n = a.p.length;
+    if (a.kind !== 'parking' || !inPlay(a.p[0]!, a.p[1]!)) continue; const z0 = s.zoneAt((a.bb[0] + a.bb[2]) / 2, (a.bb[1] + a.bb[3]) / 2), fill = z0 === 2 ? 0.58 : z0 === 1 ? 0.38 : 0.22, n = a.p.length; // busy in the centre, but never full
     if (inPoly(BUS_LOT.x, BUS_LOT.z, a.p)) { // village buses in long rows, with lanterns and trees between them
       driveSlots(a.p);
       const e = longest(a.p), dx = e[0], dz = e[1], yaw = Math.atan2(-dx, -dz) + Math.PI / 2, cx = BUS_LOT.x, cz = BUS_LOT.z;
       let lastRow = -99, n = 0; for (let row = -46; row < 46; row += 1) {
         const big = n % 3 !== 2; HL = big ? 3.85 : 3.05; HW = big ? 1.5 : 1.35; if (row - lastRow < (n % 2 ? HL * 2 + 0.3 : HL * 2 + 6.5)) continue; let got = 0;
-        for (let t = -110; t < 110; t += 0.7) { if (Math.abs(((t % 42) + 42) % 42 - 21) < 3) continue; const x = cx + dx * t - dz * row, z = cz + dz * t + dx * row; if (z > BUS_LOT.north && !hits(x, z, yaw)) { const m = stalls.length; stall(x, z, yaw, a.p, 0.8, true); if (stalls.length > m) got++; } } if (got > 3) { lastRow = row; n++; }
+        for (let t = -110; t < 110; t += 0.7) { if (Math.abs(((t % 42) + 42) % 42 - 21) < 3) continue; const x = cx + dx * t - dz * row, z = cz + dz * t + dx * row; if (z > BUS_LOT.north && !hits(x, z, yaw)) { const m = stalls.length; stall(x, z, yaw, a.p, 0.6, true); if (stalls.length > m) got++; } } if (got > 3) { lastRow = row; n++; }
       }
       HW = 1.2; HL = 2.45;
       for (let t = -100; t < 100; t += 14) for (const row of [-18, -5, 15, 28]) { const x = cx + dx * t - dz * row, z = cz + dz * t + dx * row; if (!inPoly(x, z, a.p) || !free(x, z, 0.8, 0.6) || hits(x, z, yaw)) continue; if (Math.round(t / 14) % 3 === 0) { add('lamba', x, z, yaw); put(x, z, 0.4); lights.push(x, s.h(x, z) + 4.2, z); } else { plant(R() < 0.6 ? 'akcaagac' : 'ihlamur', x, z, { big: 0.3 + R() * 0.5 }); put(x, z, 0.8); } }
@@ -156,7 +164,7 @@ export function buildLayout(s: Surface): Layout {
     if (m.cut || !m.road) continue; const trunk = m.road.cls === 'trunk', kib = m.road.cls === 'primary' && !DRESSED_MEDIANS.includes(m.road.name ?? ''); if (!trunk && !kib) continue; let t = 30;
     for (let i = 0; i < m.w.length; i++) {
       const x = m.p[i * 2]!, z = m.p[i * 2 + 1]!; t += 4; if (!inPlay(x, z) || s.near(x, z).c < 0.35 || underDeck(x, z, 1.5) || (kib && s.zoneAt(x, z) === 2)) continue; const j = Math.min(i + 1, m.w.length - 1), dx = m.p[j * 2]! - m.p[(j - 1) * 2]!, dz = m.p[j * 2 + 1]! - m.p[(j - 1) * 2 + 1]!, yaw = Math.atan2(-dx, -dz);
-      if (t >= 38 && !crowded(x, z, 0.4)) { add(trunk ? 'ikiz' : 'dortlu', x, z, yaw); put(x, z, 0.4); t = 0; const y = s.h(x, z); for (const g of trunk ? [-2.6, 2.6] : [-1.2, 1.2]) lights.push(x + Math.cos(yaw) * g, y + 10, z - Math.sin(yaw) * g); }
+      if (t >= 38 && !crowded(x, z, 0.4)) { add(trunk ? 'ikiz' : 'dortlu', x, z, yaw); put(x, z, 0.4); t = 0; const y = s.h(x, z); for (const g of trunk ? [-2.6, 2.6] : [-2.2, 2.2]) lights.push(x + Math.cos(yaw) * g, y + 10, z - Math.sin(yaw) * g); }
       else if (trunk && i % 3 === 1 && m.w[i]! > 2 && !crowded(x, z, 0.5)) { add('top', x + (R() - 0.5), z + (R() - 0.5), R() * 6, 1 + R() * 0.6); put(x, z, 0.5); }
       if (trunk && m.w[i]! < 4.5 && m.w[i]! > 0.9) for (const g of [-1, 1]) { const o = g * (m.w[i]! / 2 - 0.3), l = Math.hypot(dx, dz) || 1, px = x - (dz / l) * o, pz = z + (dx / l) * o; if (s.near(px, pz).c > 0.1) add('bariyer', px, pz, Math.atan2(-dz, dx) + (g > 0 ? Math.PI : 0)); }
     }
@@ -179,6 +187,11 @@ export function buildLayout(s: Surface): Layout {
       const [x, z, dx, dz] = lineAt(r.p, t); g = -g;
       for (const side of both ? [1, -1] : [g, -g]) { const o = side * (r.w / 2 + 0.4), px = x - dz * o, pz = z + dx * o; if (!free(px, pz, 0.15, 0.2, 0.25)) continue; lamp(kind, px, pz, Math.atan2(dz * -side, -dx * -side)); if (!both) break; }
     }
+  }
+  // Avenues and dual carriageways are lit from the median; where it is too narrow or a junction interrupts it, poles stand at the edge instead
+  for (const r of d.roads) if (r.car && !r.bridge && /^(primary|trunk|trunk_link|secondary)$/.test(r.cls)) for (let t = 5, L = lineLen(r.p); t < L; t += 9) {
+    const [x, z, dx, dz] = lineAt(r.p, t); if (!inPlay(x, z)) continue; let near = 1e9; for (let i = 0; i < lights.length; i += 3) near = Math.min(near, Math.hypot(lights[i]! - x, lights[i + 2]! - z)); if (near < (r.cls === 'secondary' ? 21 : 19)) continue;
+    const g = r.oneway === -1 ? -1 : 1, trunk = r.cls.startsWith('trunk'); for (const side of [g, -g]) { const o = side * (r.w / 2 + (trunk ? 2.8 : 0.4)), px = x - dz * o, pz = z + dx * o; if (!free(px, pz, 0.15, 0.2, 0.25) || underDeck(px, pz, 1)) continue; lamp('direk', px, pz, Math.atan2(dz * -side, -dx * -side)); break; }
   }
   const ornate = s.decks.filter((k) => railOf(k) === 'lattice');
   const deckAt = (k: (typeof s.decks)[number], t: number, l: number) => { const i = Math.min(k.s.length - 1, Math.round((t / k.len) * (k.s.length - 1))); return { x: k.p[i * 2]! + k.n[i * 2]! * l, z: k.p[i * 2 + 1]! + k.n[i * 2 + 1]! * l, y: k.y[i]! + 0.15, nx: k.n[i * 2]!, nz: k.n[i * 2 + 1]! }; };
@@ -254,7 +267,7 @@ export function buildLayout(s: Surface): Layout {
       for (let t = 10 + R() * 20; t < L - 6; t += 34 + R() * 20) { const p = walkSide(r, t, g, 0.55), w = R(); if (!free(p.x, p.z, 0.4, 0.1, 0.7)) continue; const k: Kind = w < 0.4 ? 'cop' : w < 0.72 ? 'saksi' : wide ? 'bank' : 'cop'; add(k, p.x, p.z, p.yaw + Math.PI); put(p.x, p.z, k === 'bank' ? 0.9 : 0.5); }
       if (r.sidewalk >= 1.7) for (let t = 9 + 4 * R(); t < L - 7; t += 11) { const p = walkSide(r, t, g, 0.75); if (free(p.x, p.z, 0.3, 0.1, 1)) { plant('fidan', p.x, p.z, { kirec: true }); put(p.x, p.z, 0.35); } }
       for (let t = 5 + R() * 30; t < L - 6; t += 48 + R() * 60) { const p = walkSide(r, t, g, r.sidewalk - 0.42); if (r.sidewalk > 1.9 && free(p.x, p.z, 0.35, 0.1, 0.4)) { add('pano', p.x, p.z, p.yaw + Math.PI / 2 + (R() - 0.5) * 0.4, 1, [0xffffff, 0xf4d35e, 0xd6493a, 0x3f7fbf, 0xeeeeee][Math.floor(R() * 5)]!); put(p.x, p.z, 0.4); } }
-      for (let t = 14 + R() * 60; t < L - 6; t += 150) { const p = walkSide(r, t, g, 0.2); if (free(p.x, p.z, 0.1, 0.1, 0.4)) { add('levha', p.x, p.z, p.yaw + Math.PI / 2); put(p.x, p.z, 0.2); } }
+      for (let t = 14 + R() * 60; t < L - 6; t += 150) { const p = walkSide(r, t, g, 0.2); if (free(p.x, p.z, 0.1, 0.1, 0.4) && !durs.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 15)) { add('levha', p.x, p.z, p.yaw + Math.PI / 2); put(p.x, p.z, 0.2); } }
       if (hash2(mz, mx + g) < 0.55) for (let t = 8 + R() * 25; t < L - 6; t += 26 + R() * 40) for (let q = 0, n = 1 + Math.floor(R() * 3); q < n; q++) { const p = walkSide(r, t + q * 0.95, g, 0.95); if (r.sidewalk > 1.6 && free(p.x, p.z, 0.4, 0.1, 0.95)) { add('moto', p.x, p.z, p.yaw + 0.25, 1, [0x9e1b1b, 0x202225, 0xe8e8e8, 0x1d3a66, 0xb0b4b8][Math.floor(R() * 5)]!); put(p.x, p.z, 0.42); } }
     }
   }
@@ -274,12 +287,12 @@ export function buildLayout(s: Surface): Layout {
   for (const r of d.roads) if (r.car && !r.bridge && r.surface !== 'dirt' && s.zoneAt(r.p[0]!, r.p[1]!) > 0) for (let t = R() * 30, L = lineLen(r.p); t < L; t += 14 + R() * 40) { const [x, z, dx, dz] = lineAt(r.p, t), o = (r.oneway || r.w < 5 ? 0 : (R() < 0.5 ? 1 : -1) * r.w * 0.25) + (R() - 0.5) * 0.5; blot(x - dz * o, z + dx * o, 0.12 + R() * 0.3, 1 + R() * 1.6, Math.atan2(-dx, -dz)); }
 
   // --- lamp light on the ground, seen from above
-  const g = s.grid, cell = 2, w = Math.floor(((g.cols - 1) * 5) / cell), h = Math.floor(((g.rows - 1) * 5) / cell), acc = new Float32Array(w * h), rad = 14; // full under the lamp, a quarter at 9 m, nothing at 14 m
+  const g = s.grid, cell = 2, w = Math.floor(((g.cols - 1) * 5) / cell), h = Math.floor(((g.rows - 1) * 5) / cell), acc = new Float32Array(w * h); // the higher the lamp, the wider and softer its pool: the curled lamps of the çarşı reach 15 m, street lamps 26 m, the tall ones of the avenues 30 m
   for (let i = 0; i < lights.length; i += 3) {
-    const cx = (lights[i]! - g.minX) / cell - 0.5, cz = (lights[i + 2]! - g.minZ) / cell - 0.5, k = rad / cell;
-    for (let q = Math.max(0, Math.ceil(cz - k)); q <= Math.min(h - 1, cz + k); q++) for (let p = Math.max(0, Math.ceil(cx - k)); p <= Math.min(w - 1, cx + k); p++) { const e = (Math.hypot(p - cx, q - cz) * cell) / rad; if (e < 1) acc[q * w + p]! += (1 - e * e) ** 3 * (1 - 0.18 * e); }
+    const tall = lights[i + 1]! - s.groundAt(lights[i]!, lights[i + 2]!, lights[i + 1]!), rad = tall > 9 ? 30 : tall > 7 ? 26 : 15, core = tall > 9 ? 13 : tall > 7 ? 10 : 7, gain = tall > 9 ? 0.6 : tall > 7 ? 0.85 : 1; const cx = (lights[i]! - g.minX) / cell - 0.5, cz = (lights[i + 2]! - g.minZ) / cell - 0.5, k = rad / cell;
+    for (let q = Math.max(0, Math.ceil(cz - k)); q <= Math.min(h - 1, cz + k); q++) for (let p = Math.max(0, Math.ceil(cx - k)); p <= Math.min(w - 1, cx + k); p++) { const e = (Math.hypot(p - cx, q - cz) * cell) / rad; if (e < 1) acc[q * w + p]! += (gain * (1 - e * e) ** 2) / (1 + ((e * rad) / core) ** 2) ** 1.5; }
   }
-  const data = new Uint8Array(w * h); for (let i = 0; i < data.length; i++) data[i] = Math.min(255, (255 * (1 - Math.exp(-acc[i]! * 1.35))) / (1 - Math.exp(-1.35)));
+  const data = new Uint8Array(w * h); for (let i = 0; i < data.length; i++) data[i] = Math.min(255, acc[i]! * 255);
   const lines = new Mesh(); // each stall line in three pieces so that it follows the ground
   for (let i = 0; i < bays.length; i += 4) {
     const ax = bays[i]!, az = bays[i + 1]!, dx = bays[i + 2]! - ax, dz = bays[i + 3]! - az, l = Math.hypot(dx, dz), nx = (-dz / l) * 0.055, nz = (dx / l) * 0.055; let q: [number, number] | null = null;

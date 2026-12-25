@@ -4,9 +4,9 @@ import type { WheelStyle } from './wheels';
 
 /** Writing and pictures on a near vehicle: plates, boards, stickers. `what` picks it, see signs.ts; `only` as in `Shell`. */
 export interface SignAt {
-  what: 'plaka' | 'plaka2' | 'hedef' | 'taksi' | 'soz' | 'koop' | 'ucret' | 'bayrak' | 'belediye' | 'arma' | 'hat' | 'sehir' | 'engelli' | 'cikartma' | 'ikikapili';
+  what: 'plaka' | 'plaka2' | 'hedef' | 'taksi' | 'soz' | 'koop' | 'ucret' | 'bayrak' | 'belediye' | 'arma' | 'hat' | 'sehir' | 'engelli' | 'cikartma' | 'ikikapili' | 'rozet' | 'yazi';
   x: number; y: number; z: number; ry: number; rx?: number; w: number; h: number; only?: number;
-  /** Words of a plate that belongs to this very model; a vehicle's own `plate` goes before it. */
+  /** Words of a plate that belongs to this very model; a vehicle's own `plate` goes before it. Or which badge, which lettering (marks.ts). */
   text?: string;
   /** Seen from further away than the rest. */
   far?: boolean;

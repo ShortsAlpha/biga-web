@@ -53,13 +53,24 @@ export class StreetLight {
     });
     this.street = new THREE.Mesh(g, this.mat); this.scene.add(this.street);
   }
+  private find(scene: THREE.Scene): Dome | null {
+    if (!this.dome?.parent) { this.dome = null; scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.isShaderMaterial && m.uniforms.zen && m.uniforms.hor && m.uniforms.sunCol) this.dome = o as Dome; }); }
+    return this.dome;
+  }
+  /** Colour of the sky just above the horizon and of its glow around the sun, as the dome draws them. */
+  horizon(scene: THREE.Scene, air: THREE.Color, glow: THREE.Color): boolean {
+    const u = this.find(scene)?.material.uniforms; if (!u) return false;
+    air.copy(u.hor!.value as THREE.Color).lerp(u.zen!.value as THREE.Color, 0.05); glow.copy(u.sunCol!.value as THREE.Color).multiplyScalar(0.13 * Number(u.glow?.value ?? 1)); return true;
+  }
+  /** Programs that can be translated ahead of their first use. */
+  get material() { return this.mat; }
   /** The surroundings for this hour, or null while the scene has no sky of the expected kind. */
   update(scene: THREE.Scene, hour: number, night: number, sun: THREE.DirectionalLight | null): THREE.Texture | null {
-    if (!this.dome || !this.dome.parent) { this.dome = null; scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.isShaderMaterial && m.uniforms.zen && m.uniforms.hor && m.uniforms.sunCol) this.dome = o as Dome; }); if (!this.dome) return null; }
+    const d = this.find(scene); if (!d) return null;
     const now = performance.now(), off = Math.abs(hour - this.hour);
     if (this.map && (Math.min(off, 24 - off) < 0.09 || now - this.at < 160)) return this.map.texture;
     this.hour = hour; this.at = now;
-    const d = this.dome, u = d.material.uniforms, s = this.mat.uniforms, hor = u.hor!.value as THREE.Color, zen = u.zen!.value as THREE.Color;
+    const u = d.material.uniforms, s = this.mat.uniforms, hor = u.hor!.value as THREE.Color, zen = u.zen!.value as THREE.Color;
     if (sun) { (s.sun!.value as THREE.Vector3).copy(sun.position).sub(sun.target.position).normalize(); (s.sunCol!.value as THREE.Color).copy(sun.color).multiplyScalar(sun.intensity * 0.3183); }
     const sky = s.sky!.value as THREE.Color; sky.copy(zen).lerp(hor, 0.6); const g = sky.r * 0.25 + sky.g * 0.6 + sky.b * 0.15; sky.lerp(new THREE.Color(g, g, g), 0.65 * (1 - night)).multiplyScalar(0.8); s.night!.value = night;
     const parent = d.parent; this.scene.add(d);

@@ -1,8 +1,9 @@
 // Zemin kat dükkânı: çerçeve, vitrin, kapı, kepenk, tente, tabela, çıkma tabela.
 import { Frame, type Out, type Surf } from './geo';
 import { MODE, type LayerName } from './layers';
-import { mixc, Rng, scale, type RGB } from './rng';
+import { hex, mixc, Rng, scale, type RGB } from './rng';
 import { DOOR_W, type ShopPlan } from './shopPlan';
+import { brandRow, Pen } from './brands';
 import type { SignSpec } from './signs';
 import { FONT, measure, putText, upperTr } from './text';
 
@@ -26,7 +27,7 @@ export function shop(o: Out, a: ShopArgs): void {
   const mul = (x0: number, x1: number, y0: number, y1: number, col: RGB, out = 0.05) => { if (lod === 0) fr.box(g, x0, x1, y0, y1, d - 0.05, d + out, flat(col), y1 - y0 < 0.12 ? 'lr' : 'tu'); else fr.rect(g, x0, x1, y0, y1, d + 0.012, flat(col)); };
   if (!spec) { vacant(o, a, r, yS, signH, mul); return; }
 
-  const frame = spec.frame, kick = r.pick([0.12, 0.3, 0.45]), lit = 0.004 + r.next() * 0.82, [dA, dB] = plan.door, dY = yb + 2.18, ft = 0.055;
+  const frame = spec.frame, kick = r.pick([0.12, 0.3, 0.45]), lit = LATE.has(spec.inside) ? 0.6 + r.next() * 0.37 : 0.02 + r.next() * 0.43 /* kapanış saati: game/npc/hours.ts ile uyumlu */, [dA, dB] = plan.door, dY = yb + 2.18, ft = 0.055;
   // camlar: hepsi aynı odaya bakar
   const G = glass(spec.inside, frame, w, yS - yb, lit, r.int(256)), pane = (x0: number, x1: number, y0: number, y1: number) => { if (x1 - x0 < 0.05 || y1 - y0 < 0.05) return; const U = (x: number) => (x - u0) / w, Y = (y: number) => (y - yb) / (yS - yb); g.quad(P(x0, y0, d - 0.045), P(x1, y0, d - 0.045), P(x1, y1, d - 0.045), P(x0, y1, d - 0.045), G, [U(x0), Y(y0), U(x1), Y(y0), U(x1), Y(y1), U(x0), Y(y1)]); };
   pane(u0, dA, yb + kick, yS); pane(dB, u1, yb + kick, yS); pane(dA, dB, yb + 0.04, yS);
@@ -40,14 +41,17 @@ export function shop(o: Out, a: ShopArgs): void {
   if (lod === 0) { const hx = plan.doorRight ? dA + 0.13 : dB - 0.16; fr.box(g, hx, hx + 0.03, yb + 0.85, yb + 1.45, d + 0.09, d + 0.12, flat([200, 202, 204]), ''); for (const y of [yb + 0.9, yb + 1.38]) fr.box(g, hx, hx + 0.03, y, y + 0.03, d + 0.03, d + 0.1, flat([170, 172, 174]), 'f'); fr.box(g, dA + 0.1, dB - 0.1, yb + 0.02, yb + 0.05, d + 0.04, d + 0.5, { layer: 'PLASTER_OLD', col: [66, 62, 58] }, ''); } // kol ve paspas
   // camdaki yazı ve ilanlar
   if (lod === 0 && r.chance(0.5)) { const x = (dA - u0 > u1 - dB ? u0 : dB) + 0.22, h = r.range(0.45, 0.65); if (Math.max(dA - u0, u1 - dB) > 1.1) fr.pic(g, x, x + 0.5, yb + kick + 0.25, yb + kick + 0.25 + h, d - 0.03, { layer: 'PAPER', mode: MODE.SUB, variant: r.pick([0, 3]), col: [235, 235, 235] }); }
-  if (lod === 0 && r.chance(0.35) && Math.max(dA - u0, u1 - dB) > 1.6) { const left = dA - u0 > u1 - dB, x0 = left ? u0 : dB, x1 = left ? dA : u1; putText(o.text, fr, r.pick(['HOŞ GELDİNİZ', 'İNDİRİM', 'YENİ SEZON', 'AÇIK', 'KREDİ KARTI GEÇERLİDİR']), (left ? x0 : Math.max(x0, x1 - plan.pw)) + Math.min(plan.pw, x1 - x0) / 2, yb + 1.9, 0.13, Math.min(plan.pw, x1 - x0) * 0.74, d - 0.03, { font: FONT.duz, col: r.pick<RGB>([[250, 250, 248], [206, 30, 36], [240, 200, 40]]) }); }
+  if (lod === 0 && r.chance(0.35) && Math.max(dA - u0, u1 - dB) > 1.6) { const left = dA - u0 > u1 - dB, x0 = left ? u0 : dB, x1 = left ? dA : u1; putText(o.text, fr, r.pick(spec.posters ? ['HOŞ GELDİNİZ', 'İNDİRİM', 'YENİ SEZON', 'AÇIK', 'KREDİ KARTI GEÇERLİDİR'] : ['HOŞ GELDİNİZ', 'AÇIK', 'KREDİ KARTI GEÇERLİDİR']), (left ? x0 : Math.max(x0, x1 - plan.pw)) + Math.min(plan.pw, x1 - x0) / 2, yb + 1.9, 0.13, Math.min(plan.pw, x1 - x0) * 0.74, d - 0.03, { font: FONT.duz, col: r.pick<RGB>([[250, 250, 248], [206, 30, 36], [240, 200, 40]]) }); }
 
   // Tabela: gövde, kenar profili, kabartma harf, projektör
-  const sd = spec.style === 'light' ? 0.22 : 0.14, bgLit = spec.style === 'light' ? 0.004 + r.next() * 0.9 : 0, ink = { font: spec.font, col: spec.fg, lit: 0.004 + r.next() * 0.9 }, uA = u0 + 0.03, uB = u1 - 0.03, uc = (uA + uB) / 2, W = uB - uA;
+  const sd = spec.style === 'light' ? 0.22 : 0.14, bgLit = spec.brand ? 0.01 : spec.style === 'light' ? 0.004 + r.next() * 0.9 : 0, ink = { font: spec.font, col: spec.fg, lit: 0.004 + r.next() * 0.9 }, uA = u0 + 0.03, uB = u1 - 0.03, uc = (uA + uB) / 2, W = uB - uA;
   fr.box(g, uA, uB, yS, yS + signH, 0, sd, spec.style === 'letters' ? { layer: 'PANEL', col: spec.bg } : flat(spec.bg, bgLit));
   if (lod === 0) { const e = flat(mixc(spec.bg, spec.style === 'light' ? [190, 192, 194] : [30, 30, 30], 0.62)), q = 0.028; fr.box(g, uA - 0.02, uB + 0.02, yS + signH, yS + signH + q, 0, sd + 0.03, e); fr.box(g, uA - 0.02, uB + 0.02, yS - q, yS, 0, sd + 0.03, e); fr.box(g, uA - 0.02, uA, yS, yS + signH, 0, sd + 0.03, e, 'tu'); fr.box(g, uB, uB + 0.02, yS, yS + signH, 0, sd + 0.03, e, 'tu'); }
   if (spec.accent) fr.rect(g, uA, uB, yS + 0.03, yS + 0.03 + signH * 0.11, sd + 0.006, flat(spec.accent, bgLit));
-  if (lod < 2 && !a.mute) {
+  if (spec.brand) {
+    const B = spec.brand; if (B.stripe) { const t = signH * B.stripe[1], y0 = B.stripe[2] === 'alt' ? yS + 0.02 : yS + signH - t - 0.02; fr.rect(g, uA, uB, y0, y0 + t, sd + 0.006, flat(hex(B.stripe[0]), 0.01)); }
+    if (lod < 2 && !a.mute) brandRow(o, fr, B, uc, yS + signH * (B.stripe ? 0.57 : 0.5), signH, W * 0.9, sd + 0.014, spec.fg, spec.bg, lod, spec.sub?.toLocaleUpperCase('tr-TR'));
+  } else if (lod < 2 && !a.mute) {
     const two = !!spec.sub && signH > 0.6, raised = spec.style === 'letters', top = sd + (raised ? 0.07 : 0.012), side = scale(mixc(spec.fg, spec.bg, 0.25), 0.55), words = spec.text.split(' ');
     const put = (t: string, y: number, cap: number, st = ink) => { if (raised && lod === 0) for (let k = 0; k < 4; k++) putText(o.text, fr, t, uc, y, cap, W * 0.92, sd + 0.008 + k * 0.015, { font: st.font, col: k ? side : scale(spec.bg, 0.4) }); putText(o.text, fr, t, uc, y, cap, W * 0.92, top, st); };
     let cap = signH * (two ? 0.36 : 0.44); const y = yS + signH * (two ? 0.46 : 0.29), mw = (t: string) => (measure(t, spec.font) * cap) / 0.7;
@@ -84,6 +88,8 @@ export function decal(o: Out, f: Frame, u0: number, u1: number, y0: number, y1: 
   if (u1 - u0 < 0.05 || y1 - y0 < 0.05) return; o.text.quad(f.p(u0, y0, d), f.p(u1, y0, d), f.p(u1, y1, d), f.p(u0, y1, d), { layer, mode: MODE.DECAL, variant, col, lit: op }, [0, 0, reps, 0, reps, 1, 0, 1]);
 }
 /** Boş dükkân: kepenk, adsız işleyen vitrin, gazete kaplı cam ya da ilanlı boş cam. */
+/** Geç saate kadar açık yerler. */
+const LATE = new Set<LayerName>(['S_TEA', 'S_CAFE', 'S_CAFE2', 'S_FOOD', 'S_FOOD2', 'S_FISH', 'S_MARKET']);
 function vacant(o: Out, a: ShopArgs, r: Rng, yS: number, signH: number, mul: (x0: number, x1: number, y0: number, y1: number, col: RGB, out?: number) => void): void {
   const { fr, plan, yb, d, lod } = a, { u0, u1 } = plan, g = o.solid, w = u1 - u0, kind = r.next(), frame = r.pick<RGB>([[140, 142, 142], [90, 70, 54], [200, 200, 198], [58, 60, 64]]);
   fr.rect(g, u0, u1, yb - 0.4, yb + 0.06, d, { layer: 'MARBLE', col: [140, 136, 130] });
@@ -145,7 +151,8 @@ function blade(o: Out, fr: Frame, u: number, y: number, d0: number, w: number, h
     if (e) {
       for (const q of [[x0, x1, y, y + 0.05], [x0, x1, y + h - 0.05, y + h], [x0, x0 + 0.05, y, y + h], [x1 - 0.05, x1, y, y + h]] as const) f.rect(g, q[0], q[1], q[2], q[3], 0.004, flat([212, 17, 27], 0.01));
       putText(o.text, f, 'E', c, y + h * 0.2, h * 0.6, w, 0.012, { font: FONT.kalin, col: [212, 17, 27], lit: 0.01 });
-    } else if (lod < 2) {
+    } else if (lod < 2 && spec.brand?.badge) spec.brand.badge(new Pen(g, f, c, y + h / 2, Math.min(w, h) * 0.4, 0.008, spec.fg, spec.bg, 14));
+    else if (lod < 2) {
       const ws = spec.text.split(' '), m = Math.ceil(ws.length / 2), L = ws.length > 1 ? [ws.slice(0, m).join(' '), ws.slice(m).join(' ')] : [spec.text];
       L.forEach((q, i) => putText(o.text, f, q, c, y + (L.length === 1 ? h * 0.38 : i ? h * 0.18 : h * 0.57), h * 0.24, w * 0.88, 0.012, { font: spec.font, col: spec.fg, lit: 0.01 }));
     }

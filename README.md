@@ -34,9 +34,11 @@ TypeScript, [three.js](https://threejs.org), Preact, Vite. Online tarafı tek bi
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # grup kodunu buraya yaz
+cp .dev.vars.example .dev.vars   # arkadaşların davet anahtarını buraya yaz
 npm run dev                      # http://127.0.0.1:5190
 ```
+
+Oyuna herkes adını yazıp girer. Adresi bir kez `/#davet=<anahtar>` ile açan tarayıcı arkadaş sayılır: binalarla ilgili düzeltme notu yazabilir.
 
 `?stub=1` ile küçük bir deneme şehri açılır. Node 22 ya da üstü gerekir.
 

@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { PROTOCOL } from '@shared/protocol';
+
+/** The room without Cloudflare, to count what it writes. Everything else about it is tested against the real thing in server/. */
+vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(readonly ctx: unknown, readonly env: unknown) {} } }));
+vi.mock('../worker/ozel/fotolar', () => ({ PHOTOS: {}, PLATE: '' }));
+
+// Only Cloudflare has it.
+Object.assign(crypto.subtle, { timingSafeEqual: (a: Uint8Array, b: Uint8Array) => a.every((x, i) => x === b[i]) });
+
+interface Room { webSocketMessage(ws: unknown, raw: string): void; webSocketClose(ws: unknown, code: number): void }
+const socket = () => ({ readyState: 1, got: [] as { t: string }[], send(x: string) { this.got.push(JSON.parse(x) as { t: string }); }, close() {}, serializeAttachment() {}, deserializeAttachment: () => null });
+let writes: string[][];
+let kept: Record<string, unknown>;
+async function open(): Promise<Room> {
+  const file = '../worker/room';
+  const { CityRoom } = (await import(/* @vite-ignore */ file)) as { CityRoom: new (ctx: unknown, env: unknown) => Room };
+  let ready: Promise<unknown> = Promise.resolve();
+  const put = (a: string | Record<string, unknown>, b?: unknown) => {
+    const all = typeof a === 'string' ? { [a]: b } : a;
+    writes.push(Object.keys(all));
+    Object.assign(kept, structuredClone(all));
+    return Promise.resolve();
+  };
+  const ctx = {
+    storage: { get: (k: string) => Promise.resolve(kept[k]), list: () => Promise.resolve(new Map()), put, delete: () => Promise.resolve(true) },
+    blockConcurrencyWhile: (f: () => Promise<unknown>) => (ready = f()), getWebSockets: () => [], getTags: () => ['yerel'],
+  };
+  const room = new CityRoom(ctx, { ROOM_CODE: 'x', ASSETS: { fetch: () => Promise.reject(new Error('yok')) } });
+  await ready;
+  return room;
+}
+const hello = (room: Room, ws: unknown, name: string) => room.webSocketMessage(ws, JSON.stringify({ t: 'hello', v: PROTOCOL, key: 'x', name, color: '#336699', woman: false, sid: `${name}-12345678`, b: 'dev', p: [0, 0, 0, 0] }));
+const say = (room: Room, ws: unknown, m: object) => room.webSocketMessage(ws, JSON.stringify(m));
+const count = (what: string) => writes.filter((w) => w.includes(what)).length;
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: Date.UTC(2026, 11, 25, 18) });
+  writes = [];
+  kept = {};
+});
+afterEach(() => void vi.useRealTimers());
+
+it('writes the cars at most every two seconds, however fast somebody changes between them', async () => {
+  const room = await open();
+  const ws = socket();
+  hello(room, ws, 'Ali');
+  for (let i = 0; i < 80; i++) {
+    say(room, ws, { t: 'in', id: `p${1 + (i % 2)}`, seat: 'surucu', kind: 'sedan', color: '#ffffff', p: [1, 0, 0, 0] });
+    say(room, ws, { t: 'away', on: i % 2 === 0 });
+    say(room, ws, { t: 'chat', x: `${i}` });
+    await vi.advanceTimersByTimeAsync(250);
+  }
+  // Twenty seconds.
+  expect(ws.got.filter((m) => m.t === 'veh').length).toBeGreaterThan(20);
+  expect(count('vehicles')).toBeGreaterThan(5);
+  expect(writes.length).toBeLessThanOrEqual(11);
+});
+
+it('forgets nothing: the last change is written soon, and nothing keeps the room awake afterwards', async () => {
+  const room = await open();
+  const ws = socket();
+  hello(room, ws, 'Ali');
+  for (const id of ['p1', 'p2', 'p3']) say(room, ws, { t: 'in', id, seat: 'surucu', kind: 'sedan', color: '#ffffff', p: [1, 0, 0, 0] });
+  expect(vi.getTimerCount()).toBe(1);
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect((kept.vehicles as { id: string; seats: number[] }[]).find((v) => v.id === 'p3')!.seats[0]).toBe(1);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('writes at once when the last one leaves', async () => {
+  const room = await open();
+  const ws = socket();
+  hello(room, ws, 'Ali');
+  say(room, ws, { t: 'in', id: 'p1', seat: 'surucu', kind: 'sedan', color: '#ffffff', p: [1, 0, 0, 0] });
+  say(room, ws, { t: 'chat', x: 'iyi geceler' });
+  room.webSocketClose(ws, 1000);
+  expect((kept.vehicles as { seats: number[] }[])[0]!.seats[0]).toBe(0);
+  expect((kept.chat as { x: string }[])[0]!.x).toBe('iyi geceler');
+  expect(vi.getTimerCount()).toBe(0);
+});

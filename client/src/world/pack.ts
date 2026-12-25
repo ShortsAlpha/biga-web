@@ -34,4 +34,4 @@ export const SOURCES = ['chunk', 'geo', 'kit', 'layers', 'layout', 'places', 'po
 /** Which data the prepared file belongs to. */
 export const dataKey = (json: string, heights: number) => `${print(json)}|${json.length}|${heights}`;
 /** Heights are kept in centimetres; every thread then works with the same rounded values. */
-export const thaw = (b: Baked): Shape => ({ grid: { ...b.grid, a: Float32Array.from(b.grid.a, (v) => v / 100) }, decks: b.decks });
+export const thaw = (b: Baked): Shape => ({ grid: { ...b.grid, a: Float32Array.from(b.grid.a, (v) => v / 100) }, decks: b.decks, flats: b.flats });

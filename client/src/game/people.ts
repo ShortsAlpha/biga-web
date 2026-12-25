@@ -1,7 +1,8 @@
 import type { WorldData } from '@shared/world';
 import { along, clamp, lengthOf, lerp, random, slicer, yawOf } from './math';
 import { randomLook, type Look } from './models/human';
-import { offset } from './traffic';
+import { square, zones } from './quarter';
+import { kerb, offset } from './traffic';
 import type { Border } from './border';
 import type { Ground } from './worldApi';
 
@@ -11,10 +12,6 @@ export interface Stroller { line: number[]; len: number; speed: number; pause: n
 export interface Folk { x: number; z: number; yaw: number; v: number }
 
 export interface People { strollers: Stroller[]; grid: Map<number, Stroller[]> }
-/** Strollers by the squares their line touches, so that only near ones are looked at. */
-export const SQUARE = 64;
-export const square = (x: number, z: number) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE);
-
 export async function buildPeople(data: WorldData, ground: Ground, border: Border, center: { x: number; z: number }, tick = slicer()): Promise<People> {
   // Every street side is one candidate; the busy quarter and its pedestrian streets get most people.
   const sides: { road: number; off: number; weight: number }[] = [];
@@ -29,7 +26,8 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
     const near = zone(mid.x, mid.z);
     const w = len * (near === 'carsi' ? 22 : near === 'merkez' ? 1 : 0.12) * (r.car ? 1 : 1.8) * (Math.hypot(mid.x - center.x, mid.z - center.z) < 350 ? 1.6 : 1);
     if (r.car) {
-      const off = r.sidewalk > 0 ? r.w / 2 + r.sidewalk * 0.5 : r.w / 2 - 0.35;
+      // Without a pavement along the very edge, not on the street.
+      const off = r.sidewalk > 0 ? r.w / 2 + r.sidewalk * 0.5 : r.w / 2 + 0.55;
       sides.push({ road, off, weight: w }, { road, off: -off, weight: w });
     } else sides.push({ road, off: r.w * 0.22, weight: w }, { road, off: -r.w * 0.22, weight: w });
   });
@@ -37,6 +35,7 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
   let total = 0;
   for (const s of sides) sums.push((total += s.weight));
 
+  const road = kerb(data);
   const strollers: Stroller[] = [];
   const want = Math.min(950, Math.round(total / 220));
   for (let i = 0, tries = 0; strollers.length < want && tries < want * 4; i++, tries++) {
@@ -51,7 +50,7 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
     }
     const s = sides[lo]!;
     const r = data.roads[s.road]!;
-    const line = cut(offset(r.p, s.off + (rnd() - 0.5) * (r.car ? 0.7 : r.w * 0.4)), rnd, 150);
+    const line = beside(cut(offset(r.p, s.off + (rnd() - 0.5) * (r.car ? 0.7 : r.w * 0.4)), rnd, 150), road);
     const len = lengthOf(line);
     const look = randomLook(rnd);
     const one: Stroller = { line, len, speed: lerp(1.0, 1.55, rnd()), pause: lerp(2, 14, rnd()), phase: rnd() * 1000, look, night: rnd() < 0.35 };
@@ -69,33 +68,46 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
   return { strollers, grid };
 }
 
-/** Which quarter a place lies in: that of the nearest building within a square of its grid. */
-function zones(data: WorldData): (x: number, z: number) => string {
-  const m = new Map<number, string>();
-  const rank = { dis: 0, merkez: 1, carsi: 2 } as Record<string, number>;
-  for (const b of data.buildings) {
-    const k = square(b.p[0]!, b.p[1]!);
-    if ((rank[b.zone] ?? 0) >= (rank[m.get(k) ?? ''] ?? -1)) m.set(k, b.zone);
-  }
-  return (x, z) => m.get(square(x, z)) ?? 'dis';
-}
-
 /** A piece of at most `max` metres. */
 function cut(p: number[], rnd: () => number, max: number): number[] {
   const len = lengthOf(p);
   if (len <= max) return p;
   const from = rnd() * (len - max);
+  return between(p, from, from + max);
+}
+function between(p: number[], from: number, to: number): number[] {
   const a = { x: 0, z: 0, dx: 0, dz: 0 };
   const b = { ...a };
   along(p, from, a);
-  along(p, from + max, b);
+  along(p, to, b);
   const out = [a.x, a.z];
   for (let i = 0, s = 0; i + 1 < p.length; i += 2) {
     if (i) s += Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!);
-    if (s > from + 0.1 && s < from + max - 0.1) out.push(p[i]!, p[i + 1]!);
+    if (s > from + 0.1 && s < to - 0.1) out.push(p[i]!, p[i + 1]!);
   }
   out.push(b.x, b.z);
   return out;
+}
+/** Longest crossing, m. */
+const CROSS = 14;
+/**
+ * The longest part of a line that begins and ends off the carriageway, because people rest at the ends, and that crosses streets only
+ * in one go.
+ */
+function beside(line: number[], road: (x: number, z: number) => number): number[] {
+  const len = lengthOf(line);
+  const p = { x: 0, z: 0, dx: 0, dz: 0 };
+  let best = [0, 0];
+  let from = -1;
+  let last = 0;
+  for (let s = 0; s <= len; s += 0.5) {
+    along(line, s, p);
+    if (road(p.x, p.z) < 0.15) continue;
+    if (from < 0 || s - last > CROSS) from = s;
+    last = s;
+    if (last - from > best[1]! - best[0]!) best = [from, last];
+  }
+  return between(line, best[0]!, best[1]!);
 }
 function free(line: number[], len: number, ground: Ground, border: Border): boolean {
   const p = { x: 0, z: 0, dx: 0, dz: 0 };

@@ -73,17 +73,22 @@ export interface PbrSet {
 type Maps = Record<'color' | 'normal' | 'orh', Uint8Array[]>;
 interface Job { base: string; res: number; bc: boolean; done(m: Maps | null): void }
 const jobs: Job[] = [], busy = new Map<number, Job>();
-let pool: { w: Worker; free: boolean }[] = [], count = 0;
-/** At most two workers for all callers; they stop when the queue is empty. */
+let pool: { w: Worker; free: boolean }[] = [], count = 0, most = 2, held: Promise<unknown> | null = null;
+/** How many pictures are unpacked at a time: more behind the loading screen, few while somebody plays. */
+export function pbrWorkers(n: number): void { most = n; pump(); }
+/** The pictures wait for `p`. They are many and large, and would keep what the town cannot open without from arriving; until then every surface shows its mean colour. */
+export function pbrAfter(p: Promise<unknown>): void { held = p; const go = () => { if (held === p) { held = null; pump(); } }; p.then(go, go); }
+/** At most `most` workers for all callers; they stop when the queue is empty. */
 function pump() {
-  if (jobs.length && pool.length < 2) {
+  if (held) return;
+  if (jobs.length && pool.length < most) {
     const p = { w: new Worker(`${import.meta.env.BASE_URL}tex/pbr/isci.js`), free: true };
-    const end = (id: number, m: Maps | null) => { const j = busy.get(id); busy.delete(id); p.free = true; j?.done(m); pump(); };
+    const end = (id: number, m: Maps | null) => { const j = busy.get(id); busy.delete(id); p.free = true; j?.done(m); if (pool.length > most) { p.w.terminate(); pool = pool.filter((q) => q !== p); } pump(); };
     let now = 0;
     p.w.onmessage = ({ data }) => { if (data.error) console.warn('Doku yüklenemedi:', data.error); end(data.id, data.error ? null : data); };
     p.w.onerror = () => end(now, null);
     const post = p.w.postMessage.bind(p.w); p.w.postMessage = ((d: { id: number }) => { now = d.id; post(d); }) as Worker['postMessage'];
-    pool.push(p); if (pool.length < 2 && jobs.length > 1) pump();
+    pool.push(p); if (pool.length < most && jobs.length > 1) pump();
   }
   for (const p of pool) {
     if (!p.free) continue;

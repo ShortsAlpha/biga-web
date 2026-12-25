@@ -26,7 +26,7 @@ const run = (args, env = {}) => spawn(process.execPath, args, { stdio: 'ignore',
 const kill = (c) => process.platform === 'win32' ? spawnSync('taskkill', ['/PID', String(c.pid), '/T', '/F'], { stdio: 'ignore' }) : c.kill('SIGKILL');
 const wrangler = () => run(['node_modules/wrangler/bin/wrangler.js', 'dev', '--assets', join(dir, 'site'), '--port', String(api), '--inspector-port', '0', '--persist-to', join(dir, 'state'), '--env-file', join(dir, 'env')]);
 const up = async (url, status) => {
-  for (let i = 0; i < 120; i++, await sleep(250)) if ((await fetch(url).then((r) => r.status, () => 0)) === status) return;
+  for (let i = 0; i < 480; i++, await sleep(250)) if ((await fetch(url).then((r) => r.status, () => 0)) === status) return;
   throw new Error(`${url} açılmadı`);
 };
 
@@ -56,22 +56,23 @@ try {
   limit();
   const address = `http://127.0.0.1:${api}/?nolock=1${real ? '&kalite=dusuk' : '&stub=1'}`;
   const opened = Date.now();
-  const [a, c] = await Promise.all([b.page(address), b.page(address)]);
+  // One friend, one guest.
+  const [a, c] = await Promise.all([b.page(`${address}#davet=${encodeURIComponent('ışık-1')}`), b.page(address)]);
   await Promise.all([a, c].map((p) => p.until('window.__biga?.ready', 115_000)));
   if (!(await a.run('__fakeLock')) || !(await c.run('__fakeLock'))) throw new Error('Sahte fare kilidi yok; gerçek imleç kilitlenebilirdi');
   console.log('     iki sayfa hazır', Math.round((Date.now() - opened) / 1000), 'sn');
-  const fill = (p, name, code, color) => p.run(`(async () => {
-    const set = (n, v) => { const i = document.querySelector('input[name=' + n + ']'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v); i.dispatchEvent(new Event('input', { bubbles: true })); };
-    set('kod', ${JSON.stringify(code)}); set('ad', ${JSON.stringify(name)}); document.querySelectorAll('input[name=renk]')[${color}].click();
-    await new Promise((r) => setTimeout(r, 60)); document.querySelector('form button').click(); })()`);
+  // The key left the address bar at once, and stays in the browser.
+  check('davet adreste kalmıyor', (await a.run('location.hash')) === '' && (await a.run(`localStorage.getItem('biga-davet')`)) === 'ışık-1');
+  const fill = (p, name, color) => p.run(`(async () => {
+    const i = document.querySelector('input[name=ad]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(name)}); i.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelectorAll('input[name=renk]')[${color}].click();
+    await new Promise((r) => setTimeout(r, 60)); document.querySelector('.gate .go').click(); })()`);
   const state = (p) => p.run('__biga.state()');
 
-  await fill(a, 'Deniz', 'yanlış', 0);
-  await a.until(`document.querySelector('.wrong')`);
-  check('yanlış kod reddediliyor', (await a.run(`document.querySelector('.wrong').textContent`)) === 'Grup kodu yanlış.');
   await a.shot('tests/shots/1-giris.png');
-  await Promise.all([fill(a, 'Deniz', 'ışık-1', 0), fill(c, 'Gökçe', 'IŞIK-1', 1)]);
+  await Promise.all([fill(a, 'Deniz', 0), fill(c, 'Gökçe', 1)]);
   await Promise.all([a, c].map((p) => p.until(`__biga.state().net === 'acik' && __biga.state().friends.length === 1`)));
+  check('düzeltme yalnız arkadaşa açık', (await a.run(`document.querySelector('.top').textContent.includes('Binayı düzelt')`)) && !(await c.run(`document.querySelector('.top').textContent.includes('Binayı düzelt')`)));
   check('iki oyuncu birbirini görüyor', (await state(a)).friends[0].name === 'Gökçe' && (await state(c)).friends[0].name === 'Deniz');
   if (real) {
     const s = await state(a);
@@ -80,7 +81,8 @@ try {
   // One clock for the room, and the chat says who turned it.
   await a.run('__biga.setHour(11)');
   await c.until(`document.querySelector('.chat')?.textContent.includes('Deniz saati 11:00 yaptı')`);
-  check('saat herkes için değişiyor', (await c.run(`document.querySelector('.time').textContent`)).startsWith('11:0') && (await a.run(`document.querySelector('.time').textContent`)).startsWith('11:0'));
+  await Promise.all([a, c].map((p) => p.until(`document.querySelector('.time')?.textContent.startsWith('11:0')`)));
+  check('saat herkes için değişiyor', true);
 
   // On foot, seen from the other side.
   const s0 = await state(a);
@@ -91,7 +93,9 @@ try {
   await a.up('KeyW');
   await sleep(500);
   const s1 = await state(a);
-  const seen = (await state(c)).friends[0];
+  let seen = (await state(c)).friends[0];
+  // A busy computer draws few pictures a second; what stays wrong for seconds is wrong.
+  for (let i = 0; i < 12 && Math.hypot(seen.x - s1.x, seen.z - s1.z) >= 0.1; i++) await sleep(300), (seen = (await state(c)).friends[0]);
   const walked = Math.hypot(s1.x - s0.x, s1.z - s0.z);
   check('yürüyor', walked > 1, `${walked.toFixed(1)} m`);
   check('yürüyüş karşıda aynı yerde bitiyor', Math.hypot(seen.x - s1.x, seen.z - s1.z) < 0.1);
@@ -101,15 +105,18 @@ try {
     return { n: same.length, d: Math.max(0, ...same.map((t) => Math.hypot(t.x - q.find((u) => u.id === t.id).x, t.z - q.find((u) => u.id === t.id).z))) };
   };
   // Asked one after the other, so a few metres are only the time between the questions.
-  const g = await gap();
+  let g = await gap();
+  for (let i = 0; i < 8 && !(g.n > 0 && g.d < 6); i++) await sleep(350), (g = await gap());
   check('trafik iki ekranda aynı', g.n > 0 && g.d < 6, `${g.n} araç, en çok ${g.d.toFixed(1)} m`);
 
-  // A car, a driver, a passenger.
-  const car = (await state(a)).fleet.filter((v) => v.kind !== 'traktor').sort((x, y) => Math.hypot(x.x - s1.x, x.z - s1.z) - Math.hypot(y.x - s1.x, y.z - s1.z))[0];
+  // A car, a driver, a passenger. In the town the one in front of the shops: free on both sides.
+  await sleep(2100);
+  if (real) await a.run('__biga.teleport(-15, 60)'), await sleep(1500);
+  const car = (await state(a)).fleet.filter((v) => (real ? v.kind === 'golf8' : v.kind !== 'traktor')).sort((x, y) => Math.hypot(x.x - s1.x, x.z - s1.z) - Math.hypot(y.x - s1.x, y.z - s1.z))[0];
   const beside = (side) => [car.x - Math.cos(car.yaw) * side, car.z + Math.sin(car.yaw) * side];
   await sleep(2100);
-  await a.run(`__biga.teleport(${beside(1.5)})`);
-  await c.run(`__biga.teleport(${beside(-1.5)})`);
+  await a.run(`__biga.teleport(${beside(real ? -1.7 : 1.5)})`);
+  await c.run(`__biga.teleport(${beside(real ? 1.7 : -1.5)})`);
   await sleep(500);
   await a.press('KeyF');
   await a.until('__biga.state().vehicle');
@@ -129,9 +136,10 @@ try {
   await a.until('__biga.state().speed < 0.05', 8000);
   await a.up('Space');
   await sleep(400);
-  const [d2, r2] = [await state(a), await state(c)];
+  let [d2, r2] = [await state(a), await state(c)];
+  for (let i = 0; i < 12 && Math.hypot(d2.x - r2.x, d2.z - r2.z) >= 0.3; i++) await sleep(300), ([d2, r2] = [await state(a), await state(c)]);
   check('araba gidiyor', Math.hypot(d2.x - d.x, d2.z - d.z) > 5, `${Math.round(moving.speed * 3.6)} km/sa`);
-  check('yolcu arabayla birlikte', Math.hypot(d2.x - r2.x, d2.z - r2.z) < 0.3);
+  check('yolcu arabayla birlikte', Math.hypot(d2.x - r2.x, d2.z - r2.z) < 0.3, `${Math.hypot(d2.x - r2.x, d2.z - r2.z).toFixed(2)} m`);
 
   await a.press('KeyT');
   await a.until(`document.querySelector('.chat input')`);

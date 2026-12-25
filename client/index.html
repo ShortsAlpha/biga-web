@@ -2,6 +2,10 @@
 <html lang="tr">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // Before anything is sent: names, chat and the key of the invitation do not go over an open line.
+      if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) location.replace(location.href.replace(/^http:/, 'https:'));
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#0b4da2" />

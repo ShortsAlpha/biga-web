@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Flow, PERIOD, buildTraffic, outNow, place, type Loop, type Spot } from '../client/src/game/traffic';
+import { Flow } from '../client/src/game/flow';
+import { PERIOD, buildTraffic, outNow, place, type Loop, type Spot } from '../client/src/game/traffic';
 import { blocked, stubData } from '../client/src/game/stub';
 import { wrap } from '../client/src/game/math';
 
@@ -68,26 +69,22 @@ describe('traffic', () => {
     expect(hits / n).toBeLessThan(0.01);
   });
 
-  it('stops for a player in the lane, goes round a wreck, and catches up', () => {
-    for (const fps of [30, 144]) {
-      const l = loops.find((x) => x.kind !== 'traktor')!;
-      const flow = new Flow();
-      const wall = place(l, 30, spot());
-      const drive = (from: number, to: number, still: boolean | null) => {
-        let near = Infinity;
-        for (let t = from; t < to; t += 1 / fps) {
-          const here = place(l, t - flow.lag, spot());
-          near = Math.min(near, Math.hypot(here.x - wall.x, here.z - wall.z));
-          flow.update(1 / fps, l, t, 4.4, still === null ? [] : [{ x: wall.x, z: wall.z, r: 0.5, still }], here);
-        }
-        return near;
-      };
-      expect(drive(18, 34, false)).toBeGreaterThan(2.3);
-      expect(flow.rate).toBe(0);
-      expect(flow.lag).toBeGreaterThan(3);
-      drive(34, 34 + flow.lag * 6 + 30, null);
-      expect(flow.lag).toBeLessThan(1);
+  it('goes round a wreck after a while', () => {
+    const l = loops.find((x) => x.kind !== 'traktor')!;
+    const flow = new Flow();
+    const wall = place(l, 30, spot());
+    let side = 0;
+    let passed = false;
+    for (let t = 18; t < 75; t += 1 / 60) {
+      flow.update(t, l, [{ x: wall.x, z: wall.z, r: 0.5, vx: 0, vz: 0, still: true }]);
+      side = Math.min(side, flow.side);
+      const here = place(l, t - flow.lag, spot());
+      if (t - flow.lag > 31) passed = true;
+      if (Math.hypot(here.x - wall.x, here.z - wall.z) < 1) expect(flow.side).toBeLessThan(-1.4);
     }
+    expect(side).toBeLessThan(-2.5);
+    expect(passed).toBe(true);
+    expect(flow.side).toBeGreaterThan(-0.1);
   });
 
   it('thins out at night by the real clock', () => {

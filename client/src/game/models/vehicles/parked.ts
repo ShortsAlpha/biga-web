@@ -4,7 +4,7 @@ import { buildCar, type CarModel } from '../carbody';
 import { parkedVariant, shellMaterial } from '../shell';
 import type { Level } from './body';
 import { Shade } from './shade';
-import { order } from './shop';
+import { hurry, order } from './shop';
 import { Signs } from './signs';
 import { buildWheel, disc, type WheelStyle } from './wheels';
 
@@ -21,11 +21,14 @@ const AS = {
 export type ParkedKind = keyof typeof AS;
 /** Numbers per vehicle: x, y, z, yaw, scale, colour as 0xrrggbb. */
 export const PARKED_STRIDE = 6;
-/** Level 3 for the closest one or two up to here, level 2, level 1 up to there, shadows up to that; metres. */
-const BEST = 4.5;
-const NEAR = 13;
-const MID = 36;
+/** Metres from a vehicle's outline: level 3 for the closest one or two, level 2 for so many of the nearest, level 1, shadows. */
+const BEST = 2;
+const NEAR = 15;
+const NEAR_MOST = 9;
+const MID = 58;
 const SHADE = 48;
+/** So long after the first better model was asked for, when the town stands, the others follow in the background. */
+const REST_MS = 12_000;
 const WHITE = new THREE.Color(1, 1, 1);
 const NAMES = ['position', 'normal', 'aCol', 'aStuff'] as const;
 /** Room in the buffers for all levels of one kind; they grow by themselves if a model does. */
@@ -88,7 +91,7 @@ class Bodies extends THREE.BatchedMesh {
   }
 }
 
-interface One { kind: CarKind; x: number; y: number; z: number; r: number; body: number; glass: number; m: THREE.Matrix4; name: string }
+interface One { kind: CarKind; x: number; y: number; z: number; r: number; d: number; seen: boolean; level: Level; body: number; glass: number; m: THREE.Matrix4; name: string }
 
 /**
  * All vehicles that only stand around, in four draw calls plus one for shadows, whatever their number and kinds: bodies,
@@ -106,6 +109,12 @@ export class ParkedCars {
   private readonly panes = new Map<string, number>();
   private readonly models = new Map<string, CarModel>();
   private readonly arrived: [CarKind, Level, CarModel][] = [];
+  private readonly asked = new Set<string>();
+  private readonly close: One[] = [];
+  private since = 0;
+  /** What `update` was last called with. */
+  private last: { cam: THREE.Vector3; frustum: THREE.Frustum; reach: number; keep: number; to: number } | null = null;
+  private due = 0;
   private readonly sphere = new THREE.Sphere();
 
   constructor(items: Partial<Record<ParkedKind, ArrayLike<number>>>) {
@@ -127,13 +136,14 @@ export class ParkedCars {
     for (const b of [this.bodies, this.glass]) {
       b.frustumCulled = b.perObjectFrustumCulled = b.sortObjects = false;
       b.receiveShadow = true;
+      // From the start, not with the first car: whether there are colours is part of the shader, which is translated ahead.
+      (b as unknown as { _initColorsTexture(): void })._initColorsTexture();
       this.group.add(b);
     }
     this.bodies.castShadow = true;
     this.glass.renderOrder = 1;
     this.group.add(this.signs.mesh, this.shade.mesh);
     for (const kind of kinds) this.build(kind, 0, buildCar(kind, 0));
-    for (const level of [1, 2, 3] as const) for (const kind of kinds) void order(kind, level).then((m) => this.arrived.push([kind, level, m]));
 
     const up = new THREE.Vector3(0, 1, 0);
     const q = new THREE.Quaternion();
@@ -145,8 +155,30 @@ export class ParkedCars {
       this.bodies.setMatrixAt(body, m);
       this.bodies.setColorAt(body, c.setHex(tint));
       this.bodies.setVisibleAt(body, false);
-      this.all.push({ kind, x, y, z, r: SPECS[kind].length / 2 + 0.6, body, glass: -1, m, name: `d${body}` });
+      this.all.push({ kind, x, y, z, r: SPECS[kind].length / 2 + 0.6, d: 0, seen: false, level: 0, body, glass: -1, m, name: `d${body}` });
     }
+  }
+  /** Asks for the better models of a kind the first time one of them is needed. */
+  private want(kind: CarKind, level: Level, near = 1000): void {
+    this.since ||= performance.now();
+    for (let l = 1; l <= level; l++) {
+      const key = kind + l;
+      if (this.asked.has(key)) {
+        hurry(kind, l as Level, near);
+        continue;
+      }
+      this.asked.add(key);
+      void order(kind, l as Level, near).then((m) => (this.arrived.push([kind, l as Level, m]), this.soon()));
+    }
+  }
+  /** The town calls `update` only when the camera moves; a model that arrives while one stands still has to show as well. */
+  private soon(): void {
+    if (this.due || !this.last) return;
+    this.due = window.setTimeout(() => {
+      this.due = 0;
+      const l = this.last;
+      if (l) this.update(l.cam, l.frustum, l.reach, l.keep, l.to);
+    }, 16);
   }
   private put(batch: Pick<THREE.BatchedMesh, 'unusedVertexCount' | 'unusedIndexCount' | 'geometry' | 'setGeometrySize' | 'addGeometry'>, g: THREE.BufferGeometry): number {
     const [n, k] = [g.getAttribute('position').count, g.index!.count];
@@ -166,20 +198,37 @@ export class ParkedCars {
    * their shadows. The same arguments as `Instances.update`.
    */
   update(cam: THREE.Vector3, frustum: THREE.Frustum, reach: number, keep: number, to = 380): void {
+    this.last ??= { cam: new THREE.Vector3(), frustum: new THREE.Frustum(), reach, keep, to };
+    this.last.cam.copy(cam);
+    this.last.frustum.copy(frustum);
+    Object.assign(this.last, { reach, keep, to });
     const next = this.arrived.shift();
     if (next) this.build(...next);
+    if (this.arrived.length) this.soon();
     const k = Math.min(1, reach);
+    if (this.since > 0 && performance.now() - this.since > REST_MS) {
+      this.since = -1;
+      for (const kind of new Set(this.all.map((o) => o.kind))) this.want(kind, 2);
+    }
     this.bodies.swaps.length = 0;
-    let best = k < 1 ? 0 : 2;
+    this.close.length = 0;
     for (const o of this.all) {
-      const d = Math.hypot(o.x - cam.x, o.y - cam.y, o.z - cam.z);
+      const d = (o.d = Math.hypot(o.x - cam.x, o.y - cam.y, o.z - cam.z));
       const s = this.sphere;
       s.center.set(o.x, o.y + 1, o.z);
       s.radius = o.r;
-      const seen = d < to * reach && (d < keep || frustum.intersectsSphere(s));
+      o.seen = d < to * reach && (d < keep || frustum.intersectsSphere(s));
+      o.level = o.seen && d - o.r < MID * k ? 1 : 0;
+      if (o.level && d - o.r < NEAR * k) this.close.push(o);
+    }
+    this.close.sort((a, b) => a.d - a.r - b.d + b.r);
+    this.close.length = Math.min(this.close.length, NEAR_MOST);
+    this.close.forEach((o, i) => (o.level = k === 1 && i < 2 && o.d - o.r < BEST ? 3 : 2));
+    for (const o of this.all) {
+      const { d, seen } = o;
       if (this.bodies.getVisibleAt(o.body) !== seen) this.bodies.setVisibleAt(o.body, seen);
-      const beside = d - o.r + 2.4;
-      let level = !seen ? 0 : beside < BEST && best-- > 0 ? 3 : d < NEAR * k ? 2 : d < MID * k ? 1 : 0;
+      let { level } = o;
+      if (level && !this.ids.has(o.kind + level)) this.want(o.kind, level, d - o.r);
       while (level && !this.ids.has(o.kind + level)) level--;
       const pane = seen ? this.panes.get(o.kind + level) ?? -1 : -1;
       if (pane >= 0 && o.glass < 0) (o.glass = this.glass.addInstance(pane)), this.glass.setMatrixAt(o.glass, o.m), this.glass.setColorAt(o.glass, WHITE);
@@ -200,6 +249,7 @@ export class ParkedCars {
   }
   /** All models in place, for pictures and tests. */
   async finish(): Promise<void> {
+    for (const o of this.all) this.want(o.kind, 3);
     await Promise.all([...new Set(this.all.map((o) => o.kind))].flatMap((kind) => ([1, 2, 3] as const).map((l) => order(kind, l))));
     await new Promise((r) => setTimeout(r));
     for (const a of this.arrived.splice(0)) this.build(...a);
@@ -208,6 +258,8 @@ export class ParkedCars {
     this.bodies.castShadow = on;
   }
   dispose(): void {
+    clearTimeout(this.due);
+    this.last = null;
     for (const b of [this.bodies, this.glass]) {
       b.dispose();
       (b.material as THREE.Material).dispose();

@@ -5,7 +5,7 @@ import { ROOT, CONFIG, BOUNDS, PLAY, inPlay, setDensity, setStreets, bbox, inPol
 import { interArea } from './lib/clip.mjs'; import { readRaw, editRoads, shortBridges } from './lib/raw.mjs'; import { streetName, streetKey } from './lib/text.mjs';
 import { mosaic } from './steps/sat.mjs'; import { loadOsm, loadMl, carve, closeGaps } from './steps/buildings.mjs'; import { areas as mkAreas, water as mkWater } from './steps/areas.mjs';
 import { buildRoads, buildGraph, corridors } from './steps/roads.mjs'; import { luminance, shifts, roof } from './steps/roofs.mjs'; import { loadPlaces, inferNames } from './steps/places.mjs';
-import { assign, style, surfaces } from './steps/mahalle.mjs'; import { kinds, fronts, floors, shops } from './steps/attrs.mjs'; import { terrain } from './steps/terrain.mjs'; import { blockers, trees, spawns, satOut } from './steps/extra.mjs';
+import { retype } from './steps/turler.mjs'; import { assign, style, surfaces } from './steps/mahalle.mjs'; import { kinds, fronts, floors, shops } from './steps/attrs.mjs'; import { terrain } from './steps/terrain.mjs'; import { blockers, trees, spawns, satOut } from './steps/extra.mjs';
 
 const RAW = path.join(ROOT, CONFIG.raw), CACHE = path.join(ROOT, 'data/cache'), OUT = path.join(ROOT, 'client/public/world');
 const t0 = performance.now(), log = (m, o) => console.log(`[${((performance.now() - t0) / 1000).toFixed(1).padStart(5)} sn] ${m}`, o ?? '');
@@ -45,7 +45,7 @@ for (const s of over.streetNameAt) { let best = null; for (const r of roads) if 
 const inf = inferNames(roads, P.addr, k => streetName(labels.get(k) || [])); rep.isimler = P.stat; log('işyerleri', P.stat); log('adresten çıkan sokak adları: ' + [...new Set(inf.got.map(x => x[1]))].join(', '));
 for (const q of over.roadProps || []) for (const r of roads) if ((q.way ? r.id === q.way || r.id.startsWith(q.way + '.') : r.name === q.name) && (!q.maxX || Math.min(r.p[0], r.p.at(-2)) < q.maxX)) { if (q.surface && r.surface !== 'dirt') r.surface = q.surface; if (q.w && !r.bridge && (!q.box || (r.p[0] > q.box[0] && r.p[0] < q.box[2] && r.p[1] > q.box[1] && r.p[1] < q.box[3]))) { r.w = q.w; if (q.median) r.median = q.median; } }
 const MH = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/mahalleler.json'), 'utf8')); assign(B, MH); log('mahalle oranıyla kilit taş olan yol', surfaces(roads, MH, over.roadProps));
-fronts(B, roads, areas.filter(a => a.kind === 'plaza')); const S = shops(B, P.places, over.observed); log('dükkân bölmeleri', S);
+fronts(B, roads, areas.filter(a => a.kind === 'plaza')); const S = shops(B, P.places, over.observed); log('dükkân bölmeleri', S); { const R = retype(P.places, JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/turler.json'), 'utf8'))); fs.writeFileSync(path.join(CACHE, 'turler.log'), R.degisen.map(q => `${q[1]} -> ${q[2]}: ${q[0]}`).sort().join('\n') + '\n'); log(`ada göre türü düzelen dükkân ${R.degisen.length}, listede olup bulunamayan ad:`, R.bulunamayan.join(', ') || '-'); }
 floors(B, () => log('mahalle oranları', style(B, MH))); for (const b of B) if (b.o) for (const k of ['f', 'h', 'rc', 'wc', 'look']) if (b.o[k]) b[k] = b.o[k];
 
 // çıktıdaki yerler: işyerleri + haritada görünecek simge yerler

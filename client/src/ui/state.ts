@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import type { ErrorCode } from '@shared/protocol';
+import type { WorldData } from '@shared/world';
 import type { Line as BusLine } from '../game/lines';
 import type { Quality } from '../game/worldApi';
 import type { NetStatus } from '../net/net';
@@ -7,7 +8,7 @@ import type { NetStatus } from '../net/net';
 export interface Settings { quality: Quality; /** Nobody has chosen the quality yet, so the game may measure and choose. */ auto: boolean; volume: number; mouse: number; bubbles: boolean }
 export interface Person { id: number; name: string; color: string; away: boolean; me: boolean; where: string; far: number }
 export interface Line { key: number; name: string; color: string; text: string; system?: boolean }
-export type Panel = 'yok' | 'harita' | 'ayar' | 'yardim' | 'sohbet';
+export type Panel = 'yok' | 'harita' | 'ayar' | 'yardim' | 'sohbet' | 'duzelt' | 'notlar';
 
 const KEY = 'biga-ayar';
 function read<T extends object>(key: string, fallback: T): T {
@@ -30,15 +31,22 @@ export const change = (s: Partial<Settings>) => {
   settings.value = { ...settings.value, ...s };
   save(KEY, settings.value);
 };
-export const me = signal(read('biga-oyuncu', { code: '', name: '', color: '#1f6fd6', woman: false }));
+export const me = signal(read('biga-oyuncu', { name: '', color: '#1f6fd6', woman: false }));
 
 export const phase = signal<'giris' | 'oyun'>('giris');
-export const progress = signal(0);
+/** Loading: share that is done, 0..1, and what is being prepared at the moment. Written by main.ts, drawn by the entry screen. */
+export const load = signal(0);
+export const loadText = signal('');
+export const progress = load;
 export const ready = signal(false);
+/** The town's data as soon as it is there: streets and shops can be searched before the town itself is ready. */
+export const town = signal<WorldData | null>(null);
 export const failure = signal('');
 export const net = signal<NetStatus>('kapali');
 export const netError = signal<ErrorCode | null>(null);
 export const solo = signal(false);
+/** Came with the invitation link: may write down what is wrong in the town. */
+export const friend = signal(false);
 
 export const street = signal('');
 export const speed = signal<number | null>(null);

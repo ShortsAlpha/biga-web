@@ -12,6 +12,7 @@ export class Photos {
   private readonly items: Item[] = [];
   private readonly loader = new THREE.TextureLoader();
   private constructor(private readonly base: string, private readonly idx: PhotoIndex) { for (const [id, e] of Object.entries(idx)) this.edges[id] = Object.keys(e).map(Number); }
+  get any(): boolean { return Object.keys(this.idx).length > 0; }
   static async load(base: string): Promise<Photos> {
     let idx: PhotoIndex = {};
     try { const r = await fetch(`${base}facades/index.json`); if (r.ok) idx = (await r.json()) as PhotoIndex; } catch { /* dosya yoksa fotoğraf yok */ }

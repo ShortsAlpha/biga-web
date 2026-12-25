@@ -3,6 +3,7 @@ import { STUFF, type Stuff } from '../shell';
 import { SPECS, type CarKind } from '../../specs';
 import { GRILLE, HOLE, MIRROR, buildBody, mirrors, seat, steeringWheel, type Body, type Level, type Shape } from './body';
 import { openness } from './open';
+import { badge, free, word } from './marks';
 import type { CarModel, SignAt } from './model';
 import type { WheelStyle } from './wheels';
 
@@ -19,7 +20,7 @@ const sedan: Shape = {
   sill: 0.19, round: 0.06, side: SOFT, crease: [0.79, 0.012], folds: [0.44, 0.012], flare: 0.012,
   front: {
     r: 0.3, bow: 0.075, taper: [0.95, 0.06], bumper: [0.19, 0.5, 0.03], rake: 0.3,
-    patches: [[0, 0.44, 0.235, 0.36, GRILLE], [0.5, 0.63, 0.25, 0.37, black], [0, 0.33, 0.53, 0.665, GRILLE], [0.35, 1, 0.545, 0.675, clear]],
+    patches: [[0, 0.56, 0.23, 0.36, GRILLE], [0, 0.33, 0.53, 0.665, GRILLE], [0.35, 1, 0.545, 0.675, clear]],
     wrap: [[0.44, 0.565, 0.675, clear]],
   },
   rear: {
@@ -39,7 +40,7 @@ const SHAPES: Partial<Record<CarKind, Shape>> = {
     sill: 0.2, round: 0.06, side: SOFT, crease: [0.8, 0.012], folds: [0.4, 0.012], flare: 0.013,
     front: {
       r: 0.3, bow: 0.075, taper: [0.9, 0.06], bumper: [0.2, 0.52, 0.03], rake: 0.28,
-      patches: [[0, 0.46, 0.24, 0.42, GRILLE], [0, 0.28, 0.55, 0.625, GRILLE], [0.3, 1, 0.56, 0.71, clear]], wrap: [[0.46, 0.575, 0.71, clear]],
+      patches: [[0, 0.46, 0.24, 0.42, GRILLE], [0, 0.3, 0.56, 0.655, GRILLE], [0.3, 1, 0.56, 0.71, clear]], wrap: [[0.46, 0.575, 0.71, clear]],
     },
     rear: {
       r: 0.2, bow: 0.05, taper: [0.7, 0.06], bumper: [0.22, 0.58, 0.035], rake: 0.1,
@@ -48,19 +49,19 @@ const SHAPES: Partial<Record<CarKind, Shape>> = {
     },
     glass: [-1.04, -0.24, 1.42, 1.78], bend: [0.13, 0.08], roof: 1.48, top: { x: 0.605, crown: 0.03, r: 0.07 },
     windows: [[-0.85, -0.16, 0.22, 0.22], [0.31, 0.31, 1.06, 1.0], [1.13, 1.07, 1.5, 1.3]], pillar: 'seal', trim: 0.26, arch: null,
-    doors: [[-0.9, 0.265], [0.265, 1.1]], handles: [h(0.09, 0.85), h(0.9, 0.875)], fuel: [1.62, 0.84], bonnet: true, boot: 'kapak', bootX: 0.43,
+    doors: [[-0.9, 0.265], [0.265, 1.1]], handles: [h(0.09, 0.85), h(1.0, 0.93, black)], fuel: [1.62, 0.84], bonnet: true, boot: 'kapak', bootX: 0.43,
   },
   suv: {
     belt: [[-2.14, 0.925], [-2.1, 0.97], [-1.95, 1.01], [-1.6, 1.055], [-1.1, 1.095], [0, 1.1], [1.4, 1.14], [2.17, 1.15]],
     sill: 0.3, round: 0.06, side: SOFT, crease: [0.93, 0.012], folds: [0.48, 0.018], flare: 0.008,
     front: {
       r: 0.26, bow: 0.06, taper: [0.9, 0.05], bumper: [0.32, 0.66, 0.045], rake: 0.12,
-      patches: [[0, 0.62, 0.34, 0.5, GRILLE], [0, 0.4, 0.67, 0.86, GRILLE], [0.42, 1, 0.74, 0.87, clear]], wrap: [[0.38, 0.74, 0.87, clear]],
+      patches: [[0, 0.62, 0.34, 0.5, GRILLE], [0, 0.42, 0.69, 0.86, GRILLE], [0.42, 1, 0.7, 0.87, clear]], wrap: [[0.3, 0.7, 0.87, clear]],
     },
     rear: {
       r: 0.18, bow: 0.04, taper: [0.7, 0.05], bumper: [0.32, 0.7, 0.04], rake: 0.08,
-      patches: [[0, 0.8, 0.3, 0.52, black], [0.5, 1, 0.86, 1.08, red], [0, 0.3, 0.76, 0.91, STUFF.shade]],
-      wrap: [[0.24, 0.86, 1.08, red]],
+      patches: [[0, 0.8, 0.3, 0.52, black], [0.62, 1, 0.8, 1.07, red], [0, 0.3, 0.74, 0.89, STUFF.shade]],
+      wrap: [[0.12, 0.8, 1.07, red]],
     },
     glass: [-1.1, -0.38, 1.78, 2.06], bend: [0.13, 0.07], roof: 1.7, top: { x: 0.68, crown: 0.03, r: 0.08 },
     windows: [[-0.9, -0.3, 0.26, 0.26], [0.35, 0.35, 1.22, 1.22], [1.3, 1.3, 1.86, 1.66]], pillar: 'seal', trim: 0.46, arch: black, archGap: 0.06,
@@ -169,6 +170,7 @@ export function car(kind: Exclude<CarKind, 'traktor' | 'motor' | 'otobus' | 'bel
     else mirrors(b, mz, { w: 0.16, h: 0.11 });
   }
   EXTRAS[kind]?.(b, signs);
+  marks(b, signs, kind);
   stickers(b, signs, kind);
   if (level >= 2) {
     b.s.room = kind === 'minibus' || kind === 'taksi' ? 'oda' : 'kapali';
@@ -352,7 +354,51 @@ function stickers(b: Body, signs: SignAt[], kind: CarKind): void {
   signs.push({ what: 'soz', x: 0, y: ya, z: za, ry: 0, rx, w: 0.86, h: 0.1075, only: kind === 'eski' ? V.b | V.d : V.c });
   const [yb, zb] = at(0.2);
   signs.push({ what: 'cikartma', x: -0.36, y: yb, z: zb - 0.03, ry: 0, rx, w: 0.17, h: 0.17, only: V.b | V.d });
-  signs.push({ what: 'cikartma', x: b.shape.boot === 'bagaj' ? 0.33 : 0.36, y: b.belt(b.spec.length / 2) - 0.09, z: b.zr(0.33, b.belt(9) - 0.09) + 0.004, ry: 0, w: 0.1, h: 0.1, only: V.d });
+  // Out of the way of lamps and lettering.
+  const [xc, yc] = [kind === 'eski' ? 0.28 : b.shape.boot === 'bagaj' ? 0.25 : 0.36, b.belt(b.spec.length / 2) - (kind === 'ticari' ? 0.3 : 0.09)];
+  signs.push({ what: 'cikartma', x: xc, y: yc, z: b.zr(xc, yc) + 0.004, ry: 0, w: 0.1, h: 0.1, only: V.d });
+}
+
+/** Badges and names of the makes, where the real ones carry them. */
+function marks(b: Body, signs: SignAt[], kind: CarKind): void {
+  const { s, level } = b;
+  if (level < 2) return;
+  if (kind === 'sedan' || kind === 'taksi') {
+    badge(b, signs, -1, 'fiat', 0, 0.605, 0.105, 0.02);
+    badge(b, signs, 1, 'fiat', 0, 0.875, 0.09);
+    word(b, signs, 1, 'EGEA', 0.45, 0.705, 0.034);
+    // Chrome bar over the plate.
+    s.pipe([-0.3, -0.15, 0, 0.15, 0.3].map((x): [number, number, number] => [x, 0.782, b.zr(x, 0.782) + 0.006]), 0.009, chrome, level > 2 ? 8 : 5);
+  } else if (kind === 'hatchback') {
+    badge(b, signs, -1, 'renault', 0, 0.62, 0.17, 0.022);
+    badge(b, signs, 1, 'renault', 0, 0.93, 0.135);
+    word(b, signs, 1, 'CLIO', 0, 0.83, 0.03);
+  } else if (kind === 'suv') {
+    badge(b, signs, -1, 'dacia', 0, 0.775, 0.2, 0.022);
+    badge(b, signs, 1, 'dacia', 0, 0.975, 0.16);
+    word(b, signs, 1, 'DUSTER', -0.44, 0.93, 0.038);
+  } else if (kind === 'ticari') {
+    badge(b, signs, -1, 'fiat', 0, 0.8, 0.12, 0.014);
+    badge(b, signs, 1, 'fiat', -0.36, 0.98, 0.1);
+    word(b, signs, 1, 'Doblò', 0.42, 0.98, 0.048);
+  } else if (kind === 'minibus') {
+    badge(b, signs, -1, 'ford', 0, 0.75, 0.24, 0.022);
+    badge(b, signs, 1, 'ford', -0.4, 1.1, 0.19);
+    word(b, signs, 1, 'TRANSIT', 0.42, 1.1, 0.046);
+  } else if (kind === 'ikikapili') {
+    badge(b, signs, -1, 'ford', 0, 0.87, 0.26, 0.022);
+    // On the doors, which stand a little behind the frame.
+    signs.push({ what: 'rozet', text: 'ford', x: -0.44, y: 1.07, z: b.zr(0.44, 1.07) + 0.011, ry: 0, w: 0.19, h: 0.19 }, free('TRANSIT', 0.44, 1.07, b.zr(0.44, 1.07) + 0.011, 0, 0.046));
+  } else if (kind === 'eski') {
+    badge(b, signs, -1, 'tofas', 0, 0.632, 0.09, 0.02);
+    word(b, signs, 1, 'TOFAŞ', -0.5, 0.832, 0.032);
+    word(b, signs, 1, 'ŞAHİN', 0.52, 0.832, 0.032, { only: V.a | V.c });
+    word(b, signs, 1, 'DOĞAN', 0.52, 0.832, 0.032, { only: V.b | V.d });
+  } else if (kind === 'pikap') {
+    word(b, signs, -1, 'ISUZU', 0, 0.74, 0.056, { off: 0.024 });
+    word(b, signs, 1, 'ISUZU', 0, 0.7, 0.05);
+    word(b, signs, 1, 'D-MAX', 0.5, 0.95, 0.038);
+  }
 }
 
 /** Rails and cross bars on the roof, with something on them for some. */
@@ -437,6 +483,8 @@ const EXTRAS: Partial<Record<CarKind, (b: Body, signs: SignAt[]) => void>> = {
   suv(b) {
     const { s, level, roofY } = b;
     if (!level) return;
+    // Silver plates under nose and tail.
+    for (const f of [-1, 1]) s.box(0, 0.335, (f < 0 ? b.zf(0.3, 0.36) : b.zr(0.3, 0.36)) + f * 0.004, 0.86, 0.075, 0.03, steel, { ...(level > 1 ? { round: 0.012 } : {}), rx: f * 0.25 });
     for (const m of [1, -1]) s.pipe([[m * 0.6, roofY(-0.15) - 0.03, -0.18], [m * 0.6, roofY(0) + 0.02, 0.0], [m * 0.6, roofY(1.35) + 0.02, 1.35], [m * 0.6, roofY(1.55) - 0.04, 1.58]], 0.016, steel, level > 1 ? 8 : 4);
     s.box(0, roofY(1.62) - 0.02, 1.76, 1.1, 0.03, 0.2, paint, { ...(level > 1 ? { round: 0.012 } : {}), rx: 0.12 });
     s.only = V.c;

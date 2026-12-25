@@ -17,7 +17,7 @@ if (texelFetch(uNearMask, ivec2(aCell + 0.5), 0).r > 0.5) gl_Position = vec4(2.0
 `;
 export const FRAG_HEAD = /* glsl */ `
 precision highp sampler2DArray;
-uniform sampler2DArray uTex; uniform sampler2DArray uRel; uniform sampler2D uSdf; uniform float uNight; uniform float uLitFrac; uniform float uClock; uniform vec3 uSky; uniform vec3 uHorizon; uniform sampler2D uLamp; uniform vec4 uLampBox; uniform vec3 uLampColor;
+uniform sampler2DArray uTex; uniform sampler2DArray uRel; uniform sampler2D uSdf; uniform float uNight; uniform float uDusk; uniform float uLitFrac; uniform float uClock; uniform vec3 uSky; uniform vec3 uHorizon; uniform sampler2D uLamp; uniform vec4 uLampBox; uniform vec3 uLampColor;
 #ifdef HAS_PBR
 uniform vec4 uPbrMap[SURFACES]; // x, z iki aday katman (-1 yok), y bizim karonun boyu (m), w: bit 0/1 aday tekrar kırılabilir, 4 ve üstü ikinci adayın payı x16
 #endif
@@ -88,14 +88,16 @@ export const FRAG_MAP = /* glsl */ `
   vec3 tint = toLin(bCol.rgb); vec2 uvt = vec2(bUv.x, 1.0 - bUv.y); vec3 N = normalize(bNor); gNw = N;
   vec2 dx = dFdx(uvt), dy = dFdy(uvt);
   vec4 t = vec4(1.0); vec3 col = tint; float glass = 0.0; float gloss = 0.0; vec3 emis = vec3(0.0); float ao = 1.0; vec2 rel = vec2(0.0);
-  float litOn = bCol.a > 0.0 ? smoothstep(-0.02, 0.02, uLitFrac * (mode == 1 ? 1.0 : 2.0) - bCol.a) : 0.0; // tabela ve vitrin pencerelerden çok yanar
+  float litOn = bCol.a > 0.0 ? smoothstep(-0.02, 0.02, uLitFrac * (mode == 1 ? 1.0 : 2.0) - bCol.a) : 0.0;
+  if (mode == 3) litOn = bCol.a > 0.0 ? step(bCol.a, 0.02 + 0.9 * uDusk) : 0.0;                      // ışıklı tabela
+  if (mode == 4) litOn = bCol.a > 0.0 && uClock > 390.0 && uClock < 1170.0 + 270.0 * bCol.a ? 1.0 : 0.0; // dükkân 06.30'da açılır, 19.30 ile 23.30 arasında kapanır
 #ifdef TEXT
   if (mode == 7) { // leke, yama, akıntı
     vec2 q = variant < 0.5 && layer == DECAL2_LAYER ? vec2(fract(uvt.x), uvt.y) : uvt; t = sub4(q, variant, layer, dx, dy); diffuseColor.a = t.a * bCol.a; if (diffuseColor.a < 0.01) discard; col = tint * t.rgb;
   } else {
     float sd = texture2D(uSdf, bUv).r; float w = max(fwidth(sd) * 0.8, 0.012); float a = smoothstep(0.5 - w, 0.5 + w, sd);
     if (a < 0.02) discard;
-    diffuseColor.a = a; emis = tint * (bCol.a > 0.0 ? 1.35 : 0.0);
+    diffuseColor.a = a; emis = tint * (bCol.a > 0.0 ? 1.35 : 0.0); mode = -1; // harf de tabelayla yanar
   }
 #else
   vec3 V = normalize(cameraPosition - bPos); vec3 Th = normalize(vec3(N.z, 0.0, -N.x) + vec3(1e-5, 0.0, 0.0)); // duvarda sağ yön
@@ -124,6 +126,7 @@ export const FRAG_MAP = /* glsl */ `
     }
     col = tint * t.rgb; emis = t.rgb * lampCol(fract(bCol.a * 37.0)) * 1.25 * glass * litOn;
   #endif
+  #ifndef CUT
   } else if (mode == 2) {
     vec2 q = bUv; ivec2 cell = ivec2(floor(q)); vec2 f = fract(q);
     float hw = bFac.x * 0.5, sill = bFac.y, head = bFac.z, style = floor(bFac.w * 255.0 + 0.5);
@@ -139,6 +142,9 @@ export const FRAG_MAP = /* glsl */ `
   } else if (mode == 3) {
     col = tint; gloss = 0.35; emis = tint * 0.6 * litOn; if (variant > 0.5) { glass = 0.55; gloss = 0.9; }
   } else if (mode == 4) {
+  #ifdef FAR
+    col = vec3(0.09, 0.1, 0.11); glass = 1.0; gloss = 1.0; emis = vec3(0.4, 0.35, 0.28) * litOn; // uzakta oda çizilmez
+  #else
     // Vitrin: bakış ışını odanın duvar, zemin ve tavanıyla kesiştirilir; ön plan camın 0,9 m gerisindeki düzlemdedir
     vec2 W = max(bFac.zw * 255.0 * 0.05, vec2(0.3)); float D = 4.2; vec2 p = clamp(bUv, 0.0, 1.0) * W; vec3 d = vec3(-dot(V, Th), -V.y, max(dot(V, N), 0.06)); vec3 inv = 1.0 / (abs(d) + 1e-4);
     float th = min(D * inv.z, min((d.x > 0.0 ? W.x - p.x : p.x) * inv.x, (d.y > 0.0 ? W.y - p.y : p.y) * inv.y)); vec3 hp = vec3(p, 0.0) + d * th; float z = clamp(hp.z / D, 0.0, 1.0);
@@ -150,11 +156,15 @@ export const FRAG_MAP = /* glsl */ `
     if (hf.x > 0.0 && hf.x < 1.0 && hf.y > 0.0 && hf.y < 1.0) { vec2 qf = vec2(fract(hf.x * rep), 1.0 - hf.y); if (mir > 0.5) qf.x = 1.0 - qf.x; vec4 fg = textureGrad(uTex, vec3(clamp(qf, 0.004, 0.996), layer + ROOMS), gx, gy); float sa = textureGrad(uTex, vec3(clamp(qf + vec2(0.03, -0.02), 0.004, 0.996), layer + ROOMS), gx * 4.0, gy * 4.0).a; b *= 1.0 - 0.45 * sa; b = mix(b, fg.rgb, smoothstep(0.35, 0.65, fg.a)); dim = mix(dim, 0.66, fg.a); glow = mix(glow, 1.0, fg.a); }
     b *= tone < 0.5 ? vec3(1.0) : tone < 1.5 ? vec3(1.08, 0.98, 0.84) : tone < 2.5 ? vec3(0.9, 0.98, 1.08) : vec3(0.82);
     vec2 fr = bFac.xy, fw = max(fwidth(uvt), vec2(1e-4)); vec2 e = fr.x + fr.y > 0.0 ? smoothstep(fr - fw, fr + fw, uvt) * smoothstep(fr - fw, fr + fw, 1.0 - uvt) : vec2(1.0); float in_ = e.x * e.y;
-    col = mix(tint, b * dim, in_); glass = in_; gloss = max(0.3, in_); emis = b * b * vec3(1.0, 0.86, 0.66) * 0.5 * glow * in_ * litOn;
+    col = mix(tint, b * dim, in_); glass = in_; gloss = max(0.3, in_); emis = b * (0.25 + 0.75 * b) * vec3(1.0, 0.88, 0.7) * 0.66 * glow * in_ * litOn;
+  #endif
+  #ifndef FAR
   } else if (mode == 6) {
     int mins = int(mod(uClock, 1440.0)); int hh = mins / 60, mm = mins - hh * 60; vec2 q = vec2(bUv.x * 4.6, bUv.y); float r = 0.0;
     if (q.x < 1.0) r = seg7(vec2(q.x / 0.86, q.y), hh / 10); else if (q.x < 2.0) r = seg7(vec2((q.x - 1.0) / 0.86, q.y), hh - (hh / 10) * 10); else if (q.x < 2.6) r = step(abs(q.x - 2.24), 0.09) * (step(abs(q.y - 0.3), 0.07) + step(abs(q.y - 0.7), 0.07)); else if (q.x < 3.6) r = seg7(vec2((q.x - 2.6) / 0.86, q.y), mm / 10); else r = seg7(vec2((q.x - 3.6) / 0.86, q.y), mm - (mm / 10) * 10);
     col = mix(vec3(0.012), tint, r); emis = tint * r * 1.6; gloss = 0.4;
+  #endif
+  #endif
   } else {
     vec2 q = vec2(fract(uvt.x), uvt.y); t = sub4(q, variant, layer, dx, dy); col = tint * t.rgb; diffuseColor.a = t.a; gloss = 0.2;
   }
@@ -163,6 +173,7 @@ export const FRAG_MAP = /* glsl */ `
   #endif
   if (dot(rel, rel) > 1e-5) gNw = bend(N, rel);
   gEmis = vec3(0.0);
+  #ifndef CUT
   if (glass > 0.0) {
     vec3 G = normalize(N + 0.018 * vec3(vnoise(bPos.zy * 0.9) - 0.5, vnoise(bPos.xy * 0.8) - 0.5, vnoise(bPos.xy * 0.9 + 5.0) - 0.5)); vec3 R = reflect(-V, G); // cam hafif dalgalı
     float fres = (mode == 4 ? 0.055 : 0.1) + 0.72 * pow(1.0 - max(dot(V, G), 0.0), 4.5);
@@ -176,12 +187,13 @@ export const FRAG_MAP = /* glsl */ `
     if (layer == CURTAIN_LAYER) env *= mix(vec3(0.22), tint * 1.05, 0.85);
     col *= 1.0 - glass * fres; gEmis = env * fres * glass;
   }
+  #endif
 #endif
 #ifdef TEXT
   gEmis = vec3(0.0);
 #endif
   col *= mix(0.42, 1.0, bAo) * ao;
-  diffuseColor.rgb = col; gGlass = glass; gRough = mix(mix(0.95, 0.28, gloss), 0.9, glass); gEmis += emis * uNight;
+  diffuseColor.rgb = col; gGlass = glass; gRough = mix(mix(0.95, 0.28, gloss), 0.9, glass); gEmis += emis * (mode == 3 || mode == 4 || mode < 0 ? uDusk : uNight);
   if (mode == 6) gEmis += emis * 0.5;
   if (uNight > 0.0) gEmis += col * uLampColor * texture2D(uLamp, (bPos.xz - uLampBox.xy) * uLampBox.zw).r * uNight * (abs(bNor.y) > 0.5 ? 0.08 : 0.28); // sokak lambası
 }

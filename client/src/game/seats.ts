@@ -1,4 +1,5 @@
-import type { VehicleInfo } from '@shared/protocol';
+import type { Kind, VehicleInfo } from '@shared/protocol';
+import { SPECS } from './specs';
 
 /** The car somebody has just left. Until the server has heard of it, its lists may still show him inside. */
 export interface Left { id: string; until: number }
@@ -20,4 +21,15 @@ export function readSeats(i: VehicleInfo, me: number, left: Left | null, now: nu
 export function placeCounts(i: VehicleInfo, o: { all: boolean; mine: boolean; driving: boolean }): boolean {
   if (o.mine && o.driving) return false;
   return o.all || !i.seats[0];
+}
+
+/**
+ * A vehicle the room speaks of, as the town has it: whoever takes one first tells the room what it is, and could make a tractor of a
+ * parked car or invent one. `own`: from the list everybody works out, with a place if it is parked. `first`: somebody has just taken
+ * it, so it must have stood there. Null: no such thing.
+ */
+export function asTown(i: VehicleInfo, own: { kind: Kind; color: string; x?: number | ArrayLike<number>; z?: number | ArrayLike<number> } | undefined, first: boolean): VehicleInfo | null {
+  if (!own) return null;
+  if (first && typeof own.x === 'number' && typeof own.z === 'number' && Math.hypot(own.x - i.p[0], own.z - i.p[2]) > 30) return null;
+  return { ...i, kind: own.kind, color: own.color, seats: SPECS[own.kind].seats.map((_, k) => i.seats[k] ?? 0) };
 }

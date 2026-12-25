@@ -63,10 +63,10 @@ export function wallMaterial(map: THREE.DataArrayTexture) {
       if(!thin){ if(vWall.y>0.&&(vWall.x<0.||vWall.x>vWall.y-.07)) diffuseColor.rgb=mix(vec3(.5,.49,.46),diffuseColor.rgb,.25); if(vWall.x>=0.) diffuseColor.rgb*=mix(.7,1.,smoothstep(.25,.7,vWall.x)); }`);
     if (photo) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if(pl>=0) roughnessFactor=ph.rough;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 nn=normal; if(pl>=0) nn=pbrView(ph,normal,-vViewPosition,vMet,1.1); normal=nn; }');
   };
-  /** Called while drawing, the only moment this module sees the renderer: fetches the photo materials once. */
-  const fetchPhotos = (renderer: THREE.WebGLRenderer) => {
-    if (asked) return; asked = true; const names: string[] = []; for (const [k, l] of Object.entries(PHOTO)) { const n = l.find((v) => PBR[v]); if (n) { names.push(n); of[SKIN[k as keyof typeof SKIN]] = [...new Set(names)].indexOf(n); } }
-    if (names.length) setTimeout(() => { loadPbr(names, { res: 512, renderer }).then(async (v) => { await v.ready; if (gone) { v.dispose(); return; } set = v; m.customProgramCacheKey = () => 'mahalle-foto'; m.needsUpdate = true; }).catch((e: unknown) => console.warn('Bahçe duvarı dokuları yüklenemedi', e)); }, 0);
+  /** Fetches the photo materials once. While loading it is waited for: they need another shader, and changing it later would make the walls disappear until that one is translated. The pictures themselves follow. */
+  const fetchPhotos = async (renderer: THREE.WebGLRenderer): Promise<void> => {
+    if (asked) return; asked = true; await Promise.resolve(); const names: string[] = []; for (const [k, l] of Object.entries(PHOTO)) { const n = l.find((v) => PBR[v]); if (n) { names.push(n); of[SKIN[k as keyof typeof SKIN]] = [...new Set(names)].indexOf(n); } }
+    if (names.length) await loadPbr(names, { res: 512, renderer }).then((v) => { if (gone) { v.dispose(); return; } set = v; m.customProgramCacheKey = () => 'mahalle-foto'; m.needsUpdate = true; }).catch((e: unknown) => console.warn('Bahçe duvarı dokuları yüklenemedi', e));
   };
   m.addEventListener('dispose', () => { gone = true; set?.dispose(); });
   return { material: m, fetchPhotos };

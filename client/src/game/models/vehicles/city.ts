@@ -5,6 +5,7 @@ import { STUFF, type Stuff } from '../shell';
 import { GRILLE, MIRROR, buildBody, seat, steeringWheel, type Body, type Level, type P3, type Pane, type Shape } from './body';
 import { bead, bowl, plate } from './cars';
 import { openness } from './open';
+import { badge, word } from './marks';
 import type { CarModel, SignAt } from './model';
 
 const { black, clear, red, orange, stop, geri, amber, seal, gloss, chrome, steel, paint, dark, dash, far } = STUFF;
@@ -87,6 +88,7 @@ export function city(level: Level): CarModel {
     }
     s.box(m * 0.6, 2.46, 2.575, 0.12, 0.03, 0.03, stop);
   }
+  if (level > 1) badge(b, signs, -1, 'karsan', 0, 0.735, 0.13, 0.03), word(b, signs, 1, 'KARSAN', -0.5, 0.88, 0.042), word(b, signs, 1, 'JEST', 0.52, 0.88, 0.042);
   signs.push({ what: 'engelli', x: 0.76, y: 0.5, z: zf(0.7, 0.5) + 0.028, ry: Math.PI - 0.35, w: 0.3, h: 0.15 });
 
   if (level > 1) {

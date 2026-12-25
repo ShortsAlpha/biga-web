@@ -1,5 +1,5 @@
 {
- "_aciklama": "Uydu montajlarında gözle doğrulananlar (tools/yards/adaylar.mjs). sera: bina sanılan seralar (bina kimliği ve yeri); seraEk: bina izi olmayanlar; havuz: doğrulanan havuz merkezleri; branda: mavi örtülü yığınlar. bos: hiçbir şey konmayan dikdörtgenler (minX, minZ, maxX, maxZ).",
+ "_aciklama": "Uydu montajlarında gözle doğrulananlar (tools/yards/adaylar.mjs). sera: bina sanılan seralar (bina kimliği ve yeri); seraEk: bina izi olmayanlar; havuz: doğrulanan havuz merkezleri; branda: mavi örtülü yığınlar. bos: hiçbir şey konmayan dikdörtgenler (minX, minZ, maxX, maxZ). duvarsiz: çevre duvarını simge yapı modelinin çizdiği yerler. simgeKule: simge yapı modelinin çizdiği yüksek gerilim direkleri; teller bağlanır, direk çizilmez.",
  "sera": [
   {
    "id": "mc6d88a195a",
@@ -830,6 +830,32 @@
    26,
    -95,
    52
+  ]
+ ],
+ "duvarsiz": [
+  [
+   225,
+   -135,
+   375,
+   -60
+  ]
+ ],
+ "simgeKule": [
+  [
+   1541,
+   -877
+  ],
+  [
+   1556,
+   -822
+  ],
+  [
+   1507,
+   -856
+  ],
+  [
+   1530,
+   -823
   ]
  ]
 }

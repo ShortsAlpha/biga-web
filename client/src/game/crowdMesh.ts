@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BONES, MAP_GLSL, ROUGH_GLSL, applyPose, newPose, painted, poseOf, skeleton, wardrobe, type Look, type Move } from './models/human';
+import { BONES, MAP_GLSL, ROUGH_GLSL, applyPose, lampOnPeople, newPose, painted, poseOf, skeleton, wardrobe, type Look, type Move } from './models/human';
 
 /** Poses baked into a texture: one row per moment, three texels (a 3×4 matrix) per bone. */
 const CLIPS = { yuru: 32, kos: 28, dur: 24, konus: 32, otur: 8 } as const;
@@ -71,9 +71,9 @@ export class CrowdMesh {
   private readonly s = new THREE.Vector3();
   private static bones: THREE.DataTexture | null = null;
 
-  constructor(private readonly max: number, detail: boolean) {
+  constructor(private readonly max: number, detail: boolean, shape?: THREE.BufferGeometry) {
     const bones = (CrowdMesh.bones ??= bake());
-    const g = wardrobe(detail ? 1 : 0);
+    const g = shape ?? wardrobe(detail ? 1 : 0);
     const make = (size: number) => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(max * size), size);
       a.setUsage(THREE.DynamicDrawUsage);
@@ -95,6 +95,7 @@ export class CrowdMesh {
         vPed = aSlot.x < 0.5 ? unpackRgb(iCol.z) : aSlot.x < 1.5 ? unpackRgb(iCol.x) : aSlot.x < 2.5 ? unpackRgb(iCol.y) : aSlot.x < 3.5 ? unpackRgb(iBody.w) : aSlot.x < 4.5 ? unpackRgb(iCol.w) : aSlot.x < 7.5 ? vec3(0.008, 0.005, 0.004) : aSlot.x < 8.5 ? vec3(0.88, 0.85, 0.79) : vec3(0.02);`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPed; varying float vRough;')
         .replace('#include <map_fragment>', `diffuseColor.rgb = vPed; ${MAP_GLSL}`).replace('#include <roughnessmap_fragment>', ROUGH_GLSL);
+      lampOnPeople(s);
     };
     mat.onBeforeCompile = patch(false);
     mat.customProgramCacheKey = () => 'kalabalik';

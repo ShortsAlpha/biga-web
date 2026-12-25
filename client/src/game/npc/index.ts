@@ -1,6 +1,7 @@
+import { sidestep, walls, type Step, type Threat } from '../sidestep';
 import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
-import { clamp, ease, lerpAngle, smooth, wrap, yawOf } from '../math';
+import { clamp, ease, lerpAngle, smooth, wrap, yawOf, slicer } from '../math';
 import { stride } from '../models/human';
 import type { Quality } from '../worldApi';
 import { buildMeshes } from './body';
@@ -34,7 +35,7 @@ const CELL = 32;
 const key = (x: number, z: number) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
 
 /** What only this screen knows about a person: how he moves out of the way and whom he looks at. */
-interface Live { p: Person; w: Where; d: number; y: number; yx: number; yz: number; ox: number; oz: number; head: number; nod: number; yaw: number; fear: number; talk: number; here: boolean; seen: number }
+interface Live { p: Person; w: Where; d: number; y: number; yx: number; yz: number; ox: number; oz: number; head: number; nod: number; yaw: number; fear: number; step: Step | null; talk: number; here: boolean; seen: number }
 
 export function createNpcs(o: {
   data: WorldData; groundAt: (x: number, z: number, y?: number) => number; quality: Quality;
@@ -73,7 +74,7 @@ export function createNpcs(o: {
   const m = new THREE.Matrix4();
   const ball = new THREE.Sphere(new THREE.Vector3(), 1.3);
   const facing = new THREE.Vector3();
-  let threats: { x: number; z: number; vx: number; vz: number; r: number }[] = [];
+  let threats: Threat[] = [];
   let halted: { x: number; z: number }[] = [];
   let before: { x: number; z: number }[] = [];
   const guess: { x: number; z: number }[] = [{ x: 0, z: 0 }];
@@ -82,7 +83,7 @@ export function createNpcs(o: {
   const file = () => {
     for (; filed < scene.people.length; filed++) {
       const p = scene.people[filed]!;
-      const l: Live = { p, w: { x: p.x, z: p.z, yaw: p.yaw, clip: p.clip, walk: false, away: false }, d: 0, y: NaN, yx: 1e9, yz: 1e9, ox: 0, oz: 0, head: 0, nod: 0, yaw: p.yaw, fear: 0, talk: 0, here: false, seen: -1 };
+      const l: Live = { p, w: { x: p.x, z: p.z, yaw: p.yaw, clip: p.clip, walk: false, away: false }, d: 0, y: NaN, yx: 1e9, yz: 1e9, ox: 0, oz: 0, head: 0, nod: 0, yaw: p.yaw, fear: 0, step: null, talk: 0, here: false, seen: -1 };
       byId.set(p.id, l);
       const k = key(p.x, p.z);
       (people.get(k) ?? people.set(k, []).get(k)!).push(l);
@@ -98,6 +99,16 @@ export function createNpcs(o: {
     while (!ready && performance.now() < until) if (work.next().done) ready = true;
     file();
   };
+
+  // Placing goes on while the town loads, in slices, so that nobody is missing when the player comes in.
+  let gone = false;
+  void (async () => {
+    const tick = slicer(8);
+    while (!ready && !gone) {
+      build(4);
+      await tick();
+    }
+  })().catch((e: unknown) => console.error('İnsanlar yerleştirilemedi', e));
 
   /** Who is around, four times a second. */
   const gather = (hour: number) => {
@@ -139,44 +150,20 @@ export function createNpcs(o: {
   };
 
   /** Cars push people off their place and frighten them; players only make standing people give way. */
+  /** Makes way for cars and for players on foot; the decision itself, and that it is kept, is in sidestep.ts. */
   const dodge = (l: Live, dt: number, players: { x: number; z: number }[]) => {
-    const [x, z] = [l.w.x + l.ox, l.w.z + l.oz];
-    let pushed = false;
-    const give = (nx: number, nz: number, by: number) => {
-      const q = Math.hypot(nx, nz) || 1;
-      l.ox += (nx / q) * by;
-      l.oz += (nz / q) * by;
-      pushed = true;
-    };
-    for (const t of threats) {
-      const [rx, rz] = [x - t.x, z - t.z];
-      if (Math.abs(rx) > 26 || Math.abs(rz) > 26) continue;
-      const v2 = t.vx * t.vx + t.vz * t.vz;
-      const soon = v2 > 1 ? clamp((rx * t.vx + rz * t.vz) / v2, 0, 1.15) : 0;
-      let [nx, nz] = [rx - t.vx * soon, rz - t.vz * soon];
-      const d = Math.hypot(nx, nz);
-      const room = t.r + 0.45;
-      if (d >= room) continue;
-      if (d < 0.08) (nx = -t.vz), (nz = t.vx);
-      give(nx, nz, Math.min(room - d, 5 * dt));
-      if (v2 > 1) (l.fear = 1.4), (l.yaw = lerpAngle(l.yaw, yawOf(-rx, -rz), ease(9, dt)));
-    }
-    if (!l.p.sit)
-      for (const q of players) {
-        const [nx, nz] = [x - q.x, z - q.z];
-        const d = Math.hypot(nx, nz);
-        if (d < 0.72) give(d < 0.02 ? 1 : nx, d < 0.02 ? 0 : nz, Math.min(0.72 - d, 2.4 * dt));
-      }
-    if (l.fear > 0) l.fear -= dt;
-    if (pushed) {
-      const c = o.collide?.(l.w.x + l.ox, l.w.z + l.oz, 0.24, l.y);
-      // Aside, but not into a wall; whoever sits at a wall stays there.
-      if (c?.hit && !l.p.sit) (l.ox = c.x - l.w.x), (l.oz = c.z - l.w.z);
-    } else if ((l.ox || l.oz) && l.fear <= 0) {
-      const k = 1 - ease(1.1, dt);
-      l.ox *= k;
-      l.oz *= k;
-      if (Math.hypot(l.ox, l.oz) < 0.03) l.ox = l.oz = 0;
+    const about = (t: { x: number; z: number }) => Math.abs(t.x - l.w.x) < 45 && Math.abs(t.z - l.w.z) < 45;
+    const list: Threat[] = threats.filter((t) => about(t) && (!l.p.sit || t.vx * t.vx + t.vz * t.vz > 0.7));
+    if (!l.p.sit) for (const q of players) if (Math.abs(q.x - l.w.x) < 4 && Math.abs(q.z - l.w.z) < 4) list.push({ x: q.x, z: q.z, vx: 0, vz: 0, r: 0.3 });
+    const v = l.w.walk ? 1.05 : 0;
+    l.step = sidestep(l.step, l.w.x, l.w.z, -Math.sin(l.w.yaw) * v, -Math.cos(l.w.yaw) * v, dt, list, l.p.sit || !o.collide ? () => false : walls(l.w.x, l.w.z, (x, z) => o.collide!(x, z, 0.24, l.y)));
+    const s = l.step;
+    l.ox = s?.x ?? 0;
+    l.oz = s?.z ?? 0;
+    l.fear = s?.car && s.hold > 0 ? Math.max(l.fear, 0.25) : l.fear - dt;
+    if (l.fear > 0 && threats.length) {
+      const t = threats.reduce((a, b) => (Math.hypot(a.x - l.w.x, a.z - l.w.z) < Math.hypot(b.x - l.w.x, b.z - l.w.z) ? a : b));
+      l.yaw = lerpAngle(l.yaw, yawOf(t.x - l.w.x, t.z - l.w.z), ease(6, dt));
     }
   };
 
@@ -242,6 +229,7 @@ export function createNpcs(o: {
         whereAt(l.p, seconds, l.w);
         if (l.w.away) {
           l.ox = l.oz = l.fear = 0;
+          l.step = null;
           l.yaw = l.w.yaw;
           continue;
         }
@@ -280,6 +268,7 @@ export function createNpcs(o: {
         let clip: Clip = l.w.clip;
         let [mask, lift] = [l.p.body.mask, l.p.lift];
         if (l.fear > 0) (clip = 'elkaldir'), (lift = 0);
+        else if (l.step && Math.abs(l.step.s) > 0.25) (clip = 'yuru'), (lift = 0);
         else if (l.w.walk) clip = l.p.kind === 'cayci' ? 'tepsiYuru' : 'yuru';
         else if (off > 0.3 && l.p.sit) (clip = 'dur'), (lift = 0);
         else if (talks) clip = l.p.konu === 'muavin' ? 'cagir' : (SPEAKING[clip] ?? clip);
@@ -303,6 +292,7 @@ export function createNpcs(o: {
     },
     setQuality(q) {
       level = LEVEL[q];
+      goods.mesh.userData.mayCast = true;
       tick = 0;
       for (const k of [meshes.men, meshes.women, meshes.mid]) k.mesh.castShadow = q !== 'dusuk';
       goods.mesh.castShadow = q === 'yuksek';
@@ -312,6 +302,7 @@ export function createNpcs(o: {
       return { people: scene.people.length, shown, triangles: all.reduce((a, q) => a + q.mesh.count * q.triangles, 0) + furniture, calls: all.filter((q) => q.mesh.visible).length + (goods.mesh.visible ? 1 : 0), ms };
     },
     dispose() {
+      gone = true;
       for (const q of [meshes.men, meshes.women, meshes.mid, meshes.low]) q.dispose();
       meshes.bones.dispose();
       goods.dispose();

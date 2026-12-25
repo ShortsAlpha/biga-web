@@ -1,4 +1,6 @@
 import { friendPlace } from './friend';
+import { zones } from './quarter';
+import { SPECS } from './specs';
 import type { Edge, WorldData } from '@shared/world';
 import type { Kind } from '@shared/protocol';
 import { clamp, lerp, pick, random, slicer, smooth, wrap, yawOf } from './math';
@@ -6,7 +8,7 @@ import { clamp, lerp, pick, random, slicer, smooth, wrap, yawOf } from './math';
 /**
  * Traffic without a network: every car drives a closed loop that takes exactly PERIOD seconds, so its place follows from the
  * server clock alone. All clients compute the same loops from the same world and seed, and the loops are laid out one after
- * the other so that they rarely meet. Only braking for players is local, see `Flow`.
+ * the other so that they rarely meet. What they do about players is in flow.ts.
  */
 export const PERIOD = 480;
 const SEED = 1957;
@@ -25,6 +27,8 @@ export interface Loop {
   phase: number;
   /** Seconds the loop takes, PERIOD for ordinary cars. */
   period: number;
+  /** Share of its proper speed it drives at to fill the period; above 1 it would have to race. */
+  pace: number;
   /** Municipal minibus: number of its line. */
   line?: number;
   /** On a fixed round, out at every hour. */
@@ -32,22 +36,34 @@ export interface Loop {
 }
 export interface Spot { x: number; z: number; yaw: number; v: number; bridge: boolean }
 
-export interface Way { edge: Edge; from: number; to: number; p: number[]; w: number; cls: string; out: number; back: number }
+export interface Way { edge: Edge; from: number; to: number; p: number[]; w: number; cls: string; /** m/s one drives here where nothing slows one down. */ pace: number; out: number; back: number }
 
 const BIG = /^(motorway|trunk|primary|secondary|tertiary)/;
+
+/** Speed limits of a small town, km/h, by the class of the street. */
+const LIMIT: Record<string, number> = { motorway: 82, trunk: 80, motorway_link: 45, trunk_link: 45, primary: 47, primary_link: 35, secondary: 42, secondary_link: 35, tertiary: 40, tertiary_link: 30, unclassified: 36, residential: 28 };
+/** m/s on a street; `market`: in the çarşı, where everybody creeps. */
+export const paceOf = (cls: string, sign: number, w: number, market: boolean): number =>
+  Math.min(LIMIT[cls] ?? 18, sign || 99, w < 4 ? 20 : 99, market && !/trunk|motorway/.test(cls) ? (/^(primary|secondary)/.test(cls) ? 38 : 26) : 99) / 3.6;
+/** m/s over a junction, straight on. */
+export const crossing = (cls: string): number => (/^(trunk|motorway)/.test(cls) ? 99 : /^primary/.test(cls) ? 45 : /^(secondary|tertiary)/.test(cls) ? 36 : 23) / 3.6;
+export const fastest = (kind: Kind): number => (kind === 'traktor' ? 28 : kind === 'belediye' ? 70 : 90) / 3.6;
 
 /** Directed ways, restricted to the largest part of the town in which every place can be reached from every other. */
 export function network(data: WorldData, allowed: (x: number, z: number) => boolean): { ways: Way[]; next: number[][]; degree: Uint8Array } {
   const ways: Way[] = [];
+  const zone = zones(data);
   for (const edge of data.graph.edges) {
     const road = data.roads[edge.road];
     if (!road || edge.len < 1 || edge.p.length < 4) continue;
     let stays = true;
     for (let i = 0; i < edge.p.length && stays; i += 2) stays = allowed(edge.p[i]!, edge.p[i + 1]!);
     if (!stays) continue;
+    const mid = (edge.p.length >> 2) * 2;
+    const market = zone(edge.p[mid]!, edge.p[mid + 1]!) === 'carsi';
     const one = (from: number, to: number, p: number[]) => {
       const n = p.length;
-      ways.push({ edge, from, to, p, w: road.w, cls: road.cls, out: yawOf(p[2]! - p[0]!, p[3]! - p[1]!), back: yawOf(p[n - 2]! - p[n - 4]!, p[n - 1]! - p[n - 3]!) });
+      ways.push({ edge, from, to, p, w: road.w, cls: road.cls, pace: paceOf(road.cls, edge.speed, road.w, market), out: yawOf(p[2]! - p[0]!, p[3]! - p[1]!), back: yawOf(p[n - 2]! - p[n - 4]!, p[n - 1]! - p[n - 3]!) });
     };
     if (edge.oneway !== -1) one(edge.a, edge.b, edge.p);
     if (edge.oneway !== 1) {
@@ -122,7 +138,7 @@ class Heap {
   }
 }
 
-const cost = (w: Way) => w.edge.len / Math.max(3, w.edge.speed) + 1;
+const cost = (w: Way) => w.edge.len / w.pace + 1.5;
 const turn = (a: Way, b: Way) => Math.abs(wrap(b.out - a.back));
 const uTurn = (a: Way, b: Way) => a.edge === b.edge && a.from !== b.from;
 export type Net = ReturnType<typeof network>;
@@ -200,9 +216,14 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
       break;
     }
     // Wander for a bit less than the period, then go home.
+    const kind = pick(rnd, ['hatchback', 'hatchback', 'hatchback', 'sedan', 'sedan', 'sedan', 'suv', 'suv', 'ticari', 'ticari', 'ticari', 'eski', 'eski', 'pikap', 'taksi', 'minibus', 'traktor'] as const);
+    const colour = paint(rnd, kind, n);
+    let loop: Loop | null = null;
+    let until = PERIOD * 0.6;
+    // Tried until it fills the period at its proper speed, or a little below.
+    for (let tries = 0; tries < 7; tries++) {
     const route = [first];
     let spent = cost(ways[first]!);
-    const until = PERIOD * lerp(0.5, 0.72, rnd());
     while (spent < until) {
       const w = ways[route.at(-1)!]!;
       const options = next[w.to]!.filter((j) => !uTurn(w, ways[j]!));
@@ -220,8 +241,12 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
     }
     const back = cheapest(net, route.at(-1)!, first);
     if (!back) continue;
-    const kind = pick(rnd, ['hatchback', 'hatchback', 'hatchback', 'sedan', 'sedan', 'sedan', 'suv', 'suv', 'ticari', 'ticari', 'ticari', 'eski', 'eski', 'pikap', 'taksi', 'minibus', 'traktor'] as const);
-    const loop = drive(`t${n}`, route.concat(back).map((i) => ways[i]!), data, degree, kind, paint(rnd, kind));
+    const one = drive(`t${n}`, route.concat(back).map((i) => ways[i]!), data, degree, kind, colour);
+    if (one.pace <= 1 && one.pace > (loop?.pace ?? 0)) loop = one;
+    if (loop && loop.pace > 0.86) break;
+    until *= clamp(0.94 / one.pace, 0.5, 1.6);
+    }
+    if (!loop) continue;
     let least = Infinity;
     let phase = 0;
     for (let i = 0; i < 12 && least > 0; i++) {
@@ -237,15 +262,115 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
   return loops;
 }
 
-const PAINTS = ['#e9e9e6', '#e9e9e6', '#e9e9e6', '#c4c8cb', '#c4c8cb', '#8f959a', '#4b4f55', '#1f2226', '#1f2226', '#8e1f22', '#1f3b66', '#2f5d8a', '#6b2b2b', '#3f5a45', '#b9a98a'];
-export function paint(rnd: () => number, kind: Kind): string {
-  const c = pick(rnd, PAINTS);
+/** White leads, then greys and black; red and blue are seen at every corner too. */
+const PAINTS = ['#e9e9e6', '#8e1f22', '#c4c8cb', '#1f2226', '#2f5d8a', '#e9e9e6', '#8f959a', '#a8262a', '#1f2226', '#1f3b66', '#e9e9e6', '#4b4f55', '#b9a98a', '#c4c8cb', '#6b2b2b', '#3f5a45'];
+/** With `turn` the colours come one after the other, so that a few cars in a row are never all white. */
+export function paint(rnd: () => number, kind: Kind, turn?: number): string {
+  const c = turn === undefined ? pick(rnd, PAINTS) : PAINTS[(turn * 5) % PAINTS.length]!;
   if (kind === 'taksi') return '#f2b705';
-  if (kind === 'traktor') return pick(rnd, ['#b3261e', '#1f5fa8', '#2f7a3a']);
+  if (kind === 'traktor') return '#b3261e';
   if (kind === 'minibus') return pick(rnd, ['#eceae4', '#eceae4', '#7fa6c9']);
   return c;
 }
 
+type Piece = readonly [number, number, number, number, number];
+const surfaces = new WeakMap<WorldData, Map<number, Piece[]>>();
+const SQUARE = 24;
+const square = (x: number, z: number) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE);
+function surface(data: WorldData): Map<number, Piece[]> {
+  let grid = surfaces.get(data);
+  if (grid) return grid;
+  surfaces.set(data, (grid = new Map()));
+  for (const r of data.roads) {
+    if (!r.car) continue;
+    for (let i = 0; i + 3 < r.p.length; i += 2) {
+      const s: Piece = [r.p[i]!, r.p[i + 1]!, r.p[i + 2]!, r.p[i + 3]!, r.w / 2];
+      const m = s[4] + 4;
+      for (let a = Math.floor((Math.min(s[0], s[2]) - m) / SQUARE); a <= (Math.max(s[0], s[2]) + m) / SQUARE; a++)
+        for (let b = Math.floor((Math.min(s[1], s[3]) - m) / SQUARE); b <= (Math.max(s[1], s[3]) + m) / SQUARE; b++) {
+          const k = a * 65536 + b;
+          (grid.get(k) ?? grid.set(k, []).get(k)!).push(s);
+        }
+    }
+  }
+  return grid;
+}
+/** Metres from a place to the nearest carriageway, negative on it; only exact close to one. */
+export function kerb(data: WorldData): (x: number, z: number) => number {
+  const grid = surface(data);
+  return (x, z) => {
+    let best = Infinity;
+    for (const [ax, az, bx, bz, h] of grid.get(square(x, z)) ?? []) {
+      const [dx, dz] = [bx - ax, bz - az];
+      const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z) - h);
+    }
+    return best;
+  };
+}
+/** Curves through a junction may take a wheel over the corner of the pavement: moves them back onto the asphalt, softly. */
+function keepOnRoad(x: Float32Array, z: Float32Array, n: number, data: WorldData, half: number, reach: number): void {
+  const grid = surface(data);
+  const mx = new Float32Array(n);
+  const mz = new Float32Array(n);
+  // Only what has moved needs another look.
+  let check = new Uint8Array(n).fill(1);
+  for (let round = 0; round < 9; round++) {
+    let any = false;
+    for (let i = 0; i < n; i++) {
+      mx[i] = mz[i] = 0;
+      if (!check[i]) continue;
+      const a = (i + n - 1) % n;
+      const b = (i + 1) % n;
+      const l = Math.hypot(x[b]! - x[a]!, z[b]! - z[a]!) || 1;
+      const tx = (x[b]! - x[a]!) / l;
+      const tz = (z[b]! - z[a]!) / l;
+      let worst = 0.05;
+      for (let q = 0; q < 6; q++) {
+        const f = ((q % 3) - 1) * reach;
+        const c = q < 3 ? -half : half;
+        const px = x[i]! + tx * f - tz * c;
+        const pz = z[i]! + tz * f + tx * c;
+        let over = Infinity;
+        let gx = 0;
+        let gz = 0;
+        const list = grid.get(square(px, pz));
+        if (list) for (const s of list) {
+          const dx = s[2] - s[0];
+          const dz = s[3] - s[1];
+          const t = Math.max(0, Math.min(1, ((px - s[0]) * dx + (pz - s[1]) * dz) / (dx * dx + dz * dz || 1)));
+          const ox = s[0] + dx * t - px;
+          const oz = s[1] + dz * t - pz;
+          const d = Math.sqrt(ox * ox + oz * oz);
+          if (d - s[4] >= over) continue;
+          over = d - s[4];
+          gx = ox / (d || 1);
+          gz = oz / (d || 1);
+          // On the asphalt; how far does not matter.
+          if (over < 0) break;
+        }
+        // Far off every street something else is going on, a bridge head for instance.
+        if (over > worst && over < 3) (worst = over), (mx[i] = gx * over), (mz[i] = gz * over), (any = true);
+      }
+    }
+    if (!any) return;
+    // Each push also takes its neighbours along, so that no kink comes in.
+    const [sx, sz] = [new Float32Array(n), new Float32Array(n)];
+    const R = Math.min(3, n >> 2);
+    check = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      if (!mx[i] && !mz[i]) continue;
+      for (let k = -R; k <= R; k++) {
+        const j = (i + k + n) % n;
+        const f = (1 + Math.cos((k / R) * Math.PI)) / 2;
+        // The direction there follows from its own neighbours.
+        check[(j + n - 1) % n] = check[j] = check[(j + 1) % n] = 1;
+        if (Math.hypot(mx[i]! * f, mz[i]! * f) > Math.hypot(sx[j]!, sz[j]!)) (sx[j] = mx[i]! * f), (sz[j] = mz[i]! * f);
+      }
+    }
+    for (let i = 0; i < n; i++) (x[i] = x[i]! + sx[i]! * 0.45), (z[i] = z[i]! + sz[i]! * 0.45);
+  }
+}
 /** From the middle of a passing vehicle to the middle of the one at the kerb, m. */
 const CLEAR = 2.45;
 /** Turns a list of ways into a smooth line in the right-hand lane and a speed for every point of it. */
@@ -265,7 +390,7 @@ export function drive(id: string, route: Way[], data: WorldData, degree: Uint8Ar
     cap.push(v);
     onBridge.push(b ? 1 : 0);
   };
-  const factor = kind === 'traktor' ? 0.75 : 1;
+  const factor = kind === 'traktor' ? 0.75 : kind === 'belediye' ? 0.92 : 1;
 
   // Every way moved to its lane and shortened at both ends, so that there is room for the curve between them.
   const lanes = route.map((w) => {
@@ -274,8 +399,8 @@ export function drive(id: string, route: Way[], data: WorldData, degree: Uint8Ar
     const off = w.edge.oneway ? Math.min(0.6, w.w * 0.08) : clamp(w.w / 4, 0.5, road.lanes > 2 ? w.w * 0.36 : 2.1);
     const line = offset(w.p, off);
     const cut = Math.min(clamp(w.w / 2 + 2.5, 3.5, 9), w.edge.len * 0.38);
-    const speed = clamp(w.edge.speed, 3, 16) * factor;
-    return { line: trim(line, cut), v: w.edge.oneway || w.w > 6 ? speed : Math.min(speed, 7.5), bridge: !!road.bridge };
+    const speed = Math.min(w.pace * factor, fastest(kind));
+    return { line: trim(line, cut), v: w.edge.oneway || w.w > 6 ? speed : Math.min(speed, 7.2), bridge: !!road.bridge };
   });
   lanes.forEach((l, i) => {
     const n = (i + 1) % lanes.length;
@@ -297,7 +422,7 @@ export function drive(id: string, route: Way[], data: WorldData, degree: Uint8Ar
     const c2 = [bx - ex * reach * 0.66, bz - ez * reach * 0.66] as const;
     const parts = Math.max(2, Math.ceil(gap / 1.5));
     // Crossings: slower, and slower still when turning. Where a street merely continues nothing changes.
-    const v = degree[route[i]!.to]! > 2 ? Math.min(l.v, m.v, 8.5) : Math.min(l.v, m.v);
+    const v = degree[route[i]!.to]! > 2 ? Math.min(l.v, m.v, crossing(route[i]!.cls)) : Math.min(l.v, m.v);
     for (let k = 1; k < parts; k++) {
       const t = k / parts;
       const u = 1 - t;
@@ -368,15 +493,19 @@ export function drive(id: string, route: Way[], data: WorldData, degree: Uint8Ar
     }
     for (const [k, mx, mz] of moved) (x[k] = mx), (z[k] = mz);
   }
+  keepOnRoad(x, z, n, data, SPECS[kind].width / 2, SPECS[kind].length * 0.4);
   for (let i = 0; i < n; i++) {
-    const a = (i + n - 2) % n;
-    const b = (i + 2) % n;
-    const bend = Math.abs(wrap(yawOf(x[b]! - x[i]!, z[b]! - z[i]!) - yawOf(x[i]! - x[a]!, z[i]! - z[a]!))) / (2 * step);
-    v[i] = Math.max(2.2, Math.min(v[i]!, Math.sqrt(2.4 / Math.max(1e-4, bend))));
+    // Over seven metres each way: a kink in the map is no bend.
+    const a = (i + n - 3) % n;
+    const b = (i + 3) % n;
+    const bend = Math.abs(wrap(yawOf(x[b]! - x[i]!, z[b]! - z[i]!) - yawOf(x[i]! - x[a]!, z[i]! - z[a]!))) / (3 * step);
+    v[i] = Math.max(2.2, Math.min(v[i]!, Math.sqrt(1.9 / Math.max(1e-4, bend))));
   }
   for (const i of halts.keys()) v[i] = 0;
-  for (let i = 2 * n; i-- > 0; ) v[i % n] = Math.min(v[i % n]!, Math.sqrt(v[(i + 1) % n]! ** 2 + 2 * 2.2 * step));
-  for (let i = 0; i < 2 * n; i++) v[(i + 1) % n] = Math.min(v[(i + 1) % n]!, Math.sqrt(v[i % n]! ** 2 + 2 * 1.6 * step));
+  /** Real distance to the next sample: what was moved aside is no longer evenly spaced. */
+  const far = (i: number) => Math.hypot(x[(i + 1) % n]! - x[i]!, z[(i + 1) % n]! - z[i]!);
+  for (let i = 2 * n; i-- > 0; ) v[i % n] = Math.min(v[i % n]!, Math.sqrt(v[(i + 1) % n]! ** 2 + 2 * 1.8 * far(i % n)));
+  for (let i = 0; i < 2 * n; i++) v[(i + 1) % n] = Math.min(v[(i + 1) % n]!, Math.sqrt(v[i % n]! ** 2 + 2 * 1.35 * far(i % n)));
   x[n] = x[0]!;
   z[n] = z[0]!;
   v[n] = v[0]!;
@@ -395,15 +524,15 @@ export function drive(id: string, route: Way[], data: WorldData, degree: Uint8Ar
       keep.push(i);
       times.push(now);
     }
-    if (i < n) now += (2 * step) / Math.max(0.5, v[i]! + v[i + 1]!);
+    if (i < n) now += (2 * far(i)) / Math.max(0.5, v[i]! + v[i + 1]!);
   }
-  // Ordinary cars are stretched a little so that the loop takes the whole period.
+  // Ordinary cars take it a little easier, so that the loop fills the whole period. Never the other way round: see `buildTraffic`.
   const period = stops.length ? now : PERIOD;
   const scale = period / now;
   const pickOut = (a: Float32Array | Uint8Array) => keep.map((i) => a[i]!);
   const t = Float32Array.from(times, (q) => q * scale);
   t[t.length - 1] = period;
-  return { id, kind, color, t, x: Float32Array.from(pickOut(x)), z: Float32Array.from(pickOut(z)), v: Float32Array.from(pickOut(v), (q) => q / scale), bridge: Uint8Array.from(pickOut(bridge)), phase: 0, period };
+  return { id, kind, color, t, x: Float32Array.from(pickOut(x)), z: Float32Array.from(pickOut(z)), v: Float32Array.from(pickOut(v), (q) => q / scale), bridge: Uint8Array.from(pickOut(bridge)), phase: 0, period, pace: now / period };
 }
 
 const unit = (x: number, z: number): [number, number] => {
@@ -487,65 +616,3 @@ export function outNow(count: number, unixMs: number): number {
   const share = hour < 6 ? 0.3 : hour < 8 ? 0.65 : hour < 20 ? 1 : hour < 23 ? 0.75 : 0.45;
   return Math.round(count * share);
 }
-
-export interface Blocker { x: number; z: number; r: number; /** Stands for good: may be passed. */ still: boolean }
-
-/** The local part: how far a car lags behind its loop because somebody is in its way, and whether it swings out. */
-export class Flow {
-  lag = 0;
-  rate = 1;
-  side = 0;
-  wait = 0;
-  /** Seconds it stays stopped after a knock. */
-  stun = 0;
-  braking = false;
-
-  /** Checks the lane ahead. `ahead` gives the loop position some seconds further on. */
-  update(dt: number, l: Loop, now: number, length: number, blockers: readonly Blocker[], here: Spot): void {
-    let target = 1;
-    let still = false;
-    if (this.stun > 0) {
-      this.stun -= dt;
-      target = 0;
-    } else if (blockers.length) {
-      const reach = length / 2 + 2.2 + here.v * 1.1;
-      for (const b of blockers) {
-        if (Math.hypot(b.x - here.x, b.z - here.z) > reach + b.r + 4) continue;
-        const gap = this.gap(l, now, b, reach, here.v);
-        if (gap >= reach) continue;
-        const wish = clamp((gap - length / 2 - 1.2) / Math.max(2, here.v * 1.1), 0, 1);
-        if (wish < target) (target = wish), (still = b.still);
-      }
-    }
-    if (target < 0.15 && this.rate < 0.15) this.wait += dt;
-    else if (target > 0.6) this.wait = Math.max(0, this.wait - dt * 0.5);
-    // A car left in the lane is passed after a while, a person is given more time.
-    const swing = this.wait > (still ? 2.5 : 7) ? -2.9 : 0;
-    this.side += clamp(swing - this.side, -1.4 * dt, 1.4 * dt);
-    if (target === 1 && this.lag > 0) target = Math.min(1.3, 1 + this.lag * 0.2);
-    this.braking = target < this.rate - 0.02 || this.rate < 0.1;
-    this.rate += clamp(target - this.rate, -2.6 * dt, 0.9 * dt);
-    if (target === 0 && this.rate < 0.03) this.rate = 0;
-    this.lag = Math.max(0, this.lag + (1 - this.rate) * dt);
-  }
-
-  /** Distance along the lane to the blocker, or Infinity if it is beside the lane. */
-  private gap(l: Loop, now: number, b: Blocker, reach: number, v: number): number {
-    const step = 1.5 / Math.max(2.2, v);
-    let s = 0;
-    for (let i = 0; s < reach; i++, s += 1.5) {
-      place(l, now - this.lag + i * step, probe);
-      const x = probe.x + Math.cos(probe.yaw) * this.side;
-      const z = probe.z - Math.sin(probe.yaw) * this.side;
-      if (Math.hypot(b.x - x, b.z - z) < b.r + 1.05) return Math.max(0, s - b.r * 0.5);
-    }
-    return Infinity;
-  }
-
-  reset(): void {
-    this.lag = this.side = this.wait = this.stun = 0;
-    this.rate = 1;
-    this.braking = false;
-  }
-}
-const probe: Spot = { x: 0, z: 0, yaw: 0, v: 0, bridge: false };

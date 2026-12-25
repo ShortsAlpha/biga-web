@@ -13,7 +13,7 @@ const buffers = (o: unknown, out = new Set<ArrayBuffer>()): Set<ArrayBuffer> => 
 
 function run(j: Job): unknown {
   switch (j.t) {
-    case 'init': s = new Surface(JSON.parse(j.json) as WorldData, j.from); b = null; return j.from instanceof Int16Array ? { grid: { ...s.grid, a: s.grid.a.slice() }, decks: s.decks } satisfies Shape : null;
+    case 'init': s = new Surface(JSON.parse(j.json) as WorldData, j.from); b = null; return j.from instanceof Int16Array ? { grid: { ...s.grid, a: s.grid.a.slice() }, decks: s.decks, flats: s.flats } satisfies Shape : null;
     case 'chunk': return (b ??= new ChunkBuilder(s)).build(j.x, j.z);
     case 'layout': return buildLayout(s);
     case 'structures': return structures(s);

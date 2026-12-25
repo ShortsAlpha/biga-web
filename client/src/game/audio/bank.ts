@@ -21,7 +21,15 @@ const KEEP = 90;
  * The recordings. Files are fetched once and kept packed (about 5 MB for all of them); they are unpacked when they are needed
  * and thrown away again when nobody has asked for a while, because unpacked they would take over 100 MB.
  */
+/** Files on their way at the same time: the ground and the houses of the town come over the same line, and they matter more. */
+const LINES = 3;
+/** Heard in the first seconds, in this order: own steps, the market, a car somebody gets into. */
+const FIRST = ['adim-tas', 'carsi', 'adim-cim', 'kapi', 'mars', 'benzin', 'yol'];
+const rank = (name: string) => (FIRST.findIndex((f) => name.startsWith(f)) + FIRST.length + 1) % (FIRST.length + 1);
+
 export class Bank {
+  private busy = 0;
+  private readonly queue: (() => void)[] = [];
   list: Record<string, Entry> = {};
   private readonly packed = new Map<string, Promise<ArrayBuffer>>();
   private readonly open = new Map<string, { buffer: AudioBuffer; used: number }>();
@@ -40,34 +48,52 @@ export class Bank {
       if (family) (this.versions.get(family) ?? this.versions.set(family, []).get(family)!).push(name);
     }
     const names = Object.keys(this.list);
-    await Promise.all(names.filter((n) => this.list[n]!.once).map((n) => this.need(n)));
+    const once = names.filter((n) => this.list[n]!.once).sort((a, b) => rank(a) - rank(b));
+    await Promise.all(once.map((n) => this.need(n, false)));
   }
   /** Fetches what is left, two files at a time, long ambiences only when their place is near. */
   async rest(): Promise<void> {
     const left = Object.keys(this.list).filter((n) => !this.packed.has(n) && this.list[n]!.g !== 'ortam');
     const work = async () => {
-      for (let n = left.shift(); n; n = left.shift()) await this.fetch(n).catch(() => undefined);
+      for (let n = left.shift(); n; n = left.shift()) await this.fetch(n, false).catch(() => undefined);
     };
     await Promise.all([work(), work()]);
   }
-  private fetch(name: string): Promise<ArrayBuffer> {
+  /** Waits for a free line. `now`: something is to be heard at this moment and goes to the front. */
+  private line(now: boolean): Promise<void> {
+    if (this.busy < LINES) {
+      this.busy++;
+      return Promise.resolve();
+    }
+    return new Promise((go) => (now ? this.queue.unshift(go) : this.queue.push(go)));
+  }
+  /** Hands the line on to the next one who waits. */
+  private hangUp(): void {
+    const next = this.queue.shift();
+    if (next) next();
+    else this.busy--;
+  }
+  private fetch(name: string, now = true): Promise<ArrayBuffer> {
     let p = this.packed.get(name);
     if (!p) {
-      p = fetch(`${this.from}${name}.mp3`).then((r) => {
-        if (!r.ok) throw new Error(`${name}: ${r.status}`);
-        return r.arrayBuffer();
-      });
+      p = this.line(now)
+        .then(() => fetch(`${this.from}${name}.mp3`, { priority: 'low' }))
+        .then((r) => {
+          if (!r.ok) throw new Error(`${name}: ${r.status}`);
+          return r.arrayBuffer();
+        })
+        .finally(() => this.hangUp());
       this.packed.set(name, p);
     }
     return p;
   }
   /** Unpacks a recording; null when it cannot be had. */
-  need(name: string): Promise<AudioBuffer | null> {
+  need(name: string, now = true): Promise<AudioBuffer | null> {
     const have = this.open.get(name);
     if (have) return Promise.resolve(have.buffer);
     let p = this.opening.get(name);
     if (!p) {
-      p = this.fetch(name)
+      p = this.fetch(name, now)
         // Unpacking empties the array it is given.
         .then((b) => this.ctx.decodeAudioData(b.slice(0)))
         .then((buffer) => (this.open.set(name, { buffer, used: this.ctx.currentTime }), buffer))

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lampLit } from '../../world/shared';
 import { clamp, lerp, pick, smooth } from '../math';
 import { B, BONES, CUT, SLOT, figure, type Level, type Shape } from './body/figure';
 import type { Corners } from './body/loft';
@@ -100,6 +101,14 @@ export function painted(m: THREE.MeshStandardMaterial): THREE.MeshStandardMateri
 }
 /** The picture is no colour of its own: below a half it darkens the garment, above it leads towards white, a half changes nothing. */
 export const MAP_GLSL = 'vec3 cloth = texture2D(map, vMapUv).rgb; diffuseColor.rgb = mix(diffuseColor.rgb * cloth * 2.0, mix(diffuseColor.rgb, vec3(0.9), max(cloth * 2.0 - 1.0, 0.0)), step(0.502, cloth));'
+/**
+ * Street lamps on people: players, walkers and npc/ alike. On skin, itself reddish, the full orange of the lamps gives a clay
+ * colour no eye would see there, so a part of the tint is taken out again.
+ */
+export function lampOnPeople(s: Parameters<typeof lampLit>[0]): void {
+  lampLit(s, 0.9);
+  s.fragmentShader = s.fragmentShader.replace('*lampLight(vWp,', '*vec3(0.94, 1.0, 1.3)*lampLight(vWp,');
+}
 export const ROUGH_GLSL = 'float roughnessFactor = vRough;';
 
 /** A person with its own skeleton and colours, for players. */
@@ -130,6 +139,7 @@ export function buildPerson(look: Look, level: Level = 2): { mesh: THREE.Skinned
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough; varying float vRough;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvRough = aRough;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRough;').replace('#include <map_fragment>', MAP_GLSL).replace('#include <roughnessmap_fragment>', ROUGH_GLSL);
+    lampOnPeople(s);
   };
   mat.customProgramCacheKey = () => 'insan';
   const mesh = new THREE.SkinnedMesh(g, mat);

@@ -1,18 +1,30 @@
-import { CityRoom } from './room';
+import { CityRoom, LOCAL, network } from './room';
 
 export { CityRoom };
 
 export interface Env {
   CITY: DurableObjectNamespace<CityRoom>;
   ASSETS: Fetcher;
+  /** Key in the invitation link: whoever has it is a friend. */
   ROOM_CODE: string;
+  /** Requests of one household to /api/, see wrangler.jsonc. */
+  LIMIT: RateLimit;
+  /** Guests from one address at a time; 0 lets friends in only. */
+  GUESTS?: string;
   /** Shorter patience with silent lines, for the tests. */
   SILENT_MS?: string;
+  /** Cars go home earlier, for the tests. */
+  STALE_MS?: string;
 }
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/api/')) {
+      const net = network(req.headers.get('CF-Connecting-IP'));
+      // Before the room is woken: a flood costs nothing but this line. At home there is no address.
+      if (net !== LOCAL && !(await env.LIMIT.limit({ key: net })).success) return new Response('Çok sık', { status: 429, headers: { 'Retry-After': '60' } });
+    }
     if (url.pathname === '/api/ws') {
       if (req.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket gerekli', { status: 426 });
       // Another site must not be able to use a visitor's browser to knock on the door. Vite's proxy keeps the page's own origin.

@@ -3,7 +3,7 @@
 //   node client/src/world/tools/bake.mjs [--yeniden] [--karosuz]
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { availableParallelism, tmpdir } from 'node:os'; import { join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'; import { gunzipSync, gzipSync } from 'node:zlib';
 if (!isMainThread) {
-  const { code, json, grid, decks, dir } = workerData, B = await import(code), make = B.tileMaker(B.surfaceOf(json, { grid, decks }));
+  const { code, json, grid, decks, flats, dir } = workerData, B = await import(code), make = B.tileMaker(B.surfaceOf(json, { grid, decks, flats }));
   parentPort.on('message', (q) => { if (!q) process.exit(0); writeFileSync(join(dir, `${q[0]}_${q[1]}.bin`), gzipSync(make(q[0], q[1]), { level: 8 })); parentPort.postMessage(1); }); parentPort.postMessage(0);
 } else {
   const { build } = await import('vite'), at = (p) => fileURLToPath(new URL(p, import.meta.url)), tmp = join(tmpdir(), 'biga-zemin-' + process.pid), t0 = Date.now(), out = at('../../../public/zemin/'), world = at('../../../public/world/');
@@ -17,7 +17,7 @@ if (!isMainThread) {
     mkdirSync(out, { recursive: true }); const packed = B.bake(json, raw, src, process.argv.includes('--karosuz') ? '' : mark), gz = gzipSync(packed, { level: 9 }), first = B.unpack(packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.byteLength));
     if (!process.argv.includes('--karosuz')) {
       const dir = out + 'k/' + mark, half = `${dir}-yarim-${process.pid}`; mkdirSync(half, { recursive: true }); const todo = B.tileList(json, B.surfaceOf(json, first)), n = Math.max(1, Math.min(3, availableParallelism() - 1)), all = todo.length;
-      await Promise.all(Array.from({ length: n }, () => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { code, json, grid: first.grid, decks: first.decks, dir: half } }); w.on('message', () => w.postMessage(todo.shift() ?? null)); w.on('error', no); w.on('exit', ok); })));
+      await Promise.all(Array.from({ length: n }, () => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { code, json, grid: first.grid, decks: first.decks, flats: first.flats, dir: half } }); w.on('message', () => w.postMessage(todo.shift() ?? null)); w.on('error', no); w.on('exit', ok); })));
       const files = readdirSync(half); if (files.length !== all) throw new Error(`${all} karodan ${files.length} tanesi yazıldı`); // two runs at once must not trip over each other: only finished old sets and work folders left behind for ten minutes are removed
       if (existsSync(dir)) rmSync(half, { recursive: true, force: true }); else try { renameSync(half, dir); } catch (e) { if (!existsSync(dir)) throw e; rmSync(half, { recursive: true, force: true }); }
       for (const d of readdirSync(out + 'k')) if (d !== mark) try { if (!d.includes('-yarim') || Date.now() - statSync(out + 'k/' + d).mtimeMs > 6e5) rmSync(out + 'k/' + d, { recursive: true, force: true }); } catch { /* in use: next time */ }

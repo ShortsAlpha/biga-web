@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { CrowdMesh } from './crowdMesh';
-import { ease } from './math';
+import { ease, lerpAngle, yawOf } from './math';
 import { stride, type Look } from './models/human';
-import { SQUARE, square, strollerAt, type Folk, type People } from './people';
+import { strollerAt, type Folk, type People } from './people';
+import { SQUARE, square } from './quarter';
+import { sidestep, walls, type Step, type Threat } from './sidestep';
 import type { World } from './worldApi';
 
 /** Somebody one can see, for talking. */
 export interface Seen { id: object; x: number; y: number; z: number; look: Look; /** Just jumped out of the way of a car. */ fled: boolean; d: number }
-export interface Threat { x: number; z: number; vx: number; vz: number; r: number }
 
 /** Shows the passers-by around the camera and lets them step out of the way. Where they walk is decided in people.ts. */
 export class Crowd {
@@ -15,7 +16,7 @@ export class Crowd {
   private readonly near = new CrowdMesh(26, true);
   private readonly far = new CrowdMesh(130, false);
   /** How far somebody has stepped aside; only while he is close to a car or a player. */
-  private readonly aside = new Map<object, { x: number; z: number }>();
+  private readonly aside = new Map<object, { step: Step; yaw: number }>();
   private readonly f: Folk = { x: 0, z: 0, yaw: 0, v: 0 };
   private readonly heights = new WeakMap<object, { x: number; z: number; y: number }>();
   range = 75;
@@ -41,20 +42,31 @@ export class Crowd {
       const d = Math.hypot(dx, dz);
       const hidden = d < 0.85 || (d > 8 && dx * look.x + dz * look.z < -4);
       if (d > this.range || (hidden && d > 30)) return;
-      const off = this.dodge(who, x, z, dt, threats);
-      if (off) {
+      const old = this.aside.get(who);
+      const [vx, vz] = [-Math.sin(yaw) * v, -Math.cos(yaw) * v];
+      const floor = this.heights.get(who)?.y ?? 0;
+      const step = sidestep(old?.step ?? null, x, z, vx, vz, dt, threats, walls(x, z, (px, pz) => this.world.collide(px, pz, 0.25, floor)));
+      if (step) {
         seen.add(who);
-        x += off.x;
-        z += off.z;
+        x += step.x;
+        z += step.z;
+        // He looks where he goes, not only where he wanted to go.
+        const [ax, az] = [vx + step.nx * step.s, vz + step.nz * step.s];
+        const pace = Math.hypot(ax, az);
+        yaw = lerpAngle(old?.yaw ?? yaw, pace > 0.5 ? yawOf(ax, az) : yaw, ease(9, dt));
+        if (old) old.yaw = yaw;
+        else this.aside.set(who, { step, yaw });
+        v = pace > 0.25 ? pace : 0;
       }
+      const busy = !!step?.car && step.hold > 0;
       const y = this.height(who, x, z, d < 25);
       if (d < 30) {
-        if (off?.busy) fleeing.add(who);
-        this.seen.push({ id: who, x, y, z, look: l, fled: !!off?.busy && !this.fleeing.has(who), d });
+        if (busy) fleeing.add(who);
+        this.seen.push({ id: who, x, y, z, look: l, fled: busy && !this.fleeing.has(who), d });
       }
       if (hidden) return;
-      const clip = off?.busy ? 'kos' : v > 0 ? 'yuru' : 'dur';
-      const phase = off?.busy ? clock / 0.6 : v > 0 ? (clock * v) / stride(v) : clock / 10.47;
+      const clip = v > 2 ? 'kos' : v > 0 ? 'yuru' : 'dur';
+      const phase = v > 2 ? clock / 0.6 : v > 0 ? (clock * v) / stride(v) : clock / 10.47;
       (d < 13 ? this.near : this.far).add(x, y, z, yaw, l, clip, phase);
     };
     const cx = Math.floor(cam.x / SQUARE);
@@ -73,46 +85,6 @@ export class Crowd {
     this.fleeing = fleeing;
     this.near.end();
     this.far.end();
-  }
-
-  private dodge(who: object, x: number, z: number, dt: number, threats: Threat[]): { x: number; z: number; busy: boolean } | null {
-    let a = this.aside.get(who);
-    let busy = false;
-    const px = x + (a?.x ?? 0);
-    const pz = z + (a?.z ?? 0);
-    for (const t of threats) {
-      const rx = px - t.x;
-      const rz = pz - t.z;
-      if (Math.abs(rx) > 24 || Math.abs(rz) > 24) continue;
-      const v2 = t.vx * t.vx + t.vz * t.vz;
-      const soon = v2 > 0.1 ? Math.min(1.1, Math.max(0, (rx * t.vx + rz * t.vz) / v2)) : 0;
-      let nx = rx - t.vx * soon;
-      let nz = rz - t.vz * soon;
-      const d = Math.hypot(nx, nz);
-      const room = t.r + 0.45;
-      if (d >= room) continue;
-      if (d < 0.05) (nx = -t.vz), (nz = t.vx);
-      const l = Math.hypot(nx, nz) || 1;
-      if (!a) this.aside.set(who, (a = { x: 0, z: 0 }));
-      const step = Math.min(room - d, (t.r > 0.6 ? 5.5 : 2.2) * dt);
-      a.x += (nx / l) * step;
-      a.z += (nz / l) * step;
-      busy ||= t.r > 0.6 && v2 > 1;
-    }
-    if (!a) return null;
-    if (!busy) {
-      const k = 1 - ease(0.7, dt);
-      a.x *= k;
-      a.z *= k;
-      if (Math.hypot(a.x, a.z) < 0.03) {
-        this.aside.delete(who);
-        return null;
-      }
-    }
-    // Aside, but not into a wall.
-    const c = this.world.collide(x + a.x, z + a.z, 0.25, this.heights.get(who)?.y ?? 0);
-    if (c.hit) (a.x = c.x - x), (a.z = c.z - z);
-    return { x: a.x, z: a.z, busy };
   }
 
   /** The ground is only asked again after half a metre; far away that is not visible. */
