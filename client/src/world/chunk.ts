@@ -1,0 +1,211 @@
+import type { Road } from '@shared/world';
+import earcut from 'three/src/extras/lib/earcut.js';
+import { clamp, Grid, hash2, inPoly, lineAt, lineLen, smooth } from './geo';
+import { L, type MeshData } from './layers';
+import { FLOOR, GRAVEL_LOTS, PATCHES, PLAZAS, RIM, ROUNDABOUTS, SQUARE_LAWNS } from './places';
+import { gridCut, grow, op, toPaths, widen, type Paths } from './polygons';
+import { CELL, CHUNK, KERB, type Median, type Surface } from './surface';
+
+/** Builds the ground of one 250 m tile: every square metre belongs to exactly one layer, so nothing overlaps or fights. */
+
+export class Mesh {
+  pos: number[] = []; nrm: number[] = []; lay: number[] = []; run: number[] = []; idx: number[] = [];
+  v(x: number, y: number, z: number, nx: number, ny: number, nz: number, layer: number, a = 0, b = 0, zone = 0, run = 0) {
+    this.pos.push(x, y, z); this.nrm.push(nx * 127, ny * 127, nz * 127, 0); this.lay.push(layer, a, b, zone); this.run.push(run); return this.pos.length / 3 - 1;
+  }
+  /** Corners in order around the face; `n` is its normal, the winding follows it. */
+  quad(c: number[][], n: [number, number, number], layer: number, a = 0, b = 0, run?: number[], zone = 0) {
+    const q = c.map((p, i) => this.v(p[0]!, p[1]!, p[2]!, n[0], n[1], n[2], layer, a, b, zone, run?.[i] ?? 0)), [p0, p1, p2] = c as [number[], number[], number[]];
+    const ux = p1[0]! - p0[0]!, uy = p1[1]! - p0[1]!, uz = p1[2]! - p0[2]!, vx = p2[0]! - p0[0]!, vy = p2[1]! - p0[1]!, vz = p2[2]! - p0[2]!;
+    const d = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2];
+    if (d >= 0) this.idx.push(q[0]!, q[1]!, q[2]!, q[0]!, q[2]!, q[3]!); else this.idx.push(q[0]!, q[2]!, q[1]!, q[0]!, q[3]!, q[2]!);
+  }
+  /** Horizontal-ish triangle, always facing up. */
+  up(a: number, b: number, c: number) {
+    const p = this.pos, y = (p[b * 3 + 2]! - p[a * 3 + 2]!) * (p[c * 3]! - p[a * 3]!) - (p[b * 3]! - p[a * 3]!) * (p[c * 3 + 2]! - p[a * 3 + 2]!);
+    if (Math.abs(y) < 1e-7) return; if (y > 0) this.idx.push(a, b, c); else this.idx.push(a, c, b);
+  }
+  done(): MeshData { return { pos: new Float32Array(this.pos), nrm: new Int8Array(this.nrm), lay: new Uint8Array(this.lay), run: new Float32Array(this.run), idx: new Uint32Array(this.idx) }; }
+}
+
+interface Junction { x: number; z: number; r: number; main: boolean }
+interface Zebra { x: number; z: number; dx: number; dz: number; w: number }
+
+export class ChunkBuilder {
+  private readonly roads = new Grid(CHUNK);
+  private readonly areas = new Grid(CHUNK);
+  private readonly junctions: Junction[] = []; private readonly jgrid = new Grid(40);
+  readonly zebras: Zebra[] = []; private readonly zgrid = new Grid(CHUNK);
+
+  constructor(readonly s: Surface) {
+    const d = s.data;
+    d.roads.forEach((r, i) => { const b = box(r.p, r.w / 2 + r.sidewalk + 1); this.roads.add(b[0], b[1], b[2], b[3], i); });
+    d.areas.forEach((a, i) => { const b = box(a.p, 0); this.areas.add(b[0], b[1], b[2], b[3], i); });
+    this.findJunctions();
+  }
+
+  private findJunctions() {
+    const at = new Map<string, { x: number; z: number; arms: { r: Road; end: boolean; dir: 1 | -1; k: number }[] }>();
+    for (const r of this.s.data.roads) if (r.car) for (let k = 0; k < r.p.length; k += 2) {
+      const key = r.p[k]!.toFixed(1) + ',' + r.p[k + 1]!.toFixed(1); let q = at.get(key); if (!q) at.set(key, (q = { x: r.p[k]!, z: r.p[k + 1]!, arms: [] }));
+      if (k > 0) q.arms.push({ r, end: k === r.p.length - 2, dir: -1, k }); if (k < r.p.length - 2) q.arms.push({ r, end: k === 0, dir: 1, k });
+    }
+    const big = (r: Road) => /^(primary|secondary|tertiary)$/.test(r.cls);
+    for (const q of at.values()) {
+      if (q.arms.length < 3) continue;
+      const rad = Math.max(...q.arms.map((a) => a.r.w / 2)), main = q.arms.filter((a) => big(a.r)).length >= 2;
+      this.jgrid.add(q.x - rad - 8, q.z - rad - 8, q.x + rad + 8, q.z + rad + 8, this.junctions.push({ x: q.x, z: q.z, r: rad, main }) - 1);
+    }
+    for (const q of at.values()) {
+      if (q.arms.length < 3) continue; const town = this.s.density(q.x, q.z) > 0.2, bigs = q.arms.filter((a) => big(a.r)).length;
+      for (const a of q.arms) {
+        const r = a.r; if (r.bridge || r.surface === 'dirt' || r.w < 5 || !(big(r) ? town || bigs > 2 : town && r.sidewalk > 1 && bigs > 0 && r.w > 5.5)) continue;
+        const others = Math.max(...q.arms.filter((o) => o.r !== r).map((o) => o.r.w / 2), 2.5), s = others + 2.8; // clear of the crossing street
+        const line = a.dir === 1 ? r.p.slice(a.k) : rev(r.p.slice(0, a.k + 2)); if (lineLen(line) < s + 9) continue;
+        const [x, z, dx, dz] = lineAt(line, s);
+        if (this.zebras.some((o) => Math.hypot(o.x - x, o.z - z) < 14)) continue;
+        if (this.junctionNear(x, z, 1.5) || this.s.roadAt(x + dz * (r.w / 2 + 0.5), z - dx * (r.w / 2 + 0.5)).c < 0 || this.s.roadAt(x - dz * (r.w / 2 + 0.5), z + dx * (r.w / 2 + 0.5)).c < 0) continue;
+        this.zgrid.add(x, z, x, z, this.zebras.push({ x, z, dx, dz, w: r.w }) - 1);
+      }
+    }
+  }
+  private junctionNear(x: number, z: number, m: number) { for (const k of this.jgrid.at(x, z)) { const j = this.junctions[k]!; if (Math.hypot(x - j.x, z - j.z) < j.r + m) return true; } return false; }
+  private urban(x: number, z: number, green: number[][]) { for (const p of green) if (inPoly(x, z, p)) return -1; // lawn
+    const zone = this.s.zoneAt(x, z), w = this.s.wallAt(x, z, 11); let d = smooth(0.13, 0.3, this.s.density(x, z)); if (zone < 2) d *= 1 - smooth(zone ? 8 : 2.5, zone ? 11 : 6, w); // outside the çarşı open plots stay soil and grass
+    if (d > 0.98 || !zone) return d;
+    const n = this.s.near(x, z), yard = 1 - smooth(6, 11, w), edge = 1 - smooth(2, 9, Math.max(0, Math.min(n.s, n.c, n.pl))); return Math.max(d, yard, edge * (w < 11 || d > 0.3 ? 1 : this.s.zoneAt(x, z) === 2 ? 0.85 : 0.35)); } // forecourts are paved, open plots are not
+  private normal(x: number, z: number): [number, number, number] { const s = this.s, e = 4, nx = s.h(x - e, z) - s.h(x + e, z), nz = s.h(x, z - e) - s.h(x, z + e), l = Math.hypot(nx, 2 * e, nz); return [nx / l, (2 * e) / l, nz / l]; }
+
+  /** Tile whose corner is (ox, oz): ground mesh and paint. Coordinates are relative to the corner. */
+  build(ox: number, oz: number): { ground: MeshData; paint: MeshData } {
+    const s = this.s, d = s.data, M = CHUNK / CELL, m = new Mesh(), E = CHUNK * 1000, frame: Paths = [[{ X: 0, Y: 0 }, { X: E, Y: 0 }, { X: E, Y: E }, { X: 0, Y: E }]];
+    const roads = this.roads.near(ox - 20, oz - 20, ox + CHUNK + 20, oz + CHUNK + 20).map((i) => d.roads[i]!).filter((r) => !r.bridge);
+    const areas = this.areas.near(ox, oz, ox + CHUNK, oz + CHUNK).map((i) => d.areas[i]!);
+    const line = (r: Road) => toLine(r.p, ox, oz), clip = (p: Paths) => op('and', p, frame), ring = (rs: number[][]) => (rs.length ? clip(op('union', toPaths(rs, ox, oz))) : []);
+    // Streets that lead onto a bridge end where its deck begins; whatever passes below the deck stays
+    const lead = (r: Road) => s.leads.has(r), under = roads.some(lead) ? ring(s.decks.filter((k) => k.car && k.bb[0] < ox + CHUNK && k.bb[2] > ox && k.bb[1] < oz + CHUNK && k.bb[3] > oz).map((k) => k.ring)) : [];
+    const wide = (f: (r: Road) => boolean, half: (r: Road) => number) => { const w = (l: boolean) => clip(widen(roads.filter((r) => r.car && f(r) && lead(r) === l).map((r) => ({ p: line(r), half: half(r) })))), a = w(false); return under.length ? op('union', a, op('minus', w(true), under)) : a.length ? op('union', a, w(true)) : w(true); };
+    const car = (f: (r: Road) => boolean) => wide(f, (r) => r.w / 2);
+
+    const near = (rg: number[]) => { const b = box(rg, 0); return b[0] < ox + CHUNK && b[2] > ox && b[1] < oz + CHUNK && b[3] > oz; };
+    const asphalt0 = car((r) => r.surface === 'asphalt'), paving0 = op('minus', car((r) => r.surface === 'paving'), asphalt0), dirt = op('minus', op('minus', car((r) => r.surface === 'dirt'), asphalt0), paving0);
+    // Squares are one paved floor: streets that cross them take the same blocks
+    const round = ROUNDABOUTS.filter((q) => near(disc(q.x, q.z, q.R))), floor = ring([...s.data.areas.filter((a) => a.kind === 'plaza').map((a) => a.p), ...PLAZAS].filter(near)), discs = round.length ? ring(round.map((q) => disc(q.x, q.z, q.R))) : [], isles = round.length ? ring(round.map((q) => disc(q.x, q.z, q.r))) : [];
+    const cut: number[][] = []; for (const q of s.medians) if (q.cut) cut.push(...pieces(q, ox, oz, 0));
+    let asphalt = asphalt0, paving = paving0; if (floor.length) { paving = op('union', paving, op('and', asphalt, floor)); asphalt = op('minus', asphalt, floor); } if (discs.length) { asphalt = op('minus', asphalt, discs); paving = op('minus', op('union', paving, discs), isles); }
+    if (cut.length) { const k = ring(cut); asphalt = op('minus', asphalt, k); paving = op('minus', paving, k); } // green strip inside a two-way street
+    const C = op('union', op('union', asphalt, paving), dirt);
+    const squareNear = near(s.square), plazaAll = ring(s.plazas.filter(near)), square = squareNear ? op('minus', ring([s.square]), C) : [];
+    let taken = C; const take = (p: Paths) => { const o = op('minus', p, taken); taken = op('union', taken, o); return o; };
+    const lawns = squareNear ? op('minus', ring(SQUARE_LAWNS), C) : [];
+    const sq = take(square), bays = take(ring(s.bays.filter(near))), bayWalk = take(ring(s.bayWalks.filter(near))), plaza = take(plazaAll), lowered = taken, strips: number[][] = [];
+    for (const q of s.medians) strips.push(...pieces(q, ox, oz, q.cut ? 0 : 0.3));
+    const median = take(isles.length ? op('union', ring(strips), isles) : ring(strips)), shoulder = take(clip(widen(roads.filter((r) => /^trunk/.test(r.cls)).map((r) => ({ p: line(r), half: r.w / 2 + (r.cls === 'trunk' ? 1.9 : 0.9) })))));
+    const walk = take(wide((r) => r.sidewalk > 0, (r) => r.w / 2 + r.sidewalk));
+    const lawn = take(lawns);
+    let canal: Paths = []; for (const c of s.channels) { const N = c.p.length / 2; for (let i = 0; i < N - 1; i++) { const x = c.p[i * 2]!, z = c.p[i * 2 + 1]!; if (x > ox - 20 && x < ox + CHUNK + 20 && z > oz - 20 && z < oz + CHUNK + 20) canal = canal.concat(toPaths([s.channelRing(c, i, i + 1)], ox, oz)); } }
+    const water = canal.length ? take(clip(grow(op('union', canal), 0.002))) : []; void water; // left open: its walls are a mesh of their own
+    const floors = PATCHES.filter((q) => near(q.p)).map((q) => ({ c: q.c, p: take(ring([q.p])) }));
+    const gravel = take(ring(GRAVEL_LOTS.map((q) => q.ring).filter(near)));
+    const slope = near(RIM) ? op('minus', ring([RIM]), ring([FLOOR])) : [], lots = ring(areas.filter((a) => a.kind === 'parking').map((a) => a.p)), park = take(slope.length ? op('minus', lots, slope) : lots); // the bank above the car parks is green
+    const foot = take(clip(widen(roads.filter((r) => !r.car && r.surface !== 'dirt').map((r) => ({ p: line(r), half: Math.max(0.7, r.w / 2) })))));
+    const trail = take(clip(widen(roads.filter((r) => !r.car && r.surface === 'dirt').map((r) => ({ p: line(r), half: r.w / 2 })))));
+    const pitch = take(ring(areas.filter((a) => a.kind === 'pitch').map((a) => a.p)));
+    const rest = op('minus', frame, taken);
+
+    const raised = median.length ? op('union', walk, median) : walk, kerb = raised.length ? op('and', raised, grow(lowered, 0.16)) : [], flag = kerb.length ? op('minus', walk, kerb) : walk, verge = op('minus', median, kerb);
+    const green = areas.filter((a) => /^(park|grass|cemetery|forest|farmland)$/.test(a.kind)).map((a) => a.p);
+    const flat = () => 0, up = () => KERB, soft = (x: number, z: number) => { const n = s.near(x, z); return n.s < 0 ? KERB : s.rise(n); };
+    const lay = (p: Paths, layer: number, off: (x: number, z: number) => number, tone = 0) => {
+      const seen = new Map<number, number>();
+      const vert = (X: number, Y: number) => {
+        const k = X * 262144 + Y; let v = seen.get(k); if (v !== undefined) return v;
+        const x = ox + X / 1000, z = oz + Y / 1000, n = this.normal(x, z);
+        let a = tone, b = 0, run = 0; if (layer === L.terrain) { const u = this.urban(x, z, green); if (u < 0) a = 100; else b = u * 255; } if (layer === L.sidewalk || layer === L.kerb) { const q = s.walkAt(x, z); run = q.run; if (layer === L.kerb) b = q.main ? 255 : 0; else { a = clamp(q.c, 0, 7.9) * 32; b = clamp(-q.s, 0, 7.9) * 32; } }
+        if (layer === L.asphalt || layer === L.paving) { const q = s.along(x, z); run = q.run; a = clamp(q.lat + 8, 0, 15.9) * 16; b = clamp(q.half, 0, 15.9) * 16; }
+        let edge = 0; if (layer === L.kerb) { const d = s.near(x, z), e = 0.05; if (Math.min(d.c, d.pl) < 0.03) { const gx = Math.min(s.near(x + e, z).c, s.near(x + e, z).pl) - Math.min(s.near(x - e, z).c, s.near(x - e, z).pl), gz = Math.min(s.near(x, z + e).c, s.near(x, z + e).pl) - Math.min(s.near(x, z - e).c, s.near(x, z - e).pl), l = Math.hypot(gx, gz) || 1; n[0] -= (gx / l) * 0.85; n[2] -= (gz / l) * 0.85; const m = Math.hypot(...n); n[0] /= m; n[1] /= m; n[2] /= m; edge = 0.012; } } // worn, rounded edge
+        v = m.v(X / 1000, s.h(x, z) + off(x, z) - edge, Y / 1000, n[0], n[1], n[2], layer, a, b, (layer === L.sidewalk ? s.coreAt(x, z) : s.zoneAt(x, z) === 2) ? (layer === L.sidewalk && s.walkAt(x, z).bold ? 200 : 255) : layer === L.paving && s.redStrip(x, z) ? 100 : 0, run); seen.set(k, v); return v;
+      };
+      const S = CELL * 1000;
+      gridCut(p, M, CELL, (i0, j0, i1, j1) => {
+        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const a = vert(i * S, j * S), b = vert((i + 1) * S, j * S), c = vert(i * S, (j + 1) * S), e = vert((i + 1) * S, (j + 1) * S); m.up(a, c, b); m.up(b, c, e); }
+      }, (i, j, outer, holes) => {
+        const pts: number[] = [], hi: number[] = []; for (const q of outer) pts.push(q.X, q.Y); for (const h of holes) { hi.push(pts.length / 2); for (const q of h) pts.push(q.X, q.Y); }
+        const t = earcut(pts, hi, 2), D = i * S + (j + 1) * S; // the cell's fold: X + Y = D
+        for (let k = 0; k < t.length; k += 3) foldCut([0, 1, 2].map((q) => [pts[t[k + q]! * 2]!, pts[t[k + q]! * 2 + 1]!]), D, (f) => { for (let q = 2; q < f.length; q++) m.up(vert(...f[0]!), vert(...f[q - 1]!), vert(...f[q]!)); });
+      });
+    };
+    // Flat stone gutter between asphalt and kerb on shopping streets
+    const lined = roads.filter((r) => r.car && r.sidewalk > 0 && r.surface === 'asphalt' && s.coreAt(r.p[0]!, r.p[1]!));
+    const gutter = lined.length && walk.length ? op('and', op('minus', clip(widen(lined.map((r) => ({ p: line(r), half: r.w / 2 })))), clip(widen(roads.filter((r) => r.car).map((r) => ({ p: line(r), half: Math.max(0.3, r.w / 2 - 0.32) }))))), asphalt) : [];
+    lay(op('minus', asphalt, gutter), L.asphalt, flat); lay(gutter, L.gutter, flat); lay(paving, L.paving, flat); lay(dirt, L.dirt, flat); lay(sq, L.square, flat); lay(plaza, L.paving, flat); lay(bays, L.parking, flat); lay(bayWalk, L.path, flat); lay(shoulder, L.shoulder, soft);
+    lay(kerb, L.kerb, up); lay(flag, L.sidewalk, up); lay(verge, L.grass, up); lay(lawn, L.grass, soft); for (const q of floors) lay(q.p, L.rubber, soft, q.c); lay(gravel, L.dirt, soft, 200); lay(park, L.parking, soft); lay(foot, L.path, soft); lay(trail, L.dirt, soft); lay(pitch, L.grass, soft); lay(rest, L.terrain, soft);
+
+    // Kerb faces: sidewalk outline where lower ground touches it
+    for (const r of raised) for (let k = 0; k < r.length; k++) {
+      const a = r[k]!, b = r[(k + 1) % r.length]!; if ((a.X === b.X && (a.X === 0 || a.X === E)) || (a.Y === b.Y && (a.Y === 0 || a.Y === E))) continue;
+      const ax = a.X / 1000, az = a.Y / 1000, dx = b.X / 1000 - ax, dz = b.Y / 1000 - az, l = Math.hypot(dx, dz); if (l < 0.01) continue;
+      const nr = s.near(ox + ax + dx / 2, oz + az + dz / 2); if (Math.min(nr.c, nr.pl) > 0.12) continue;
+      const n = Math.ceil(l / 2.5), N: [number, number, number] = [dz / l, 0, -dx / l]; let p = [ax, s.h(ox + ax, oz + az), az];
+      for (let q = 1; q <= n; q++) { const x = ax + (dx * q) / n, z = az + (dz * q) / n, e = [x, s.h(ox + x, oz + z), z]; const w = s.walkAt(ox + (p[0]! + x) / 2, oz + (p[2]! + z) / 2), w0 = s.walkAt(ox + p[0]!, oz + p[2]!).run, w1 = s.walkAt(ox + x, oz + z).run; m.quad([[p[0]!, p[1]! - 0.06, p[2]!], [e[0]!, e[1]! - 0.06, e[2]!], [e[0]!, e[1]! + KERB - 0.011, e[2]!], [p[0]!, p[1]! + KERB - 0.011, p[2]!]], N, L.kerb, 60, w.main ? 255 : 0, [w0, w1, w1, w0]); { const k = m.nrm.length - 8; for (const o of [0, 4]) { m.nrm[k + o] = N[0] * 84; m.nrm[k + o + 1] = 95; m.nrm[k + o + 2] = N[2] * 84; } } p = e; }
+    }
+    return { ground: m.done(), paint: this.paint(ox, oz, roads) };
+  }
+
+  private paint(ox: number, oz: number, roads: Road[]): MeshData {
+    const m = new Mesh(), s = this.s, inside = (x: number, z: number) => x >= ox && x < ox + CHUNK && z >= oz && z < oz + CHUNK;
+    const strip = (x: number, z: number, dx: number, dz: number, len: number, w: number, col = 0) => {
+      if (!inside(x + (dx * len) / 2, z + (dz * len) / 2)) return; const n = Math.max(1, Math.ceil(len / 1.7)), nx = (-dz * w) / 2, nz = (dx * w) / 2; let q: [number, number] | null = null;
+      for (let i = 0; i <= n; i++) {
+        const px = x + (dx * len * i) / n, pz = z + (dz * len * i) / n, a = [px - nx, pz - nz] as const, b = [px + nx, pz + nz] as const, v = (c: readonly [number, number]) => m.v(c[0] - ox, s.h(c[0], c[1]) + 0.012, c[1] - oz, 0, 1, 0, L.paint, col), va = v(a), vb = v(b);
+        if (q) { m.up(q[0], q[1], va); m.up(q[1], vb, va); } q = [va, vb];
+      }
+    };
+    for (const k of this.zgrid.near(ox - 15, oz - 15, ox + CHUNK + 15, oz + CHUNK + 15)) {
+      const c = this.zebras[k]!; if (s.near(c.x, c.z).pl < 0 || ROUNDABOUTS.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < q.R - 1)) continue; const n = Math.floor((c.w - 0.5) / 0.95); if (!inside(c.x, c.z)) continue;
+      for (let i = 0; i < n; i++) { const l = (i - (n - 1) / 2) * 0.95; strip(c.x - c.dz * l - c.dx * 1.4, c.z + c.dx * l - c.dz * 1.4, c.dx, c.dz, 2.8, 0.48); }
+    }
+    for (const r of roads) if (r.car && s.plazaBB.some((b) => r.p.some((v, i) => i % 2 === 0 && v > b[0] - 5 && v < b[2] + 5 && r.p[i + 1]! > b[1] - 5 && r.p[i + 1]! < b[3] + 5))) for (let t = 0, Ln = lineLen(r.p); t + 1 < Ln; t += 2) for (const g of [1, -1]) { // where cars go on a square: a faint darker row of blocks
+      const [x, z, dx, dz] = lineAt(r.p, t + 1), px = x - dz * g * (r.w / 2 - 0.1), pz = z + dx * g * (r.w / 2 - 0.1), n = s.near(px, pz); if (n.pl < -0.4 && n.c > -0.2) strip(px - dx, pz - dz, dx, dz, 2.03, 0.2, 120);
+    }
+    // Iron: gully grates at the kerb and round covers in the street
+    const iron = (x: number, z: number, dx: number, dz: number, l: number, w: number, tone: number) => { if (!inside(x, z)) return; const v = (a: number, b: number) => m.v(x + dx * a * l * 0.5 - dz * b * w * 0.5 - ox, s.h(x + dx * a * l * 0.5 - dz * b * w * 0.5, z + dz * a * l * 0.5 + dx * b * w * 0.5) + 0.013, z + dz * a * l * 0.5 + dx * b * w * 0.5 - oz, 0, 1, 0, L.paint, tone, b > 0 ? 255 : 0, 0, a > 0 ? 1 : 0), a = v(-1, -1), b = v(1, -1), c = v(1, 1), d = v(-1, 1); m.up(a, b, c); m.up(a, c, d); };
+    for (const r of roads) if (r.car && r.surface !== 'dirt' && r.cls !== 'track' && s.zoneAt(r.p[0]!, r.p[1]!) > 0) for (let t = 9 + 11 * hash2(r.p[0]!, r.p[1]!), k = 0, Ln = lineLen(r.p); t < Ln - 5; t += 17, k++) {
+      const [x, z, dx, dz] = lineAt(r.p, t), g = k % 2 ? 1 : -1; if (k % 3 === 1) { const o = (hash2(x, z) - 0.5) * r.w * 0.5, px = x - dz * o, pz = z + dx * o; if (s.near(px, pz).c < -0.5) iron(px, pz, dx, dz, 0.66, 0.66, 250); }
+      else if (r.sidewalk > 0) { const o = g * (r.w / 2 - 0.24), px = x - dz * o, pz = z + dx * o, n = s.near(px, pz); if (n.c < -0.2 && n.c > -0.3 && n.pl > 0) iron(px, pz, dx, dz, 0.62, 0.38, 220); }
+    }
+    for (const q of ROUNDABOUTS) for (let i = 0; i < 72; i++) { if (i % 3 === 2) continue; const a = (i / 72) * 6.28319, b = ((i + 1) / 72) * 6.28319, R = q.r + 3.4, x = q.x + Math.cos(a) * R, z = q.z + Math.sin(a) * R, ex = q.x + Math.cos(b) * R - x, ez = q.z + Math.sin(b) * R - z, l = Math.hypot(ex, ez); strip(x, z, ex / l, ez / l, l, 0.22); }
+    for (const r of roads) {
+      if (!r.car || r.surface !== 'asphalt' || r.w < 5.4 || /^(service|track|living_street)$/.test(r.cls)) continue;
+      const Ln = lineLen(r.p), fast = /^trunk/.test(r.cls), named = /^(trunk|primary|secondary|tertiary)/.test(r.cls); if (!named && r.w < 6.4) continue;
+      const lines: { l: number; dash: boolean }[] = []; const n = Math.max(1, r.lanes);
+      if (r.oneway) for (let i = 1; i < n; i++) lines.push({ l: (i / n - 0.5) * r.w, dash: true }); else lines.push({ l: 0, dash: true });
+      if (fast) lines.push({ l: r.w / 2 - 0.35, dash: false }, { l: -r.w / 2 + 0.35, dash: false });
+      const on = 3, gap = fast ? 6 : 4.5;
+      for (const q of lines) for (let t = 1; t + 3 < Ln; t += q.dash ? on + gap : 3) {
+        const [x, z, dx, dz] = lineAt(r.p, t), px = x - dz * q.l, pz = z + dx * q.l, mx = px + dx * 1.5, mz = pz + dz * 1.5; if (!inside(mx, mz) || s.near(mx, mz).pl < 0 || this.junctionNear(mx, mz, fast && !q.dash ? 1 : 6)) continue;
+        const e = lineAt(r.p, t + 3), ex = e[0] - e[3] * q.l - px, ez = e[1] + e[2] * q.l - pz, l = Math.hypot(ex, ez) || 1; if (this.s.roadAt(mx, mz).c > -0.1) continue;
+        strip(px, pz, ex / l, ez / l, q.dash ? Math.min(on, l) : l + 0.05, 0.14);
+      }
+    }
+    return m.done();
+  }
+}
+
+function foldCut(t: number[][], D: number, out: (f: [number, number][]) => void) {
+  for (const s of [1, -1]) {
+    const o: [number, number][] = [];
+    for (let i = 0; i < 3; i++) { const a = t[i]!, b = t[(i + 1) % 3]!, da = s * (a[0]! + a[1]! - D), db = s * (b[0]! + b[1]! - D); if (da >= 0) o.push([a[0]!, a[1]!]); if ((da > 0 && db < 0) || (da < 0 && db > 0)) { const u = da / (da - db); o.push([Math.round(a[0]! + (b[0]! - a[0]!) * u), Math.round(a[1]! + (b[1]! - a[1]!) * u)]); } }
+    if (o.length > 2) out(o);
+  }
+}
+const disc = (x: number, z: number, r: number) => { const o: number[] = []; for (let i = 0; i < 40; i++) o.push(x + Math.cos((i / 40) * 6.28319) * r, z + Math.sin((i / 40) * 6.28319) * r); return o; };
+/** Quads along a green strip near a tile. */
+function pieces(q: Median, ox: number, oz: number, extra: number) {
+  const out: number[][] = [];
+  for (let i = 0; i < q.w.length - 1; i++) { const ax = q.p[i * 2]!, az = q.p[i * 2 + 1]!, bx = q.p[i * 2 + 2]!, bz = q.p[i * 2 + 3]!; if (ax < ox - 10 || ax > ox + CHUNK + 10 || az < oz - 10 || az > oz + CHUNK + 10) continue; const l = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / l, uz = (bz - az) / l, a = q.w[i]! / 2 + extra, b = q.w[i + 1]! / 2 + extra, e = 0.03; out.push([ax - ux * e - uz * a, az - uz * e + ux * a, bx + ux * e - uz * b, bz + uz * e + ux * b, bx + ux * e + uz * b, bz + uz * e - ux * b, ax - ux * e + uz * a, az - uz * e - ux * a]); }
+  return out;
+}
+const toLine = (p: number[], ox: number, oz: number) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push({ X: Math.round((p[i]! - ox) * 1000), Y: Math.round((p[i + 1]! - oz) * 1000) }); return o; };
+const rev = (p: number[]) => { const o: number[] = []; for (let i = p.length - 2; i >= 0; i -= 2) o.push(p[i]!, p[i + 1]!); return o; };
+function box(p: number[], m: number): [number, number, number, number] { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]!); c = Math.max(c, p[i]!); b = Math.min(b, p[i + 1]!); d = Math.max(d, p[i + 1]!); } return [a - m, b - m, c + m, d + m]; }

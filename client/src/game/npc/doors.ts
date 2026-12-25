@@ -1,0 +1,15 @@
+import type { Building, Place } from '@shared/world';
+import { planShop, type ShopSlot } from '../../world/buildings/shopPlan';
+
+/** Buildings modelled by hand (buildings/registry.ts) have no tables of the façade generator; npc.test.ts finds missing ones. */
+const BY_HAND = new Set(['w1323975862', 'w1323975031', 'w1323975170', 'w1588831876', 'w1323975566']);
+/** The fish lane beside Halkbank, `balikcilar` in buildings/landmarks2.ts: counters in the open, tables along the bank's wall. `u` runs along the shop
+ *  row from the east as a share of its length `L`, `d` out of it. If the model moves its counters or tables, this follows. */
+export const FISH_LANE = { building: 'e16', edge: 0, tables: [0.07, 0.21, 0.35, 0.52, 0.68, 0.84, 0.96], tableAt: 3.38, piers: [0.49 * 0.62, 0.49, 0.83], customers: [0.373, 0.58, 0.635, 0.755], step: 0.17, floor: 0.04 } as const;
+/** Where a shop has its door and the tables in front of it, in metres along the wall. */
+export interface Front { u0: number; u1: number; door: number; doorWidth: number; tables: number[]; goods: boolean }
+export function frontOf(b: Building, s: ShopSlot, length: number, place: Place, clear: number, room: number): Front | null {
+  const p = planShop(b.id, s, length, place, clear, room);
+  if (p.u1 - p.u0 < 0.75) return null;
+  return { u0: p.u0, u1: p.u1, door: p.door[0], doorWidth: p.door[1] - p.door[0], tables: BY_HAND.has(b.id) ? [] : p.tables, goods: p.goods };
+}

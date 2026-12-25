@@ -1,0 +1,136 @@
+import * as THREE from 'three';
+import type { Quality } from '../world/types';
+import { StreetLight } from './env';
+import { ADAPT, AO, BLUR, DOWN, DOWN0, FINAL, LINEAR, QUAD, UP } from './glsl';
+import { adopt, VIEW } from './patch';
+import { Probe } from './probe';
+import { GpuTimer } from './timer';
+
+export { VIEW } from './patch';
+
+/** What each level costs and shows. `dusuk` draws straight to the screen; look, haze and white balance are then part of the materials. */
+const LEVEL = {
+  dusuk: { post: false, samples: 0, ao: null, glow: 0, probe: false },
+  orta: { post: true, samples: 4, ao: { slices: 1, steps: 5, radius: 1.6, reach: 56, far: 90 }, glow: 4, probe: false },
+  yuksek: { post: true, samples: 4, ao: { slices: 3, steps: 6, radius: 2, reach: 110, far: 160 }, glow: 5, probe: true },
+} as const;
+
+export interface View {
+  render(dt: number, s: { hour: number; night: number; speed?: number }): void;
+  setSize(w: number, h: number, dpr: number): void;
+  setQuality(q: Quality): void;
+  dispose(): void;
+  /** Own car and own figure, so that they do not show up in the reflections around them. */
+  skip(things: THREE.Object3D[]): void;
+  /** For measuring and for the test page. */
+  timer: GpuTimer;
+  tune: { ao: number; glow: number; show: number; env: boolean; probe: boolean; old: boolean; sky: number; hemi: number };
+}
+
+export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; quality: Quality }): View {
+  const { renderer, scene, camera } = o, gl = renderer.getContext() as WebGL2RenderingContext;
+  gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
+  renderer.toneMapping = THREE.CustomToneMapping; // set first, so that a world compiled later already fits
+  const timer = new GpuTimer(gl), street = new StreetLight(renderer), tune = { ao: 1, glow: 1, show: 0, env: true, probe: true, old: false, sky: 0.85, hemi: 0.5 };
+  let own: { map: THREE.Texture | null; k: number } = { map: null, k: 1 }, mine: THREE.Texture | null = null; // surroundings that the world set itself
+  let quality = o.quality, W = 1, H = 1, frame = 0, settled = false, night = 0;
+
+  const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), tri = new THREE.BufferGeometry();
+  tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+  const quad = new THREE.Mesh(tri); quad.frustumCulled = false; const stage = new THREE.Scene(); stage.matrixWorldAutoUpdate = false; stage.add(quad);
+  const mats: THREE.ShaderMaterial[] = [];
+  const pass = (fragmentShader: string, uniforms: Record<string, unknown>, defines: Record<string, string | number> = {}) => {
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: QUAD, fragmentShader, defines, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])) });
+    mats.push(m); return m;
+  };
+  const draw = (m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(stage, flat); };
+
+  // --- targets
+  const half = { depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } as const, soft = { ...half, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter } as const;
+  let main: THREE.WebGLRenderTarget | null = null, zed: THREE.WebGLRenderTarget | null = null, aoA: THREE.WebGLRenderTarget | null = null, aoB: THREE.WebGLRenderTarget | null = null, glow: THREE.WebGLRenderTarget[] = [];
+  const eyes = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { ...half, format: THREE.RedFormat, type: THREE.FloatType }));
+  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
+
+  const mLinear = pass(LINEAR, { tDepth: null, uClip: new THREE.Vector2() });
+  const mAo = pass(AO, { tZ: null, uRay: new THREE.Vector4(), uPix: new THREE.Vector2(), uAo: new THREE.Vector4() }, { SLICES: 2, STEPS: 4 });
+  const mBlur = pass(BLUR, { tZ: null, tAo: null, uDir: new THREE.Vector2(1, 0) });
+  const mDown0 = pass(DOWN0, { tMap: null, uHot: 0 }), mDown = pass(DOWN, { tMap: null }), mUp = pass(UP, { tMap: null, uMix: 0.5 });
+  mUp.blending = THREE.CustomBlending; mUp.blendSrc = THREE.SrcAlphaFactor; mUp.blendDst = THREE.OneMinusSrcAlphaFactor; mUp.transparent = true;
+  const mAdapt = pass(ADAPT, { tMap: null, tOld: null, uRate: 1 });
+  const mFinal = pass(FINAL, { tMap: null, tAo: white, tGlow: null, tEye: null, tZ: null, tDepth: null, uClip: new THREE.Vector2(), uSet: new THREE.Vector4(), uWb: new THREE.Vector3(1, 1, 1), uEye: new THREE.Vector4(), uSeed: 0, uShow: 0 });
+
+  const drop = () => { main?.depthTexture?.dispose(); for (const t of [main, zed, aoA, aoB, ...glow]) t?.dispose(); main = zed = aoA = aoB = null; glow = []; };
+  const build = () => {
+    drop(); settled = false; const L = LEVEL[quality]; if (!L.post) return;
+    main = new THREE.WebGLRenderTarget(W, H, { ...half, depthBuffer: true, samples: L.samples, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGB10_A2' as THREE.PixelFormatGPU, type: 'UNSIGNED_INT_2_10_10_10_REV' as unknown as THREE.TextureDataType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    // Tells three to use the same programs as for the screen: tone mapping piece and sRGB curve included
+    (main as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+    main.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
+    const w = Math.ceil(W / 2), h = Math.ceil(H / 2);
+    if (L.ao) {
+      zed = new THREE.WebGLRenderTarget(w, h, { ...half, format: THREE.RedFormat, type: THREE.FloatType });
+      [aoA, aoB] = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { ...half, format: THREE.RedFormat, type: THREE.UnsignedByteType })) as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+      mAo.defines.SLICES = L.ao.slices; mAo.defines.STEPS = L.ao.steps; mAo.needsUpdate = true; mFinal.defines.WITH_AO = 1;
+    } else delete mFinal.defines.WITH_AO;
+    mFinal.needsUpdate = true;
+    for (let i = 0, a = W, b = H; i <= L.glow; i++) { const s = i ? 2 : 4; a = Math.max(2, Math.round(a / s)); b = Math.max(2, Math.round(b / s)); glow.push(new THREE.WebGLRenderTarget(a, b, { ...soft, format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type })); }
+  };
+
+  /** Now and then: hand-written materials get the shared values, and labels that skipped tone mapping join it (they would glow otherwise). */
+  const scan = () => scene.traverse((q) => { const m = (q as THREE.Mesh).material; if (!m) return; for (const k of Array.isArray(m) ? m : [m]) { adopt(k); if (!k.toneMapped && !(k as THREE.ShaderMaterial).isShaderMaterial) { k.toneMapped = true; k.needsUpdate = true; } } });
+
+  let probe: Probe | null = null, skipped: THREE.Object3D[] = [], hemi: THREE.HemisphereLight | null = null; const eye = new THREE.Vector3();
+  let sun: THREE.DirectionalLight | null = null; const dir = new THREE.Vector3(), tint = new THREE.Color();
+  const surroundings = (hour: number, n: number) => {
+    if (!sun?.parent) { sun = null; scene.traverse((q) => { if (((q as THREE.DirectionalLight).isDirectionalLight || q.type === 'SunLight') && !sun) sun = q as THREE.DirectionalLight; if ((q as THREE.HemisphereLight).isHemisphereLight) hemi = q as THREE.HemisphereLight; }); }
+    if (sun) { dir.copy(sun.position).sub(sun.target?.position ?? eye.set(0, 0, 0)).normalize(); tint.copy(sun.color).multiplyScalar(sun.intensity * 0.055 * (1 - n)); }
+    VIEW.set([dir.x, dir.y, dir.z, 0.00042 * (1 - 0.35 * n), tint.r, tint.g, tint.b, 1 / 90]);
+    VIEW.set([1 - 0.16 * n, 1, 1 + 0.32 * n, n, 1.25, 24, 0.3 + 0.5 * n, 0], 8);
+    if (scene.environment !== mine) own = { map: scene.environment, k: scene.environmentIntensity };
+    if (LEVEL[quality].post && tune.env && !tune.old) { let map = street.update(scene, hour, n, sun);
+      if (LEVEL[quality].probe && tune.probe) { probe ??= new Probe(renderer); probe.skip = skipped; scene.environmentIntensity = tune.sky * (1 - 0.5 * n); map = probe.update(scene, eye.setFromMatrixPosition(camera.matrixWorld), hour, map) ?? map; }
+      if (map) { scene.environment = mine = map; scene.environmentIntensity = tune.sky * (1 - 0.5 * n); } }
+    else if (scene.environment !== own.map) { scene.environment = own.map; scene.environmentIntensity = own.k; }
+  };
+
+  const self: View = {
+    timer, tune,
+    render(dt, s) {
+      timer.collect(); if (frame++ % 120 === 0) scan();
+      night = s.night; const L = LEVEL[quality], exp = Math.abs(renderer.toneMappingExposure) || 1, auto = renderer.autoClear;
+      renderer.toneMapping = THREE.CustomToneMapping;
+      const h = hemi as THREE.HemisphereLight | null, lit = h?.intensity ?? 0; if (h && L.post && mine && !tune.old) h.intensity = lit * tune.hemi; // the surroundings give most of the soft light now
+      timer.time('ortam', () => surroundings(s.hour, night));
+      if (tune.old) { VIEW[3] = 0; VIEW[12] = 0; VIEW[15] = 1; } if (!L.post || !main || tune.old) { renderer.setRenderTarget(null); renderer.toneMappingExposure = exp * (tune.old ? 1 : 1 - 0.3 * night); timer.time('sahne', () => renderer.render(scene, camera)); renderer.toneMappingExposure = exp; return; }
+      renderer.toneMappingExposure = -exp; renderer.setRenderTarget(main); timer.time('sahne', () => renderer.render(scene, camera)); renderer.toneMappingExposure = exp; if (h) h.intensity = lit;
+
+      renderer.autoClear = false; const n = camera.near, f = camera.far, ty = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom, F = mFinal.uniforms;
+      if (L.ao && zed && aoA && aoB && tune.ao > 0) {
+        const a = L.ao; mLinear.uniforms.tDepth!.value = main.depthTexture; (mLinear.uniforms.uClip!.value as THREE.Vector2).set(n, f); timer.time('derinlik', () => draw(mLinear, zed));
+        const u = mAo.uniforms; u.tZ!.value = zed.texture; (u.uRay!.value as THREE.Vector4).set(ty * camera.aspect, ty, 1 / W, 1 / H); (u.uPix!.value as THREE.Vector2).set(zed.height / (2 * ty), (a.reach * zed.height) / 540); (u.uAo!.value as THREE.Vector4).set(a.radius, a.far, 0, 0); timer.time('ortulme', () => draw(mAo, aoA));
+        timer.time('yumusatma', () => { const b = mBlur.uniforms, d = b.uDir!.value as THREE.Vector2; b.tZ!.value = zed!.texture; b.tAo!.value = aoA!.texture; d.set(1, 0); draw(mBlur, aoB); b.tAo!.value = aoB!.texture; d.set(0, 1); draw(mBlur, aoA); });
+      }
+      timer.time('isilti', () => {
+        mDown0.uniforms.tMap!.value = main!.texture; mDown0.uniforms.uHot!.value = 0.6 + 2.6 * night; draw(mDown0, glow[0]!);
+        for (let i = 1; i < glow.length; i++) { mDown.uniforms.tMap!.value = glow[i - 1]!.texture; draw(mDown, glow[i]!); }
+        eyes.reverse(); mAdapt.uniforms.tMap!.value = glow[Math.min(3, glow.length - 1)]!.texture; mAdapt.uniforms.tOld!.value = eyes[1]!.texture; mAdapt.uniforms.uRate!.value = settled ? 1 - Math.exp(-Math.min(dt, 0.1) / 0.9) : 1; settled = true; draw(mAdapt, eyes[0]!);
+        for (let i = glow.length - 1; i > 0; i--) { mUp.uniforms.tMap!.value = glow[i]!.texture; mUp.uniforms.uMix!.value = 0.62; draw(mUp, glow[i - 1]!); }
+      });
+      F.tMap!.value = main.texture; F.tDepth!.value = main.depthTexture; F.tZ!.value = zed?.texture ?? white; F.tAo!.value = aoA?.texture ?? white; F.tGlow!.value = glow[0]!.texture; F.tEye!.value = eyes[0]!.texture; (F.uClip!.value as THREE.Vector2).set(n, f);
+      (F.uSet!.value as THREE.Vector4).set(tune.ao, (0.035 + 0.075 * night) * tune.glow, 0.28 - 0.16 * night, night); (F.uWb!.value as THREE.Vector3).set(VIEW[8]!, VIEW[9]!, VIEW[10]!);
+      (F.uEye!.value as THREE.Vector4).set(-1.75 - 2.65 * night, -0.4 - 1.35 * night, 0.6 - 0.55 * night, 0.5 + 0.1 * night); F.uSeed!.value = frame % 61; F.uShow!.value = tune.show; // key brightness, darkest and brightest correction in stops, share of the difference that is made up
+      timer.time('birlestirme', () => draw(mFinal, null));
+      renderer.autoClear = auto;
+    },
+    setSize(w, h, dpr) {
+      renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); const s = renderer.getDrawingBufferSize(new THREE.Vector2()), a = Math.max(2, s.x), b = Math.max(2, s.y);
+      if (a === W && b === H && (main || !LEVEL[quality].post)) return; W = a; H = b; build();
+    },
+    setQuality(q) { if (q === quality && (main || !LEVEL[q].post)) return; quality = q; scene.environment = null; build(); },
+    skip(things) { skipped = things; },
+    dispose() { drop(); probe?.dispose(); for (const e of eyes) e.dispose(); for (const m of mats) m.dispose(); tri.dispose(); white.dispose(); street.dispose(); },
+  };
+  const s = renderer.getDrawingBufferSize(new THREE.Vector2()); W = Math.max(2, s.x); H = Math.max(2, s.y); build();
+  if (new URLSearchParams(location.search).has('olcum')) (window as unknown as { __goruntu: View }).__goruntu = self; // ?olcum=1: timings and parts of the picture from the console
+  return self;
+}

@@ -1,0 +1,323 @@
+import * as THREE from 'three';
+import type { WorldData } from '@shared/world';
+import { clamp, ease, lerpAngle, smooth, wrap, yawOf } from '../math';
+import { stride } from '../models/human';
+import type { Quality } from '../worldApi';
+import { buildMeshes } from './body';
+import { Furniture } from './furniture';
+import { Plan } from './ground';
+import { share } from './hours';
+import { arrange, whereAt, type Fitting, type Konu, type Person, type Scene, type Slot, type Thing, type Where } from './place';
+import { CLIPS, SPEAKING, type Clip } from './poses';
+
+export type { Fitting, Konu } from './place';
+/** `y` is the height of the feet; for seated people so much lower that `y + 1.6` is just above the head for everybody. */
+export interface Npc { id: number; x: number; y: number; z: number; konu: Konu; tur?: string; kadin: boolean; yasli: boolean }
+/** Direction and size help, but `speed` is enough. */
+export interface Car { x: number; z: number; speed: number; vx?: number; vz?: number; r?: number; /** 'belediye' = municipal minibus: people waiting for it turn to its door. */ kind?: string }
+export interface Npcs {
+  group: THREE.Group;
+  near(x: number, z: number, r: number): Npc[];
+  update(dt: number, serverTime: number, hour: number, camera: THREE.Camera, cars: Car[], players?: { x: number; z: number }[]): void;
+  talking(id: number, sure: number): void;
+  setQuality(q: Quality): void;
+  dispose(): void;
+  /** For tests and the statistics of the page. */
+  readonly scene: Scene;
+  readonly ready: boolean;
+  stats(): { people: number; shown: number; triangles: number; calls: number; ms: number };
+}
+
+const LEVEL = { dusuk: { near: 0, mid: 3, low: 22, range: 45, things: 40 }, orta: { near: 1, mid: 4, low: 34, range: 62, things: 80 }, yuksek: { near: 2, mid: 6, low: 56, range: 80, things: 130 } } as const;
+const BUDGET = 56_000;
+const CELL = 32;
+const key = (x: number, z: number) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
+
+/** What only this screen knows about a person: how he moves out of the way and whom he looks at. */
+interface Live { p: Person; w: Where; d: number; y: number; yx: number; yz: number; ox: number; oz: number; head: number; nod: number; yaw: number; fear: number; talk: number; here: boolean; seen: number }
+
+export function createNpcs(o: {
+  data: WorldData; groundAt: (x: number, z: number, y?: number) => number; quality: Quality;
+  /** World.collide: keeps people out of trees, benches and parked cars. */
+  collide?: (x: number, z: number, r: number, y: number) => { x: number; z: number; hit: boolean };
+  /** World.slots: the drivable village buses. */
+  slots?: Slot[];
+  fittings?: Fitting[];
+}): Npcs {
+  const group = new THREE.Group();
+  group.name = 'insanlar';
+  const scene: Scene = { people: [], things: [] };
+  const plan = new Plan(o.data, o.collide, o.groundAt);
+  const work = arrange({ data: o.data, plan, slots: o.slots ?? [], fittings: o.fittings ?? [] }, scene);
+  const meshes = buildMeshes();
+  const goods = new Furniture(LEVEL.yuksek.things);
+  group.add(meshes.men.mesh, meshes.women.mesh, meshes.mid.mesh, meshes.low.mesh, goods.mesh);
+
+  let level: (typeof LEVEL)[Quality] = LEVEL[o.quality];
+  let ready = false;
+  let filed = 0;
+  let filedThings = 0;
+  const people = new Map<number, Live[]>();
+  const byId = new Map<number, Live>();
+  const things = new Map<number, (Thing & { y: number })[]>();
+  let live: Live[] = [];
+  let tick = 0;
+  let lastHour = -1;
+  let shown = 0;
+  let furniture = 0;
+  let ms = 0;
+  let clock = 0;
+  const eye = new THREE.Vector3(1e9, 0, 0);
+  const at = new THREE.Vector3();
+  const view = new THREE.Frustum();
+  const m = new THREE.Matrix4();
+  const ball = new THREE.Sphere(new THREE.Vector3(), 1.3);
+  const facing = new THREE.Vector3();
+  let threats: { x: number; z: number; vx: number; vz: number; r: number }[] = [];
+  let halted: { x: number; z: number }[] = [];
+  let before: { x: number; z: number }[] = [];
+  const guess: { x: number; z: number }[] = [{ x: 0, z: 0 }];
+
+  /** Everybody has a place on the grid by where he belongs; rounds are short. */
+  const file = () => {
+    for (; filed < scene.people.length; filed++) {
+      const p = scene.people[filed]!;
+      const l: Live = { p, w: { x: p.x, z: p.z, yaw: p.yaw, clip: p.clip, walk: false, away: false }, d: 0, y: NaN, yx: 1e9, yz: 1e9, ox: 0, oz: 0, head: 0, nod: 0, yaw: p.yaw, fear: 0, talk: 0, here: false, seen: -1 };
+      byId.set(p.id, l);
+      const k = key(p.x, p.z);
+      (people.get(k) ?? people.set(k, []).get(k)!).push(l);
+    }
+    for (; filedThings < scene.things.length; filedThings++) {
+      const t = scene.things[filedThings]!;
+      const k = key(t.x, t.z);
+      (things.get(k) ?? things.set(k, []).get(k)!).push({ ...t, y: NaN });
+    }
+  };
+  const build = (budget: number) => {
+    const until = performance.now() + budget;
+    while (!ready && performance.now() < until) if (work.next().done) ready = true;
+    file();
+  };
+
+  /** Who is around, four times a second. */
+  const gather = (hour: number) => {
+    const jump = Math.abs(hour - lastHour) > 0.15;
+    lastHour = hour;
+    const next: Live[] = [];
+    const list: (Thing & { y: number; d: number })[] = [];
+    const [cx, cz] = [Math.floor(at.x / CELL), Math.floor(at.z / CELL)];
+    const n = Math.ceil(level.range / CELL);
+    for (let i = -n; i <= n; i++)
+      for (let j = -n; j <= n; j++) {
+        const k = (cx + i) * 65536 + cz + j;
+        for (const l of people.get(k) ?? []) {
+          l.d = Math.hypot(l.p.x - at.x, l.p.z - at.z);
+          if (l.d > level.range) continue;
+          const due = share(l.p.curve, hour) > l.p.rank;
+          // Nobody appears or vanishes before one's eyes, unless the clock was set.
+          if (due !== l.here && (jump || l.seen < 0 || clock - l.seen > 0.6 || l.d > 45)) l.here = due;
+          if (l.here) next.push(l);
+        }
+        for (const t of things.get(k) ?? []) {
+          const d = Math.hypot(t.x - at.x, t.z - at.z);
+          if (d < level.range && (t.rank < 0 || share(t.curve, hour) > t.rank)) list.push(Object.assign(t, { d }));
+        }
+      }
+    live = next.sort((a, b) => a.d - b.d);
+    list.sort((a, b) => a.d - b.d).length = Math.min(list.length, level.things);
+    furniture = 0;
+    for (const t of list) {
+      if (Number.isNaN(t.y)) t.y = o.groundAt(t.x, t.z);
+      furniture += goods.triangles[t.piece];
+    }
+    goods.fill(list);
+  };
+
+  const height = (l: Live, x: number, z: number): number => {
+    if (Math.abs(l.yx - x) + Math.abs(l.yz - z) > 0.12) (l.y = o.groundAt(x, z, Number.isNaN(l.y) ? undefined : l.y + 1)), (l.yx = x), (l.yz = z);
+    return l.y;
+  };
+
+  /** Cars push people off their place and frighten them; players only make standing people give way. */
+  const dodge = (l: Live, dt: number, players: { x: number; z: number }[]) => {
+    const [x, z] = [l.w.x + l.ox, l.w.z + l.oz];
+    let pushed = false;
+    const give = (nx: number, nz: number, by: number) => {
+      const q = Math.hypot(nx, nz) || 1;
+      l.ox += (nx / q) * by;
+      l.oz += (nz / q) * by;
+      pushed = true;
+    };
+    for (const t of threats) {
+      const [rx, rz] = [x - t.x, z - t.z];
+      if (Math.abs(rx) > 26 || Math.abs(rz) > 26) continue;
+      const v2 = t.vx * t.vx + t.vz * t.vz;
+      const soon = v2 > 1 ? clamp((rx * t.vx + rz * t.vz) / v2, 0, 1.15) : 0;
+      let [nx, nz] = [rx - t.vx * soon, rz - t.vz * soon];
+      const d = Math.hypot(nx, nz);
+      const room = t.r + 0.45;
+      if (d >= room) continue;
+      if (d < 0.08) (nx = -t.vz), (nz = t.vx);
+      give(nx, nz, Math.min(room - d, 5 * dt));
+      if (v2 > 1) (l.fear = 1.4), (l.yaw = lerpAngle(l.yaw, yawOf(-rx, -rz), ease(9, dt)));
+    }
+    if (!l.p.sit)
+      for (const q of players) {
+        const [nx, nz] = [x - q.x, z - q.z];
+        const d = Math.hypot(nx, nz);
+        if (d < 0.72) give(d < 0.02 ? 1 : nx, d < 0.02 ? 0 : nz, Math.min(0.72 - d, 2.4 * dt));
+      }
+    if (l.fear > 0) l.fear -= dt;
+    if (pushed) {
+      const c = o.collide?.(l.w.x + l.ox, l.w.z + l.oz, 0.24, l.y);
+      // Aside, but not into a wall; whoever sits at a wall stays there.
+      if (c?.hit && !l.p.sit) (l.ox = c.x - l.w.x), (l.oz = c.z - l.w.z);
+    } else if ((l.ox || l.oz) && l.fear <= 0) {
+      const k = 1 - ease(1.1, dt);
+      l.ox *= k;
+      l.oz *= k;
+      if (Math.hypot(l.ox, l.oz) < 0.03) l.ox = l.oz = 0;
+    }
+  };
+
+  const npcs: Npcs = {
+    group,
+    scene,
+    get ready() {
+      return ready;
+    },
+    near(x, z, r) {
+      const out: { n: Npc; d: number }[] = [];
+      for (const l of live) {
+        if (l.w.away || Number.isNaN(l.y)) continue;
+        const [px, pz] = [l.w.x + l.ox, l.w.z + l.oz];
+        const d = Math.hypot(px - x, pz - z);
+        if (d < r) out.push({ d, n: { id: l.p.id, x: px, y: l.y + (l.p.sit && !l.ox && !l.oz ? -0.4 : (l.p.body.h - 1) * 1.7), z: pz, konu: l.p.konu, tur: l.p.tur, kadin: l.p.kadin, yasli: l.p.yasli } });
+      }
+      return out.sort((a, b) => a.d - b.d).map((q) => q.n);
+    },
+    update(dt, serverTime, hour, camera, cars, players) {
+      const start = performance.now();
+      if (!ready) build(3);
+      const seconds = serverTime / 1000;
+      clock += dt;
+      camera.updateMatrixWorld();
+      at.setFromMatrixPosition(camera.matrixWorld);
+      camera.getWorldDirection(facing);
+      if ((tick -= dt) <= 0 || at.distanceToSquared(eye) > 16 || Math.abs(hour - lastHour) > 0.15) {
+        tick = 0.25;
+        eye.copy(at);
+        gather(hour);
+      }
+      if (!players) {
+        // The camera follows a few metres behind the player.
+        guess[0]!.x = at.x + facing.x * 4;
+        guess[0]!.z = at.z + facing.z * 4;
+        players = guess;
+      }
+      threats = [];
+      halted = cars.filter((c) => c.kind === 'belediye' && Math.abs(c.speed) < 1);
+      for (const c of cars) {
+        if (Math.abs(c.x - at.x) > 95 || Math.abs(c.z - at.z) > 95) continue;
+        let [vx, vz] = [c.vx ?? 0, c.vz ?? 0];
+        if (c.vx === undefined && Math.abs(c.speed) > 0.5 && dt > 0) {
+          // Only the speed is known: the way it goes follows from where it was a moment ago.
+          let best = 4;
+          for (const b of before) {
+            const d = Math.hypot(b.x - c.x, b.z - c.z);
+            if (d < best && d > 1e-4) (best = d), (vx = ((c.x - b.x) / d) * Math.abs(c.speed)), (vz = ((c.z - b.z) / d) * Math.abs(c.speed));
+          }
+        }
+        threats.push({ x: c.x, z: c.z, vx, vz, r: c.r ?? 1.25 });
+      }
+      if (dt > 0) before = cars.map((c) => ({ x: c.x, z: c.z }));
+
+      m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      view.setFromProjectionMatrix(m);
+      for (const q of [meshes.men, meshes.women, meshes.mid, meshes.low]) q.begin();
+      let [near, mid, low] = [0, 0, 0];
+      // Whatever the tables and the people close by leave of the budget goes to those further away.
+      let left = BUDGET - furniture;
+      for (const l of live) {
+        whereAt(l.p, seconds, l.w);
+        if (l.w.away) {
+          l.ox = l.oz = l.fear = 0;
+          l.yaw = l.w.yaw;
+          continue;
+        }
+        if (l.d < 40) dodge(l, dt, players);
+        const [x, z] = [l.w.x + l.ox, l.w.z + l.oz];
+        const y = height(l, x, z);
+        const talks = l.talk > clock;
+        const off = Math.hypot(l.ox, l.oz);
+
+        // Whom he looks at: the nearest player, longer and from further away while talking.
+        let [head, nod] = [0, 0];
+        if (l.d < 24) {
+          let best = talks ? 14 : 4.6;
+          for (const q of players) {
+            const d = Math.hypot(q.x - x, q.z - z);
+            if (d >= best || d < 0.3) continue;
+            best = d;
+            const a = wrap(yawOf(q.x - x, q.z - z) - l.yaw);
+            const back = Math.abs(a) > 2.1 && !talks;
+            head = back ? 0 : clamp(a, -1.15, 1.15);
+            nod = back ? 0 : l.p.sit ? 0.12 : 0;
+          }
+          if (!talks) head *= smooth(4.6, 3.2, best);
+        }
+        l.head += (head - l.head) * ease(5, dt);
+        l.nod += (nod - l.nod) * ease(5, dt);
+        // Standing people turn their body to the one they talk to.
+        const want = talks && !l.p.sit && !l.w.walk ? l.yaw + clamp(head, -1.2, 1.2) * 0.9 : l.w.yaw;
+        const bus = l.p.kind === 'minibus' && !talks ? halted.find((c) => Math.hypot(c.x - x, c.z - z) < 14) : undefined;
+        if (bus && l.fear <= 0) l.yaw = lerpAngle(l.yaw, yawOf(bus.x - x, bus.z - z), ease(2.5, dt));
+        else if (l.fear <= 0) l.yaw = lerpAngle(l.yaw, want, ease(talks ? 2.5 : 6, dt));
+
+        ball.center.set(x, y + 0.9, z);
+        if (l.d < 0.7 || !view.intersectsSphere(ball)) continue;
+        l.seen = clock;
+        let clip: Clip = l.w.clip;
+        let [mask, lift] = [l.p.body.mask, l.p.lift];
+        if (l.fear > 0) (clip = 'elkaldir'), (lift = 0);
+        else if (l.w.walk) clip = l.p.kind === 'cayci' ? 'tepsiYuru' : 'yuru';
+        else if (off > 0.3 && l.p.sit) (clip = 'dur'), (lift = 0);
+        else if (talks) clip = l.p.konu === 'muavin' ? 'cagir' : (SPEAKING[clip] ?? clip);
+        // What belongs to an activity is put down with it.
+        if (clip !== l.p.clip) mask &= ~(512 | 8192 | 16384 | (clip === 'otAnlat' || clip === 'konus' || clip === 'yuru' || clip === 'elkaldir' || clip === 'dur' ? 128 : 0));
+        const body = mask === l.p.body.mask ? l.p.body : { ...l.p.body, mask };
+        const phase = l.w.walk ? (seconds * 1.05) / stride(1.05) / 1 + l.p.phase : seconds / CLIPS[clip].sec + l.p.phase * 7;
+        const fine = l.p.kadin ? meshes.women : meshes.men;
+        if (l.d < 9 && near < level.near) near++, (left -= fine.triangles), fine.add(x, y + lift, z, l.yaw, body, clip, phase, l.head, l.nod);
+        else if (l.d < 22 && mid < level.mid && left > meshes.mid.triangles) mid++, (left -= meshes.mid.triangles), meshes.mid.add(x, y + lift, z, l.yaw, body, clip, phase, l.head, l.nod);
+        else if (low < level.low && left > meshes.low.triangles) low++, (left -= meshes.low.triangles), meshes.low.add(x, y + lift, z, l.yaw, body, clip, phase, l.head, l.nod);
+      }
+      shown = 0;
+      for (const q of [meshes.men, meshes.women, meshes.mid, meshes.low]) shown += q.end();
+      const took = performance.now() - start;
+      if (ready) ms += (took - ms) * 0.02;
+    },
+    talking(id, sure) {
+      const l = byId.get(id);
+      if (l) l.talk = clock + sure;
+    },
+    setQuality(q) {
+      level = LEVEL[q];
+      tick = 0;
+      for (const k of [meshes.men, meshes.women, meshes.mid]) k.mesh.castShadow = q !== 'dusuk';
+      goods.mesh.castShadow = q === 'yuksek';
+    },
+    stats() {
+      const all = [meshes.men, meshes.women, meshes.mid, meshes.low];
+      return { people: scene.people.length, shown, triangles: all.reduce((a, q) => a + q.mesh.count * q.triangles, 0) + furniture, calls: all.filter((q) => q.mesh.visible).length + (goods.mesh.visible ? 1 : 0), ms };
+    },
+    dispose() {
+      for (const q of [meshes.men, meshes.women, meshes.mid, meshes.low]) q.dispose();
+      meshes.bones.dispose();
+      goods.dispose();
+      group.removeFromParent();
+    },
+  };
+  npcs.setQuality(o.quality);
+  return npcs;
+}

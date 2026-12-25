@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "biga-web",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "CITY", "class_name": "CityRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CityRoom"] }],
+  // ROOM_CODE is a secret: .dev.vars locally (see .dev.vars.example), `wrangler secret put ROOM_CODE` in production.
+  // One log line per WebSocket message would use up the free quota in an evening.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "dev": { "ip": "127.0.0.1", "port": 8795 }
+}

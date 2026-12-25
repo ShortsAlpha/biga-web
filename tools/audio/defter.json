@@ -1,0 +1,2684 @@
+{
+ "tavan": 50000,
+ "toplam": 11413,
+ "cagrilar": [
+  {
+   "zaman": "2026-12-25T07:18:07.382Z",
+   "id": "kapi-kapa",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:18:08.695Z",
+   "id": "kacis-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 27,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:18:08.847Z",
+   "id": "benzin-ralanti",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 5,
+   "kredi": 61
+  },
+  {
+   "zaman": "2026-12-25T07:18:36.748Z",
+   "id": "eski-ralanti",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:36.863Z",
+   "id": "benzin-orta",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:36.871Z",
+   "id": "benzin-yuksek",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:41.855Z",
+   "id": "dizel-ralanti",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:41.978Z",
+   "id": "eski-yuksek",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:44.221Z",
+   "id": "eski-orta",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:44.619Z",
+   "id": "dizel-yuksek",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:44.954Z",
+   "id": "dizel-orta",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:48.819Z",
+   "id": "otobus-ralanti",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:49.507Z",
+   "id": "otobus-orta",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:50.633Z",
+   "id": "otobus-yuksek",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:54.721Z",
+   "id": "traktor-ralanti",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:54.792Z",
+   "id": "traktor-orta",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:55.249Z",
+   "id": "traktor-yuksek",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:58.298Z",
+   "id": "motor-orta",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:59.127Z",
+   "id": "motor-yuksek",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:18:59.411Z",
+   "id": "mars",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:19:00.023Z",
+   "id": "motor-ralanti",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:19:00.357Z",
+   "id": "kapi-ac",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:00.633Z",
+   "id": "stop",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:19:01.128Z",
+   "id": "kapi-otobus",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:19:01.413Z",
+   "id": "havali-fren",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:19:02.226Z",
+   "id": "vites",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:02.425Z",
+   "id": "turbo",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 3,
+   "kredi": 36
+  },
+  {
+   "zaman": "2026-12-25T07:19:02.719Z",
+   "id": "suspansiyon",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:03.969Z",
+   "id": "korna-araba",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:19:04.264Z",
+   "id": "korna-minibus",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:19:04.394Z",
+   "id": "korna-traktor",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:19:05.435Z",
+   "id": "korna-otobus",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 3,
+   "kredi": 36
+  },
+  {
+   "zaman": "2026-12-25T07:19:05.748Z",
+   "id": "korna-motor",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:19:07.388Z",
+   "id": "yol-asfalt",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 5,
+   "kredi": 61
+  },
+  {
+   "zaman": "2026-12-25T07:19:08.194Z",
+   "id": "yol-tas",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 5,
+   "kredi": 61
+  },
+  {
+   "zaman": "2026-12-25T07:19:08.560Z",
+   "id": "yol-toprak",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 5,
+   "kredi": 61
+  },
+  {
+   "zaman": "2026-12-25T07:19:10.012Z",
+   "id": "lastik",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:19:10.384Z",
+   "id": "surtunme",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 3,
+   "kredi": 36
+  },
+  {
+   "zaman": "2026-12-25T07:19:10.619Z",
+   "id": "ruzgar-hiz",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:19:11.301Z",
+   "id": "carpma-hafif",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:11.760Z",
+   "id": "carpma-orta",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:19:12.408Z",
+   "id": "suda",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:19:12.412Z",
+   "id": "carpma-agir",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2.5,
+   "kredi": 30
+  },
+  {
+   "zaman": "2026-12-25T07:19:12.800Z",
+   "id": "cam",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:19:13.574Z",
+   "id": "adim-tas",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:19:13.581Z",
+   "id": "suya-dusme",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2.5,
+   "kredi": 30
+  },
+  {
+   "zaman": "2026-12-25T07:19:14.063Z",
+   "id": "adim-cim",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:19:14.543Z",
+   "id": "zipla",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 0.8,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:19:14.759Z",
+   "id": "adim-cakil",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:19:15.058Z",
+   "id": "inis",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 0.8,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:19:18.935Z",
+   "id": "carsi",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:19.040Z",
+   "id": "trafik",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:19.788Z",
+   "id": "cevreyolu",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:22.990Z",
+   "id": "dere",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:23.526Z",
+   "id": "gece-dere",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:24.379Z",
+   "id": "kuslar",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:27.179Z",
+   "id": "ruzgar",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:27.713Z",
+   "id": "kahvehane",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:28.774Z",
+   "id": "sanayi",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:31.651Z",
+   "id": "otobus-alani",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:31.905Z",
+   "id": "okul",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:32.802Z",
+   "id": "gece",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:19:32.992Z",
+   "id": "kepenk",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2.5,
+   "kredi": 30
+  },
+  {
+   "zaman": "2026-12-25T07:19:33.396Z",
+   "id": "cay-kasigi",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:19:34.098Z",
+   "id": "kedi",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:19:34.515Z",
+   "id": "zar",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:19:34.578Z",
+   "id": "kopek",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 3,
+   "kredi": 36
+  },
+  {
+   "zaman": "2026-12-25T07:19:35.237Z",
+   "id": "horoz",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2.5,
+   "kredi": 30
+  },
+  {
+   "zaman": "2026-12-25T07:19:36.050Z",
+   "id": "uzak-korna",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:19:36.055Z",
+   "id": "guvercin",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:19:36.471Z",
+   "id": "can",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 3,
+   "kredi": 36
+  },
+  {
+   "zaman": "2026-12-25T07:19:37.102Z",
+   "id": "ui-katildi",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:37.114Z",
+   "id": "ui-ayrildi",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:37.363Z",
+   "id": "ui-mesaj",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 0.7,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:19:38.050Z",
+   "id": "ui-harita",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 0.7,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:19:38.115Z",
+   "id": "ui-hata",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 0.7,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:19:38.482Z",
+   "id": "selam-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 23,
+   "kredi": 11
+  },
+  {
+   "zaman": "2026-12-25T07:19:39.165Z",
+   "id": "selam-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 25,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:39.392Z",
+   "id": "selam-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 25,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:39.439Z",
+   "id": "selam-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 27,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:19:40.178Z",
+   "id": "selam-5",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 13,
+   "kredi": 6
+  },
+  {
+   "zaman": "2026-12-25T07:19:40.541Z",
+   "id": "selam-6",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 23,
+   "kredi": 11
+  },
+  {
+   "zaman": "2026-12-25T07:19:40.623Z",
+   "id": "selam-7",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 10,
+   "kredi": 5
+  },
+  {
+   "zaman": "2026-12-25T07:19:41.422Z",
+   "id": "selam-8",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 32,
+   "kredi": 16
+  },
+  {
+   "zaman": "2026-12-25T07:19:42.144Z",
+   "id": "selam-9",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 26,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:19:42.157Z",
+   "id": "selam-10",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 20,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:19:42.307Z",
+   "id": "selam-11",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 19,
+   "kredi": 9
+  },
+  {
+   "zaman": "2026-12-25T07:19:43.290Z",
+   "id": "selam-14",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 13,
+   "kredi": 6
+  },
+  {
+   "zaman": "2026-12-25T07:19:43.340Z",
+   "id": "selam-13",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 9,
+   "kredi": 4
+  },
+  {
+   "zaman": "2026-12-25T07:19:43.853Z",
+   "id": "selam-12",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 41,
+   "kredi": 20
+  },
+  {
+   "zaman": "2026-12-25T07:19:44.456Z",
+   "id": "kacis-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:44.559Z",
+   "id": "kacis-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 23,
+   "kredi": 11
+  },
+  {
+   "zaman": "2026-12-25T07:19:45.151Z",
+   "id": "kacis-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 26,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:19:45.524Z",
+   "id": "kacis-5",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 22,
+   "kredi": 11
+  },
+  {
+   "zaman": "2026-12-25T07:19:45.571Z",
+   "id": "kacis-6",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 15,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T07:19:46.359Z",
+   "id": "kacis-7",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 29,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:19:46.636Z",
+   "id": "kacis-9",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:47.287Z",
+   "id": "kacis-8",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 26,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:19:47.501Z",
+   "id": "kacis-10",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 29,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:19:47.942Z",
+   "id": "korna-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 15,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T07:19:48.747Z",
+   "id": "korna-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 36,
+   "kredi": 17
+  },
+  {
+   "zaman": "2026-12-25T07:19:48.861Z",
+   "id": "korna-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 37,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:19:49.390Z",
+   "id": "korna-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:49.857Z",
+   "id": "korna-5",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 19,
+   "kredi": 9
+  },
+  {
+   "zaman": "2026-12-25T07:19:49.976Z",
+   "id": "korna-6",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 17,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:19:50.862Z",
+   "id": "kaza-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:51.046Z",
+   "id": "kaza-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 28,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:19:51.197Z",
+   "id": "kaza-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 28,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:19:52.178Z",
+   "id": "kaza-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 31,
+   "kredi": 15
+  },
+  {
+   "zaman": "2026-12-25T07:19:52.186Z",
+   "id": "kaza-6",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 26,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:19:52.474Z",
+   "id": "kaza-5",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 28,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:19:53.514Z",
+   "id": "drift-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 23,
+   "kredi": 11
+  },
+  {
+   "zaman": "2026-12-25T07:19:53.596Z",
+   "id": "drift-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 15,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T07:19:53.895Z",
+   "id": "drift-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 29,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:19:54.583Z",
+   "id": "drift-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 20,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:19:55.038Z",
+   "id": "cay-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 17,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:19:55.431Z",
+   "id": "drift-5",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 48,
+   "kredi": 23
+  },
+  {
+   "zaman": "2026-12-25T07:19:55.639Z",
+   "id": "cay-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 19,
+   "kredi": 9
+  },
+  {
+   "zaman": "2026-12-25T07:19:56.489Z",
+   "id": "cay-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 28,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:19:56.699Z",
+   "id": "cay-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:56.730Z",
+   "id": "esnaf-lokanta-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 26,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:19:57.809Z",
+   "id": "esnaf-kasap-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:19:58.077Z",
+   "id": "esnaf-lokanta-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 26,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:19:58.374Z",
+   "id": "esnaf-lokanta-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 34,
+   "kredi": 16
+  },
+  {
+   "zaman": "2026-12-25T07:19:59.450Z",
+   "id": "esnaf-manav-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 23,
+   "kredi": 11
+  },
+  {
+   "zaman": "2026-12-25T07:19:59.618Z",
+   "id": "esnaf-balik-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 27,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:19:59.662Z",
+   "id": "esnaf-manav-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 27,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:20:00.557Z",
+   "id": "esnaf-firin-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:20:00.844Z",
+   "id": "esnaf-kafe-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 17,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:20:01.323Z",
+   "id": "esnaf-firin-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 26,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:20:01.747Z",
+   "id": "esnaf-kafe-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 28,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:20:02.156Z",
+   "id": "esnaf-berber-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 16,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:20:02.534Z",
+   "id": "esnaf-berber-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 18,
+   "kredi": 9
+  },
+  {
+   "zaman": "2026-12-25T07:20:03.495Z",
+   "id": "esnaf-kuyumcu-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 29,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:20:03.523Z",
+   "id": "esnaf-eczane-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 20,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:20:03.766Z",
+   "id": "esnaf-giyim-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 35,
+   "kredi": 17
+  },
+  {
+   "zaman": "2026-12-25T07:20:04.764Z",
+   "id": "esnaf-market-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:20:04.883Z",
+   "id": "esnaf-telefon-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 28,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:20:04.946Z",
+   "id": "esnaf-giyim-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:20:06.162Z",
+   "id": "esnaf-hirdavat-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 20,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:20:06.240Z",
+   "id": "muavin-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 25,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:20:06.433Z",
+   "id": "muavin-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 29,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:20:07.711Z",
+   "id": "muavin-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 40,
+   "kredi": 19
+  },
+  {
+   "zaman": "2026-12-25T07:20:07.748Z",
+   "id": "muavin-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 43,
+   "kredi": 21
+  },
+  {
+   "zaman": "2026-12-25T07:20:07.755Z",
+   "id": "binis-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 40,
+   "kredi": 19
+  },
+  {
+   "zaman": "2026-12-25T07:20:08.818Z",
+   "id": "viraj-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 18,
+   "kredi": 9
+  },
+  {
+   "zaman": "2026-12-25T07:20:08.932Z",
+   "id": "binis-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 20,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:20:08.979Z",
+   "id": "binis-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 34,
+   "kredi": 16
+  },
+  {
+   "zaman": "2026-12-25T07:20:09.968Z",
+   "id": "viraj-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 19,
+   "kredi": 9
+  },
+  {
+   "zaman": "2026-12-25T07:20:10.132Z",
+   "id": "viraj-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:20:10.151Z",
+   "id": "viraj-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 25,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:20:10.996Z",
+   "id": "fren-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 21,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:20:11.170Z",
+   "id": "fren-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 29,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:20:11.440Z",
+   "id": "hiz-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 36,
+   "kredi": 17
+  },
+  {
+   "zaman": "2026-12-25T07:20:12.115Z",
+   "id": "tumsek-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 19,
+   "kredi": 9
+  },
+  {
+   "zaman": "2026-12-25T07:20:12.169Z",
+   "id": "hiz-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 27,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T07:20:12.315Z",
+   "id": "tumsek-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 6,
+   "kredi": 3
+  },
+  {
+   "zaman": "2026-12-25T07:20:13.065Z",
+   "id": "durak-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 11,
+   "kredi": 5
+  },
+  {
+   "zaman": "2026-12-25T07:20:13.079Z",
+   "id": "durak-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 17,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:20:13.287Z",
+   "id": "durak-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 22,
+   "kredi": 11
+  },
+  {
+   "zaman": "2026-12-25T07:20:14.185Z",
+   "id": "carpma-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 29,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T07:20:14.216Z",
+   "id": "taksi-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 19,
+   "kredi": 9
+  },
+  {
+   "zaman": "2026-12-25T07:20:14.315Z",
+   "id": "carpma-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 14,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T07:20:15.135Z",
+   "id": "surucu-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 15,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T07:20:15.176Z",
+   "id": "taksi-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 21,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:20:15.322Z",
+   "id": "surucu-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 21,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:20:16.088Z",
+   "id": "kahve-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 7,
+   "kredi": 3
+  },
+  {
+   "zaman": "2026-12-25T07:20:16.310Z",
+   "id": "surucu-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 15,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T07:20:16.422Z",
+   "id": "surucu-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 32,
+   "kredi": 16
+  },
+  {
+   "zaman": "2026-12-25T07:20:17.275Z",
+   "id": "kahve-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 17,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:20:17.291Z",
+   "id": "kahve-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 25,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:20:17.455Z",
+   "id": "kahve-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 17,
+   "kredi": 8
+  },
+  {
+   "zaman": "2026-12-25T07:20:18.250Z",
+   "id": "kahve-5",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 19,
+   "kredi": 9
+  },
+  {
+   "zaman": "2026-12-25T07:29:40.812Z",
+   "id": "benzin-orta",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:40.996Z",
+   "id": "benzin-yuksek",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:41.001Z",
+   "id": "benzin-ralanti",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:43.937Z",
+   "id": "eski-yuksek",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:43.971Z",
+   "id": "eski-orta",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:44.032Z",
+   "id": "eski-ralanti",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:46.674Z",
+   "id": "dizel-orta",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:46.811Z",
+   "id": "dizel-ralanti",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:47.018Z",
+   "id": "dizel-yuksek",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:49.473Z",
+   "id": "otobus-orta",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:49.674Z",
+   "id": "traktor-orta",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:49.742Z",
+   "id": "otobus-yuksek",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:52.592Z",
+   "id": "motor-orta",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:52.655Z",
+   "id": "traktor-yuksek",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:52.662Z",
+   "id": "motor-ralanti",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:53.741Z",
+   "id": "stop",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:29:54.169Z",
+   "id": "kapi-kapa",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 1,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:29:55.552Z",
+   "id": "motor-yuksek",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:29:55.559Z",
+   "id": "turbo",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 3,
+   "kredi": 36
+  },
+  {
+   "zaman": "2026-12-25T07:29:55.904Z",
+   "id": "korna-araba",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:29:57.360Z",
+   "id": "korna-minibus",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:29:57.772Z",
+   "id": "yol-toprak",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 5,
+   "kredi": 61
+  },
+  {
+   "zaman": "2026-12-25T07:29:58.757Z",
+   "id": "lastik",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:29:59.054Z",
+   "id": "adim-tas",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:29:59.962Z",
+   "id": "suda",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:30:03.035Z",
+   "id": "kahvehane",
+   "deneme": 2,
+   "tur": "efekt",
+   "olcu": 22,
+   "kredi": 267
+  },
+  {
+   "zaman": "2026-12-25T07:30:07.934Z",
+   "id": "benzin-orta",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:08.239Z",
+   "id": "benzin-yuksek",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:08.247Z",
+   "id": "benzin-ralanti",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:11.840Z",
+   "id": "eski-orta",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:11.847Z",
+   "id": "eski-yuksek",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:13.631Z",
+   "id": "eski-ralanti",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:15.913Z",
+   "id": "dizel-ralanti",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:15.920Z",
+   "id": "dizel-orta",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:16.814Z",
+   "id": "dizel-yuksek",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:18.807Z",
+   "id": "otobus-orta",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:18.990Z",
+   "id": "otobus-yuksek",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:19.430Z",
+   "id": "traktor-orta",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:21.862Z",
+   "id": "motor-ralanti",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:21.884Z",
+   "id": "traktor-yuksek",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:22.146Z",
+   "id": "motor-orta",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:23.013Z",
+   "id": "stop",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:30:23.634Z",
+   "id": "kapi-kapa",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 1,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:30:24.763Z",
+   "id": "motor-yuksek",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 8,
+   "kredi": 97
+  },
+  {
+   "zaman": "2026-12-25T07:30:24.847Z",
+   "id": "korna-araba",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:30:26.359Z",
+   "id": "lastik",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 4,
+   "kredi": 48
+  },
+  {
+   "zaman": "2026-12-25T07:35:45.102Z",
+   "id": "selam-1",
+   "tur": "yazi",
+   "olcu": 1.548,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:26.653Z",
+   "id": "stop",
+   "deneme": 4,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:36:27.337Z",
+   "id": "korna-minibus",
+   "deneme": 3,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:36:29.529Z",
+   "id": "stop",
+   "deneme": 5,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T07:36:29.957Z",
+   "id": "korna-minibus",
+   "deneme": 4,
+   "tur": "efekt",
+   "olcu": 2,
+   "kredi": 24
+  },
+  {
+   "zaman": "2026-12-25T07:36:40.013Z",
+   "id": "selam-1",
+   "tur": "yazi",
+   "olcu": 1.548,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:40.736Z",
+   "id": "selam-2",
+   "tur": "yazi",
+   "olcu": 1.758,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:41.150Z",
+   "id": "selam-3",
+   "tur": "yazi",
+   "olcu": 2.258,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:42.021Z",
+   "id": "selam-4",
+   "tur": "yazi",
+   "olcu": 1.773,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:42.596Z",
+   "id": "selam-5",
+   "tur": "yazi",
+   "olcu": 0.778,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:43.029Z",
+   "id": "selam-6",
+   "tur": "yazi",
+   "olcu": 1.888,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:43.459Z",
+   "id": "selam-7",
+   "tur": "yazi",
+   "olcu": 0.763,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:43.841Z",
+   "id": "selam-8",
+   "tur": "yazi",
+   "olcu": 1.858,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:44.259Z",
+   "id": "selam-9",
+   "tur": "yazi",
+   "olcu": 1.988,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:44.698Z",
+   "id": "selam-10",
+   "tur": "yazi",
+   "olcu": 1.588,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:45.065Z",
+   "id": "selam-11",
+   "tur": "yazi",
+   "olcu": 1.323,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:45.484Z",
+   "id": "selam-12",
+   "tur": "yazi",
+   "olcu": 3.503,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:45.974Z",
+   "id": "selam-13",
+   "tur": "yazi",
+   "olcu": 0.693,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:46.306Z",
+   "id": "selam-14",
+   "tur": "yazi",
+   "olcu": 1.003,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:46.691Z",
+   "id": "kacis-1",
+   "tur": "yazi",
+   "olcu": 1.758,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:47.374Z",
+   "id": "kacis-2",
+   "tur": "yazi",
+   "olcu": 2.098,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:47.742Z",
+   "id": "kacis-3",
+   "tur": "yazi",
+   "olcu": 1.418,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:48.253Z",
+   "id": "kacis-4",
+   "tur": "yazi",
+   "olcu": 1.778,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:48.683Z",
+   "id": "kacis-5",
+   "tur": "yazi",
+   "olcu": 1.583,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:49.163Z",
+   "id": "kacis-6",
+   "tur": "yazi",
+   "olcu": 1.213,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:49.571Z",
+   "id": "kacis-7",
+   "tur": "yazi",
+   "olcu": 1.833,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:49.997Z",
+   "id": "kacis-8",
+   "tur": "yazi",
+   "olcu": 2.168,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:50.548Z",
+   "id": "kacis-9",
+   "tur": "yazi",
+   "olcu": 1.873,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:50.947Z",
+   "id": "kacis-10",
+   "tur": "yazi",
+   "olcu": 1.928,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:51.370Z",
+   "id": "korna-1",
+   "tur": "yazi",
+   "olcu": 1.343,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:52.021Z",
+   "id": "korna-2",
+   "tur": "yazi",
+   "olcu": 2.233,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:52.495Z",
+   "id": "korna-3",
+   "tur": "yazi",
+   "olcu": 2.528,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:52.904Z",
+   "id": "korna-4",
+   "tur": "yazi",
+   "olcu": 2.058,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:53.284Z",
+   "id": "korna-5",
+   "tur": "yazi",
+   "olcu": 1.533,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:53.650Z",
+   "id": "korna-6",
+   "tur": "yazi",
+   "olcu": 1.413,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:53.996Z",
+   "id": "kaza-1",
+   "tur": "yazi",
+   "olcu": 2.008,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:54.354Z",
+   "id": "kaza-2",
+   "tur": "yazi",
+   "olcu": 1.613,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:54.716Z",
+   "id": "kaza-3",
+   "tur": "yazi",
+   "olcu": 2.243,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:55.560Z",
+   "id": "kaza-4",
+   "tur": "yazi",
+   "olcu": 2.208,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:55.950Z",
+   "id": "kaza-5",
+   "tur": "yazi",
+   "olcu": 1.953,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:56.294Z",
+   "id": "kaza-6",
+   "tur": "yazi",
+   "olcu": 1.768,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:56.607Z",
+   "id": "drift-1",
+   "tur": "yazi",
+   "olcu": 1.098,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:56.981Z",
+   "id": "drift-2",
+   "tur": "yazi",
+   "olcu": 1.69,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:57.430Z",
+   "id": "drift-3",
+   "tur": "yazi",
+   "olcu": 2.283,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:57.798Z",
+   "id": "drift-4",
+   "tur": "yazi",
+   "olcu": 1.228,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:58.163Z",
+   "id": "drift-5",
+   "tur": "yazi",
+   "olcu": 3.193,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:58.674Z",
+   "id": "cay-1",
+   "tur": "yazi",
+   "olcu": 1.528,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:59.070Z",
+   "id": "cay-2",
+   "tur": "yazi",
+   "olcu": 1.168,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:36:59.513Z",
+   "id": "cay-3",
+   "tur": "yazi",
+   "olcu": 2.763,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:36:59.922Z",
+   "id": "cay-4",
+   "tur": "yazi",
+   "olcu": 1.738,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:00.331Z",
+   "id": "esnaf-lokanta-1",
+   "tur": "yazi",
+   "olcu": 1.678,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:00.878Z",
+   "id": "esnaf-lokanta-2",
+   "tur": "yazi",
+   "olcu": 1.823,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:01.272Z",
+   "id": "esnaf-lokanta-3",
+   "tur": "yazi",
+   "olcu": 2.188,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:01.910Z",
+   "id": "esnaf-kasap-1",
+   "tur": "yazi",
+   "olcu": 1.738,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:02.312Z",
+   "id": "esnaf-manav-1",
+   "tur": "yazi",
+   "olcu": 1.928,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:02.721Z",
+   "id": "esnaf-manav-2",
+   "tur": "yazi",
+   "olcu": 2.378,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:03.340Z",
+   "id": "esnaf-balik-1",
+   "tur": "yazi",
+   "olcu": 1.923,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:03.713Z",
+   "id": "esnaf-firin-1",
+   "tur": "yazi",
+   "olcu": 1.738,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:04.167Z",
+   "id": "esnaf-firin-2",
+   "tur": "yazi",
+   "olcu": 1.808,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:04.561Z",
+   "id": "esnaf-kafe-1",
+   "tur": "yazi",
+   "olcu": 1.443,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:05.007Z",
+   "id": "esnaf-kafe-2",
+   "tur": "yazi",
+   "olcu": 2.273,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:05.419Z",
+   "id": "esnaf-berber-1",
+   "tur": "yazi",
+   "olcu": 1.328,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:05.773Z",
+   "id": "esnaf-berber-2",
+   "tur": "yazi",
+   "olcu": 0.983,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:06.218Z",
+   "id": "esnaf-kuyumcu-1",
+   "tur": "yazi",
+   "olcu": 1.943,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:06.607Z",
+   "id": "esnaf-eczane-1",
+   "tur": "yazi",
+   "olcu": 1.363,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:07.006Z",
+   "id": "esnaf-giyim-1",
+   "tur": "yazi",
+   "olcu": 2.178,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:07.348Z",
+   "id": "esnaf-giyim-2",
+   "tur": "yazi",
+   "olcu": 1.348,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:07.757Z",
+   "id": "esnaf-telefon-1",
+   "tur": "yazi",
+   "olcu": 1.593,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:08.131Z",
+   "id": "esnaf-market-1",
+   "tur": "yazi",
+   "olcu": 1.448,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:08.494Z",
+   "id": "esnaf-hirdavat-1",
+   "tur": "yazi",
+   "olcu": 1.318,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:09.007Z",
+   "id": "muavin-1",
+   "tur": "yazi",
+   "olcu": 2.385,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:09.353Z",
+   "id": "muavin-2",
+   "tur": "yazi",
+   "olcu": 1.673,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:09.771Z",
+   "id": "muavin-3",
+   "tur": "yazi",
+   "olcu": 2.548,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:10.207Z",
+   "id": "muavin-4",
+   "tur": "yazi",
+   "olcu": 2.968,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:10.618Z",
+   "id": "binis-1",
+   "tur": "yazi",
+   "olcu": 2.773,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:11.012Z",
+   "id": "binis-2",
+   "tur": "yazi",
+   "olcu": 1.143,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:11.502Z",
+   "id": "binis-3",
+   "tur": "yazi",
+   "olcu": 2.378,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:11.964Z",
+   "id": "viraj-1",
+   "tur": "yazi",
+   "olcu": 1.748,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:12.350Z",
+   "id": "viraj-2",
+   "tur": "yazi",
+   "olcu": 1.968,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:12.770Z",
+   "id": "viraj-3",
+   "tur": "yazi",
+   "olcu": 1.533,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:13.344Z",
+   "id": "viraj-4",
+   "tur": "yazi",
+   "olcu": 1.688,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:13.720Z",
+   "id": "fren-1",
+   "tur": "yazi",
+   "olcu": 1.948,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:14.034Z",
+   "id": "fren-2",
+   "tur": "yazi",
+   "olcu": 1.233,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:14.706Z",
+   "id": "hiz-1",
+   "tur": "yazi",
+   "olcu": 2.543,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:15.363Z",
+   "id": "hiz-2",
+   "tur": "yazi",
+   "olcu": 1.968,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:15.754Z",
+   "id": "tumsek-1",
+   "tur": "yazi",
+   "olcu": 1.648,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:16.150Z",
+   "id": "tumsek-2",
+   "tur": "yazi",
+   "olcu": 0.863,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:16.558Z",
+   "id": "durak-1",
+   "tur": "yazi",
+   "olcu": 1.268,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:16.993Z",
+   "id": "durak-2",
+   "tur": "yazi",
+   "olcu": 1.593,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:17.365Z",
+   "id": "durak-3",
+   "tur": "yazi",
+   "olcu": 0.788,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:17.763Z",
+   "id": "carpma-1",
+   "tur": "yazi",
+   "olcu": 1.298,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:18.259Z",
+   "id": "carpma-2",
+   "tur": "yazi",
+   "olcu": 1.87,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:18.615Z",
+   "id": "taksi-1",
+   "tur": "yazi",
+   "olcu": 1.188,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:18.993Z",
+   "id": "taksi-2",
+   "tur": "yazi",
+   "olcu": 1.333,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:19.388Z",
+   "id": "surucu-1",
+   "tur": "yazi",
+   "olcu": 1.433,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:19.774Z",
+   "id": "surucu-2",
+   "tur": "yazi",
+   "olcu": 1.098,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:20.240Z",
+   "id": "surucu-3",
+   "tur": "yazi",
+   "olcu": 1.338,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:20.685Z",
+   "id": "surucu-4",
+   "tur": "yazi",
+   "olcu": 2.403,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:21.104Z",
+   "id": "kahve-1",
+   "tur": "yazi",
+   "olcu": 0.935,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:21.484Z",
+   "id": "kahve-2",
+   "tur": "yazi",
+   "olcu": 1.953,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:37:21.876Z",
+   "id": "kahve-3",
+   "tur": "yazi",
+   "olcu": 1.398,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:22.336Z",
+   "id": "kahve-4",
+   "tur": "yazi",
+   "olcu": 1.333,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:22.958Z",
+   "id": "kahve-5",
+   "tur": "yazi",
+   "olcu": 1.478,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:37:47.245Z",
+   "id": "selam-3",
+   "deneme": 2,
+   "tur": "replik",
+   "olcu": 24,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:37:47.296Z",
+   "id": "kaza-4",
+   "deneme": 2,
+   "tur": "replik",
+   "olcu": 31,
+   "kredi": 15
+  },
+  {
+   "zaman": "2026-12-25T07:37:47.370Z",
+   "id": "selam-8",
+   "deneme": 2,
+   "tur": "replik",
+   "olcu": 32,
+   "kredi": 16
+  },
+  {
+   "zaman": "2026-12-25T07:37:48.494Z",
+   "id": "taksi-2",
+   "deneme": 2,
+   "tur": "replik",
+   "olcu": 21,
+   "kredi": 10
+  },
+  {
+   "zaman": "2026-12-25T07:37:48.583Z",
+   "id": "muavin-2",
+   "deneme": 2,
+   "tur": "replik",
+   "olcu": 25,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T07:38:20.907Z",
+   "id": "selam-3",
+   "tur": "yazi",
+   "olcu": 2.113,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:38:21.551Z",
+   "id": "selam-8",
+   "tur": "yazi",
+   "olcu": 1.838,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:38:21.983Z",
+   "id": "kaza-4",
+   "tur": "yazi",
+   "olcu": 2.338,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:38:22.463Z",
+   "id": "muavin-2",
+   "tur": "yazi",
+   "olcu": 1.713,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T07:38:22.878Z",
+   "id": "taksi-2",
+   "tur": "yazi",
+   "olcu": 1.338,
+   "kredi": 0
+  },
+  {
+   "zaman": "2026-12-25T07:38:24.433Z",
+   "id": "carsi",
+   "tur": "yazi",
+   "olcu": 20.002517,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T07:38:25.281Z",
+   "id": "okul",
+   "tur": "yazi",
+   "olcu": 19.997347,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T07:38:26.106Z",
+   "id": "trafik",
+   "tur": "yazi",
+   "olcu": 19.975397,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T07:38:26.959Z",
+   "id": "gece",
+   "tur": "yazi",
+   "olcu": 20.018753,
+   "kredi": 7
+  },
+  {
+   "zaman": "2026-12-25T08:00:33.043Z",
+   "id": "kapi-bip",
+   "deneme": 1,
+   "tur": "efekt",
+   "olcu": 1.5,
+   "kredi": 18
+  },
+  {
+   "zaman": "2026-12-25T08:00:33.185Z",
+   "id": "minibus-1",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 25,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T08:00:33.491Z",
+   "id": "minibus-2",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 39,
+   "kredi": 19
+  },
+  {
+   "zaman": "2026-12-25T08:00:34.189Z",
+   "id": "minibus-4",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 25,
+   "kredi": 12
+  },
+  {
+   "zaman": "2026-12-25T08:00:34.497Z",
+   "id": "minibus-5",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 26,
+   "kredi": 13
+  },
+  {
+   "zaman": "2026-12-25T08:00:34.648Z",
+   "id": "minibus-3",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 28,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T08:00:35.558Z",
+   "id": "minibus-6",
+   "deneme": 1,
+   "tur": "replik",
+   "olcu": 29,
+   "kredi": 14
+  },
+  {
+   "zaman": "2026-12-25T08:00:45.126Z",
+   "id": "minibus-1",
+   "tur": "yazi",
+   "olcu": 2.398,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T08:00:45.710Z",
+   "id": "minibus-2",
+   "tur": "yazi",
+   "olcu": 2.803,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T08:00:46.382Z",
+   "id": "minibus-3",
+   "tur": "yazi",
+   "olcu": 2.063,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T08:00:47.020Z",
+   "id": "minibus-4",
+   "tur": "yazi",
+   "olcu": 1.568,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T08:00:47.449Z",
+   "id": "minibus-5",
+   "tur": "yazi",
+   "olcu": 1.578,
+   "kredi": 1
+  },
+  {
+   "zaman": "2026-12-25T08:00:47.890Z",
+   "id": "minibus-6",
+   "tur": "yazi",
+   "olcu": 2.163,
+   "kredi": 1
+  }
+ ]
+}

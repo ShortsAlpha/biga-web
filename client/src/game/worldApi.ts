@@ -1,0 +1,37 @@
+import type * as THREE from 'three';
+import type { WorldData } from '@shared/world';
+import type { Interiors } from '../world/interiors';
+import type { Fitting } from './npc/place';
+
+/** The contract between game and world (docs/sozlesme.md, "Dünya arayüzü"). client/src/world/index.ts fulfils it, and so does the stub. */
+export type Quality = 'dusuk' | 'orta' | 'yuksek';
+export interface World {
+  data: WorldData;
+  groundAt(x: number, z: number, y?: number): number;
+  collide(x: number, z: number, r: number, y: number): Push;
+  clearance(from: THREE.Vector3, to: THREE.Vector3): number;
+  roadNameAt(x: number, z: number): string | null;
+  update(dt: number, camera: THREE.Camera, hour: number): void;
+  setQuality(q: Quality): void;
+  dispose(): void;
+  /** 0 by day, 1 at night, from the height of the sun. */
+  night?(): number;
+  /** Places kept free for vehicles that players may take. */
+  slots?: Slot[];
+  /** Chairs, stools and benches players may sit on; y is the height of the seat, yaw where one looks. */
+  seats?: readonly Chair[];
+  /** Shops one can walk into and the friends who spend their day there. */
+  rooms?: Interiors | null;
+  /** Inside a building one can walk into; the camera comes closer there. */
+  indoors?(x: number, z: number, y: number): boolean;
+  /** Street furniture people sit on or stand at. */
+  fittings?: Fitting[];
+}
+export interface Chair { x: number; y: number; z: number; yaw: number; /** Where one stands after getting up; else where one came from. */ out?: readonly [number, number]; kind?: string }
+export interface Slot { kind: string; x: number; z: number; yaw: number }
+export interface Push { x: number; z: number; hit: boolean; nx: number; nz: number }
+export interface WorldOptions { scene: THREE.Scene; renderer: THREE.WebGLRenderer; quality: Quality; onProgress?: (p: number) => void }
+export type CreateWorld = (o: WorldOptions) => Promise<World>;
+
+/** What physics needs of it. */
+export type Ground = Pick<World, 'groundAt' | 'collide'>;

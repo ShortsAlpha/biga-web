@@ -1,0 +1,14 @@
+{
+  "name": "biga-dunya-araclari",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs",
+    "debug": "node debug.mjs"
+  },
+  "dependencies": {
+    "polygon-clipping": "^0.15.7",
+    "sharp": "^0.34.0"
+  }
+}

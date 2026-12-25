@@ -1,0 +1,219 @@
+import * as THREE from 'three';
+import { SPECS, type CarKind } from '../../specs';
+import { buildCar, type CarModel } from '../carbody';
+import { parkedVariant, shellMaterial } from '../shell';
+import type { Level } from './body';
+import { Shade } from './shade';
+import { order } from './shop';
+import { Signs } from './signs';
+import { buildWheel, disc, type WheelStyle } from './wheels';
+
+/** Names the ground uses for what it parks, and which models stand in for them: the list is walked through in turn. */
+const AS = {
+  sedan: ['sedan', 'eski', 'sedan', 'eski', 'sedan'],
+  hatch: ['hatchback'],
+  suv: ['suv'],
+  kamyonet: ['ticari', 'ticari', 'pikap'],
+  midibus: ['otobus'],
+  minibus: ['minibus'],
+  moto: ['motor'],
+} satisfies Record<string, CarKind[]>;
+export type ParkedKind = keyof typeof AS;
+/** Numbers per vehicle: x, y, z, yaw, scale, colour as 0xrrggbb. */
+export const PARKED_STRIDE = 6;
+/** Level 3 for the closest one or two up to here, level 2, level 1 up to there, shadows up to that; metres. */
+const BEST = 4.5;
+const NEAR = 13;
+const MID = 36;
+const SHADE = 48;
+const WHITE = new THREE.Color(1, 1, 1);
+const NAMES = ['position', 'normal', 'aCol', 'aStuff'] as const;
+/** Room in the buffers for all levels of one kind; they grow by themselves if a model does. */
+const ROOM = { vertices: 62_000, corners: 250_000 };
+/** Rows of the same wheels would look odd, and one set per kind is enough to tell them apart. */
+const WHEELS: Partial<Record<CarKind, WheelStyle>> = { sedan: 'kapak', hatchback: 'jant2', suv: 'jant', ticari: 'sac' };
+
+/** Body and wheels in one piece, without what only moving vehicles need. */
+function whole(kind: CarKind, level: Level, model: CarModel): THREE.BufferGeometry {
+  const parts: [THREE.BufferGeometry, THREE.Matrix4 | null][] = [[model.body, null]];
+  for (const w of model.wheels) {
+    const m = new THREE.Matrix4().makeRotationY(w.x < 0 ? Math.PI : 0).scale(new THREE.Vector3(w.w, w.r, w.r)).setPosition(w.x, w.r, w.z);
+    const style = WHEELS[kind] ?? w.style;
+    parts.push([level > 1 ? buildWheel(level > 2 ? 2 : 1, style) : level ? buildWheel(0) : disc(), m]);
+  }
+  return join(parts);
+}
+function join(parts: [THREE.BufferGeometry, THREE.Matrix4 | null][]): THREE.BufferGeometry {
+  const n = parts.reduce((a, [g]) => a + g.getAttribute('position').count, 0);
+  const out = new THREE.BufferGeometry();
+  const at: Record<string, THREE.BufferAttribute> = {};
+  for (const name of NAMES) {
+    const a = parts[0]![0].getAttribute(name) as THREE.BufferAttribute;
+    at[name] = new THREE.BufferAttribute(new (a.array.constructor as Float32ArrayConstructor)(n * a.itemSize), a.itemSize, a.normalized);
+    out.setAttribute(name, at[name]);
+  }
+  const v = new THREE.Vector3();
+  const index = new Uint32Array(parts.reduce((a, [g]) => a + g.index!.count, 0));
+  let k = 0;
+  let o = 0;
+  for (const [g, m] of parts) {
+    const count = g.getAttribute('position').count;
+    for (const name of NAMES) at[name]!.array.set(g.getAttribute(name).array, o * at[name]!.itemSize);
+    if (m) {
+      const [p, q] = [at.position!, at.normal!];
+      const turn = new THREE.Matrix3().getNormalMatrix(m);
+      for (let i = o; i < o + count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(m);
+        p.setXYZ(i, v.x, v.y, v.z);
+        v.fromBufferAttribute(q, i).applyMatrix3(turn).normalize();
+        q.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    const from = g.index!;
+    for (let i = 0; i < from.count; i++) index[k++] = from.getX(i) + o;
+    o += count;
+  }
+  return out.setIndex(new THREE.BufferAttribute(index, 1));
+}
+
+/** Shadows are cast by simpler models than the ones one sees, and far away by none. */
+class Bodies extends THREE.BatchedMesh {
+  swaps: { id: number; seen: number; shade: number }[] = [];
+  override onBeforeShadow(...a: Parameters<THREE.BatchedMesh['onBeforeShadow']>): void {
+    for (const c of this.swaps) c.shade < 0 ? this.setVisibleAt(c.id, false) : this.setGeometryIdAt(c.id, c.shade);
+    super.onBeforeShadow(...a);
+  }
+  override onAfterShadow(): void {
+    for (const c of this.swaps) c.shade < 0 ? this.setVisibleAt(c.id, true) : this.setGeometryIdAt(c.id, c.seen);
+  }
+}
+
+interface One { kind: CarKind; x: number; y: number; z: number; r: number; body: number; glass: number; m: THREE.Matrix4; name: string }
+
+/**
+ * All vehicles that only stand around, in four draw calls plus one for shadows, whatever their number and kinds: bodies,
+ * windows of the close ones, their plates and stickers, the dark under them. The good models come from a worker.
+ */
+export class ParkedCars {
+  readonly group = new THREE.Group();
+  readonly count: number;
+  private readonly all: One[] = [];
+  private readonly bodies: Bodies;
+  private readonly glass: THREE.BatchedMesh;
+  private readonly signs = new Signs(120);
+  private readonly shade = new Shade(220);
+  private readonly ids = new Map<string, number>();
+  private readonly panes = new Map<string, number>();
+  private readonly models = new Map<string, CarModel>();
+  private readonly arrived: [CarKind, Level, CarModel][] = [];
+  private readonly sphere = new THREE.Sphere();
+
+  constructor(items: Partial<Record<ParkedKind, ArrayLike<number>>>) {
+    const kinds = new Set<CarKind>();
+    const list: { kind: CarKind; at: ArrayLike<number>; i: number }[] = [];
+    for (const [name, at] of Object.entries(items) as [ParkedKind, ArrayLike<number>][]) {
+      const as: readonly CarKind[] = AS[name] ?? [];
+      if (!as.length) continue;
+      for (let i = 0; i + PARKED_STRIDE <= at.length; i += PARKED_STRIDE) {
+        const kind = as[(i / PARKED_STRIDE) % as.length]!;
+        kinds.add(kind);
+        list.push({ kind, at, i });
+      }
+    }
+    this.count = list.length;
+    const most = Math.max(1, list.length);
+    this.bodies = new Bodies(most, Math.max(1, kinds.size) * ROOM.vertices, Math.max(1, kinds.size) * ROOM.corners, shellMaterial({ parked: true }));
+    this.glass = new THREE.BatchedMesh(most, Math.max(1, kinds.size) * 3000, Math.max(1, kinds.size) * 9000, shellMaterial({ parked: true, glass: true }));
+    for (const b of [this.bodies, this.glass]) {
+      b.frustumCulled = b.perObjectFrustumCulled = b.sortObjects = false;
+      b.receiveShadow = true;
+      this.group.add(b);
+    }
+    this.bodies.castShadow = true;
+    this.glass.renderOrder = 1;
+    this.group.add(this.signs.mesh, this.shade.mesh);
+    for (const kind of kinds) this.build(kind, 0, buildCar(kind, 0));
+    for (const level of [1, 2, 3] as const) for (const kind of kinds) void order(kind, level).then((m) => this.arrived.push([kind, level, m]));
+
+    const up = new THREE.Vector3(0, 1, 0);
+    const q = new THREE.Quaternion();
+    const c = new THREE.Color();
+    for (const { kind, at, i } of list) {
+      const [x, y, z, yaw, scale, tint] = [at[i]!, at[i + 1]!, at[i + 2]!, at[i + 3]!, at[i + 4]!, at[i + 5]!];
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(scale, scale, scale));
+      const body = this.bodies.addInstance(this.ids.get(kind + 0)!);
+      this.bodies.setMatrixAt(body, m);
+      this.bodies.setColorAt(body, c.setHex(tint));
+      this.bodies.setVisibleAt(body, false);
+      this.all.push({ kind, x, y, z, r: SPECS[kind].length / 2 + 0.6, body, glass: -1, m, name: `d${body}` });
+    }
+  }
+  private put(batch: Pick<THREE.BatchedMesh, 'unusedVertexCount' | 'unusedIndexCount' | 'geometry' | 'setGeometrySize' | 'addGeometry'>, g: THREE.BufferGeometry): number {
+    const [n, k] = [g.getAttribute('position').count, g.index!.count];
+    if (batch.unusedVertexCount < n || batch.unusedIndexCount < k) batch.setGeometrySize(Math.ceil((batch.geometry.getAttribute('position')?.count ?? 0) * 1.3 + n), Math.ceil((batch.geometry.index?.count ?? 0) * 1.3 + k));
+    const id = batch.addGeometry(g);
+    g.dispose();
+    return id;
+  }
+  private build(kind: CarKind, level: Level, model: CarModel): void {
+    this.models.set(kind + level, model);
+    this.ids.set(kind + level, this.put(this.bodies, whole(kind, level, model)));
+    if (model.glass) this.panes.set(kind + level, this.put(this.glass, join([[model.glass, null]])));
+  }
+
+  /**
+   * Once per frame. `reach` scales the distances with the quality, `keep`: this close they stay behind the camera too, for
+   * their shadows. The same arguments as `Instances.update`.
+   */
+  update(cam: THREE.Vector3, frustum: THREE.Frustum, reach: number, keep: number, to = 380): void {
+    const next = this.arrived.shift();
+    if (next) this.build(...next);
+    const k = Math.min(1, reach);
+    this.bodies.swaps.length = 0;
+    let best = k < 1 ? 0 : 2;
+    for (const o of this.all) {
+      const d = Math.hypot(o.x - cam.x, o.y - cam.y, o.z - cam.z);
+      const s = this.sphere;
+      s.center.set(o.x, o.y + 1, o.z);
+      s.radius = o.r;
+      const seen = d < to * reach && (d < keep || frustum.intersectsSphere(s));
+      if (this.bodies.getVisibleAt(o.body) !== seen) this.bodies.setVisibleAt(o.body, seen);
+      const beside = d - o.r + 2.4;
+      let level = !seen ? 0 : beside < BEST && best-- > 0 ? 3 : d < NEAR * k ? 2 : d < MID * k ? 1 : 0;
+      while (level && !this.ids.has(o.kind + level)) level--;
+      const pane = seen ? this.panes.get(o.kind + level) ?? -1 : -1;
+      if (pane >= 0 && o.glass < 0) (o.glass = this.glass.addInstance(pane)), this.glass.setMatrixAt(o.glass, o.m), this.glass.setColorAt(o.glass, WHITE);
+      else if (pane < 0 && o.glass >= 0) this.glass.deleteInstance(o.glass), (o.glass = -1);
+      else if (pane >= 0 && this.glass.getGeometryIdAt(o.glass) !== pane) this.glass.setGeometryIdAt(o.glass, pane);
+      if (!seen) continue;
+      const low = this.ids.get(o.kind + 0)!;
+      const id = this.ids.get(o.kind + level)!;
+      if (this.bodies.getGeometryIdAt(o.body) !== id) this.bodies.setGeometryIdAt(o.body, id);
+      const shade = level > 1 ? this.ids.get(o.kind + 1)! : d < SHADE ? low : -1;
+      if (shade !== id) this.bodies.swaps.push({ id: o.body, seen: id, shade });
+      if (d < 70 * k) this.shade.put(o.m, SPECS[o.kind]);
+      if (level > 1) for (const sign of this.models.get(o.kind + level)!.signs) this.signs.put(o.m, sign, o.name, 0, parkedVariant(o.body));
+    }
+    this.glass.visible = this.glass.instanceCount > 0;
+    this.signs.flush();
+    this.shade.flush();
+  }
+  /** All models in place, for pictures and tests. */
+  async finish(): Promise<void> {
+    await Promise.all([...new Set(this.all.map((o) => o.kind))].flatMap((kind) => ([1, 2, 3] as const).map((l) => order(kind, l))));
+    await new Promise((r) => setTimeout(r));
+    for (const a of this.arrived.splice(0)) this.build(...a);
+  }
+  setShadows(on: boolean): void {
+    this.bodies.castShadow = on;
+  }
+  dispose(): void {
+    for (const b of [this.bodies, this.glass]) {
+      b.dispose();
+      (b.material as THREE.Material).dispose();
+    }
+    this.signs.dispose();
+    this.shade.dispose();
+    this.group.removeFromParent();
+  }
+}

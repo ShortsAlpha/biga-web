@@ -1,0 +1,6 @@
+# Bu dosyayı .dev.vars adıyla kopyala ve kodu değiştir. .dev.vars repoya girmez.
+# Yayında kod uzun ve rastgele olsun, sokak ya da takım adı değil; örneğin:
+#   node -e "console.log(require('crypto').randomBytes(9).toString('base64url'))"
+# sonra: npx wrangler secret put ROOM_CODE
+# Büyük küçük harf ve ı/i farkı aranmaz.
+ROOM_CODE='kodu-degistir'

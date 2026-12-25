@@ -1,0 +1,14 @@
+{
+ "_aciklama": "Mahalle üslubu; ilk uyan bölge geçerli. kutu: minX,minZ,maxX,maxZ (m). duvar: tür ağırlıkları (turler.mjs), arka: arka/yan sınır ağırlıkları. direk: ahsap/beton payı. Kaynak: docs/gezi*.md",
+ "bolgeler": [
+  { "ad": "sanayi", "kutu": [690, -1500, 1330, -330], "alan": "Sanayi Bölgesi", "direk": 0.35, "esya": "sanayi" },
+  { "ad": "baris-manco", "kutu": [1320, -1480, 1720, -830], "direk": 0.05, "havuz": 1445,
+    "duvar": { "pres": 5, "demir": 4, "cimcit": 2, "mazi": 3, "siva": 1 }, "arka": { "cimcit": 3, "mazi": 3, "tel": 2, "siva": 2 }, "boy": 1.0, "esya": "villa" },
+  { "ad": "acikgoz", "kutu": [1380, -760, 3000, 260], "direk": 0.3, "insaat": 0.04,
+    "duvar": { "demir": 45, "kafes": 25, "briket": 10, "pres": 8, "tel": 12, "cimcit": 6 }, "arka": { "tel": 4, "briket": 3, "siva": 2, "kafes": 2, "mazi": 1 }, "boy": 0.95, "esya": "yeni" },
+  { "ad": "sirintepe", "kutu": [1500, -2200, 3000, -760], "direk": 0.5, "insaat": 0.07,
+    "duvar": { "siva": 45, "kafes": 20, "demir": 12, "pres": 8, "tel": 10, "tas": 3 }, "arka": { "tel": 3, "briket": 4, "siva": 3, "kafes": 1 }, "boy": 0.95, "esya": "bahce" },
+  { "ad": "eski", "direk": 0.6,
+    "duvar": { "siva": 5, "demir": 3, "briket": 2, "tas": 2, "tugla": 1, "tel": 1, "ahsap": 0.5 }, "arka": { "briket": 5, "siva": 3, "tel": 3, "tas": 1, "tugla": 1.5 }, "boy": 1.15, "esya": "eski" }
+ ]
+}

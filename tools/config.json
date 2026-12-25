@@ -1,0 +1,196 @@
+{
+ "raw": "data/raw-genis",
+ "origin": {
+  "lat": 40.227,
+  "lon": 27.2428,
+  "metersPerLon": 85111,
+  "metersPerLat": 111039
+ },
+ "bounds": {
+  "lon": [27.212, 27.288],
+  "lat": [40.203, 40.255]
+ },
+ "play": {
+  "file": "data/ref/oyun-siniri.json",
+  "roadsBeyond": 150
+ },
+ "zones": [
+  {
+   "zone": "carsi",
+   "name": "Okullar, Şehir Parkı, köy otobüsleri",
+   "fillShops": false,
+   "polygon": [
+    [27.2446, 40.2268],
+    [27.248, 40.227],
+    [27.2515, 40.2291],
+    [27.253, 40.2306],
+    [27.253, 40.2316],
+    [27.2436, 40.2316],
+    [27.2436, 40.23],
+    [27.2442, 40.2281]
+   ]
+  },
+  {
+   "zone": "carsi",
+   "name": "Çarşı",
+   "polygon": [
+    [27.2375, 40.2226],
+    [27.2508, 40.2226],
+    [27.2508, 40.2305],
+    [27.2375, 40.2305]
+   ]
+  },
+  {
+   "zone": "carsi",
+   "name": "Şirintepe çarşısı",
+   "polygon": [
+    [27.2643, 40.2374],
+    [27.2729, 40.2431],
+    [27.2722, 40.2437],
+    [27.2636, 40.238]
+   ]
+  },
+  {
+   "zone": "carsi",
+   "name": "Kuzey caddeleri",
+   "streets": [
+    "İnönü Caddesi",
+    "İstiklal Caddesi",
+    "Çan Caddesi"
+   ],
+   "meters": 35
+  },
+  {
+   "zone": "carsi",
+   "name": "Ana yollar",
+   "fillShops": false,
+   "streets": [
+    "Kıbrıs Şehitleri Caddesi",
+    "Çanakkale - Bursa Yolu",
+    "Bursa - Çanakkale Yolu",
+    "Çan - Biga Yolu",
+    "Sanayi 16. Sokak",
+    "Sanayi 14. Sokak",
+    "Sanayi 11. Sokak",
+    "Sanayi 21. Sokak",
+    "Sanayi 23. Sokak",
+    "Barış Manço Caddesi",
+    "Açıkgöz Caddesi",
+    "Şehit Alper Tunga Akan Caddesi",
+    "Şehit Metin Okatan Caddesi",
+    "Fatih Terim Caddesi",
+    "Bahtiyar Çavuş Sokak",
+    "Çayır Caddesi",
+    "Kültür Sokak",
+    "Bağ Sokak",
+    "Sümer Sokak",
+    "Zümrüt Sokak",
+    "Barış Caddesi"
+   ],
+   "meters": 35
+  },
+  {
+   "zone": "merkez",
+   "around": "carsi",
+   "meters": 250
+  },
+  {
+   "zone": "merkez",
+   "dense": {
+    "radius": 120,
+    "minBuildings": 30
+   }
+  }
+ ],
+ "terrain": {
+  "cell": 10
+ },
+ "dem": {
+  "zoom": 13,
+  "tiles": [
+   [4715, 3093],
+   [4716, 3093],
+   [4715, 3094],
+   [4716, 3094],
+   [4715, 3095],
+   [4716, 3095]
+  ]
+ },
+ "trees": {
+  "maxFromSatellite": 9000
+ },
+ "sat": {
+  "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  "zoom": 18,
+  "low": {
+   "width": 4096,
+   "quality": 70
+  },
+  "high": [
+   {
+    "around": "carsi",
+    "margin": 60,
+    "pieceMeters": 360,
+    "quality": 80
+   }
+  ]
+ },
+ "river": {
+  "_aciklama": "Kuzeyden güneye kesitler; toLat bölümün güney sınırı, w su genişliği",
+  "name": "Biga Çayı",
+  "sections": [
+   {
+    "toLat": 40.2375,
+    "profile": "natural",
+    "w": 13
+   },
+   {
+    "toLat": 40.2299,
+    "profile": "earth",
+    "w": 10
+   },
+   {
+    "toLat": 40.2264,
+    "profile": "canal",
+    "w": 11
+   },
+   {
+    "toLat": 40.2233,
+    "profile": "walled",
+    "w": 13
+   },
+   {
+    "toLat": -90,
+    "profile": "reed",
+    "w": 10
+   }
+  ],
+  "profiles": {
+   "natural": {
+    "depth": 2.6,
+    "flat": 0,
+    "bank": 14
+   },
+   "earth": {
+    "depth": 3.0,
+    "flat": 1,
+    "bank": 12
+   },
+   "canal": {
+    "depth": 3.3,
+    "flat": 4,
+    "bank": 5
+   },
+   "walled": {
+    "depth": 3.6,
+    "flat": 3,
+    "bank": 4
+   },
+   "reed": {
+    "depth": 3.4,
+    "flat": 3,
+    "bank": 5
+   }
+  }
+ }
+}
