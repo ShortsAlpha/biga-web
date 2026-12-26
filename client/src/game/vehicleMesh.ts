@@ -130,7 +130,7 @@ interface Built { model: CarModel; body: Pool; glass: Pool | null }
 /** How many of a kind there may be at each level. */
 const MOST = [160, 60, 24, 6];
 /** Working vehicles are dirtier. */
-const DIRT: Partial<Record<CarKind, [number, number]>> = { traktor: [0.55, 0.45], pikap: [0.35, 0.5], ticari: [0.2, 0.5], otobus: [0.25, 0.4], motor: [0.1, 0.5], taksi: [0, 0.25], golf8: [0.02, 0.06] };
+const DIRT: Partial<Record<CarKind, [number, number]>> = { traktor: [0.55, 0.45], pikap: [0.35, 0.5], ticari: [0.2, 0.5], otobus: [0.25, 0.4], temsa: [0.03, 0.14], otokar: [0.05, 0.2], motor: [0.1, 0.5], taksi: [0, 0.25], golf8: [0.02, 0.06] };
 /** What moves on one near vehicle: door, and ornaments that nod (p) and swing (r). */
 interface Life { open: number; until: number; p: number; r: number; vp: number; vr: number; was: [number, number, number, number]; seen: number }
 

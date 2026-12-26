@@ -1,9 +1,10 @@
 import { inGrounds, poleFree } from '../stadyum';
 import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
-import { bbox, hash2, polyDist, rng } from '../geo';
+import { bbox, hash2, inPoly, polyDist, rng } from '../geo';
 import { Instances } from '../instances';
 import { Kit, rgb, type KitData, type Rgb, type V3 } from '../kit';
+import { TERMINAL_APRON } from '../places';
 import { lampLit } from '../shared';
 import type { Quality } from '../types';
 import { Batch } from './batch';
@@ -50,7 +51,7 @@ export async function createYards(o: { renderer?: THREE.WebGLRenderer; data: Wor
     const m = Math.max(1, Math.round(L / 7)), a = Math.atan2(bz - az, bx - ax), t = kind === 'mazi' ? 0.3 : kind === 'tas' ? 0.18 : 0.1; for (let i = 0; i < m; i++) { const u = (i + 0.5) / m; box(ax + (bx - ax) * u, az + (bz - az) * u, a, L / m / 2, t, h); }
   };
   const post = (x: number, z: number, dx: number, dz: number, w: number, h: number, col: number, skin: number = SKIN.siva) => { const l = Math.hypot(dx, dz) || 1, u = (dx / l) * w * 0.5, v = (dz / l) * w * 0.5; add(x - u, z - v, x + u, z + v, skin, 0, h, w, col, 1); };
-  for (let i = 0; i < Y.duvar.length; i += 7) { const d = Y.duvar; if (inGrounds((d[i]! + d[i + 2]!) / 20, (d[i + 1]! + d[i + 3]!) / 20)) continue; run(d[i]! / 10, d[i + 1]! / 10, d[i + 2]! / 10, d[i + 3]! / 10, Y.tur[d[i + 4]!]!, d[i + 5]! / 10, d[i + 6]!); if (i % 21000 === 0) await pause(); }
+  for (let i = 0; i < Y.duvar.length; i += 7) { const d = Y.duvar; if (inGrounds((d[i]! + d[i + 2]!) / 20, (d[i + 1]! + d[i + 3]!) / 20) || inPoly((d[i]! + d[i + 2]!) / 20, (d[i + 1]! + d[i + 3]!) / 20, TERMINAL_APRON)) continue; run(d[i]! / 10, d[i + 1]! / 10, d[i + 2]! / 10, d[i + 3]! / 10, Y.tur[d[i + 4]!]!, d[i + 5]! / 10, d[i + 6]!); if (i % 21000 === 0) await pause(); }
   for (let i = 0; i < Y.kapi.length; i += 7) { // a: direction towards the street; leaves stand open towards the house
     const d = Y.kapi, x = d[i]! / 10, z = d[i + 1]! / 10; if (inGrounds(x, z)) continue; const a = d[i + 2]! / 100, w = d[i + 3]! / 10, h = d[i + 4]! / 10, kind = Y.tur[d[i + 5]!]!, ci = d[i + 6]!, nx = Math.cos(a), nz = Math.sin(a), tx = -nz, tz = nx, H = Math.max(1.35, h + 0.12), wide = w > 2, pl = kind === 'tas' ? 0xb8ad98 : kind === 'briket' || kind === 'tugla' ? 0xb9b6ae : PLASTER[ci % 8]!, iron = kind !== 'tel' && kind !== 'ahsap', q = iron ? 0.32 : 0.1;
     for (const s of [-1, 1]) { const px = x + tx * s * (w / 2 + q / 2), pz = z + tz * s * (w / 2 + q / 2); post(px, pz, tx, tz, q, H + 0.1, kind === 'pres' ? 0xffffff : iron ? pl : 0x8c9290, kind === 'pres' ? SKIN.pres : SKIN.siva); box(px, pz, a, q / 2, q / 2, H);

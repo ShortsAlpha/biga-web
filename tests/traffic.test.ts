@@ -58,7 +58,7 @@ describe('traffic', () => {
     expect(checked).toBeGreaterThan(5000);
   });
 
-  it('cars rarely run through each other', () => {
+  it('cars never run through each other', () => {
     let hits = 0;
     let n = 0;
     for (let s = 0; s < PERIOD; s++) {
@@ -66,7 +66,7 @@ describe('traffic', () => {
       for (let i = 0; i < all.length; i++, n++) for (let j = 0; j < i; j++) if (Math.hypot(all[i]!.x - all[j]!.x, all[i]!.z - all[j]!.z) < 2) hits++;
     }
     console.log('overlaps', hits, 'of', n);
-    expect(hits / n).toBeLessThan(0.01);
+    expect(hits).toBe(0);
   });
 
   it('goes round a wreck after a while', () => {

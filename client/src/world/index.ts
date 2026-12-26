@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
 import type { Baked } from './bake';
+import { bodies } from './bodies'; import type { Kati } from './buildings/builder';
 import type { Interiors } from './interiors';
 import { SHRUBS } from './kavsak';
 import { Junctions, type Signals } from './signals';
 import { Collision, type Hit } from './collision';
 import { bbox, Grid, hash2, inPoly, segDist } from './geo';
-import { GRAVEL_LOTS, ROAD_SIGNS } from './places';
+import { FORECOURTS, GRAVEL_LOTS, ROAD_SIGNS } from './places';
 import { bare, BARRIERS, inGrounds, OPEN_STANDS } from './stadyum';
 import { farGeometry, groundMaterial, meshGeometry, noiseTexture, orderPainters, satellite, squareTexture, stainMesh } from './ground';
 import { Instances } from './instances';
@@ -19,7 +20,8 @@ import { took, timed, work } from './olcum';
 import { groundSet } from './materials';
 import { buildTrees, flagModel, kitGeometry, lampHalos, latticeMaterial, letterSigns, propMaterial, propModels, roadSigns, type PlacedSign } from './models';
 import { DIKIM_AGAC, DIKIM_CALI, DIKIM_CIM, DIKIM_ZEMIN } from './dikim';
-import { FLOORS } from './dogankent';
+import { FLOORS } from './dogankent'; import { inHead, onZigzag, YARDS } from './kibris';
+import { kerbLine } from './kerbline';
 import { parkingOf, type Parking } from './parking';
 import { dataKey, print, SOURCES, swell, thaw, unpack, type TileFile } from './pack';
 import { Pool } from './pool';
@@ -37,6 +39,7 @@ export interface World {
   /** Height of the ground; with `y` a bridge deck counts only for someone who is on it, not below it. */
   groundAt(x: number, z: number, y?: number): number;
   collide(x: number, z: number, r: number, y: number): Hit;
+  kerb(x: number, z: number, y?: number): number;
   clearance(from: THREE.Vector3, to: THREE.Vector3): number;
   roadNameAt(x: number, z: number): string | null;
   update(dt: number, camera: THREE.Camera, hour: number): void;
@@ -67,7 +70,7 @@ export interface World {
   above(p: { x: number; z: number; h: number } | null): void;
 }
 
-interface Buildings { above?(on: boolean): void; aim?(p: { x: number; z: number } | null): void; there?(x: number, z: number): boolean; settled?(): boolean; group: THREE.Group; colliders: { p: number[] }[]; update(dt: number, camera: THREE.Camera, night: number, hour?: number): void; setQuality(q: Quality): void; dispose(): void }
+interface Buildings { above?(on: boolean): void; aim?(p: { x: number; z: number } | null): void; there?(x: number, z: number): boolean; settled?(): boolean; group: THREE.Group; colliders: Kati[]; update(dt: number, camera: THREE.Camera, night: number, hour?: number): void; setQuality(q: Quality): void; dispose(): void }
 /** Textures and shaders of the buildings, begun before the town's data is there. */
 interface EarlyBuildings { seeds: Promise<THREE.Object3D> }
 type CreateBuildings = (o: { early?: EarlyBuildings | undefined; data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; onProgress?: (p: number) => void }) => Promise<Buildings>;
@@ -242,7 +245,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const rooms = await rooming; if (rooms) { keep(rooms); root.add(rooms.group); for (const s of rooms.solids) if (s.walk) solid.poly(s.p, s.y0, s.y1); }
   let turn = 0; const breathe = async () => { if (++turn % 4000 === 0) await pause(); }; // no long blocks while tens of thousands of solids are filed
   for (const q of BARRIERS) { const ya = surface.groundAt(q.a[0], q.a[1]), yb = surface.groundAt(q.b[0], q.b[1]); solid.wall(q.a[0], q.a[1], q.b[0], q.b[1], Math.min(ya, yb) + q.y0 - 0.5, Math.max(ya, yb) + q.y1); }
-  for (const b of data.buildings) { if (rooms?.open.has(b.id) || OPEN_STANDS.includes(b.id)) continue; const y = heightAt(b.p[0]!, b.p[1]!); solid.poly(b.p, y - 4, y + b.h + 0.6); if (turn % 4000 === 3999) await breathe(); else turn++; } for (const c of houses.colliders) { const y = heightAt(c.p[0]!, c.p[1]!); solid.poly(c.p, y - 1, y + 30); }
+  for (const q of bodies(data.buildings, houses.colliders, heightAt, (id) => !!rooms?.open.has(id) || OPEN_STANDS.includes(id))) { solid.poly(...q); if (turn % 4000 === 3999) await breathe(); else turn++; }
   if (yards) for (const c of yards.colliders) { const y = heightAt(c.p[0]!, c.p[1]!); solid.poly(c.p, y - 1, y + (c.h ?? 2)); if (turn % 4000 === 3999) await breathe(); else turn++; }
   await first; await timed('ağaç bekleme', plants);
   { // what could not be grown is drawn simply
@@ -263,7 +266,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const slots: World['slots'] = Array.from({ length: layout.slots.length / 3 }, (_, i) => ({ kind: 'otobus' as const, x: layout.slots[i * 3]!, z: layout.slots[i * 3 + 1]!, yaw: layout.slots[i * 3 + 2]! })); for (const q of GRAVEL_LOTS) if (q.van) slots.push({ kind: 'ikikapili', ...q.van });
   const fittings = (['bank', 'durak', 'taksi', 'minibus'] as const).flatMap((kind) => { const v = layout.items[kind === 'minibus' ? 'duraklevha' : kind] ?? new Float32Array(0); return Array.from({ length: v.length / STRIDE }, (_, i) => ({ kind, x: v[i * STRIDE]!, z: v[i * STRIDE + 2]!, yaw: v[i * STRIDE + 3]! })); });
   const world: World = {
-    data, slots, parking: parkingOf(surface, layout.gaps), fittings, signals, rooms, seats: rooms?.seats ?? [], indoors: (x, z) => !!rooms && rooms.inside(x, z) !== null, groundAt: (x, z, y) => rooms?.floorAt(x, z, y) ?? surface.groundAt(x, z, y) + surface.lift(x, z), collide: (x, z, r, y) => solid.collide(x, z, r, y), clearance: (a, b) => (rooms ? Math.min(solid.clearance(a, b), rooms.clearance(a, b)) : solid.clearance(a, b)), roadNameAt: (x, z) => surface.roadNameAt(x, z),
+    data, slots, parking: parkingOf(surface, layout.gaps), fittings, signals, rooms, seats: rooms?.seats ?? [], indoors: (x, z) => !!rooms && rooms.inside(x, z) !== null, groundAt: (x, z, y) => rooms?.floorAt(x, z, y) ?? surface.groundAt(x, z, y) + surface.lift(x, z), collide: (x, z, r, y) => solid.collide(x, z, r, y), kerb: kerbLine(surface), clearance: (a, b) => (rooms ? Math.min(solid.clearance(a, b), rooms.clearance(a, b)) : solid.clearance(a, b)), roadNameAt: (x, z) => surface.roadNameAt(x, z),
     night: () => sky.night, here: () => { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (live.get(j * nx + i)?.state === 'wait' && gap(i, j) < 90) return false; return houses.settled?.() ?? true; }, settled: () => (staff?.waiting ?? 0) === 0 && coming === 0 && (houses.settled?.() ?? true),
     above(p) { sky.over = p && { ...p, y: surface.groundAt(p.x, p.z) }; houses.above?.(!!p); },
     aim(p) { if (p?.x === goal?.x && p?.z === goal?.z) return; goal = p && { x: p.x, z: p.z }; houses.aim?.(goal); tilePos.set(1e9, 0, 0); },
@@ -312,7 +315,7 @@ async function greenMap(renderer: THREE.WebGLRenderer, sat: { rt: THREE.WebGLRen
   return (x: number, z: number): 'cim' | 'ot' | 'saz' | 'cali' | null => {
     for (const k of walks.at(x, z)) if (segDist(x, z, walk[k * 5]!, walk[k * 5 + 1]!, walk[k * 5 + 2]!, walk[k * 5 + 3]!) < walk[k * 5 + 4]!) return null; // nothing grows on footpaths
     const n = s.near(x, z); if (n.s < 0.05 || n.c < 0.25 || n.pl < 0.1) return null; const c = s.inChannel(x, z); if (c) { const k = c.c.prof[c.i]!; return k === 'canal' || k === 'walled' || s.inWater(x, z, 0.1) ? null : k === 'reed' ? (hash2(x, z) < 0.4 ? 'saz' : 'ot') : 'ot'; }
-    if (bare(x, z)) return null; let soft = false; for (const a of areas) if (x > a.b[0] && x < a.b[2] && z > a.b[1] && z < a.b[3] && inPoly(x, z, a.p)) { if (hard.has(a.k)) return null; if (a.k === 'pitch') return null; if (lawn.has(a.k)) soft = true; } if (x > 1240 && x < 1712 && z < -840 && z > -1540 && (FLOORS.some((q) => q.c !== 26 && inPoly(x, z, q.p)) || DIKIM_ZEMIN.some((q) => inPoly(x, z, q.p)))) return null; const garden = x > 1240 && x < 1712 && z < -840 && z > -1540 && DIKIM_CIM.some((p) => inPoly(x, z, p));
+    if (bare(x, z) || FORECOURTS.some((p) => inPoly(x, z, p))) return null; let soft = false; for (const a of areas) if (x > a.b[0] && x < a.b[2] && z > a.b[1] && z < a.b[3] && inPoly(x, z, a.p)) { if (hard.has(a.k)) return null; if (a.k === 'pitch') return null; if (lawn.has(a.k)) soft = true; } if (inHead(x, z) && (onZigzag(x, z) || s.medianH(x, z, 0.1) || YARDS.some((q) => q.c !== 26 && inPoly(x, z, q.p)))) return null; if (x > 1240 && x < 1712 && z < -840 && z > -1540 && (FLOORS.some((q) => q.c !== 26 && inPoly(x, z, q.p)) || DIKIM_ZEMIN.some((q) => inPoly(x, z, q.p)))) return null; const garden = x > 1240 && x < 1712 && z < -840 && z > -1540 && DIKIM_CIM.some((p) => inPoly(x, z, p));
     if (s.wallAt(x, z, 0.4) < 0.4 || s.decksAt(x, z).some((d) => s.onDeck(d, x, z, 0.3))) return null; if (soft || garden) return 'cim';
     const u = (x - sat.box.x) * sat.box.z, v = (z - sat.box.y) * sat.box.w, o = (Math.min(N - 1, Math.max(0, Math.floor(v * N))) * N + Math.min(N - 1, Math.max(0, Math.floor(u * N)))) * 4, r = px[o]!, g = px[o + 1]!, b = px[o + 2]!, green = (g - Math.max(r, b)) / (g + 4); if (green < 0.02) return null;
     if (s.zoneAt(x, z) > 0 && (n.s < 8 || n.pl < 9 || s.density(x, z) > 0.28 || s.wallAt(x, z, 11) < 11)) return null; return green > 0.2 && hash2(x * 0.31, z * 0.31) > 0.985 ? 'cali' : 'ot';

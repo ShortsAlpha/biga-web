@@ -2,6 +2,7 @@ import type { WorldData } from '@shared/world';
 import { KINDS, type Kind } from '@shared/protocol';
 import { along, clamp, inside, lengthOf, pick, random, yawOf } from './math';
 import { paint, type Loop } from './traffic';
+import { COACH_WHITE, LOT_COACHES, isCoach, standing } from './birlik';
 import type { Border } from './border';
 import { shapeOf } from './car';
 import { FRIEND, FRIEND_WHITE, friendPlace } from './friend';
@@ -24,8 +25,8 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   let n = 0;
   const lane = lanes(data);
   const driven = swept(way.loops ?? []);
-  const put = (kind: Kind, color: string, x: number, z: number, yaw: number, gap = 0.4, sure = false) => {
-    const id = `p${n++}`;
+  const put = (kind: Kind, color: string, x: number, z: number, yaw: number, gap = 0.4, sure = false, own?: string) => {
+    const id = own ?? `p${n++}`;
     if (!border.contains(x, z, 6)) return false;
     const { at, r } = shapeOf(SPECS[kind]);
     const parts = at.map((f) => ({ x: x - Math.sin(yaw) * f, z: z - Math.cos(yaw) * f, r }));
@@ -42,7 +43,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   };
 
   // Village buses first: they need the most room. The world names their places; without them, side by side on their own yard.
-  const small = KINDS.filter((k) => k !== 'otobus' && k !== 'belediye' && k !== VAN && k !== FRIEND);
+  const small = KINDS.filter((k) => k !== 'otobus' && k !== 'belediye' && k !== VAN && k !== FRIEND && !isCoach(k));
   const lots = data.areas.filter((a) => a.kind === 'parking').map((a) => a.p);
   // Players appear at the spawns and on the squares with a name.
   const squares = data.areas.filter((a) => a.kind === 'plaza' && a.name).map(({ p }) => {
@@ -73,6 +74,15 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
         }
     }
   }
+
+  // The midibuses of Biga Birlik; they have numbers of their own, so that all others keep theirs.
+  for (const c of standing(data)) put(c.kind, COACH_WHITE, c.x, c.z, c.yaw, 0, true, c.id);
+  {
+    // In the village bus lot: the long bays that are free, closest first.
+    const bays = [...(way.gaps ?? [])].filter((g) => g.hl > 3.5 && Math.hypot(g.x - LOT_COACHES.x, g.z - LOT_COACHES.z) < 70).sort((a, b) => Math.hypot(a.x - LOT_COACHES.x, a.z - LOT_COACHES.z) - Math.hypot(b.x - LOT_COACHES.x, b.z - LOT_COACHES.z));
+    for (const c of LOT_COACHES.list) for (let g = bays.shift(); g && !put(c.kind, COACH_WHITE, g.x, g.z, g.yaw, 0.2, false, c.id); g = bays.shift());
+  }
+  const coaches = out.filter((c) => isCoach(c.kind)).length;
 
   /** Is the ground there as high as the street beside it? Not down a bank, nor in the bed of the river. */
   const level = (x: number, z: number, p: { x: number; z: number }) => Math.abs(ground.groundAt(x, z) - ground.groundAt(p.x, p.z)) < 0.7;
@@ -192,7 +202,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
       const side = rnd() < 0.5 || r.oneway ? 1 : -1;
       along(r.p, d, p);
       const far = Math.hypot(p.x - center.x, p.z - center.z);
-      if (go > (far < 450 ? 0.16 : far < 1100 ? 0.07 : 0.025) || out.length + homeless > 620) {
+      if (go > (far < 450 ? 0.16 : far < 1100 ? 0.07 : 0.025) || out.length - coaches + homeless > 620) {
         n++;
         continue;
       }

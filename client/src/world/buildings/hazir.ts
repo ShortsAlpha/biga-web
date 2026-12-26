@@ -5,7 +5,7 @@ import type { Baked } from '../bake';
 export { STRIDE } from '../layout';
 import { dataKey, pack, thaw, unpack } from '../pack';
 import { Surface } from '../surface';
-import { Builder, type HeightMap } from './builder';
+import { Builder, type HeightMap, type Kati } from './builder';
 import { newOut } from './geo';
 import type { Prep } from './prep';
 import { landmarkFor } from './registry';
@@ -15,9 +15,9 @@ const STEP = 4; // m: yükseklik ızgarası
 
 /** `b` yalnız kenarları çevrilen binada durur; ötekiler haritadakinin aynısıdır. */
 type Kept = Omit<Prep, 'b' | 'p'> & { b?: Building };
-export interface BinaFile { key: string; prep: Kept[]; colliders: number[][]; hm: Omit<HeightMap, 'h'>; at: Uint32Array; h: Float32Array; road: Int32Array }
+export interface BinaFile { key: string; prep: Kept[]; colliders: Kati[]; hm: Omit<HeightMap, 'h'>; at: Uint32Array; h: Float32Array; road: Int32Array }
 /** Yapıcının hesaplamak yerine aldıkları. `road`: sorulan ve yol çıkan 1,5 m'lik gözler, x ve z sırayla. */
-export interface Ready { prep: Prep[]; colliders: number[][]; hm: HeightMap; road: Int32Array }
+export interface Ready { prep: Prep[]; colliders: Kati[]; hm: HeightMap; road: Int32Array }
 
 export const frameOf = (B: WorldData['meta']['bounds']): Omit<HeightMap, 'h'> => ({ minX: B.minX, minZ: B.minZ, step: STEP, cols: Math.ceil((B.maxX - B.minX) / STEP) + 2, rows: Math.ceil((B.maxZ - B.minZ) / STEP) + 2 });
 
@@ -25,6 +25,8 @@ export function open(f: BinaFile, data: WorldData): Ready {
   const h = new Float32Array(f.hm.cols * f.hm.rows); f.at.forEach((k, i) => { h[k] = f.h[i]!; });
   return { prep: f.prep.map((q, i) => { const b = q.b ?? data.buildings[i]!; return { ...q, b, p: b.p }; }), colliders: f.colliders, hm: { ...f.hm, h }, road: f.road };
 }
+/** Dosya hangi haritanın ve hangi biçimin? Biçim değişince sayı artar; eski dosya okunmaz, tarayıcı kendisi hesaplar. 2: katı parçaların yükseklik aralığı. */
+export const keyOf = (json: string): string => `${json.length}|2`;
 export const read = (b: ArrayBuffer): BinaFile => unpack<BinaFile>(b);
 
 /** Hazır zemin bu haritadan mı kuruldu? Yalnız derlemede. */

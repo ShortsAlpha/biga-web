@@ -5,7 +5,7 @@ import { aside, Blit, openSheets, shrinkMaterial } from './doku';
 import { bakeMaterial, farDepth, farMaterial, makeUniforms, meshDepth, meshMaterial, SIDES, type Uniforms } from './malzeme';
 import { timed } from '../olcum';
 import { LEAF_MEAN } from './ort';
-import type { Built, ModelInfo } from './uret';
+import { LAYER, type Built, type ModelInfo } from './uret';
 
 /** A forest: near copies are one multi-draw of real meshes, everything else one instanced draw of pictures that light like the mesh. */
 export interface Placed { kind: string; x: number; y: number; z: number; h: number; r: number; seed: number; yaw?: number; kirec?: boolean }
@@ -51,7 +51,7 @@ export class Forest {
       A.set([t.x, t.y, t.z, yaw], i * 4); B.set([sd, k, t.kirec ? 1 : 0, best], i * 4); C.set([m.box[0] * sx, m.box[1] * sy, m.box[2] * sy, m.r * sx], i * 4); this.P.set([t.x, t.y, t.z, k], i * 4); this.M[i] = best; this.rad[i] = Math.max(m.box[0] * sx, m.box[1] * sy) * 1.1; const key = Math.floor(t.x / CELL) + ',' + Math.floor(t.z / CELL), l = this.cells.get(key); if (l) l.push(i); else this.cells.set(key, [i]);
     });
     const it = new THREE.DataTexture(inst, 128, rows, THREE.RGBAFormat, THREE.FloatType); it.needsUpdate = true; this.u.uInst.value = it; const mt = new THREE.DataTexture(mats, S, S, THREE.RGBAFormat, THREE.FloatType); mt.needsUpdate = true;
-    const mean = new Float32Array(this.models.length * 8); this.models.forEach((m, i) => { mean.set([...LEAF_MEAN[m.leaf]!, 1], i * 4); mean.set([...LEAF_MEAN[m.bark]!, 1], (this.models.length + i) * 4); }); const me = new THREE.DataTexture(mean, this.models.length, 2, THREE.RGBAFormat, THREE.FloatType); me.needsUpdate = true; this.u.uMean.value = me; this.trash.push(it, mt, me);
+    const mean = new Float32Array(this.models.length * 8); this.models.forEach((m, i) => { mean.set([...LEAF_MEAN[m.leaf]!, m.leaf === LAYER.fistikcami ? 0.3 : m.leaf >= LAYER.cam && m.leaf <= LAYER.servi ? 0.6 : 0.75], i * 4); /* last: light let through */ mean.set([...LEAF_MEAN[m.bark]!, 1], (this.models.length + i) * 4); }); const me = new THREE.DataTexture(mean, this.models.length, 2, THREE.RGBAFormat, THREE.FloatType); me.needsUpdate = true; this.u.uMean.value = me; this.trash.push(it, mt, me);
     // --- near meshes and the shadows they throw
     const mat = meshMaterial(this.u), depth = meshDepth(this.u); this.trash.push(mat, depth); this.main = new Multi(g, mat, mt); this.main.receiveShadow = true; this.main.renderOrder = 2; this.main.name = 'agac-yakin';
     this.shade = new Multi(g, mat, mt); this.shade.castShadow = true; this.shade.customDepthMaterial = depth; this.shade.onBeforeShadow = () => { this.shade._multiDrawCount = this.shadeCount; }; this.shade.onAfterShadow = () => { this.shade._multiDrawCount = 0; }; this.shade.name = 'agac-golge'; this.trash.push(this.main._indirectTexture, this.shade._indirectTexture);

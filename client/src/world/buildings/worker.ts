@@ -1,8 +1,8 @@
 // Bina ağı ve doku üretimi ana iş parçacığının dışında yapılır.
-import { Builder, type BuilderInit } from './builder';
+import { Builder, type BuilderInit, type Kati } from './builder';
 import type { WorldData } from '@shared/world';
 import { buffersOf, newOut, type RawGeo } from './geo';
-import { CELL, open, read } from './hazir';
+import { CELL, keyOf, open, read } from './hazir';
 import { LAYER_COUNT, SURFACE_COUNT } from './layers';
 import { paintLayer, reliefLayer } from './textures';
 
@@ -14,7 +14,7 @@ export type Req =
   | { t: 'cell'; id: number; list: number[]; lod: number };
 export type Res =
   | { t: 'tex'; i: number; data: Uint8Array; relief: Uint8Array | null }
-  | { t: 'ready'; colliders: number[][] }
+  | { t: 'ready'; colliders: Kati[] }
   | { t: 'yok' } // hazır dosya kullanılamıyor
   | { t: 'geo'; id: number; solid: RawGeo; cut: RawGeo | null; text: RawGeo | null };
 
@@ -24,7 +24,7 @@ let b: Builder | null = null;
 async function prepared(file: string, world: string): Promise<Builder | null> {
   try {
     const [bin, json] = await Promise.all([fetch(file).then(async (r) => (r.ok && r.body && !/html/.test(r.headers.get('content-type') ?? '') ? read(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : null)), fetch(world).then((r) => r.text())]);
-    if (!bin || bin.key !== String(json.length)) return null; const data = JSON.parse(json) as WorldData, ready = open(bin, data); if (ready.prep.length !== data.buildings.length) return null;
+    if (!bin || bin.key !== keyOf(json)) return null; const data = JSON.parse(json) as WorldData, ready = open(bin, data); if (ready.prep.length !== data.buildings.length) return null;
     return new Builder({ buildings: data.buildings, places: data.places, roads: [], areas: [], ground: new Float32Array(0), hm: ready.hm, photos: {}, cell: CELL }, ready);
   } catch (e) { console.warn('Hazır bina dosyası okunamadı, tarayıcıda hesaplanıyor', e); return null; }
 }

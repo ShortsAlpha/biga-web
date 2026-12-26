@@ -8,6 +8,9 @@ import { SPECS } from '../client/src/game/specs';
 import { blocked, stubData, stubGround } from '../client/src/game/stub';
 import { RUN, makeWalker, stepWalker } from '../client/src/game/walker';
 import type { Ground } from '../client/src/game/worldApi';
+import { isCoach } from '../client/src/game/birlik';
+import { inPoly } from '../client/src/world/geo';
+import { TERMINAL_APRON } from '../client/src/world/places';
 import { KINDS, STATE_HZ, parseClient } from '@shared/protocol';
 import type { WorldData } from '@shared/world';
 import { existsSync, readFileSync } from 'node:fs';
@@ -165,6 +168,8 @@ describe('people and parked cars', () => {
     // Each at the edge of a street: not in a park, a field or the bed of the river.
     for (const c of cars) {
       if (c.kind === 'otobus' || c.kind === 'ikikapili') continue;
+      // Four coaches stand at the platforms of the bus terminal.
+      if (isCoach(c.kind) && inPoly(c.x, c.z, TERMINAL_APRON)) continue;
       let edge = Infinity;
       for (const r of town.roads) {
         if (!r.car) continue;

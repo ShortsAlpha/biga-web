@@ -2,6 +2,7 @@ import type { Road } from '@shared/world';
 import { ENTRANCES } from './entrances';
 import { clamp, Grid, lineAt, lineLen } from './geo';
 import { JUNCTIONS, measure } from './kavsak';
+import { CROSSINGS, inHead } from './kibris';
 import { CORE_STREETS, ROUNDABOUTS, YELLOW_KERBS } from './places';
 import type { Surface } from './surface';
 
@@ -49,6 +50,7 @@ export class Crossings {
         const others = Math.max(...q.arms.filter((o) => o.r !== r).map((o) => o.r.w / 2), 2.5), s = others + 2.8; // clear of the crossing street
         const line = a.dir === 1 ? r.p.slice(a.k) : rev(r.p.slice(0, a.k + 2)); if (lineLen(line) < s + 9) continue;
         const [x, z, dx, dz] = lineAt(line, s);
+        if (inHead(x, z, r.name) || ROUNDABOUTS.some((o) => Math.hypot(o.x - x, o.z - z) < o.R + 12)) continue; // no stripes there
         if (this.zebras.some((o) => Math.hypot(o.x - x, o.z - z) < 14)) continue;
         if (this.junctionNear(x, z, 1.5) || this.s.roadAt(x + dz * (r.w / 2 + 0.5), z - dx * (r.w / 2 + 0.5)).c < 0 || this.s.roadAt(x - dz * (r.w / 2 + 0.5), z + dx * (r.w / 2 + 0.5)).c < 0) continue;
         this.zgrid.add(x, z, x, z, this.zebras.push({ x, z, dx, dz, w: r.w }) - 1);
@@ -77,6 +79,7 @@ export function findRamps(s: Surface): Float32Array {
     for (let i = 0; i < o.length; i += RAMP) if (Math.hypot(o[i]! - x, o[i + 1]! - z) < hw + fl + o[i + 4]! + o[i + 5]! + 0.1) return;
     o.push(x, z, nx, nz, hw, fl, Math.min(1.3, d));
   };
+  for (const p of CROSSINGS) for (const e of [0, 4]) { const mx = (p[e]! + p[e + 2]!) / 2, mz = (p[e + 1]! + p[e + 3]!) / 2; put(mx, mz, 4, 0.8); }
   const c = s.crossings; for (const z of c.zebras) if (c.drawn(z)) for (const g of [-1, 1]) put(z.x - z.dz * (z.w / 2) * g, z.z + z.dx * (z.w / 2) * g, 2.8, 0.7);
   for (let i = 0; i < ENTRANCES.length; i += 3) put(ENTRANCES[i]! / 10, ENTRANCES[i + 1]! / 10, ENTRANCES[i + 2]! / 10, 0.5);
   return Float32Array.from(o);

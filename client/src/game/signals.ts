@@ -29,7 +29,6 @@ const SITES: { id: string; name: string; x: number; z: number; r: number; ring?:
   { id: 'ustgecit', name: 'D555, üst geçidin güneyi', x: 1223, z: -1519, r: 24, start: 10 },
   { id: 'sirintepe', name: 'D200, Kıbrıs Şehitleri', x: 2638, z: -1913, r: 24, start: 35 },
   { id: 'hosgor', name: 'D555, Necdet Hoşgör Caddesi', x: 880, z: 156, r: 26, start: 50 },
-  { id: 'belediye', name: 'Kıbrıs Şehitleri, Necdet Hoşgör Caddesi', x: 367, z: 62, r: 12, start: 5 },
   // A crossing in the middle of a street: long green for the cars, a short one for the people.
   { id: 'istiklal', name: 'İstiklal Caddesi yaya geçidi', x: -2, z: -106, r: 0, green: [40, 10], start: 25 },
 ];

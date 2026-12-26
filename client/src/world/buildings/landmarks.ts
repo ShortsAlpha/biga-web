@@ -12,8 +12,8 @@ import { planShop } from './shopPlan';
 import { shop } from './shops';
 import { FONT, putText } from './text';
 
-export interface Ctx { o: Out; P: Prep; lod: number; places: Place[]; hAt: (x: number, z: number) => number; solidRing: (p: number[]) => void; onRoad: (x: number, z: number) => boolean; /** Yalnız tools/dikim.mjs verir: bitkiler ve bahçe zeminleri buraya yazılır, model çizmez. */ dik?: Dikim }
-export interface Dikim { on(id: string, f: Frame, W: number, yoksa: number): number; agac(kind: string, x: number, z: number, h: number, r: number, kirec: boolean): void; cali(kind: string, x: number, z: number, r: number, h: number, yaw: number): void; zemin(tip: string, p: number[]): void }
+export interface Ctx { o: Out; P: Prep; lod: number; places: Place[]; hAt: (x: number, z: number) => number; /** Katı parça; `y0`..`y1` verilmezse yerden 30 m'ye kadar. */ solidRing: (p: number[], y0?: number, y1?: number) => void; /** Zemin katı haritadaki çevreden farklı yapı (çıkma altı geçit, geride kapı): `y1`e kadar çevre yerine bu halka katıdır, üstünde çevrenin tamamı; `y1` yoksa halka bütün yüksekliğin yerini alır. Halka boşsa (`[]`) altı bütünüyle açıktır; direkleri `solidRing(p, y0, y1)` ile verilir. */ zeminKat: (p: number[], y1?: number) => void; onRoad: (x: number, z: number) => boolean; /** Yalnız tools/dikim.mjs verir: bitkiler ve bahçe zeminleri buraya yazılır, model çizmez. */ dik?: Dikim }
+export interface Dikim { on(id: string, f: Frame, W: number, yoksa: number): number; agac(kind: string, x: number, z: number, h: number, r: number, kirec: boolean): void; cali(kind: string, x: number, z: number, r: number, h: number, yaw: number): void; zemin(tip: string, p: number[]): void; masa?(x: number, z: number, yaw: number): void }
 export const TAU = Math.PI * 2;
 const HONEY: RGB = [244, 212, 172];
 export const IRON: RGB = [34, 33, 32];
@@ -84,7 +84,7 @@ function sadirvan(c: Ctx, cx: number, cz: number): void {
     for (const s of [0, 1]) for (const d of [0.03, -0.03]) { // köşebentler
       const A = f.p(s ? L : 0, yB - 0.75, d), B = f.p(s ? L - 0.62 : 0.62, yB - 0.1, d), C = f.p(s ? L : 0, yB - 0.1, d); if ((s === 0) === d > 0) g.quad(A, B, C, C, dk); else g.quad(B, A, C, C, dk);
     }
-    if (i !== 1 && i !== 5) { f.pic(o.cut, 0.15, L - 0.15, yP + 0.08, yP + 1.45, 0, { layer: 'GRILLE', mode: MODE.SUBREP, variant: 1, col: IRON }, 2); f.box(g, 0.1, L - 0.1, yP + 1.45, yP + 1.5, -0.02, 0.02, col(IRON), 'B'); }
+    if (i !== 1 && i !== 5) { c.solidRing(xz(f.p(0, 0, -0.06), f.p(0, 0, 0.06), f.p(L, 0, 0.06), f.p(L, 0, -0.06))); f.pic(o.cut, 0.15, L - 0.15, yP + 0.08, yP + 1.45, 0, { layer: 'GRILLE', mode: MODE.SUBREP, variant: 1, col: IRON }, 2); f.box(g, 0.1, L - 0.1, yP + 1.45, yP + 1.5, -0.02, 0.02, col(IRON), 'B'); }
     archWin(o, f, L / 2, L * 0.84, yB + 0.72, yB + 0.74, 0, lod, { layer: 'GRILLE', variant: 0, cut: true, arch: 'kas', glassCol: scale(wood, 1.25) }); // kafes alınlık
   }
   // çatı: yarıçap boyunca sönen dalga; t = 0 alınlık ortası, 1 direk hizası
@@ -164,6 +164,7 @@ function belediye(c: Ctx): void {
     lathe(o.cut, cx, cz, [[R - 0.08, t], [R - 0.08, t + 0.48]], seg, { layer: 'RAIL', mode: MODE.SUBREP, variant: 2, col: [214, 218, 220] }, { ...A, ureps: 30 });
     for (const a of [0.75, 1.5, 2.3]) { const q = a + i * 0.13, f = Frame.at(cx + Math.cos(q) * rg, cz - Math.sin(q) * rg, -Math.sin(q), -Math.cos(q)); f.box(g, -0.5, 0.5, yy, yy + 2.5, 0, 0.05, col([232, 234, 234]), 'u'); f.pic(g, -0.42, 0.42, yy + 0.05, yy + 2.42, 0.06, { layer: 'WIN_ANTH', mode: MODE.SUB, variant: 3 }); }
   }
+  c.zeminKat(outline.flatMap((v, i) => (i % 2 ? [] : [[v, outline[i + 1]!]] as [number, number][])).flatMap(([x, z]) => { const l = Math.hypot(x - cx, z - cz), k = z < cz - 0.01 ? (R - 0.5) / l : 1; return [cx + (x - cx) * k, cz + (z - cz) * k]; })); // haritadaki çevre yuvarlak köşeyi kare veriyor
   const T = tris(outline); flatPoly(g, T.pts, T.t, y + H + 0.1, { layer: 'FLAT', col: [222, 210, 194] });
   for (const [x, z, w, d, h] of [[327, 159, 7, 5, 3.4], [344, 156, 11, 6, 2.6], [358, 160, 6, 5, 3.2], [336, 163, 4, 3, 2]] as const) { const f = Frame.at(x, z, 1, 0); f.box(g, -w / 2, w / 2, y + H, y + H + h, -d / 2, d / 2, { layer: 'PANEL', col: [206, 204, 198] }, 'Bu'); if (lod === 0) { for (let u = -w / 2 + 0.6; u < w / 2 - 1; u += 1.7) f.pic(g, u, u + 1.2, y + H + 0.5, y + H + 1.7, d / 2 + 0.02, { layer: 'PROPS', mode: MODE.SUB, variant: 2 }); f.box(g, -0.04, 0.04, y + H + h, y + H + h + 3.2, -0.04, 0.04, col([170, 172, 172]), 'Bu'); } }
   const dr: number[] = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI; dr.push(cx + (R - 0.4) * Math.cos(a), cz - (R - 0.4) * Math.sin(a)); } c.solidRing(dr);
@@ -252,8 +253,8 @@ function kaymakamlik(c: Ctx): void {
     for (const u of [0.3, w - 0.3]) { const a = (v: number, yy: number, d: number) => f.p(u + v, yy, d); g.quad(a(-0.11, T - 1.15, 0.09), a(0.11, T - 1.15, 0.09), a(0.11, T - 0.2, 1.0), a(-0.11, T - 0.2, 1.0), s2); for (const m of [-0.11, 0.11]) { const A = a(m, T - 1.15, 0.09), B = a(m, T - 0.2, 1.0), C = a(m, T - 0.2, 0.05); if (m > 0) g.quad(A, C, B, B, s2); else g.quad(A, B, C, C, s2); } } // saçak payandaları
   };
   tower(35.6, 45.6, -8, 0.75, 13.5, false); tower(-0.4, 9.4, -8, 0.75, 13.5, false); tower(18.2, 28.4, -5, 3.4, 13.9, true);
-  c.solidRing(xz(F.p(18.2, 0, 0), F.p(18.2, 0, 3.4), F.p(28.4, 0, 3.4), F.p(28.4, 0, 0)));
-  const m = 23.3, D = 3.4; c.solidRing(xz(F.p(m - 3, 0, D), F.p(m - 4, 0, D + 4.8), F.p(m + 4, 0, D + 4.8), F.p(m + 3, 0, D)));
+  c.solidRing(xz(F.p(18.2, 0, 0), F.p(18.2, 0, 3.4), F.p(28.4, 0, 3.4), F.p(28.4, 0, 0))); for (const [a, b] of [[35.6, 45.6], [-0.4, 9.4]] as const) c.solidRing(xz(F.p(a, 0, -8), F.p(a, 0, 0.75), F.p(b, 0, 0.75), F.p(b, 0, -8)));
+  const m = 23.3, D = 3.4; c.solidRing(xz(F.p(m - 4, 0, D), F.p(m - 4.1, 0, D + 2.9), F.p(m - 4.7, 0, D + 4.4), F.p(m + 4.7, 0, D + 4.4), F.p(m + 4.1, 0, D + 2.9), F.p(m + 4, 0, D)));
   anit(c, -160.5, -97.5);
   const gF = c.hAt(...(([a, , b]) => [a, b] as [number, number])(F.p(m, 0, D + 6))), hS = y1 - gF, n = lod ? 5 : 14; for (let k = 0; k < n; k++) F.box(g, m - 2.6 - (k * 2.2) / n, m + 2.6 + (k * 2.2) / n, gF - 0.5, y1 - ((k + 1) * hS) / (n + 1), D, D + (5 * (k + 1)) / n, { layer: 'MARBLE', col: [k % 2 ? 192 : 176, k % 2 ? 152 : 138, k % 2 ? 140 : 126] });
   if (lod === 2) return;
@@ -280,11 +281,13 @@ function anit(c: Ctx, x: number, z: number): void {
 
 // ---------------------------------------------------------------- Pakt Plus AVM (gezi notları): pas kırmızısı delikli panel, eğik koyu yarıklar
 function avm(c: Ctx): void {
-  const { o, P, lod, places } = c, g = o.solid, y = P.y0, bot = Math.min(...P.ground) - 0.8, H = 15.5, gf = 4.6, lt: Surf = { layer: 'PANEL', col: [92, 90, 90] }, E = edgesOf(P), rust: RGB[] = [[184, 112, 82], [172, 102, 74], [192, 120, 88]];
+  const { o, P, lod, places } = c, g = o.solid, y = P.y0, bot = Math.min(...P.ground) - 0.8, H = 15.5, gf = 4.6, lt: Surf = { layer: 'PANEL', col: [92, 90, 90] }, E = edgesOf(P), rust: RGB[] = [[132, 74, 62], [120, 66, 56], [142, 82, 68]];
   E.forEach((f, e) => {
     const L = f.len, slots = (P.b.shops ?? []).filter((s) => s.edge === e);
     f.rect(g, 0, L, bot, y + 0.1, 0, { ...lt, ao: 0.6 }); f.rect(g, 0, L, y + gf, y + H, 0, col([44, 30, 28])); f.box(g, 0, L, y + gf - 0.35, y + gf, 0, 0.2, lt, 'lr');
-    if (slots.length && L > 6) for (const s of slots) { const plan = planShop(P.b.id, s, L, s.place >= 0 ? places[s.place] : undefined, 9); if (plan.spec) plan.spec = { ...plan.spec, awning: undefined, blade: null, pier: false }; shop(o, { fr: f, plan, yb: y + 0.1, yt: y + gf - 0.35, d: 0, lod, room: 0, wall: lt, clear: 9, goods: false }); }
+    if (f.tx < -0.9 && L > 20) { // gönül kahvesi: kahve ahşap dikmeli boydan cam, koyu taş etek
+      f.rect(g, 0, L, y - 0.1, y + 0.75, 0.03, { layer: 'ASHLAR', col: [74, 76, 82] }); const n = Math.round(L / 5), s = L / n, wd: Surf = { layer: 'WOOD', col: [112, 66, 48] }; for (let k = 0; k < n; k++) f.pic(g, k * s, (k + 1) * s, y + 0.75, y + 2.9, 0.03, { layer: 'S_CAFE2', mode: MODE.SHOP, col: [96, 58, 42], lit: 0.03, variant: (k * 8 + 3) & 63, fac: [0, 0, Math.min(1, (s * 20) / 255), Math.min(1, 43 / 255)] }); for (let k = 0; k <= n; k++) f.box(g, k * s - 0.17, k * s + 0.17, y - 0.1, y + gf - 0.3, 0, 0.2, wd, 'u'); for (let k = 0; k < n; k++) f.box(g, (k + 0.5) * s - 0.04, (k + 0.5) * s + 0.04, y + 0.75, y + 2.9, 0.03, 0.12, wd, 'tu'); f.box(g, 0, L, y + 0.7, y + 0.8, 0, 0.16, wd, ''); f.box(g, 0, L, y + 2.9, y + gf - 0.3, 0, 0.12, wd, ''); }
+    else if (slots.length && L > 6) for (const s of slots) { const plan = planShop(P.b.id, s, L, s.place >= 0 ? places[s.place] : undefined, 9); if (plan.spec) plan.spec = { ...plan.spec, awning: undefined, blade: null, pier: false }; shop(o, { fr: f, plan, yb: y + 0.1, yt: y + gf - 0.35, d: 0, lod, room: 0, wall: lt, clear: 9, goods: false }); }
     else f.rect(g, 0, L, y + 0.1, y + gf - 0.35, -0.05, { layer: 'CURTAIN', col: [84, 94, 104] });
     // yamuk paneller: aralarında eğik yarık
     const n = Math.max(1, Math.round(L / 5.5)), w = L / n; let t0 = 0, b0 = 0;
@@ -293,7 +296,11 @@ function avm(c: Ctx): void {
   const text = (f: Frame, s: string, u: number, yy: number, cap: number, w: number, cc: RGB) => { if (lod === 0) putText(o.text, f, s, u + 0.04, yy - 0.04, cap, w, 0.17, { font: FONT.kalin, col: [70, 30, 24] }); putText(o.text, f, s, u, yy, cap, w, 0.3, { font: FONT.kalin, col: cc, lit: 0.01 }); };
   // kuzeybatı köşesi: PAKT PLUS + MİGROS; giriş batıda, Terminal Caddesi'nde
   const facing = (nx: number, nz: number) => E.filter((f) => -f.tz * nx + f.tx * nz > 0.9).sort((a, b) => b.len - a.len)[0], N = facing(0, -1), W = facing(-1, 0), S = facing(0, 1);
-  for (const f of [N, W]) if (f) { const u = f === W ? 6.5 : f.len - 6.5, w = Math.min(11, f.len * 0.8); text(f, 'PAKT PLUS', u, y + H - 2.4, 1.35, w, [250, 250, 248]); f.box(g, u - 2.6, u + 2.6, y + H - 4.7, y + H - 3.2, 0.1, 0.32, board([255, 122, 0])); putText(o.text, f, 'MİGROS', u, y + H - 4.32, 0.75, 4.8, 0.35, { font: FONT.kalin, col: [255, 255, 255], lit: 0.01 }); }
+  // kavşağa bakan köşe: yukarıdan aşağı PAKT PLUS, MİGROS ve marka kutuları
+  const NW = facing(-0.72, -0.7); for (const f of [NW ?? N]) if (f) { const u = f.len / 2, w = Math.min(9, f.len * 0.92); text(f, '+ PAKT PLUS', u, y + H - 2.3, 1.45, w, [250, 250, 248]); f.box(g, u - 3.4, u + 3.4, y + H - 4.9, y + H - 2.9, 0.1, 0.34, board([250, 250, 248])); putText(o.text, f, 'MİGROS', u, y + H - 4.45, 1.1, 6, 0.37, { font: FONT.kalin, col: [248, 112, 22], lit: 0.01 }); const kt: [string, RGB, RGB][] = [["COLIN'S", [24, 26, 32], [250, 250, 248]], ['BURGER KING', [206, 32, 34], [255, 250, 240]], ['POPEYES', [222, 84, 26], [255, 250, 240]], ['', [232, 232, 228], [40, 40, 40]], ['', [52, 120, 90], [250, 250, 250]], ['', [206, 60, 60], [250, 250, 250]]]; kt.forEach(([s, bg, fg], n) => { const x = u + (n % 2 ? 1.75 : -1.75), v = y + H - 6 - Math.floor(n / 2) * 1.05; f.box(g, x - 1.65, x + 1.65, v, v + 0.92, 0.1, 0.3, board(bg)); if (s) putText(o.text, f, s, x, v + 0.26, 0.42, 2.9, 0.33, { font: FONT.kalin, col: fg, lit: 0.01 }); }); }
+  if (N) { // gönül kahvesi: koyu ahşap-cam zemin, bordo dalgalı tente
+    const a = 0.6, b = N.len - 0.8, cl: RGB = [150, 34, 48]; { const m = b - 8.5, v = y + gf + 0.15; N.box(g, m - 5.2, m + 5.2, v, v + 1.7, 0.16, 0.34, board([30, 28, 32]), ''); putText(o.text, N, 'gönül kahvesi', m, v + 0.42, 1.0, 9.8, 0.37, { font: FONT.elyazi, col: [250, 248, 240], lit: 0.01 }); } const n = lod === 2 ? 1 : 16, w = (b - a) / n; for (let k = 0; k < n; k++) { const u0 = a + k * w, u1 = u0 + w, m: Surf = { layer: 'MEMBRANE', col: k % 2 ? cl : [166, 40, 54] }; g.quad(N.p(u0, y + 2.55, 2.3), N.p(u1, y + 2.55, 2.3), N.p(u1, y + gf - 1.25, 0.2), N.p(u0, y + gf - 1.25, 0.2), m); g.quad(N.p(u1, y + 2.53, 2.3), N.p(u0, y + 2.53, 2.3), N.p(u0, y + gf - 1.27, 0.2), N.p(u1, y + gf - 1.27, 0.2), { ...m, col: [84, 18, 28] }); if (lod < 2) for (let i = 0; i < 4; i++) { const p = (t: number): [number, number] => [u0 + w * t, y + 2.55 - 0.3 * Math.sin(Math.PI * t)], [ua, va] = p(i / 4), [ub, vb] = p((i + 1) / 4); for (const d of [2.31]) { g.quad(N.p(ua, va, d), N.p(ub, vb, d), N.p(ub, y + 2.56, d), N.p(ua, y + 2.56, d), m); g.quad(N.p(ub, vb, d - 0.02), N.p(ua, va, d - 0.02), N.p(ua, y + 2.56, d - 0.02), N.p(ub, y + 2.56, d - 0.02), m); } } }
+  }
   if (S) text(S, 'PAKT PLUS AVM', S.len / 2, y + H - 2.4, 1, S.len * 0.7, [250, 250, 248]);
   if (W) { const m = W.len * 0.55; W.box(g, m - 5, m + 5, y + gf - 0.75, y + gf + 0.35, 0, 2.6, col([40, 40, 44])); putText(o.text, W, 'PAKT PLUS AVM', m, y + gf - 0.45, 0.5, 8.6, 2.63, { font: FONT.kalin, col: [255, 255, 255], lit: 0.01 }); }
   const T = tris(P.p); flatPoly(g, T.pts, T.t, y + H, { layer: 'MEMBRANE', col: [244, 244, 240] });

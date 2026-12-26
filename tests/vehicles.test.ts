@@ -106,7 +106,7 @@ describe('springs', () => {
 
 describe('makes', () => {
   it('names every vehicle by make and model', () => {
-    const makes = /Renault|Fiat|Dacia|Ford|Massey Ferguson|Isuzu|Karsan|Volkswagen|Tofaş|Mondial/;
+    const makes = /Renault|Fiat|Dacia|Ford|Massey Ferguson|Isuzu|Karsan|Volkswagen|Tofaş|Mondial|Temsa|Otokar/;
     for (const kind of CAR_KINDS) expect(SPECS[kind].label).toMatch(makes);
   });
   it('the boxy one is called on the screen what it says at its back', () => {
@@ -118,7 +118,7 @@ describe('makes', () => {
     const at = MARKS.map((t) => markAt(t));
     at.forEach(([x, y, w, h], i) => {
       expect(x + w).toBeLessThanOrEqual(2048);
-      expect(y + h).toBeLessThanOrEqual(2048);
+      expect(y + h).toBeLessThanOrEqual(2560);
       at.slice(i + 1).forEach(([a, b, c, d]) => expect(x < a + c && a < x + w && y < b + d && b < y + h).toBe(false));
     });
   });

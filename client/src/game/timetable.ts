@@ -22,6 +22,8 @@ export interface Track {
   gates: Gate[];
   /** Metres by which it still cuts a corner at the worst place. */
   over: number;
+  /** Sharpest turn from one sample to the next. */
+  kink: number;
 }
 /** What a loop knows about its lights, in seconds of the loop: comes to a stop (or goes over) at `a`, leaves at `go`, is at the line at `c`; between `b` and `e` it is slower than it had to be without the light, `v`. */
 export interface LoopGate { j: number; g: Group; a: number; go: number; c: number; b: number; e: number; v: number }
@@ -350,3 +352,93 @@ export class Yard {
 }
 const R = 0.95;
 const reach = (j: Junction) => j.r + 70;
+
+/** Metres kept between the sides of two cars. */
+const BESIDE = 0.05;
+/** Metres of free road a car wants before it, the more the faster; on a roundabout so much that nobody drives in before it. */
+const room = (p: Spot) => (p.ring ? Math.min(5, p.v * 1.2) : Math.min(6, p.v * 0.5));
+/** Numbers for one car at one moment: middle, direction, half length without and with that room, speed. */
+const WORDS = 7;
+type Body = readonly [x: number, z: number, fx: number, fz: number, half: number, nose: number, v: number];
+const bodyOf = (p: Spot, half: number): Body => [p.x, p.z, -Math.sin(p.yaw), -Math.cos(p.yaw), half, half + room(p), p.v];
+/** Metres, along both axes together, beyond which two cars have nothing to do with each other for a moment. */
+const NEAR = 36;
+/**
+ * Do car `a` and the one that begins at `i` in the list touch, or is one too close before the bonnet of the other, at any time from `h`
+ * seconds before this moment until `h` seconds after it? In a quarter of a second a fast car goes further than it is long, so looking at
+ * the moments alone is not enough.
+ */
+function touch([ax, az, afx, afz, ah, an, av]: Body, o: readonly number[], i: number, h: number): boolean {
+  const dx = ax - o[i]!;
+  const dz = az - o[i + 1]!;
+  if (Math.abs(dx) + Math.abs(dz) > NEAR) return false;
+  const [bfx, bfz, bh, bn, bv] = [o[i + 2]!, o[i + 3]!, o[i + 4]!, o[i + 5]!, o[i + 6]!];
+  const [wx, wz] = [afx * av - bfx * bv, afz * av - bfz * bv];
+  const ww = wx * wx + wz * wz;
+  /** Shortest distance between a place on one and a place on the other in that time, squared. */
+  const least = (p: number, q: number) => {
+    const ex = dx + afx * p - bfx * q;
+    const ez = dz + afz * p - bfz * q;
+    const s = ww > 1e-9 ? clamp(-(ex * wx + ez * wz) / ww, -h, h) : 0;
+    return (ex + wx * s) ** 2 + (ez + wz * s) ** 2;
+  };
+  for (let p = -1; p <= 1; p++) {
+    for (let q = -1; q <= 1; q++) if (least(ah * p, bh * q) < (R * 2 + BESIDE) ** 2) return true;
+    if (least(an, bh * p) < 1.6 ** 2 || least(ah * p, bn) < 1.6 ** 2) return true;
+  }
+  return false;
+}
+
+/**
+ * Where every car is, all over the town, every quarter of a second of the period. A departure at which it would drive through anybody is
+ * not taken: cars on time keep their distance, let each other in and do not meet where a street is too narrow for two, and nobody has
+ * to look out for that while playing.
+ */
+export class Roads {
+  /** For each moment and square the cars in it or close to it, one after the other. */
+  private readonly squares = new Map<number, number[]>();
+  private readonly steps: number;
+  private readonly spot: Spot = { x: 0, z: 0, yaw: 0, v: 0, bridge: false };
+  constructor(private readonly period: number, private readonly step = 0.25) {
+    this.steps = Math.round(period / step);
+  }
+  private key(k: number, cx: number, cz: number): number {
+    return ((((k % this.steps) + this.steps) % this.steps) * 4096 + cx + 2048) * 4096 + cz + 2048;
+  }
+  private each(l: Loop, f: (k: number, b: Body) => boolean | void): boolean {
+    const half = SPECS[l.kind].length / 2 - R;
+    let k = Math.ceil(-l.phase / this.step);
+    for (let i = 0; i < l.t.length - 1; i++) for (; k * this.step + l.phase < l.t[i + 1]!; k++) if (f(k, bodyOf(place(l, k * this.step, this.spot, i), half))) return true;
+    return false;
+  }
+  hits(l: Loop): boolean {
+    return this.each(l, (k, b) => {
+      const list = this.squares.get(this.key(k, Math.floor(b[0] / SQUARE), Math.floor(b[1] / SQUARE)));
+      if (list) for (let i = 0; i < list.length; i += WORDS) if (touch(b, list, i, this.step / 2)) return true;
+      return false;
+    });
+  }
+  /** Several vehicles drive a long round a period apart: does one of them run into another? */
+  itself(l: Loop): boolean {
+    const laps = Math.round(l.period / this.period);
+    const half = SPECS[l.kind].length / 2 - R;
+    for (let k = 0; laps > 1 && k < this.steps; k++) {
+      const at = Array.from({ length: laps }, (_, i) => bodyOf(place(l, k * this.step + i * this.period, this.spot), half));
+      if (at.some((p, i) => at.slice(0, i).some((q) => touch(p, q, 0, this.step / 2)))) return true;
+    }
+    return false;
+  }
+  add(l: Loop): void {
+    this.each(l, (k, b) => {
+      const at = (q: number) => Math.floor(q / SQUARE);
+      for (let x = at(b[0] - NEAR); x <= at(b[0] + NEAR); x++)
+        for (let z = at(b[1] - NEAR); z <= at(b[1] + NEAR); z++) {
+          const key = this.key(k, x, z);
+          const list = this.squares.get(key);
+          if (list) list.push(...b);
+          else this.squares.set(key, [...b]);
+        }
+    });
+  }
+}
+const SQUARE = 64;

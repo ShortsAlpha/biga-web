@@ -8,7 +8,7 @@ import type { RGB } from './rng';
 import { tris } from './roof';
 import { FONT, putText } from './text';
 import { eksen, xy, type P2 } from './dogankent';
-import { boyCam, cali, govde, kapi, korkuluk, levha, siva, yuzler } from './evler';
+import { boyCam, cali, govde, seki, zemin, kapi, korkuluk, levha, siva, yuzler } from './evler';
 
 const GOVDE: RGB = [134, 138, 146], PAS: Surf = { layer: 'PANEL', col: [142, 88, 68] }, SIY: RGB = [40, 42, 46], OLUK: Surf = { layer: 'SIDING', col: [146, 150, 156] };
 interface Blok { ad: string; zemin: RGB; yazi: RGB; oda: LayerName; pano: RGB; film: RGB; pafta: RGB[]; totem: [number, RGB, RGB, string][]; isler: string[] }
@@ -16,6 +16,7 @@ interface Blok { ad: string; zemin: RGB; yazi: RGB; oda: LayerName; pano: RGB; f
 const oluk = (c: Ctx, f: Frame, a: number, b: number, y0: number, y1: number): void => { const g = c.o.solid; f.rect(g, a, b, y0, y1, 0.03, { layer: 'PANEL', col: [140, 144, 150] }); if (c.lod < 2) for (let u = a + 0.2; u < b; u += c.lod ? 1.2 : 0.4) f.box(g, u, u + 0.16, y0, y1, 0.03, 0.09, OLUK, 'tuB'); };
 export const blok = (o: Blok) => (c: Ctx): void => {
   const { f, W, D, y: y0, bot } = govde(c, 0.66, 0.75), g = c.o.solid, Y = yuzler(f, W, D), y = y0 + 0.15, y1 = y + 5, y2 = y1 + 3.55, w = siva(GOVDE), n = 4, s = W / n;
+  zemin(c, f, W, D);
   for (const e of Y) e.rect(g, 0, e.len, bot, y2, 0, w); const T = tris(Y.flatMap((e) => [e.ox, e.oz])); flatPoly(g, T.pts, T.t, y2 + 0.04, { layer: 'FLAT', col: [228, 228, 224] });
   // --- ön ve arka yüz: zeminde dört vitrin, pas dikmeler; üstte dört loca, aralarında üç kanatlı pencere
   for (const [e, on] of [[Y[0], true], [Y[2], false]] as const) {
@@ -43,8 +44,8 @@ export const blok = (o: Blok) => (c: Ctx): void => {
   if (c.lod < 2) for (const [u, d] of [[4, 6], [8, 12], [W - 5, 7], [W - 9, 14], [6, 20], [W - 6, 21], [W / 2 - 3, 9]] as const) { const p = xy(f, u, -d); Frame.at(p[0], p[1], f.tx, f.tz).box(g, -0.5, 0.5, y2, y2 + 0.85, -0.3, 0.3, col([222, 222, 218]), 'uB'); }
   // --- arka platform: koyu taş istinat duvarı, siyah korkuluk, bodrum pencereleri, suni çit arkasında konteyner
   { const e = Y[2], P = 3.4, pt = y - 0.02, a = -6.2, b = W + (o.ad === 'DeFacto' ? 1 : 6.2), tas: Surf = { layer: 'ASHLAR', col: [92, 94, 98] }; e.box(g, a, b, bot - 1.5, pt, 0, P, tas, 'u'); e.box(g, a, 0, bot - 1.5, pt, -D + 1, 0, { layer: 'FLAT', col: [150, 150, 150] }, 'u'); korkuluk(c, e, a + 0.1, b - 0.1, pt, P - 0.1, 'lama', SIY, 1); const q = e.p(W / 2, 0, P + 0.5), hz = c.hAt(q[0], q[2]); if (pt - hz > 1.3 && c.lod < 2) { const F = Frame.at(e.ox - e.tz * P, e.oz + e.tx * P, e.tx, e.tz); for (let k = 0; k < 5; k++) { const u = 3 + (k * (W - 6)) / 4; F.box(g, u - 0.8, u + 0.8, pt - 0.85, pt - 0.25, 0, 0.05, col([232, 232, 228]), ''); F.rect(g, u - 0.7, u + 0.7, pt - 0.78, pt - 0.32, 0.06, { layer: 'WHITE', mode: MODE.SIGN, variant: 1, col: [70, 78, 84], lit: 0.2 }); } F.box(g, W + 1.6, W + 3.2, hz, hz + 2, 0, 0.08, col(SIY), 'u'); }
-    if (c.lod < 2) { for (const [x0, x1] of [[W * 0.22, W * 0.5]] as const) { const m = e.p((x0 + x1) / 2, 0, P + 1.6), h = c.hAt(m[0], m[2]); e.box(g, x0, x1, h, h + 1.55, P + 1.5, P + 1.62, { layer: 'WHITE', col: [44, 92, 50] }, 'uB'); e.box(g, x0, x0 + 0.1, h, h + 1.55, P, P + 1.5, { layer: 'WHITE', col: [44, 92, 50] }, 'uB'); } }
-    c.solidRing(xz(e.p(a, 0, 0), e.p(b, 0, 0), e.p(b, 0, P), e.p(a, 0, P))); }
+    if (c.lod < 2) { for (const [x0, x1] of [[W * 0.22, W * 0.5]] as const) { const m = e.p((x0 + x1) / 2, 0, P + 1.6), h = c.hAt(m[0], m[2]); seki(c, e, x0, x1, P + 1.46, P + 1.66, h - 1, h + 1.55); seki(c, e, x0 - 0.04, x0 + 0.14, P, P + 1.5, h - 1, h + 1.55); e.box(g, x0, x1, h, h + 1.55, P + 1.5, P + 1.62, { layer: 'WHITE', col: [44, 92, 50] }, 'uB'); e.box(g, x0, x0 + 0.1, h, h + 1.55, P, P + 1.5, { layer: 'WHITE', col: [44, 92, 50] }, 'uB'); } }
+    seki(c, e, a, b, 0, P, bot - 1.5, pt); seki(c, e, a, 0, -D + 1, 0, bot - 1.5, pt); seki(c, e, a, b, P - 0.16, P, pt, pt + 1); } // döşeme yerle bir olduğu yerde engel değildir, kenarındaki korkuluk her yerde
   // --- dikey totemler ön çiçeklikte, yola dik; çalılar
   for (const [u, bg, fg, t] of o.totem) { const p = xy(f, u, o.ad === 'DeFacto' ? 12.2 : 10.8), h = c.hAt(p[0], p[1]); for (const F of [Frame.at(p[0], p[1], -f.tz, f.tx), Frame.at(p[0], p[1], f.tz, -f.tx)]) { F.box(g, -0.5, 0.5, h - 0.2, h + 3, -0.08, 0.09, board(bg), ''); if (c.lod < 2) [...t].forEach((q, i) => putText(c.o.text, F, q, 0, h + 2.5 - (i * 2.4) / t.length, 1.7 / t.length, 0.62, 0.11, { font: FONT.kalin, col: fg, lit: 0.01 })); } c.solidRing(xz([p[0] - 0.4, 0, p[1] - 0.4], [p[0] - 0.4, 0, p[1] + 0.4], [p[0] + 0.4, 0, p[1] + 0.4], [p[0] + 0.4, 0, p[1] - 0.4])); }
   for (let i = 0; i < 16; i++) { const u = 0.8 + (i * (W - 1.6)) / 15; if (Math.abs(u - W * 0.5) > 2 || o.ad !== 'Migros') cali(c, ...xy(f, u, (o.ad === 'DeFacto' ? 12.4 : 10.8) + (i % 3) * 0.4), 0.45 + (i % 4) * 0.1, 0.6 + (i % 5) * 0.12); }

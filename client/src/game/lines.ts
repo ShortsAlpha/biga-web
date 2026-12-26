@@ -77,7 +77,7 @@ function timed(track: Track, first: { x: number; z: number }, most: number, plan
       const extra = Math.max(0, left - 25 - (k % 8) * 12);
       const q = turned({ ...slow, halts: new Map([...t.halts].map(([i, w]) => [i, i === term ? wait + extra : w])) });
       const one = schedule(q, (start + k * 7) % period, period, plan.book);
-      if (!one || plan.yard.hits(one.loop)) continue;
+      if (!one || plan.yard.hits(one.loop) || plan.roads.hits(one.loop) || plan.roads.itself(one.loop)) continue;
       settle(plan, one);
       plan.fixed.push(one.loop);
       return one.loop;
@@ -161,6 +161,15 @@ function nearest(p: number[], x: number, z: number): { x: number; z: number; dx:
   }
   return best;
 }
+/** The place `s` metres from the beginning of a line. */
+function metre(p: number[], s: number): { x: number; z: number } {
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    const l = Math.hypot(p[i + 2]! - p[i]!, p[i + 3]! - p[i + 1]!);
+    if (s <= l && l > 1e-6) return { x: p[i]! + ((p[i + 2]! - p[i]!) * s) / l, z: p[i + 1]! + ((p[i + 3]! - p[i + 1]!) * s) / l };
+    s -= l;
+  }
+  return { x: p.at(-2)!, z: p.at(-1)! };
+}
 /** Ways that pass a stop, nearest first; at its post if there is one on their right-hand side. */
 function halts(net: Net, data: WorldData, at: { x: number; z: number }, signs: readonly { x: number; z: number }[], street?: string): Halt[] {
   const near = signs.filter((s) => Math.hypot(s.x - at.x, s.z - at.z) < 75);
@@ -185,9 +194,9 @@ function halts(net: Net, data: WorldData, at: { x: number; z: number }, signs: r
         if (d < best.d) best = { way, x: g.x, z: g.z, d };
       }
     }
-    // Not in the middle of a crossing.
+    // Not in the middle of a crossing, but where the street itself begins.
     const g = nearest(w.p, best.x, best.z);
-    if (g.s < 8 || g.s > w.edge.len - 8) best.d += 30;
+    if (g.s < 8 || g.s > w.edge.len - 8) best = { way, ...metre(w.p, g.s < 8 ? Math.min(12, w.edge.len / 2) : Math.max(w.edge.len - 12, w.edge.len / 2)), d: best.d + 30 };
     out.push(best);
   });
   return out.sort((a, b) => a.d - b.d).slice(0, 6);

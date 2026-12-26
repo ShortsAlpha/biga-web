@@ -7,7 +7,8 @@ import { buildLines, type Line, type Lines } from '../client/src/game/lines';
 import { flatten, unfold } from '../client/src/game/prepared';
 import { buildTraffic, newPlan, trafficFor, type Loop } from '../client/src/game/traffic';
 
-const MAP = 'client/public/world/world.json';
+/** HARITA=<file>: another state of the map, for instance the one before (git show HEAD:client/public/world/world.json). */
+export const MAP = process.env.HARITA ?? 'client/public/world/world.json';
 const CACHE = 'node_modules/.cache/biga';
 export const real = existsSync(MAP);
 const json = real ? readFileSync(MAP, 'utf8') : '';

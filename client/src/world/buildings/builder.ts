@@ -11,6 +11,8 @@ import { landmarkFor } from './registry';
 import { insideRing } from './roof';
 import { ringArea } from './skeleton';
 
+/** Çarpışmaya giren parça: çevre ve yükseklik aralığı (dünya metresi; yoksa yerden 1 m aşağıdan 30 m yukarıya). `zemin`: bu yapının haritadaki çevresi `y1`in altında katı değildir, yerini bu halka tutar. */
+export interface Kati { p: number[]; y0?: number; y1?: number; zemin?: string }
 export interface HeightMap { minX: number; minZ: number; step: number; cols: number; rows: number; h: Float32Array }
 export interface BuilderInit { buildings: Building[]; places: Place[]; roads: Road[]; areas: Area[]; ground: Float32Array; hm: HeightMap; photos: Record<string, number[]>; cell: number }
 
@@ -38,13 +40,13 @@ export class Builder {
     return (h(a, b) * (1 - p) + h(a + 1, b) * p) * (1 - q) + (h(a, b + 1) * (1 - p) + h(a + 1, b + 1) * p) * q;
   };
   private readonly onRoad = (x: number, z: number): boolean => { const yes = this.road.has(this.rk(x, z)); if (yes) this.asked?.road.add([Math.floor(x / 1.5), Math.floor(z / 1.5)]); return yes; };
-  one(o: Out, k: number, lod: number, sink?: number[][]): void {
+  one(o: Out, k: number, lod: number, sink?: Kati[]): void {
     const P = this.prep[k]!, L = landmarkFor(P);
-    if (L) { const c: Ctx = { o, P, lod, places: this.i.places, hAt: this.hAt, solidRing: (p) => { sink?.push(p); }, onRoad: this.onRoad }; L(c); return; }
+    if (L) { const c: Ctx = { o, P, lod, places: this.i.places, hAt: this.hAt, solidRing: (p, y0, y1) => { sink?.push(y0 === undefined && y1 === undefined ? { p } : { p, ...(y0 !== undefined && { y0 }), ...(y1 !== undefined && { y1 }) }); }, zeminKat: (p, y1) => { sink?.push({ p, y0: Math.min(...P.ground) - 4, y1: y1 ?? Math.max(...P.ground) + P.b.h + 0.6, zemin: P.b.id }); }, onRoad: this.onRoad }; L(c); return; }
     const ph = this.i.photos[P.b.id]; building(o, P, lod, this.i.places, ph ? new Set(ph) : undefined);
   }
   /** Tek bir bozuk bina bütün hücreyi (ve yüklemeyi) durdurmaz. */
-  private safe(o: Out, k: number, lod: number, sink?: number[][]): void { try { this.one(o, k, lod, sink); } catch (e) { console.warn('bina çizilemedi', this.prep[k]?.b.id, lod, e); } }
+  private safe(o: Out, k: number, lod: number, sink?: Kati[]): void { try { this.one(o, k, lod, sink); } catch (e) { console.warn('bina çizilemedi', this.prep[k]?.b.id, lod, e); } }
   near(o: Out, list: number[], lod: number): void { for (const k of list) this.safe(o, k, lod); }
   /** Uzak düzey; dönen dizi her köşenin ait olduğu yakın hücreyi söyler (gölgelendirici orada gizler). */
   far(o: Out, list: number[]): Uint16Array<ArrayBuffer> {
@@ -52,8 +54,8 @@ export class Builder {
     for (const k of list) { this.safe(o, k, 2); const P = this.prep[k]!, cx = Math.max(0, Math.floor((P.cx - m.minX) / S)), cz = Math.max(0, Math.floor((P.cz - m.minZ) / S)); while (out.length < o.solid.n * 2) out.push(cx, cz); }
     return new Uint16Array(out);
   }
-  colliders(): number[][] {
+  colliders(): Kati[] {
     if (this.ready) return this.ready.colliders;
-    const s: number[][] = []; for (const P of this.prep) if (P.type === 'merdivenli') { const q = stairRing(P, makeLook(P.b, Math.abs(ringArea(P.p)), P.busy, P.type, P.site)); if (q) s.push(q); }
+    const s: Kati[] = []; for (const P of this.prep) if (P.type === 'merdivenli') { const q = stairRing(P, makeLook(P.b, Math.abs(ringArea(P.p)), P.busy, P.type, P.site)); if (q) s.push({ p: q }); }
     this.prep.forEach((P, k) => { if (landmarkFor(P)) this.safe(newOut(), k, 1, s); }); return s; }
 }

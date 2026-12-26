@@ -11,6 +11,8 @@ export interface World {
   data: WorldData;
   groundAt(x: number, z: number, y?: number): number;
   collide(x: number, z: number, r: number, y: number): Push;
+  /** Metres to the edge of the nearest carriageway, negative on it; `y` tells a bridge from the street below. */
+  kerb?(x: number, z: number, y?: number): number;
   clearance(from: THREE.Vector3, to: THREE.Vector3): number;
   roadNameAt(x: number, z: number): string | null;
   update(dt: number, camera: THREE.Camera, hour: number): void;

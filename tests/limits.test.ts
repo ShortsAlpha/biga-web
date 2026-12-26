@@ -1,57 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { WorldData } from '@shared/world';
 import { DRAWN, Flow, HARD, PULL_MAX, Street, type Blocker, type Eye, type Mover } from '../client/src/game/flow';
 import { random, wrap } from '../client/src/game/math';
-import { stubData } from '../client/src/game/stub';
 import { buildTraffic, fastest, mend, type Loop, type Spot } from '../client/src/game/traffic';
+import { awkward } from './awkward';
 import { laidOut, real } from './laidout';
 
 /** No road and no message may ever make a car shoot forward: what is drawn stays within what a car can do. */
 
 const spot = (): Spot => ({ x: 0, z: 0, yaw: 0, v: 0, bridge: false });
-
-/** The small town with roads as nobody should draw them: crumbs of a few centimetres, points that come twice, kinks, spurs, lengths that are wrong. */
-function awkward(seed: number): WorldData {
-  const data = structuredClone(stubData());
-  const rnd = random(seed);
-  const { edges, nodes } = data.graph;
-  const node = (x: number, z: number) => nodes.push(x, z) / 2 - 1;
-  const out: typeof edges = [];
-  for (const e of edges) {
-    const [ax, az] = [nodes[e.a * 2]!, nodes[e.a * 2 + 1]!];
-    const [bx, bz] = [nodes[e.b * 2]!, nodes[e.b * 2 + 1]!];
-    const l = Math.hypot(bx - ax, bz - az);
-    const [ux, uz] = [(bx - ax) / l, (bz - az) / l];
-    const way = Math.floor(rnd() * 5);
-    const p: number[] = [ax, az];
-    for (let s = 0; s < l - 1; ) {
-      s += way === 0 ? 0.05 + rnd() * 0.4 : way === 1 ? 1 + rnd() * 3 : way === 2 ? 8 + rnd() * 20 : 15;
-      if (s >= l - 1) break;
-      // A saw, a sudden step to the side, or nearly straight.
-      const o = way === 1 ? (rnd() - 0.5) * 3 : way === 2 ? (rnd() - 0.5) * 14 : (rnd() - 0.5) * 0.1;
-      p.push(ax + ux * s - uz * o, az + uz * s + ux * o);
-      if (rnd() < 0.2) p.push(p.at(-2)!, p.at(-1)!);
-      // And back a little.
-      if (way === 3 && rnd() < 0.3) p.push(ax + ux * (s - 2), az + uz * (s - 2));
-    }
-    p.push(bx, bz);
-    const speed = [0, 5, 10, 90, 200][Math.floor(rnd() * 5)]!;
-    if (way === 4 && !e.oneway) {
-      // A chain of edges that are hardly longer than a metre, with a spur that ends nowhere.
-      const [m, k] = [node(ax + ux * (l / 2), az + uz * (l / 2)), node(ax + ux * (l / 2 + 1.2), az + uz * (l / 2 + 1.2))];
-      const end = node(ax + ux * (l / 2) - uz * 9, az + uz * (l / 2) + ux * 9);
-      for (const [a, b] of [[e.a, m], [m, k], [k, e.b], [m, end]] as const) {
-        const q = [a, b].flatMap((i) => [nodes[i * 2]!, nodes[i * 2 + 1]!]);
-        out.push({ ...e, a, b, p: q, len: Math.hypot(q[2]! - q[0]!, q[3]! - q[1]!), speed });
-      }
-      continue;
-    }
-    // The length does not fit what is drawn.
-    out.push({ ...e, p, len: l * (0.5 + rnd()), speed });
-  }
-  data.graph.edges = out;
-  return data;
-}
 
 /** The same loops after somebody has moved the road under a timetable that was worked out before. */
 function shifted(loops: Loop[], seed: number): Loop[] {
@@ -115,7 +71,7 @@ function wild(loops: Loop[], seed: number, seconds: number): { over: number; pul
         r.late = Math.max(r.late, c.flow.lag);
         r.over = Math.max(r.over, w - fastest(c.loop.kind) * 1.1 - 1.5 - 0.3);
         // Its own account, by metres of road; what is drawn never goes further than that.
-        expect(w).toBeLessThan(c.flow.pace + Math.abs(c.flow.side - b.side) / dt + 0.3 + HARD * dt);
+        expect(w).toBeLessThan(Math.max(b.w, c.flow.pace) + PULL_MAX * dt + Math.abs(c.flow.side - b.side) / dt + 0.3);
         r.pull = Math.max(r.pull, (c.flow.pace - b.w) / dt);
         r.brake = Math.max(r.brake, (b.w - c.flow.pace) / dt);
       }

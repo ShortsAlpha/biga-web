@@ -32,7 +32,8 @@ describe.skipIf(!real)('traffic lights', () => {
 
   it('never give way to both streets, and come round once a minute', () => {
     expect(junctions.map((j) => j.id)).toContain('hastane');
-    expect(junctions.length).toBeGreaterThanOrEqual(8);
+    // The one by the mall is a roundabout without lights in reality (docs/gezi/kibris-bas.md).
+    expect(junctions.length).toBeGreaterThanOrEqual(7);
     expect(PERIOD % CYCLE).toBe(0);
     for (const j of junctions) {
       const seen = { yesil: 0, sari: 0, kirmizi: 0, hazir: 0 };
@@ -151,9 +152,12 @@ describe.skipIf(!real)('traffic lights', () => {
 
   it('are obeyed by cars that a player has held up as well, on every screen the same', () => {
     // Somebody stands on the lane before the hospital's line for more than a minute, then walks away; another one looks on.
-    const line = big.lines.find((l) => !l.inner && l.group === 1)!;
     const near = all.filter((l) => l.x.some((x, i) => Math.hypot(x - big.x, l.z[i]! - big.z) < 60));
-    const at = { x: line.x + line.dz * 2 - line.dx * 9, z: line.z - line.dx * 2 - line.dz * 9 };
+    // In the lane that most cars use at that time, whatever today's map and rounds are.
+    const p = spot();
+    const places = big.lines.filter((l) => !l.inner).flatMap((l) => [-l.w / 4, l.w / 4].map((o) => ({ x: l.x - l.dz * o - l.dx * 9, z: l.z + l.dx * o - l.dz * 9 })));
+    const used = places.map((q) => near.filter((l) => Array.from({ length: 200 }, (_, i) => place(l, 7205 + i * 0.25, p) && Math.hypot(p.x - q.x, p.z - q.z) < 1.8).some(Boolean)).length);
+    const at = places[used.indexOf(Math.max(...used))]!;
     const eyes = [{ id: 1, ...at }, { id: 2, x: big.x + 30, z: big.z + 30 }];
     const screens = eyes.map(() => near.map((loop): Mover => ({ loop, flow: new Flow(), spot: spot() })));
     const streets = screens.map((s) => new Street(s, junctions));

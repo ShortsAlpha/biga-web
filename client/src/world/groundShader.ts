@@ -77,6 +77,7 @@ export const FRAG = /* glsl */ `
   else if(Lr==${L.kerb}){ kA=${S.bordur}; tA=mix(${v3(0x918e88)},${v3(0xa8a49b)},mid); }
   else if(Lr==${L.gutter}){ mA=.6; tA=mix(${v3(0x7c7a75)},${v3(0x908c84)},mid); tA=mix(tA,${v3(0x4f493f)},smoothstep(.4,.75,mid)*.45); leaves=.06+.4*smoothstep(.45,.7,mid); }
   else if(Lr==${L.dirt}){ kA=${S.toprak}; tA=mix(${v3(0x8f7d62)},${v3(0xa39378)},macro); kB=${S.cakil}; tB=${v3(0x979080)}; wB=smoothstep(.4,.66,mid)*near1; if(vUse.x>100.){ tA*=.92; tB*=.95; wB=max(wB,.55*near1); } else { sfar=satAt(P,0.); away=smoothstep(80.,300.,gCd)*.5; } }
+  else if(Lr==${L.stone}&&vUse.y>180.){ kA=${S.beton}; mA=.8; tA=mix(${v3(0xb49d80)},${v3(0xc7b297)},macro); if(vUse.y<220.) tA*=.5; }
   else if(Lr==${L.stone}){ kA=${S.moloz}; oA=false; tA=mix(${v3(0x8a8175)},${v3(0xa3988a)},macro); }
   else if(Lr==${L.paint}){ if(vUse.x>60.&&vUse.x<210.){ kA=${S.parke}; oA=false; tA=${v3(0x5b5a58)}; } else { kA=${S.asfalt}; tA=mix(${v3(0x676764)},${v3(0x7a7873)},macro); } }
   else if(Lr==${L.path}){ kA=${S.parke_duz}; oA=false; tA=mix(${v3(0x9b9082)},${v3(0xaea290)},macro); leaves=.08; }
@@ -87,6 +88,11 @@ export const FRAG = /* glsl */ `
     else if(vUse.x<21.5){ kA=${S.parke}; oA=false; mA=.8; tA=mix(${v3(0x85827c)},${v3(0x9b968d)},macro); leaves=.05; }
     else if(vUse.x<22.5){ kA=${S.parke_duz}; oA=false; float col=step(1286.6+(P.y+1416.)*-.03,P.x); tA=mix(${v3(0xaaa49b)},${v3(0x96665c)},mod(floor(P.y/2.62)+col,2.)); }
     else if(vUse.x<23.5){ kA=${S.parke_duz}; oA=false; tA=mix(${v3(0xa27468)},${v3(0xb18a7d)},mid); leaves=.08; }
+    else if(vUse.x>30.5){ kA=${S.plaka_gri}; oA=false; vec2 tq=floor(P/.8); float th=h21(tq); tA=th<.3?mix(${v3(0x7a4a46)},${v3(0x8a5751)},mid):th<.45?mix(${v3(0x6f6c69)},${v3(0x7d7a76)},mid):mix(${v3(0x9c9891)},${v3(0xaeaaa2)},mid); }
+    else if(vUse.x>29.5){ kA=${S.beton}; tA=mix(${v3(0xa9a69e)},${v3(0xbdbab1)},macro); kB=${S.toprak}; tB=${v3(0x9b8d76)}; wB=smoothstep(.62,.8,spot*.5+mid*.5)*.45*near1; }
+    else if(vUse.x>28.5){ kA=${S.plaka_sari}; oA=false; tA=mix(${v3(0xb98f1e)},${v3(0xd0a62e)},mid); }
+    else if(vUse.x>27.5){ kA=${S.parke_duz}; oA=false; float zd=vUse.y/32.,zu=fract(vRun/1.62)*1.62,za=abs(zd-.98-.7*abs(fract(vRun/3.24)*2.-1.)); vec3 dg=mix(${v3(0x585757)},${v3(0x686665)},mid),wh=mix(${v3(0xc9c6be)},${v3(0xd7d4cb)},mid),br=mix(${v3(0x7b6258)},${v3(0x8a7064)},mid); tA=abs(zd-.32)<.13?wh:za<.18&&zd>.45?mix(${v3(0xc09a4a)},${v3(0xcfab5c)},mid):zu<.44?wh:mod(floor(vRun/1.62),2.)<1.?br:dg; leaves=.04; }
+    else if(vUse.x>26.5){ kA=${S.parke_duz}; oA=false; mA=.7; tA=mix(${v3(0xa9a08c)},${v3(0xbab19c)},macro); leaves=.03; }
     else if(vUse.x>25.5){ kA=${S.kuru_ot}; tA=mix(${v3(0xa2935f)},${v3(0xb9a877)},macro); kB=${S.cim}; tB=mix(${v3(0x66753a)},${v3(0x7f8748)},mid); wB=smoothstep(.5,.72,mid*.6+big*.4)*.7; kC=${S.toprak}; tC=${v3(0x9c8662)}; wC=smoothstep(.62,.78,spot*.5+mid*.5)*.7*near1; }
     else if(vUse.x>24.5){ kA=${S.parke}; oA=false; mA=.8; tA=mix(${v3(0x4d4d50)},${v3(0x5e5e60)},macro); }
     else { kA=${S.toprak}; tA=mix(${v3(0xa08c6c)},${v3(0xb5a283)},macro); kB=${S.cakil}; tB=${v3(0xa39a86)}; wB=smoothstep(.45,.7,mid)*near1; } }
@@ -124,6 +130,7 @@ export const FRAG = /* glsl */ `
     else if(vUse.y>20.&&vUse.y<50.){ float on=1.-smoothstep(.6,.84,fbm(P*2.6+vWp.y*9.,.38)*.75+o.h*.3); o.c=mix(o.c,mix(${v3(0xd8d5cd)},${v3(0xa3372c)},step(.5,fract(al*.5)))*(.74+.4*o.h),on*.92); }
     else if(vUse.y>50.){ float on=1.-smoothstep(.58,.82,fbm(P*2.6+vWp.y*9.,.38)*.75+o.h*.3); o.c=mix(o.c,mix(${v3(0xdad8d0)},${v3(0x2f62ad)},step(.5,fract(al*.5)))*(.74+.4*o.h),on*.93); o.r=mix(o.r,.6,on*.7); } // blue and white, worn
     o.c*=1.-j*.62; o.ao*=1.-j*.5; o.c*=mix(1.,.8,vUse.x/255.*3.); if(!flatUp) o.c*=1.-smoothstep(.55,.75,fbm(vec2(al*.7,1.),1.4))*.35; }
+  else if(Lr==${L.stone}&&vUse.y>180.){ if(vUse.y>220.&&!flatUp){ float rw=floor(gUv.y/.2),bx=gUv.x/.52+.5*mod(rw,2.)+h21(vec2(rw,3.))*.4,cj=abs(fract(gUv.y/.2)-.5)*.2,vj=abs(fract(bx)-.5)*.52,sh=1.-smoothstep(18.,55.,gCd); float jt=max(smoothstep(.085,.096,cj),smoothstep(.245,.256,vj)); o.c*=1.+(h21(vec2(floor(bx),rw))-.5)*.26*sh; o.c*=1.-jt*.42*sh; o.ao*=1.-jt*.3*sh; } o.c*=1.-smoothstep(.6,.8,fbm(vec2(gUv.x*.9,gUv.y*.1),1.1))*.16; }
   else if(Lr==${L.stone}||(!flatUp&&Lr==${L.concrete})){ float dr=smoothstep(.55,.75,fbm(vec2(gUv.x*1.1,gUv.y*.12),.9)); o.c*=1.-dr*.28; o.c=mix(o.c,${v3(0x4d5733)},smoothstep(.55,.8,fbm(gUv*.9+3.,1.1))*(Lr==${L.stone}?.35:.12)); }
   else if(Lr==${L.paint}){ if(vUse.x>210.){ vec2 e=vec2(vRun,vUse.y/255.)*2.-1.; o.n=vec2(0.); o.r=.53; if(vUse.x>230.){ float r=length(e); if(r>1.) discard; vec2 g=abs(fract(e*3.4)-.5); o.c=mix(${v3(0x4a4743)},${v3(0x5e5a54)},step(.3,max(g.x,g.y)))*(.8+.4*mid); o.c=mix(o.c,${v3(0x8d8a84)},smoothstep(.86,.89,r)); o.c*=1.-(1.-smoothstep(.0,.05,abs(r-.86)))*.7; } else { vec2 b=1.-abs(e); o.c=mix(vec3(.004),${v3(0x57524b)},max(smoothstep(.22,.3,abs(fract(e.x*3.5)-.5)),1.-smoothstep(.05,.09,min(b.x,b.y)))); } }
     else if(vUse.x<60.){ float on=1.-smoothstep(.62,.82,o.h*.35+fbm(P*2.3,.43)*.85); o.c=mix(o.c,${v3(0xd9d8d0)}*(.8+.3*o.h),on); o.r=mix(o.r,.68,on); } }

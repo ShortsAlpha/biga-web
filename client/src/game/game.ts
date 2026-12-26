@@ -17,7 +17,7 @@ import { Border, heart, playArea } from './border';
 import { Rig, type Followed } from './camera';
 import { STEP, forward, makeCar, shapeOf, stepCar, type Car, type Obstacle } from './car';
 import { Crowd, type Seen } from './crowd';
-import type { Threat } from './sidestep';
+import { Approach, type Threat } from './approach';
 import { Footing, Marks, Smoke } from './effects';
 import { buildFleet, type Home } from './fleet';
 import { Input } from './input';
@@ -142,6 +142,7 @@ export class Game {
   private signals: Lamps | null = null;
   private trafficAt = 0;
   private crowd: Crowd | null = null;
+  private readonly approach = new Approach();
   private readonly cars = new VehicleMesh();
   private readonly marks = new Marks();
   private readonly smoke = new Smoke();
@@ -280,8 +281,9 @@ export class Game {
     }
     this.sound.town(world.data, world.slots);
     this.sound.time(() => this.net.now());
-    this.npcs = createNpcs({ data: world.data, groundAt: world.groundAt, collide: world.collide, quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
+    this.npcs = createNpcs({ data: world.data, groundAt: world.groundAt, collide: world.collide, ...(world.kerb ? { kerb: world.kerb } : {}), others: (x, z) => this.crowd?.beside(x, z) ?? [], quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
     this.scene.add(this.npcs.group);
+    this.crowd.others = (x, z) => this.npcs?.near(x, z, 5) ?? [];
     step('yaya');
     this.scene.add(this.crowd.group);
     this.quality(ui.settings.value.quality);
@@ -1343,14 +1345,22 @@ export class Game {
 
   private people(dt: number, server: number, hour: number): void {
     const c = this.camera.position;
+    // What drives, seen as a whole; both kinds of people look at the same.
+    const coming = new Map<object, Threat>();
+    const comes = (who: object, kind: Kind, x: number, z: number, yaw: number, vx: number, vz: number) => {
+      if (Math.hypot(vx, vz) >= 0.8 && Math.abs(x - c.x) < 95 && Math.abs(z - c.z) < 95) coming.set(who, this.approach.of(who, x, z, yaw, vx, vz, SPECS[kind].width, SPECS[kind].length, dt));
+    };
+    for (const v of this.vehs.values()) if (v.known) comes(v, v.kind, v.x, v.z, v.yaw, v.vx, v.vz);
+    for (const t of this.taxis) if (t.near) comes(t, t.loop.kind, t.spot.x, t.spot.z, t.yaw, -Math.sin(t.yaw) * t.spot.v * t.flow.rate, -Math.cos(t.yaw) * t.spot.v * t.flow.rate);
+    const bodyOf = (who: object) => (coming.has(who) ? { body: coming.get(who)! } : {});
     if (this.npcs) {
       const near = (x: number, z: number) => Math.abs(x - c.x) < 95 && Math.abs(z - c.z) < 95;
       const cars = [];
-      for (const v of this.vehs.values()) if (v.known && near(v.x, v.z)) cars.push({ x: v.x, z: v.z, speed: Math.hypot(v.vx, v.vz), vx: v.vx, vz: v.vz, r: SPECS[v.kind].width / 2 + 0.3 });
+      for (const v of this.vehs.values()) if (v.known && near(v.x, v.z)) cars.push({ x: v.x, z: v.z, speed: Math.hypot(v.vx, v.vz), vx: v.vx, vz: v.vz, r: SPECS[v.kind].width / 2 + 0.3, ...bodyOf(v) });
       for (const t of this.taxis) {
         if (!t.near || !near(t.spot.x, t.spot.z)) continue;
         const speed = t.spot.v * t.flow.rate;
-        cars.push({ ...(t.loop.line === undefined ? {} : { kind: 'belediye' }), x: t.spot.x, z: t.spot.z, speed, vx: -Math.sin(t.yaw) * speed, vz: -Math.cos(t.yaw) * speed, r: SPECS[t.loop.kind].width / 2 });
+        cars.push({ ...(t.loop.line === undefined ? {} : { kind: 'belediye' }), x: t.spot.x, z: t.spot.z, speed, vx: -Math.sin(t.yaw) * speed, vz: -Math.cos(t.yaw) * speed, r: SPECS[t.loop.kind].width / 2, ...bodyOf(t) });
       }
       const walkers = this.playing && !this.ride ? [{ x: this.me.x, z: this.me.z }] : [];
       for (const f of this.friends.values()) if (f.shown && !this.seatOf(f.info.id)) walkers.push({ x: f.s.x, z: f.s.z });
@@ -1362,18 +1372,13 @@ export class Game {
       this.world.rooms?.visitors(guests);
     }
     if (!this.crowd) return;
-    const threats: Threat[] = [];
+    const threats: Threat[] = [...coming.values()];
     if (this.playing && !this.ride) threats.push({ x: this.me.x, z: this.me.z, vx: 0, vz: 0, r: 0.28 });
     for (const v of this.vehs.values()) {
-      if (!v.known) continue;
+      if (!v.known || coming.has(v)) continue;
       const moving = Math.hypot(v.vx, v.vz) > 0.5;
       const { at, r } = shapeOf(SPECS[v.kind]);
       if (moving || v.seats[0]) for (const f of at) threats.push({ x: v.x - Math.sin(v.yaw) * f, z: v.z - Math.cos(v.yaw) * f, vx: v.vx, vz: v.vz, r: r + 0.12 });
-    }
-    // Passers-by who cross get out of the way of the traffic as well.
-    for (const t of this.taxis) {
-      const v = t.spot.v * t.flow.rate;
-      if (t.near && v > 1 && Math.abs(t.spot.x - c.x) < 70 && Math.abs(t.spot.z - c.z) < 70) threats.push({ x: t.spot.x, z: t.spot.z, vx: -Math.sin(t.yaw) * v, vz: -Math.cos(t.yaw) * v, r: SPECS[t.loop.kind].width / 2 });
     }
     const h = this.hour;
     this.crowd.update(dt, server / 1000, h < 6 || h > 22.5, this.camera.position, this.look, threats);

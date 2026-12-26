@@ -144,6 +144,8 @@ export class ParkedCars {
     this.glass.renderOrder = 1;
     this.group.add(this.signs.mesh, this.shade.mesh);
     for (const kind of kinds) this.build(kind, 0, buildCar(kind, 0));
+    // The simple bodies have no windows of their own; without any shape the shader of the glass would be translated only when the first good model comes.
+    this.put(this.glass, join([[disc(), null]]));
 
     const up = new THREE.Vector3(0, 1, 0);
     const q = new THREE.Quaternion();

@@ -6,9 +6,10 @@ import { DOGANKENT } from './dogankent';
 import { EVLER } from './evler';
 import { CARSI } from './carsi';
 import { VILLALAR } from './villalar';
+import { KIBRIS } from './kibris';
 import { STADYUM } from './stadyum';
 import type { Prep } from './prep';
 
 export function landmarkFor(P: Prep): ((c: Ctx) => void) | null {
-  return CARSI[P.b.id] ?? VILLALAR[P.b.id] ?? STADYUM[P.b.id] ?? LANDMARKS[P.b.id] ?? LANDMARKS2[P.b.id] ?? MEYDAN[P.b.id] ?? DOGANKENT[P.b.id] ?? EVLER[P.b.id] ?? (P.b.kind === 'mosque' ? camii : null);
+  return KIBRIS[P.b.id] ?? CARSI[P.b.id] ?? VILLALAR[P.b.id] ?? STADYUM[P.b.id] ?? LANDMARKS[P.b.id] ?? LANDMARKS2[P.b.id] ?? MEYDAN[P.b.id] ?? DOGANKENT[P.b.id] ?? EVLER[P.b.id] ?? (P.b.kind === 'mosque' ? camii : null);
 }

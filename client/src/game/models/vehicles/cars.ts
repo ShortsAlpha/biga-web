@@ -154,7 +154,7 @@ const SHAPES: Partial<Record<CarKind, Shape>> = {
 const HUB: Partial<Record<CarKind, WheelStyle>> = { eski: 'sac', pikap: 'sac', minibus: 'sac', ticari: 'kapak', taksi: 'kapak', ikikapili: 'kapak' };
 const WIDE: Partial<Record<CarKind, number>> = { suv: 0.24, minibus: 0.22, eski: 0.17, pikap: 0.25, hatchback: 0.195, ikikapili: 0.225 };
 
-export function car(kind: Exclude<CarKind, 'traktor' | 'motor' | 'otobus' | 'belediye' | 'golf8'>, level: Level): CarModel {
+export function car(kind: Exclude<CarKind, 'traktor' | 'motor' | 'otobus' | 'belediye' | 'golf8' | 'temsa' | 'otokar'>, level: Level): CarModel {
   const spec = SPECS[kind];
   const shape = SHAPES[kind]!;
   const b = buildBody(spec, shape, level);

@@ -62,6 +62,19 @@ const sedan: CarSpec = {
 const busRows = [-1.25, -0.42, 0.41, 1.24, 2.07];
 export const BUS_SEAT = { y: 1.24, x: [-0.82, -0.38, 0.8], rows: busRows, back: 2.94 };
 
+/** Inside the midibuses of Biga Birlik: height of floor and cushions, places across and along. The bench at the back stands `back` before the tail. */
+const coachRows = [-1.62, -0.82, -0.02, 0.78, 1.58, 2.38];
+export const COACH = { floor: 0.98, seat: 1.4, x: [-0.82, -0.38, 0.8], rows: coachRows, back: 0.76 };
+/** Higher and quicker than the village bus, better springs; still a bus. */
+const coach: CarSpec = {
+  label: 'Biga Birlik (Temsa Prestij)', length: 7.7, width: 2.28, height: 3.06, a: 2.05, b: 1.85, track: 1.88, wheel: 0.42, cg: 1.2, mass: 6400,
+  accel: 1.95, power: 22, top: 27.5, brake: 6.9, front: 0.76, rear: 0.88, steer: 0.68, drive: 'arka', soft: 0.0128, spring: { hz: 0.9, damp: 0.2 },
+  seats: [
+    [-0.6, 1.42, -2.72], ...coachRows.slice(0, 4).flatMap((z): Seat[] => [[COACH.x[2]!, COACH.seat, z], [COACH.x[1]!, COACH.seat, z], [COACH.x[0]!, COACH.seat, z]]),
+  ],
+  door: [1.65, -3.0], tone: [12, 64],
+};
+
 export const SPECS: Record<CarKind, CarSpec> = {
   hatchback: {
     label: 'Renault Clio', length: 3.95, width: 1.7, height: 1.48, a: 1.12, b: 1.36, track: 1.46, wheel: 0.3, cg: 0.5, mass: 1050,
@@ -101,6 +114,8 @@ export const SPECS: Record<CarKind, CarSpec> = {
     ],
     door: [1.65, -2.95], tone: [11, 58],
   },
+  temsa: coach,
+  otokar: { ...coach, label: 'Biga Birlik (Otokar)', length: 8, a: 2.08, b: 1.9, mass: 6900, accel: 1.85, power: 21, tone: [11, 60] },
   // The town's own minibus: low, lighter on its feet than the village bus, still no car.
   belediye: {
     label: 'Karsan Jest', length: 5.8, width: 2.06, height: 2.75, a: 1.9, b: 1.8, track: 1.74, wheel: 0.335, cg: 0.9, mass: 3400,

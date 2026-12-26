@@ -59,6 +59,9 @@ const BY_KIND: Record<string, Profile> = {
   traktor: { ...van, engine: 'traktor', gears: [0.34, 0.66, 1.05], shift: 0.5, spin: 3.2, loud: 1.1, bright: [2600, 8000], turbo: 0, open: true, horn: { sound: 'korna-traktor', rate: 1 }, size: 0.75 },
   otobus: { ...van, engine: 'otobus', gears: [0.13, 0.24, 0.38, 0.56, 0.78, 1.05], shift: 0.6, spin: 2.8, loud: 1.1, bright: [1700, 7000], turbo: 1, air: true, horn: { sound: 'korna-otobus', rate: 1, tune: true }, size: 0.65 },
 };
+// The coaches: the same engine as the village bus, a little livelier, a plain horn and two doors that hiss.
+BY_KIND.temsa = { ...BY_KIND.otobus!, pitch: 1.07, shift: 0.5, spin: 3.2, loud: 1, turbo: 0.8, horn: { sound: 'korna-otobus', rate: 1.06, tune: true }, size: 0.68 };
+BY_KIND.otokar = { ...BY_KIND.temsa, pitch: 1.02, horn: { sound: 'korna-otobus', rate: 0.95, tune: true }, size: 0.66 };
 const known = new Map<CarSpec, Profile>();
 /** By name; a vehicle nobody has described here sounds like the one closest in size. */
 export function profileOf(spec: CarSpec): Profile {

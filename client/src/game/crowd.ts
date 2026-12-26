@@ -5,6 +5,7 @@ import { stride, type Look } from './models/human';
 import { strollerAt, type Folk, type People } from './people';
 import { SQUARE, square } from './quarter';
 import { sidestep, walls, type Step, type Threat } from './sidestep';
+import { kerb } from './traffic';
 import type { World } from './worldApi';
 
 /** Somebody one can see, for talking. */
@@ -16,18 +17,33 @@ export class Crowd {
   private readonly near = new CrowdMesh(26, true);
   private readonly far = new CrowdMesh(130, false);
   /** How far somebody has stepped aside; only while he is close to a car or a player. */
-  private readonly aside = new Map<object, { step: Step; yaw: number }>();
+  private readonly aside = new Map<object, { step: Step; yaw: number; /** Where he is about to stand. */ x: number; z: number }>();
   private readonly f: Folk = { x: 0, z: 0, yaw: 0, v: 0 };
+  private readonly g: Folk = { x: 0, z: 0, yaw: 0, v: 0 };
   private readonly heights = new WeakMap<object, { x: number; z: number; y: number }>();
   range = 75;
   /** Everybody within 30 m of the camera, also behind it. */
   seen: Seen[] = [];
+  /** The same a frame ago, complete while the new one is being made. */
+  private seen0: Seen[] = [];
   private fleeing = new Set<object>();
+  /** People this class does not know, near a place. */
+  others: (x: number, z: number) => readonly { x: number; z: number }[] = () => [];
+  private readonly kerb: NonNullable<World['kerb']>;
   get counts() {
     return { strollers: this.people.strollers.length, seen: this.near.mesh.count + this.far.mesh.count };
   }
   constructor(private readonly people: People, private readonly world: World) {
     this.group.add(this.near.mesh, this.far.mesh);
+    this.kerb = world.kerb ?? kerb(world.data);
+  }
+
+  /** The passers-by near a place, where they are and where they are making way to. */
+  beside(x: number, z: number, not?: object): { x: number; z: number }[] {
+    const close = (q: { x: number; z: number }) => Math.abs(q.x - x) < 5 && Math.abs(q.z - z) < 5;
+    const out: { x: number; z: number }[] = this.seen0.filter((q) => q.id !== not && close(q));
+    for (const [who, a] of this.aside) if (who !== not && close(a)) out.push(a);
+    return out;
   }
 
   update(dt: number, seconds: number, night: boolean, cam: THREE.Vector3, look: THREE.Vector3, threats: Threat[]): void {
@@ -35,8 +51,9 @@ export class Crowd {
     this.far.begin();
     const seen = new Set<object>();
     const fleeing = new Set<object>();
+    this.seen0 = this.seen;
     this.seen = [];
-    const show = (who: object, x: number, z: number, yaw: number, v: number, clock: number, l: Parameters<CrowdMesh['add']>[4]) => {
+    const show = (who: object, x: number, z: number, yaw: number, v: number, clock: number, l: Parameters<CrowdMesh['add']>[4], ahead: (t: number, out: { x: number; z: number }) => void) => {
       const dx = x - cam.x;
       const dz = z - cam.z;
       const d = Math.hypot(dx, dz);
@@ -45,17 +62,22 @@ export class Crowd {
       const old = this.aside.get(who);
       const [vx, vz] = [-Math.sin(yaw) * v, -Math.cos(yaw) * v];
       const floor = this.heights.get(who)?.y ?? 0;
-      const step = sidestep(old?.step ?? null, x, z, vx, vz, dt, threats, walls(x, z, (px, pz) => this.world.collide(px, pz, 0.25, floor)));
+      const step = sidestep(old?.step ?? null, x, z, vx, vz, dt, threats, walls(x, z, (px, pz) => this.world.collide(px, pz, 0.25, floor)), {
+        kerb: (px, pz) => this.kerb(px, pz, floor),
+        others: (px, pz) => [...this.beside(px, pz, who), ...this.others(px, pz)],
+        ahead,
+      });
       if (step) {
         seen.add(who);
+        const [tx, tz] = [x + step.lx + step.nx * step.want, z + step.lz + step.nz * step.want];
         x += step.x;
         z += step.z;
         // He looks where he goes, not only where he wanted to go.
         const [ax, az] = [vx + step.nx * step.s, vz + step.nz * step.s];
         const pace = Math.hypot(ax, az);
         yaw = lerpAngle(old?.yaw ?? yaw, pace > 0.5 ? yawOf(ax, az) : yaw, ease(9, dt));
-        if (old) old.yaw = yaw;
-        else this.aside.set(who, { step, yaw });
+        if (old) (old.yaw = yaw), (old.x = tx), (old.z = tz);
+        else this.aside.set(who, { step, yaw, x: tx, z: tz });
         v = pace > 0.25 ? pace : 0;
       }
       const busy = !!step?.car && step.hold > 0;
@@ -79,7 +101,11 @@ export class Crowd {
           if (done.has(s) || (night && !s.night)) continue;
           done.add(s);
           strollerAt(s, seconds, this.f);
-          show(s, this.f.x, this.f.z, this.f.yaw, this.f.v, seconds + s.phase, s.look);
+          show(s, this.f.x, this.f.z, this.f.yaw, this.f.v, seconds + s.phase, s.look, (t, out) => {
+            strollerAt(s, seconds + t, this.g);
+            out.x = this.g.x;
+            out.z = this.g.z;
+          });
         }
     for (const k of this.aside.keys()) if (!seen.has(k)) this.aside.delete(k);
     this.fleeing = fleeing;

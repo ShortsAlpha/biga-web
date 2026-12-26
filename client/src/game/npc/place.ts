@@ -1,6 +1,7 @@
 import type { Building, WorldData } from '@shared/world';
 import { edgeRoom, roadGap } from '../../world/buildings/roadGap';
 import { OPEN } from '../../world/interiors/open';
+import { DIKIM_MASA } from '../../world/dikim';
 import { LANDMARKS, PIDE_TABLES, TEA_TABLES } from '../../world/places';
 import { inside, lerp, pick, random, yawOf } from '../math';
 import { PART } from './body';
@@ -308,6 +309,24 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
         const clip: Clip = pick(r, ['otCay', 'otAnlat', 'otCay', 'otur'] as const);
         if (clip === 'otCay') who.body.mask |= PART.bardak;
         add(who, p, toYaw(p, { x, z }), clip, i < TEA_TABLES.length ? 'kahve' : 'selam', i < TEA_TABLES.length ? 'cayevi' : 'misafir', i < TEA_TABLES.length ? 'kahve' : 'lokanta', lerp(0.05, 0.92, ((i * 3 + q * 4) % 10) / 10), r);
+      }
+    });
+    yield;
+  }
+
+  // --- terraces of the cafés modelled by hand (buildings/kibris.ts): guests at about two tables in three
+  {
+    const r = random(SEED * 43);
+    // Not on top of the waiters and guests of the shops behind the terraces, nor in a doorway.
+    const taken: { x: number; z: number }[] = [...out.people, ...[...fronts.values()].flatMap(({ f, front }) => [0.1, 0.5, 0.9].map((d) => f.at(front.door + front.doorWidth / 2, d)))];
+    DIKIM_MASA.forEach(([x, z, turn], i) => {
+      plan.take(x, z, 0.9);
+      const n = r() < 0.36 ? 0 : 1 + Math.floor(r() * 2.6);
+      for (let q = 0; q < n; q++) {
+        const a = turn + ((q + (i % 2)) * Math.PI) / 2, p = { x: x + Math.cos(a) * 0.66, z: z + Math.sin(a) * 0.66 }, clip: Clip = pick(r, ['otCay', 'otAnlat', 'otCay', 'otur'] as const), who = anyone(r);
+        if (taken.some((s) => Math.abs(s.x - p.x) < 0.5 && Math.hypot(s.x - p.x, s.z - p.z) < 0.5)) continue;
+        if (clip === 'otCay') who.body.mask |= PART.bardak;
+        add(who, p, toYaw(p, { x, z }), clip, 'selam', 'misafir', 'lokanta', lerp(0.05, 0.94, r()), r);
       }
     });
     yield;

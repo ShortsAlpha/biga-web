@@ -6,16 +6,34 @@ export type Badge = 'fiat' | 'tofas' | 'renault' | 'dacia' | 'ford' | 'massey' |
 const BADGES: readonly Badge[] = ['fiat', 'tofas', 'renault', 'dacia', 'ford', 'massey', 'karsan'];
 const WORDS = {
   EGEA: 'krom', CLIO: 'krom', DUSTER: 'krom', 'Doblò': 'krom', TRANSIT: 'krom', 'ŞAHİN': 'krom', 'DOĞAN': 'krom', 'TOFAŞ': 'krom', ISUZU: 'krom', 'D-MAX': 'krom',
-  'MASSEY FERGUSON': 'beyaz', MONDIAL: 'beyaz', KARSAN: 'krom', JEST: 'krom',
+  'MASSEY FERGUSON': 'beyaz', MONDIAL: 'beyaz', KARSAN: 'krom', JEST: 'krom', OTOKAR: 'krom', 'PRESTİJ': 'krom', TEMSA: 'krom',
 } as const;
 export type Word = keyof typeof WORDS;
 const LIST = Object.keys(WORDS) as Word[];
-export const MARKS: readonly string[] = [...BADGES, ...LIST];
+/** What the painter wrote on the coaches of Biga Birlik: a brush script for the sides, capitals for nose and tail, and the red cards behind their windscreens. */
+const PAINTED = {
+  'el mavi': ['#2a2f9e', '#d8203a'], 'el kirmizi': ['#cf2222', '#7c1414'],
+  'biga mavi': ['#1f3fa0', '#d8203a'], 'biga kirmizi': ['#d3311f', '#5b1a14'], 'biga lacivert': ['#1c3f9c', '#0f2768'],
+  'sefer biga': ['BİGA', ''], 'sefer canakkale': ['ÇANAKKALE', 'LAPSEKİ'],
+} as const;
+export type Painted = keyof typeof PAINTED;
+const PAINTS = Object.keys(PAINTED) as Painted[];
+/** Places below the rest of the picture. */
+const PAINT_AT: Record<Painted, [number, number, number, number]> = {
+  'el mavi': [0, 2052, 900, 250], 'el kirmizi': [904, 2052, 900, 250],
+  'biga mavi': [0, 2308, 680, 110], 'biga kirmizi': [684, 2308, 680, 110], 'biga lacivert': [1368, 2308, 680, 110],
+  'sefer biga': [0, 2424, 330, 132], 'sefer canakkale': [334, 2424, 330, 132],
+};
+/** Which card a coach shows. */
+export const cardOf = (h: number): Painted => (h % 3 ? 'sefer canakkale' : 'sefer biga');
+export const MARKS: readonly string[] = [...BADGES, ...LIST, ...PAINTS];
 /** Size of a word's field in pixels, and the height of its capitals in it. */
 const [TW, TH, CAP] = [336, 58, 36];
 const S = 128;
 /** Place in the picture, in pixels: x, y, width, height. */
 export function markAt(text: string): [number, number, number, number] {
+  const own = PAINT_AT[text as Painted];
+  if (own) return own;
   const b = BADGES.indexOf(text as Badge);
   if (b >= 0) return [640 + b * S, 1024 + 772, S, S];
   const i = Math.max(0, LIST.indexOf(text as Word));
@@ -53,6 +71,37 @@ export function drawMarks(g: CanvasRenderingContext2D): void {
       g.fillStyle = metal(0, -CAP, CAP);
     } else g.fillStyle = '#f4f3ee';
     g.fillText(t, 0, 0);
+    g.restore();
+  }
+  for (const p of PAINTS) {
+    const [x, y, w, h] = PAINT_AT[p];
+    const [a, c] = PAINTED[p];
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    if (p.startsWith('sefer')) {
+      g.fillStyle = '#c3161c';
+      g.fillRect(x, y, w, h);
+      g.strokeStyle = g.fillStyle = '#ffffff';
+      g.lineWidth = 5;
+      g.strokeRect(x + 7, y + 7, w - 14, h - 14);
+      if (c) text(c, x + w / 2, y + 45, w - 90, '700 30px Arial, sans-serif');
+      text(a, x + w / 2, y + (c ? 104 : 95), w - 44, '900 74px "Arial Narrow", Arial, sans-serif');
+    } else {
+      const script = p.startsWith('el');
+      g.fillStyle = a;
+      g.strokeStyle = c;
+      if (script) brush(g, x + w / 2, y + 168, w - 60, a, c, p === 'el mavi');
+      else {
+        g.lineWidth = 9;
+        g.font = '900 100px Georgia, "Times New Roman", serif';
+        g.translate(x + w / 2, y + 92);
+        g.scale((w - 40) / g.measureText('BİGA BİRLİK').width, 1);
+        g.strokeText('BİGA BİRLİK', 0, 0);
+        g.fillText('BİGA BİRLİK', 0, 0);
+      }
+    }
     g.restore();
   }
   for (const b of BADGES) {
@@ -114,6 +163,37 @@ export function drawMarks(g: CanvasRenderingContext2D): void {
   g.textBaseline = 'middle';
 }
 
+/** Joined letters of a broad brush: how far the next one stands, and the strokes. Baseline at 0, capitals 100 high. */
+const HAND: Record<string, [number, string]> = {
+  B: [72, 'M34 -90 C30 -58 22 -26 12 -2 M6 -74 C20 -100 66 -106 68 -82 C69 -64 46 -54 30 -52 C58 -56 70 -42 63 -22 C56 0 28 5 3 -6'],
+  i: [27, 'M13 -46 C11 -30 4 -14 8 -4 C12 4 22 -6 29 -15 M20 -68 L21 -70'],
+  g: [46, 'M38 -40 C28 -52 8 -44 6 -22 C4 0 22 2 32 -16 L40 -46 C37 -16 30 14 20 32 C10 48 -8 42 -2 27 C5 13 30 4 48 -15'],
+  a: [48, 'M38 -40 C28 -52 8 -44 6 -20 C4 2 22 2 32 -16 L39 -46 C36 -30 30 -12 34 -4 C38 4 46 -6 52 -15'],
+  r: [42, 'M2 -15 C9 -26 14 -36 14 -51 C18 -40 27 -42 35 -42 C29 -28 24 -12 28 -4 C32 2 40 -6 46 -15'],
+  l: [28, 'M0 -15 C18 -34 35 -78 27 -92 C17 -104 8 -60 6 -30 C4 -8 8 2 16 0 C22 -2 28 -8 32 -15'],
+  k: [54, 'M0 -15 C18 -34 35 -78 27 -92 C17 -104 7 -50 4 0 M6 -20 C16 -42 37 -51 37 -37 C37 -25 20 -22 12 -22 C23 -21 27 0 39 0 C47 0 53 -8 58 -16'],
+  ' ': [30, ''],
+};
+function brush(g: CanvasRenderingContext2D, cx: number, base: number, w: number, ink: string, edge: string, gap: boolean): void {
+  const words = [...'Biga Birlik'];
+  const total = words.reduce((q, ch) => q + HAND[ch]![0], 0) + 14;
+  const k = w / total;
+  g.lineCap = g.lineJoin = 'round';
+  // It leans, climbs a little, and the brush is broader across than along.
+  g.transform(k, -0.05 * k, -0.2 * k, k * 0.92, cx - w / 2, base);
+  for (const [width, color] of [[gap ? 26 : 20, edge], ...(gap ? [[21, '#ffffff']] : []), [15.5, ink]] as [number, string][]) {
+    g.lineWidth = width;
+    g.strokeStyle = color;
+    let x = 4;
+    for (const ch of words) {
+      const q = new Path2D();
+      q.addPath(new Path2D(HAND[ch]![1]), new DOMMatrix([1, 0, 0, 1, x, 0]));
+      g.stroke(q);
+      x += HAND[ch]![0];
+    }
+  }
+}
+
 /** Letters `cap` metres high; on the skin of nose (-1) or tail (1), x from the middle, tilted as the sheet metal is. */
 export function word(b: Body, signs: SignAt[], end: -1 | 1, text: Word, x: number, y: number, cap: number, o: { only?: number; off?: number } = {}): void {
   const h = (cap * TH) / CAP;
@@ -126,6 +206,17 @@ function put(b: Body, signs: SignAt[], end: -1 | 1, s: Pick<SignAt, 'what' | 'te
   const [p, n] = b.round(end, Math.abs(x), y);
   const m = Math.sign(x) || 1;
   signs.push({ ...s, x: p[0] * m + n[0] * m * off, y: p[1] + n[1] * off, z: p[2] + n[2] * off, ry: Math.atan2(n[0] * m, n[2]), rx: -Math.asin(n[1]) });
+}
+/** Something painted on nose or tail, `w` metres wide. */
+export function painted(b: Body, signs: SignAt[], end: -1 | 1, text: Painted, x: number, y: number, w: number, only = 0): void {
+  const [, , pw, ph] = PAINT_AT[text];
+  put(b, signs, end, { what: 'yazi', text, w, h: (w * ph) / pw, ...(only ? { only } : {}) }, x, y, 0.006);
+}
+/** The same on a side, m = 1 right, -1 left. */
+export function paintedSide(b: Body, signs: SignAt[], m: 1 | -1, text: Painted, z: number, y: number, w: number, only = 0): void {
+  const [, , pw, ph] = PAINT_AT[text];
+  const lean = Math.atan2(b.wall(z, y - 0.1) - b.wall(z, y + 0.1), 0.2);
+  signs.push({ what: 'yazi', text, x: m * (b.wall(z, y) + 0.007), y, z, ry: (m * Math.PI) / 2, rx: -lean, w, h: (w * ph) / pw, far: true, ...(only ? { only } : {}) });
 }
 /** Free lettering: `ry` turns it as in `SignAt`. */
 export const free = (text: Word, x: number, y: number, z: number, ry: number, cap: number, rx = 0): SignAt => ({ what: 'yazi', text, x, y, z, ry, rx, w: (cap * TW) / CAP, h: (cap * TH) / CAP });

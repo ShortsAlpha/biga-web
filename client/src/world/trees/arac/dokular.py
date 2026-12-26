@@ -195,6 +195,18 @@ def pine(L, rgb, wood, tufts, per, width=1.05, r=.95):
     return c
 
 
+def plumes(L, rgb, wood, count=27, per=88, r=.85):
+    """Stone pine: upright shoots like fox tails, one behind the other. Needles point forwards along each shoot, so that the edge of the clump is a soft fringe and never a lobe; dark at the foot, fresh green at the tips."""
+    c = Cell(); c.line([(W / 2, 2), (W / 2 + 3, 90), (W / 2, 200)], 3, 1.6, wood); todo = []
+    for i in range(count):
+        q = math.sqrt((i + .5) / count); a = i * 2.39996; x = W / 2 + math.sin(a) * q * 72 + R.gauss(0, 5); y = 205 + math.cos(a) * q * 150 + R.gauss(0, 8); todo.append((-y + R.gauss(0, 45), x, y))
+    for k, (_, x, y) in enumerate(sorted(todo)): # from the top down: lower shoots stand in front
+        z = k / (count - 1); lean = (x - W / 2) / 72 * .5 + R.gauss(0, .09); n = R.uniform(80, 112); s = axis(x, y - 40, n, lean, -lean * .5, 8); b = (.68 + .42 * z) * R.uniform(.88, 1.12)
+        for j in range(per):
+            t = ((j + .5) / per) ** .8; px, py, pa = at(*s, t); g = 1 if j % 2 else -1; o = g * abs(R.gauss(.0, .6 - .2 * t)); needle(c, px, py, pa + o, L * R.uniform(.65, 1.05) * (1 - .25 * t), r, green(tuple(v * b * (.5 + .65 * t) for v in rgb), .15), -o * .35)
+    return c
+
+
 def fir(rgb, wood, side, L, per, layers=9, r=.9, ros=False):
     """Spruce and cedar: a flat spray, side shoots getting shorter towards the tip, short stiff needles (rosettes for cedar)."""
     c = Cell(); main = axis(W / 2, 3, 460, 0, R.uniform(-.12, .12), 18); sh = [(main, 1.)]
@@ -286,9 +298,9 @@ CELLS = {
     'zeytin': two(lambda: broad(oval, 58, 24, (.45, .42, .36), tn(oval, (.42, .48, .32)), sides=6, wide=(.2, .3), opposite=True, spread=.75)),
     'meyve': two(lambda: broad(elm, 70, 19, (.34, .24, .2), tn(elm, (.34, .48, .19)), sides=6)),
     'fidan': two(lambda: broad(round_, 62, 19, BR, tn(round_, (.39, .52, .22)), sides=6)),
-    'fistikcami': two(lambda: pine(80, (.34, .46, .19), (.34, .25, .17), 8, 50, 1.35)),
+    'fistikcami': two(lambda: plumes(52, (.42, .55, .22), (.3, .24, .16))),
     'cam': two(lambda: pine(58, (.24, .33, .17), (.35, .27, .2), 9, 52, 1.5)),
-    'sedir': two(lambda: fir((.33, .43, .33), (.36, .3, .24), 118, 11, .2, 9, .8, True)),
+    'sedir': two(lambda: fir((.29, .38, .265), (.36, .3, .24), 118, 11, .2, 9, .8, True)),
     'ladin': two(lambda: fir((.24, .35, .2), (.4, .28, .18), 112, 13, .95, 10, .85)),
     'servi': two(lambda: spray(cyp, tn(cyp, (.25, .34, .17)))),
     'palmiye': lambda: [frond((.38, .48, .22)), frond((.58, .46, .28), True)],

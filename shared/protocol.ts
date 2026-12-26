@@ -21,7 +21,7 @@ export const SPEED_MAX = 75;
 /** A little outside `meta.bounds` of the world data, which the server does not load; protocol.test.ts compares them. */
 export const EDGE = { minX: -2900, maxX: 4100, minZ: -3400, maxZ: 2950, minY: -500, maxY: 2000 };
 
-export const KINDS = ['hatchback', 'sedan', 'suv', 'ticari', 'traktor', 'minibus', 'taksi', 'otobus', 'eski', 'pikap', 'motor', 'belediye', 'ikikapili', 'golf8'] as const;
+export const KINDS = ['hatchback', 'sedan', 'suv', 'ticari', 'traktor', 'minibus', 'taksi', 'otobus', 'eski', 'pikap', 'motor', 'belediye', 'ikikapili', 'golf8', 'temsa', 'otokar'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** What somebody found wrong while walking through the town: storeys, wall colour, roof, a sign, a kind of shop, no such building, one missing; for a spot ground, tree, street or thing. */

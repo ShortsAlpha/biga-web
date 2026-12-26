@@ -5,7 +5,7 @@ import { toX, toZ, segHit } from './geo.mjs';
 export function editRoads(raw, ed) {
   if (!ed) return; for (const [id, [x, z]] of Object.entries(ed.nodes || {})) { const k = /^\d+$/.test(id) ? +id : id; raw.nodes.set(k, { ...(raw.nodes.get(k) || {}), x, z, fixed: true }); }
   for (const q of ed.add || []) { const w = raw.ways.find(w => 'w' + w.id === q.like); raw.ways.push({ ...w, id: q.id, tags: { ...w.tags, ...q.tags }, nodes: q.nodes.map(v => /^\d+$/.test(v) ? +v : v) }); }
-  for (const q of ed.ways || []) { const w = raw.ways.find(w => 'w' + w.id === q.way); if (!w) throw new Error('roadEdit yolu yok: ' + q.way); const num = v => /^\d+$/.test(v) ? +v : v, i = q.from ? w.nodes.indexOf(num(q.from)) : 0, j = q.to ? w.nodes.indexOf(num(q.to)) : w.nodes.length - 1; if (i < 0 || j < 0) throw new Error('roadEdit düğümü yok: ' + q.way); w.nodes.splice(i, j - i + 1, ...q.nodes.map(num)); }
+  for (const q of ed.ways || []) { const w = raw.ways.find(w => 'w' + w.id === q.way); if (!w) throw new Error('roadEdit yolu yok: ' + q.way); const num = v => /^\d+$/.test(v) ? +v : v, i = q.from ? w.nodes.indexOf(num(q.from)) : 0, j = q.to ? w.nodes.indexOf(num(q.to)) : w.nodes.length - 1; if (i < 0 || j < 0) throw new Error('roadEdit düğümü yok: ' + q.way); w.nodes.splice(i, j - i + 1, ...q.nodes.map(num)); if (q.tags) w.tags = { ...w.tags, ...q.tags }; }
 }
 // Uzun "köprü"lerin yalnız altından yol geçen kısmı köprüdür, kalanı toprak dolgudur (D200 / D555 kavşağı)
 export function shortBridges(raw, max = 300, pad = 13) {

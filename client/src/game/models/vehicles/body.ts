@@ -64,6 +64,8 @@ export interface Shape {
   arc?: [number, number];
   /** The posts behind the side windows run into the body without a seam. */
   flush?: boolean;
+  /** What one sees behind the clear covers of the lamps; dark without it. */
+  housing?: Stuff;
   /** Film on the side and rear windows. */
   tint?: Stuff;
   /** The slope between nose and windscreen, where it is not painted. */
@@ -78,6 +80,8 @@ export interface Shape {
   bands?: [number, number, number, number, Stuff, number?][];
   /** An opening in the right side: z from, to, and the height of its lower edge. */
   hole?: [number, number, number];
+  /** A second one: buses have a door behind too. */
+  hole2?: [number, number, number];
   /** No lid between these: the bed of a pickup. */
   bed?: [number, number];
   /** Doors: z of the front and rear edge. */
@@ -260,7 +264,8 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
     if (level) st.push(m * (E - 0.42));
   }
   if (level) for (const b of shape.bands ?? []) st.push(b[0], b[1]);
-  if (shape.hole && full) st.push(shape.hole[0], shape.hole[1]);
+  const gates = [shape.hole, shape.hole2].filter((q) => q !== undefined);
+  if (full) for (const q of gates) st.push(q[0], q[1]);
   if (shape.bed) st.push(shape.bed[0], shape.bed[1]);
   if (full) for (const p of shape.belt) st.push(p[0]);
   let zs = grid(st.filter((z) => z >= -Ef && z <= Er), by(level, 1.4, 0.55, 0.34, 0.14) * big);
@@ -283,7 +288,7 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
     }
     for (const b of shape.bands ?? []) marks.push(b[2], b[3]);
     if (shape.crease && level > 2) marks.push(...[-0.05, -0.02, 0, 0.007, 0.014, 0.024, 0.04].map((d) => shape.crease![0] + d));
-    if (shape.hole && full) marks.push(shape.hole[2]);
+    if (full) for (const q of gates) marks.push(q[2]);
   } else marks.push(lerp(shape.sill, ref, 0.55), ...(shape.trim - shape.sill > 0.055 ? [shape.trim] : []));
   const most = Math.max(...shape.belt.map((p) => p[1])) - r;
   marks.push(most);
@@ -303,12 +308,13 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
     ];
   };
   const cells = ys.length - 1;
-  const inHole = (m: number, z: number, y: number) => full && m > 0 && !!shape.hole && z > shape.hole[0] && z < shape.hole[1] && y > shape.hole[2];
+  const inHole = (m: number, z: number, y: number) => full && m > 0 && gates.some((q) => z > q[0] && z < q[1] && y > q[2]);
   const places = zs.map((z) => section(z));
   const secs = zs.map((z, i) => places[i]!.map(([k, v]) => skin(z, k, v)));
   const nors = zs.map((z, i) => places[i]!.map(([k, v]) => normal(z, k, v)));
   const cover = (q: Stuff) => (q.light === 'lens' && full ? glass : s);
-  const seenAs = (q: Stuff) => (full ? q : FLAT.get(q) ?? q);
+  const seenAs = (q: Stuff) => (full ? q : q === STUFF.clear && shape.housing ? shape.housing : FLAT.get(q) ?? q);
+  const behind = (q: Stuff) => (q === STUFF.clear && shape.housing ? shape.housing : BEHIND.get(q) ?? null);
   const total = secs[0]!.length - 1;
   for (const m of [1, -1]) {
     const mirror = (l: P3[][]) => l.map((row) => {
@@ -327,8 +333,8 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
         return shape.bed && z > shape.bed[0] && z < shape.bed[1] ? null : (z < g0 && shape.lid) || STUFF.paint;
       }
       const y = (secs[i]![j]![1] + secs[i]![j + 1]![1] + secs[i + 1]![j]![1] + secs[i + 1]![j + 1]![1]) / 4;
-      if (j >= cells) return lamp(y) ?? STUFF.paint;
       if (inHole(m, z, y)) return null;
+      if (j >= cells) return lamp(y) ?? STUFF.paint;
       const l = lamp(y);
       if (l) return l;
       if (level) for (const b of shape.bands ?? []) if (z > b[0] && z < b[1] && y > b[2] && y < b[3]) return b[4];
@@ -341,7 +347,7 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
     if (full)
       s.sheet(mirror(secs.map((row, i) => row.map((p, j): P3 => [0, 1, 2].map((q) => p[q]! - nors[i]![j]![q]! * DEEP) as P3))), (i, k) => {
         const q = pick(i, k);
-        return q?.light === 'lens' ? BEHIND.get(q) ?? null : null;
+        return q?.light === 'lens' ? behind(q) : null;
       }, undefined, { normals: mirror(nors) });
   }
   // Front and rear, down to the lower lip.
@@ -378,7 +384,7 @@ export function buildBody(spec: CarSpec, shape: Shape, level: Level): Body {
     if (full)
       s.sheet(rows.map((row, i) => row.map((p, j): P3 => [p[0], p[1], p[2] - slope[i]![j]![2] * DEEP * (pick(Math.min(i, rows.length - 2), Math.min(j, xs.length - 2)) === GRILLE ? 1.4 : 1)])), (i, j) => {
         const q = pick(i, j);
-        return q === GRILLE ? STUFF.dark : q.light === 'lens' ? BEHIND.get(q) ?? null : null;
+        return q === GRILLE ? STUFF.dark : q.light === 'lens' ? behind(q) : null;
       }, undefined, { normals: slope });
   }
   if (full) {

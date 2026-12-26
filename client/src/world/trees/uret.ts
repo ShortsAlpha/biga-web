@@ -10,7 +10,7 @@ const norm = (a: V): V => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 interface Node { p: V; up: number; r: number }                                          // up = parent, -1 at the root
-interface Card { p: V; d: V; n: V; l: number; w: number; bend: number; half: number; layer: number; segs?: number; far?: boolean; lit?: [{ ao: number; n: V }, { ao: number; n: V }] }
+interface Card { p: V; d: V; n: V; l: number; w: number; bend: number; half: number; layer: number; segs?: number; far?: boolean; /** Light that reaches the card, 1 = as computed. */ dim?: number; lit?: [{ ao: number; n: V }, { ao: number; n: V }] }
 export interface Shape {
   name: string; h: number; r: number; bark: number; leaf: number;
   build(t: Grow): void;
@@ -118,14 +118,23 @@ const broad = (name: string, leaf: number, bark: number, h: number, r: number, o
   },
 });
 
-/** Umbrella: bare trunk, limbs that fan out late, a shallow dome that is nearly flat below. */
-const umbrella = (h: number, r: number, trunk: number, clear: number, cards: number, thick = 0.38): Shape => ({
-  name: 'fistikcami', h, r, leaf: LAYER.fistikcami, bark: LAYER.kCam, barkTile: 0.8, dense: 0.5, flare: 0.25, keep: 0.36, stiff: true,
+/** Stone pine: a short, slightly leaning trunk that opens into long arms, and a closed roof of round needle clumps. `rim` = height of its lower edge, `dome` = 0 flat .. 1 half a ball. */
+const umbrella = (h: number, r: number, o: { trunk: number; rim: number; dome: number; cards: number; lean?: number; clumps?: number }): Shape => ({
+  name: 'fistikcami', h, r, leaf: LAYER.fistikcami, bark: LAYER.kCam, barkTile: 0.8, dense: 1.15, flare: 0.25, keep: 0.4, stiff: true,
   build(t) {
-    const R = t.R, lean: V = [t.g(0.4), clear, t.g(0.4)], b = t.stem([0, -0.45, 0], lean, 0.16, 0.35), pts: V[] = [], lumps = Array.from({ length: 15 }, (_, i) => { const a = i * 2.39996 + R() * 0.6, q = r * Math.sqrt((i + 0.4) / 15) * 0.9; return [Math.cos(a) * q, Math.sin(a) * q, r * (0.24 + R() * 0.14), 0.45 + R() * 0.75] as const; });
-    for (let i = 0; i < 4; i++) { const a = i * 1.571 + R(); t.stem(t.nodes[b]!.p, [lean[0] + Math.cos(a) * r * 0.42, clear + h * 0.17, lean[2] + Math.sin(a) * r * 0.42], 0.15, 0.32, b - (i % 3)); } // the trunk opens into a few long arms
-    for (let i = 0; pts.length < 760 && i < 12000; i++) { const a = R() * 6.283, q = Math.sqrt(R()), x = Math.cos(a) * q * r * 0.97, z = Math.sin(a) * q * r * 0.97; let top = h - 0.9 - h * (thick * 0.72) * q ** 2.7; for (const [sx, sz, sr, k] of lumps) { const d = Math.hypot(x - sx, z - sz) / sr; if (d < 1) top += k * (1 - d * d); } const low = h * (1 - thick) + h * 0.05 * (1 - q) + 0.25; if (top < low + 0.05) continue; pts.push([x + lean[0], low + (top - low) * R() ** 0.5, z + lean[2]]); }
-    t.colonize(pts, { step: 0.3, reach: 3.2, kill: 0.52, rise: 0.04, keepDir: 0.6, wobble: 0.1 }); t.finish({ trunk, thin: 0.02, cards, l: 0.72, w: 0.46, out: 0.3, up: 0.8, bend: -0.1, flat: 0, spread: 0.75, e: 2.6, tips: 2, axis: (p) => [p[0], 1.6, p[2]] });
+    const R = t.R, clear = o.rim + 0.25, a0 = R() * 6.283, L = o.lean ?? 0.4, foot: V = [Math.cos(a0) * L, clear, Math.sin(a0) * L], b = t.stem([0, -0.45, 0], foot, 0.1, 0.35), n = o.clumps ?? 34, clumps: { c: V; q: number; s: number }[] = [];
+    const bays = Array.from({ length: 5 }, (_, i) => [i * 1.2566 + R(), 0.82 + R() * 0.26] as const), edge = (a: number) => { let k = 0, w = 0; for (const [d, v] of bays) { const e = Math.exp(3 * Math.cos(a - d)); k += e * v; w += e; } return k / w; }; // the outline is no circle
+    const roof = (u: number) => (1 - o.dome) * (1 - u ** 3.2) + o.dome * Math.sqrt(Math.max(0, 1 - u * u)); // 1 in the middle, 0 at the rim
+    for (let i = 0; i < n; i++) { const u = Math.sqrt((i + 0.5) / n), a = i * 2.39996 + t.g(0.25), s = r * (0.31 - 0.06 * u) * (0.75 + R() * 0.55), q = (r - s * 0.75) * u * edge(a), y = o.rim + s * 0.7 + (h - o.rim - s * 1.55) * roof(u) * (0.87 + R() * 0.19); clumps.push({ c: [foot[0] + Math.cos(a) * q, y, foot[2] + Math.sin(a) * q], q: u, s }); }
+    for (let i = 0; i < 9; i++) { const u = 0.2 + 0.5 * ((i * 0.618) % 1), a = i * 2.39996 + 1, s = r * (0.17 + R() * 0.07); clumps.push({ c: [foot[0] + Math.cos(a) * r * u, o.rim + s * (0.9 + R()), foot[2] + Math.sin(a) * r * u], q: u, s }); } // the shaded underside closes round the arms
+    for (const [i, { c, q }] of clumps.entries()) if (i % 4 === 1 && q < 0.78 && i < n) { const from = b - (i % 4); t.stem(t.nodes[from]!.p, [c[0] * 0.9 + foot[0] * 0.1, c[1] - 0.35, c[2] * 0.9 + foot[2] * 0.1], 0.22, 0.42, from); }
+    t.thicken(o.trunk, 0.014, 2.5); t.smooth(2); for (const c of t.chains()) t.tubes.push({ ...c, layer: t.s.bark, min: 0 });
+    const put = (p: V, d: V, n2: V, l: number, w: number, dim: number) => t.cards.push({ p, d, n: norm(add(n2, d, -dot(n2, d))), l, w, dim, bend: 0, half: R() < 0.5 ? 0 : 1, layer: t.s.leaf }), total = clumps.reduce((s, c) => s + c.s * c.s, 0);
+    for (const { c, s } of clumps) for (let i = 0, m = Math.round((o.cards * s * s) / total); i < m; i++) { // brushes lie on the clump like tiles, every third one stands out of it
+      const a = i * 2.39996 + R(), y = 1 - (1.62 * (i + 0.5)) / m, e = Math.sqrt(Math.max(0, 1 - y * y)), out: V = [Math.cos(a) * e, y, Math.sin(a) * e], stand = i % 2 === 0, l = (0.92 + R() * 0.3) * (0.75 + s * 0.22), up: V = [t.g(0.4), 1, t.g(0.4)], d = stand ? norm(add(add([0, 0.95, 0], out, 0.6), [t.g(0.3), t.g(0.2), t.g(0.3)])) : norm(add(add(up, out, -dot(up, out) + 0.3), [t.g(0.25), 0.25 + t.g(0.2), t.g(0.25)]));
+      put(stand ? add(c, out, s * 0.95 - l * 0.55) : add(add(c, out, s * (0.86 + R() * 0.12)), d, -l * 0.5), d, stand ? norm([t.g(1), 0.6 + t.g(0.6), t.g(1)]) : norm(add(out, [t.g(0.45), t.g(0.45), t.g(0.45)])), l, l * 0.52, 0.3 + 0.75 * Math.min(1, (y + 0.62) / 1.35)); // the foot of a clump lies in the shade of its own top
+      }
+    for (let i = 0; i < 70; i++) { const u = Math.sqrt((i + 0.5) / 70) * 0.72, a = i * 2.39996, q = r * u * edge(a), d = norm([Math.cos(a + 1.4), 0.12 + t.g(0.2), Math.sin(a + 1.4)]); put([foot[0] + Math.cos(a) * q - d[0], o.rim + (h - o.rim) * (0.24 + 0.3 * roof(u) * R()), foot[2] + Math.sin(a) * q - d[2]], d, [t.g(0.3), 1, t.g(0.3)], 2, 1.25, 0.3); } // a dark ceiling, so that no sky shows through the roof
   },
 });
 
@@ -145,7 +154,7 @@ export const TREE_SHAPES: Shape[] = [
   broad('cinar', L.cinar, L.kCinar, 9.5, 3.6, { clear: 2.5, trunk: 0.19, cards: 1938, l: 0.92, w: 0.49, bulge: 0.7, rise: 0.2, pts: 420, barkTile: 1.2, dense: 0.45, stems: 2 }),
   broad('cinar', L.cinar, L.kCinar, 18, 8.6, { clear: 3.9, trunk: 0.72, cards: 5115, l: 1.19, w: 0.63, bulge: 0.85, bumps: 15, rise: 0.12, pts: 900, step: 0.46, low: -0.62, barkTile: 1.5, flare: 0.55, dense: 0.35, stems: 5, e: 2.9 }),
   broad('cinar', L.cinar, L.kCinar, 15.5, 7.4, { clear: 3.3, trunk: 0.56, cards: 4340, l: 1.14, w: 0.60, bulge: 0.9, bumps: 13, rise: 0.12, pts: 800, step: 0.42, low: -0.6, barkTile: 1.5, flare: 0.5, dense: 0.35, stems: 4, e: 2.9 }),
-  umbrella(11, 4.6, 0.25, 5.4, 5200), umbrella(9, 4.2, 0.21, 4, 4400, 0.42), umbrella(13, 6.2, 0.33, 6.6, 7000, 0.36),
+  umbrella(10, 5, { trunk: 0.24, rim: 2.9, dome: 0.75, cards: 2800 }), umbrella(9.4, 5.3, { trunk: 0.26, rim: 3.3, dome: 0.35, cards: 2800, lean: 0.75, clumps: 37 }), umbrella(11.2, 5, { trunk: 0.25, rim: 3.4, dome: 0.95, cards: 2900, lean: 0.25, clumps: 36 }),
   { name: 'cam', h: 12, r: 2.9, leaf: L.cam, bark: L.kCam, barkTile: 0.8, dense: 0.5, keep: 0.36, stiff: true, build: (t) => leader(t, { h: 12, r: 2.9, trunk: 0.19, y0: 3.2, limbs: 58, tier: 13, profile: (u) => (0.72 + 0.5 * u) * (1 - u ** 2.6) + 0.16, angle: (u) => 0.02 + u * 0.75, droop: 0.05, lift: 0.5, cards: 3400, l: 0.68, w: 0.44, flat: 0.1, forks: 0.6, cardUp: 0.8, tipOnly: 0.38, bend: -0.1 }) },
   { name: 'cam', h: 9.5, r: 2.8, leaf: L.cam, bark: L.kCam, barkTile: 0.8, dense: 0.5, keep: 0.36, stiff: true, build: (t) => leader(t, { h: 9.5, r: 2.8, trunk: 0.16, y0: 1.5, limbs: 56, tier: 12, profile: (u) => 1.02 * (1 - u) ** 0.62 + 0.12, angle: (u) => 0.05 + u * 0.8, droop: 0.1, lift: 0.6, cards: 3400, l: 0.66, w: 0.44, flat: 0.1, forks: 0.6, cardUp: 0.8, tipOnly: 0.35, bend: -0.1 }) },
   { name: 'sedir', h: 13, r: 4.6, leaf: L.sedir, bark: L.kSedir, barkTile: 1, dense: 0.7, build: (t) => leader(t, { h: 13, r: 4.6, trunk: 0.3, y0: 1.4, limbs: 52, tier: 10, profile: (u) => 1.05 * (1 - u) ** 0.75 + 0.14, angle: (u) => 0.12 + u * 0.7, droop: 0.22, lift: 0.1, cards: 3300, l: 0.88, w: 0.6, flat: 0.9, forks: 0.75, bend: 0.25 }) },
@@ -213,7 +222,7 @@ function tube(m: Mesh, t: { pts: V[]; rad: number[]; layer: number }, o: { sides
 }
 
 function card(m: Mesh, c: Card, o: { shade: Shade; h: number; r: number; phase: number; lod: number; grow: number; segs: number }) {
-  const l = c.l * (c.segs ? 1 : o.grow), w = c.w * (c.segs ? 1 : o.grow) * 0.5, side = norm(cross(c.d, c.n)), n = c.segs ? Math.max(2, Math.round(c.segs * (o.lod ? 0.5 : 1))) : o.segs, vee = c.segs ? 0.28 : 0; let p = c.p, d = c.d, prev: number[] = []; const lay = c.layer + o.lod * 32, [root, tip] = (c.lit ??= [o.shade.at(add(c.p, c.d, c.l * 0.2)), o.shade.at(add(c.p, c.d, c.l * 0.7))]), out = (s: { ao: number; n: V }): V => norm(add(add(s.n, norm(add(c.n, c.d, 0.4)), 0.5 + s.ao), [0, 0.3, 0])), n0 = out(root), n1 = out(tip), flip = o.phase * 7 % 1 < 0.5;
+  const l = c.l * (c.segs ? 1 : o.grow), w = c.w * (c.segs ? 1 : o.grow) * 0.5, side = norm(cross(c.d, c.n)), n = c.segs ? Math.max(2, Math.round(c.segs * (o.lod ? 0.5 : 1))) : o.segs, vee = c.segs ? 0.28 : 0; let p = c.p, d = c.d, prev: number[] = []; const lay = c.layer + o.lod * 32, [root, tip] = (c.lit ??= [0.2, 0.7].map((q) => { const s = o.shade.at(add(c.p, c.d, c.l * q)); s.ao *= c.dim ?? 1; return s; }) as NonNullable<Card['lit']>), out = (s: { ao: number; n: V }): V => norm(add(add(s.n, norm(add(c.n, c.d, 0.4)), 0.5 + s.ao), [0, 0.3, 0])), n0 = out(root), n1 = out(tip), flip = o.phase * 7 % 1 < 0.5;
   for (let i = 0; i <= n; i++) {
     const t = i / n, sw = clamp((Math.hypot(p[0], p[2]) / o.r) * 0.55 + (Math.max(0, p[1]) / o.h) ** 2 * 0.3) * (0.7 + 0.3 * t), nn = norm(mix(n0, n1, t)), ao = root.ao + (tip.ao - root.ao) * t, up = norm(cross(side, d)), row: number[] = [], cols = vee ? 3 : 2;
     for (let q = 0; q < cols; q++) { const g = (q / (cols - 1)) * 2 - 1, u = c.half * 0.5 + 0.002 + 0.496 * (flip ? 1 - (g + 1) / 2 : (g + 1) / 2); row.push(m.v(add(add(p, side, g * w), up, Math.abs(g) * w * vee), nn, t, u, 0.004 + t * 0.992, ao, sw, o.phase, lay)); }

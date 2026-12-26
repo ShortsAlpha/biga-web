@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LAMP_GLSL, U } from '../../../world/shared';
-import { drawMarks, markAt } from './marks';
+import { cardOf, drawMarks, markAt } from './marks';
 import type { SignAt } from './model';
 
 /** Villages around Biga the buses go to. */
@@ -8,7 +8,7 @@ const VILLAGES = ['GÜMÜŞÇAY', 'KARABİGA', 'KOZÇEŞME', 'YENİCEKÖY', 'YEN
 /** What people here write on the back of theirs. */
 const SAYINGS = ['MAŞALLAH', 'Köyümün yolu, cennetin yolu', 'Acele giden ecele gider', 'Nazar etme ne olur', 'Hatalıysam ara: annemi', 'Rampaların ustası', 'Yavaş git, çay soğumaz', 'Biga’ya kadar herkes yolcu'];
 const W = 2048;
-const H = 2048;
+const H = 2560;
 const PLATES = 88;
 /** Cards behind the windscreen of the town's minibuses; `line` of a vehicle picks one. */
 export const LINES = [['TOKİ', 'HUZUREVİ', 'Gün Cad. · Köprübaşı'], ['HASTANE', 'ŞİRİNTEPE', 'Köprübaşı · Belediye'], ['YENİCEKÖY', 'ÇİÇEKLİDEDE', 'Belediye · Çan Cad.'], ['AĞAKÖY', 'BİGA', 'Köprübaşı']] as const;
@@ -322,6 +322,7 @@ function town(g: CanvasRenderingContext2D, fit: Fit, sans: (px: number) => strin
 function boxOf(what: SignAt['what'], id: string, line?: number, text = ''): Box {
   const h = hash(id);
   const px = (x: number, y: number, w: number, hh: number): Box => [(x + 0.5) / W, 1 - (y + hh - 0.5) / H, (w - 1) / W, (hh - 1) / H];
+  if (what === 'sefer') return px(...markAt(cardOf(h)));
   if (what === 'rozet' || what === 'yazi') return px(...markAt(text));
   if (what === 'hedef') return px((h % 4) * 512, Math.floor((h % 12) / 4) * 64, 512, 64);
   if (what === 'soz') return px((h % 4) * 512, 192 + (Math.floor(h / 8) % 2) * 64, 512, 64);

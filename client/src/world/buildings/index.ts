@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
 import type { Quality } from '../types';
-import type { HeightMap } from './builder';
+import type { HeightMap, Kati } from './builder';
 import type { RawGeo } from './geo';
 import sdfUrl from './font/sdf.png?url';
 import { LAYER_COUNT, SURFACE_COUNT } from './layers';
@@ -31,7 +31,7 @@ export interface EarlyBuildings {
   /** İkincisi yalnız uzak parçalara yardım eder. */
   workers: [Worker, Worker];
   /** Katı parçalar, hazırlık dosyadan okunduysa; yoksa null: işçi `init` bekler. */
-  ready: Promise<number[][] | null>; onTex: (p: number) => void;
+  ready: Promise<Kati[] | null>; onTex: (p: number) => void;
 }
 const spawn = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 /** Dokular ayrı işçilerde çizilir. */
@@ -55,7 +55,7 @@ export function startBuildings(o: { renderer: THREE.WebGLRenderer; quality: Qual
   const pbr = timed('bina malzemeleri', bindPbr(renderer, quality)).catch((e: unknown) => { console.warn('Fotoğraf dokuları yüklenemedi, çizilmiş dokular kullanılıyor', e); return null; }), mats = pbr.then((p) => makeAll(quality, sh, p));
   const seeds = mats.then((all) => { const g = new THREE.BufferGeometry(), group = new THREE.Group(); for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); for (const k of ['far', 'near', 'cut', 'text'] as const) { const m = new THREE.Mesh(g, all[k]); m.castShadow = k === 'near' && RANGE[quality].shadow; group.add(m); } return group; });
   const photos = Photos.load(files('facades')), workers: [Worker, Worker] = [spawn(), spawn()];
-  const answer = (w: Worker) => new Promise<number[][] | null>((ok) => { w.onmessage = (m: MessageEvent<Res>) => ok(m.data.t === 'ready' ? m.data.colliders : null); w.onerror = () => ok(null); w.postMessage({ t: 'hazir', file: `${filesFrom('hazir')}bina.bin`, world: `${filesFrom('world')}world.json` } satisfies Req); });
+  const answer = (w: Worker) => new Promise<Kati[] | null>((ok) => { w.onmessage = (m: MessageEvent<Res>) => ok(m.data.t === 'ready' ? m.data.colliders : null); w.onerror = () => ok(null); w.postMessage({ t: 'hazir', file: `${filesFrom('hazir')}bina.bin`, world: `${filesFrom('world')}world.json` } satisfies Req); });
   // Geliştirirken kaynak her an değişir, orada hep hesaplanır; cephe fotoğrafı kat sayısını değiştirir, dosya onu bilmez
   const ready = import.meta.env.PROD ? timed('bina hazırlığı', photos.then(async (p) => { if (p.any) return null; const [a, b] = await Promise.all(workers.map(answer)); return a && b ? a : null; })) : Promise.resolve(null);
   const e: EarlyBuildings = { sh, sdf: new THREE.TextureLoader().loadAsync(sdfUrl), pbr, mats, seeds, photos, workers, ready, onTex: () => {}, tex: timed('bina dokuları', paintTextures(renderer, quality, (p) => e.onTex(p))) };
@@ -64,7 +64,7 @@ export function startBuildings(o: { renderer: THREE.WebGLRenderer; quality: Qual
 
 export interface BuildingsOptions { early?: EarlyBuildings | undefined; data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; onProgress?: (p: number) => void }
 export interface BuildingsHandle {
-  group: THREE.Group; colliders: { p: number[] }[];
+  group: THREE.Group; colliders: Kati[];
   /** hour verilmezse dijital saat gerçek Biga saatini (UTC+3) gösterir. */
   update(dt: number, camera: THREE.Camera, night: number, hour?: number): void; setQuality(q: Quality): void; dispose(): void;
   /** Son bakılan yerin bütün yakın hücreleri kuruldu ve çizildi. */
@@ -108,7 +108,7 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
 
   const [worker, second] = early.workers, helper = { on: !!pre, busy: 0 }, retire = () => { helper.on = false; if (!helper.busy) second.terminate(); }; if (!pre) retire(); // işi bitince kapanır
   const jobs = new Map<number, (r: GeoRes) => void>(); let jobId = 0;
-  const ready = new Promise<number[][]>((res, rej) => {
+  const ready = new Promise<Kati[]>((res, rej) => {
     worker.onerror = (e) => { console.error('bina işçisi:', e.message); rej(new Error(`bina işçisi: ${e.message}`)); };
     worker.onmessage = (e: MessageEvent<Res>) => { const m = e.data; if (m.t === 'ready') res(m.colliders); else if (m.t === 'geo') { const f = jobs.get(m.id); jobs.delete(m.id); f?.(m); } };
     const got = worker.onmessage; second.onmessage = (e: MessageEvent<Res>) => { helper.busy--; got.call(second, e); if (!helper.on) retire(); };
@@ -129,7 +129,7 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
   const drop = (g: THREE.Group) => { for (const m of g.children) { (m as THREE.Mesh).geometry.dispose(); made.delete(m as THREE.Mesh); } g.removeFromParent(); };
 
   if (!pre) worker.postMessage({ t: 'init', buildings, places: data.places, roads: data.roads, areas: data.areas, ground: new Float32Array(gl), hm, photos: photos.edges, cell: CELL } satisfies Req);
-  const colliders = (await timed('bina işçisi kurulumu', ready)).map((p) => ({ p })), tFar = performance.now();
+  const colliders = await timed('bina işçisi kurulumu', ready), tFar = performance.now();
   // Uzak parçalar merkezden dışa kurulur; giriş yalnız merkezdekileri bekler, kalanı oyun açıkken gelir
   const parts = [...farLists].map(([k, list]) => ({ list, d: Math.hypot(((k % 1000) + 0.5) * FAR + B.minX, (Math.floor(k / 1000) + 0.5) * FAR + B.minZ) })).sort((p, q) => p.d - q.d), first = Math.max(1, parts.filter((p) => p.d < 1000).length); let next = 0, done = 0;
   await new Promise<void>((res) => {

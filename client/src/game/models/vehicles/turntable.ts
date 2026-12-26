@@ -50,7 +50,7 @@ scene.add(cars.group);
 const cam = new THREE.PerspectiveCamera(32, 1, 0.08, 600);
 /** Distances at which the three levels are drawn. */
 const AT = [1000, 38, 12, 0];
-const TINT: Partial<Record<CarKind, string>> = { taksi: '#f2b705', traktor: '#b3261e', minibus: '#eceae4', otobus: '#f1f1ec', hatchback: '#a3202a', sedan: '#8d949b', suv: '#22364f', ticari: '#e9e8e3', eski: '#c9b98f', pikap: '#dfe1e0', motor: '#b02a22', belediye: '#f2f3f1', ikikapili: '#f1f2f1', golf8: '#f7f8f8' };
+const TINT: Partial<Record<CarKind, string>> = { taksi: '#f2b705', traktor: '#b3261e', minibus: '#eceae4', otobus: '#f1f1ec', hatchback: '#a3202a', sedan: '#8d949b', suv: '#22364f', ticari: '#e9e8e3', eski: '#c9b98f', pikap: '#dfe1e0', motor: '#b02a22', belediye: '#f2f3f1', ikikapili: '#f1f2f1', golf8: '#f7f8f8', temsa: '#f5f6f6', otokar: '#f4f5f5' };
 const AROUND: View[] = [{ yaw: 0.62, pitch: 0.16 }, { yaw: 2.5, pitch: 0.2 }, { yaw: Math.PI / 2, pitch: 0.06 }, { yaw: 0, pitch: 0.06 }, { yaw: Math.PI, pitch: 0.06 }, { yaw: -0.75, pitch: 0.75 }];
 
 const avatars: Avatar[] = [];

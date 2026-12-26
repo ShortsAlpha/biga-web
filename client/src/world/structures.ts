@@ -3,6 +3,7 @@ import { Kit, made, rgb, type KitData, type V3 } from './kit';
 import { L, type MeshData } from './layers';
 import { railOf, type Rail } from './places';
 import { KERB } from './kerbs';
+import { ARCHES, CORNER, KIOSK, lowAt, LOW_PATH, QUAY_WALL, vaultAt } from './kibris';
 import { type Deck, type Surface } from './surface';
 
 /** Bridges and the river channel. Coordinates are relative to each part's origin. */
@@ -34,26 +35,84 @@ export function buildDeck(s: Surface, d: Deck): { part: Structure; walls: Wall[]
   if (!d.car) cuts.push({ a: d.l0, b: d.l1, h: 0.02, layer: L.concrete });
   else { for (const w of lanes) { if (w.a > at + 0.02) cuts.push({ a: at, b: w.a, h: KERB + 0.02, layer: L.sidewalk }); cuts.push({ a: w.a, b: w.b, h: 0.02, layer: paved(w.road) ? L.paving : L.asphalt }); at = w.b; } if (d.l1 > at + 0.02) cuts.push({ a: at, b: d.l1, h: KERB + 0.02, layer: L.sidewalk }); }
   const top = d.car ? KERB + 0.02 : 0.02, bright = rail === 'lattice' ? 255 : 0;
+  /** Any point of the deck: `t` metres along, `l` to the side, `h` over the road. */
+  const Q = (t: number, l: number, h: number): V3 => { let i = 0; while (i < N - 2 && t > d.s[i + 1]!) i++; const u = (t - d.s[i]!) / (d.s[i + 1]! - d.s[i]!); return mix(P(i, l, h), P(i + 1, l, h), u); }, piece = (t: number) => Math.min(N - 2, Math.floor((t / d.len) * (N - 1)));
+  /** The stone bridge itself: two faces with arches cut out, vaults between them, buttresses and pointed niches over the piers. */
+  const masonry = () => {
+    const hw = top + LOW_PATH.wall, mid = (d.l0 + d.l1) / 2, foot = (t: number, l: number) => { const q = Q(t, l, 0); return Math.min(-1, s.groundAt(q[0] + ox, q[2] + oz, -99) - q[1] - 0.6); };
+    const cut = [0, d.len]; for (let t = 1.5; t < d.len; t += 1.5) if (vaultAt(t) === null) cut.push(t);
+    for (const q of ARCHES) for (let k = 0; k <= 24; k++) cut.push((q.a + q.b) / 2 - (Math.cos((k / 24) * Math.PI) * (q.b - q.a)) / 2); cut.sort((a, b) => a - b);
+    for (let k = 1; k < cut.length; k++) {
+      const a = cut[k - 1]!, b = cut[k]!, c = (a + b) / 2, i = piece(c), arch = ARCHES.find((q) => c > q.a && c < q.b); if (b - a < 1e-4) continue;
+      const v = (t: number, l: number) => (arch ? -(vaultAt(Math.min(arch.b - 1e-5, Math.max(arch.a + 1e-5, t))) ?? arch.foot) : foot(t, l));
+      for (const [l, g] of [[d.l0, -1], [d.l1, 1]] as const) m.quad([Q(a, l, v(a, l + g * 0.5)), Q(b, l, v(b, l + g * 0.5)), Q(b, l, hw), Q(a, l, hw)], n3(i, g), L.stone, 8, 240);
+      if (arch) { const p = Q(a, mid, v(a, 0)), q = Q(b, mid, v(b, 0)), o = Q((arch.a + arch.b) / 2, mid, -arch.foot), n: V3 = [o[0] - (p[0] + q[0]) / 2, o[1] - (p[1] + q[1]) / 2 - 0.4, o[2] - (p[2] + q[2]) / 2], e = Math.hypot(...n); m.quad([Q(a, d.l0, v(a, 0)), Q(b, d.l0, v(b, 0)), Q(b, d.l1, v(b, 0)), Q(a, d.l1, v(a, 0))], [n[0] / e, n[1] / e, n[2] / e], L.stone, 45, 200); }
+    }
+    for (const q of ARCHES) for (const [t, g] of [[q.a, 1], [q.b, -1]] as const) { // sides of the piers under the springing, and something to run into
+      const i = piece(t), n: V3 = [d.n[i * 2 + 1]! * g, 0, -d.n[i * 2]! * g], A = Q(t, d.l0, 0), B = Q(t, d.l1, 0); m.quad([Q(t, d.l0, foot(t + g * 0.4, d.l0)), Q(t, d.l1, foot(t + g * 0.4, d.l1)), Q(t, d.l1, -q.foot), Q(t, d.l0, -q.foot)], n, L.stone, 30, 200);
+      walls.push({ ax: A[0] + ox, az: A[2] + oz, bx: B[0] + ox, bz: B[2] + oz, y0: A[1] - 9, y1: A[1] - 1.6 });
+    }
+    const solid = [0, ...ARCHES.flatMap((q) => [q.a, q.b]), d.len]; for (let k = 0; k < solid.length; k += 2) for (const l of [d.l0, d.l1]) { const A = Q(solid[k]!, l, 0), B = Q(solid[k + 1]!, l, 0); walls.push({ ax: A[0] + ox, az: A[2] + oz, bx: B[0] + ox, bz: B[2] + oz, y0: Math.min(A[1], B[1]) - 9, y1: Math.min(A[1], B[1]) - 1.6 }); }
+    // retaining wall of the quay with a low parapet, and the railing round the corner to İnönü Caddesi
+    for (let i = 0; i < QUAY_WALL.length - 2; i += 2) for (let j = 0, n = Math.max(1, Math.ceil(Math.hypot(QUAY_WALL[i + 2]! - QUAY_WALL[i]!, QUAY_WALL[i + 3]! - QUAY_WALL[i + 1]!) / 5)); j < n; j++) {
+      const at = (t: number) => { const x = QUAY_WALL[i]! + (QUAY_WALL[i + 2]! - QUAY_WALL[i]!) * t, z = QUAY_WALL[i + 1]! + (QUAY_WALL[i + 3]! - QUAY_WALL[i + 1]!) * t; return { x, z, lo: s.quayLevel(z), hi: Math.max(s.quayLevel(z), s.h(x, z)) + 0.55 }; }, a = at(j / n), b = at((j + 1) / n), l = Math.hypot(b.x - a.x, b.z - a.z), nx = (b.z - a.z) / l, nz = -(b.x - a.x) / l, V = (q: typeof a, o: number, y: number): V3 => [q.x - nx * o - ox, y, q.z - nz * o - oz];
+      const on = s.decksAt((a.x + b.x) / 2, (a.z + b.z) / 2).some((k) => s.onDeck(k, (a.x + b.x) / 2, (a.z + b.z) / 2)), ha = on ? Math.min(a.hi, a.lo + 3.4) : a.hi, hb = on ? Math.min(b.hi, b.lo + 3.4) : b.hi;
+      m.quad([V(a, 0, a.lo - 0.2), V(b, 0, b.lo - 0.2), V(b, 0, hb), V(a, 0, ha)], [nx, 0, nz], L.concrete, 30); m.quad([V(a, 0, ha), V(b, 0, hb), V(b, 0.35, hb), V(a, 0.35, ha)], UP, L.kerb); m.quad([V(a, 0.35, ha - 0.9), V(b, 0.35, hb - 0.9), V(b, 0.35, hb), V(a, 0.35, ha)], [-nx, 0, -nz], L.stone); walls.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, y0: a.lo - 1, y1: Math.max(ha, hb) });
+    }
+    { const start = P(1, lanes[0]!.a - LOW_PATH.sill + 0.1, top), pts: V3[] = [start]; for (let i = 0; i < CORNER.length; i += 2) pts.push([CORNER[i]! - ox, s.groundAt(CORNER[i]!, CORNER[i + 1]!), CORNER[i + 1]! - oz]); for (let i = 1; i < pts.length; i++) { const p = pts[i - 1]!, q = pts[i]!; railing(rail, p, q, -1, k, m, pan, puv); walls.push({ ax: p[0] + ox, az: p[2] + oz, bx: q[0] + ox, bz: q[2] + oz, y0: p[1] - 1, y1: p[1] + 1.1 }); } }
+    { // the town's kiosk: white panels, window and board on its front, blue strip on the corner, open door on the long side
+      const { x, z, w, l } = KIOSK, y = Math.max(...[-l, l].flatMap((a) => [-w, w].map((b) => s.groundAt(x + a, z + b)))) + 0.12, B = (dx: number, dy: number, dz: number, a: number, b: number, c: number, col: ReturnType<typeof rgb>) => k.box(x - ox + dx, y + dy, z - oz + dz, a, b, c, col), white = rgb(0xeceae4), frame = rgb(0xd6d3ca), glass = rgb(0x33424a), blue = rgb(0x24308f), dark = rgb(0x4a4038), text = rgb(0x59616e);
+      B(0, 1.25, 0, l * 2, 2.5, w * 2, white); B(0, -0.35, 0, l * 2 - 0.1, 0.7, w * 2 - 0.1, frame); B(0, 2.56, 0, l * 2 + 0.24, 0.12, w * 2 + 0.24, frame); B(-l - 0.02, 1.62, -0.05, 0.05, 0.92, 1.72, frame); B(-l - 0.04, 1.62, -0.05, 0.05, 0.8, 1.6, glass); B(-l - 0.06, 1.62, -0.05, 0.04, 0.8, 0.05, frame);
+      for (const [h, n] of [[0.86, 11], [0.7, 9], [2.3, 12]] as const) for (let i = 0; i < n; i++) B(-l - 0.02, h, (i - (n - 1) / 2) * 0.13, 0.02, 0.085, 0.085, text);
+      B(-l + 0.12, 1.25, w + 0.01, 0.26, 2.4, 0.04, blue); B(-0.5, 1.6, w + 0.02, 0.55, 1.1, 0.04, frame); B(-0.5, 1.6, w + 0.03, 0.42, 0.96, 0.04, glass); B(0.95, 1.05, w + 0.02, 0.86, 2.05, 0.04, dark); B(1.42, 1.05, w + 0.42, 0.05, 2.05, 0.84, white);
+      const c = [[-l, -w], [l, -w], [l, w], [-l, w]] as const; for (let i = 0; i < 4; i++) { const a = c[i]!, b = c[(i + 1) % 4]!; walls.push({ ax: x + a[0], az: z + a[1], bx: x + b[0], bz: z + b[1], y0: y - 1.5, y1: y + 2.6 }); }
+    }
+    const DARK = made(0x3a322b, 'stone'), PALE = made(0xb9a486, 'stone');
+    for (let j = 0; j < ARCHES.length; j++) {
+      const t = j ? (ARCHES[j - 1]!.b + ARCHES[j]!.a) / 2 : ARCHES[0]!.a, i = piece(t), yaw = Math.atan2(d.n[i * 2]!, d.n[i * 2 + 1]!);
+      for (const [l, g] of [[d.l0, -1], [d.l1, 1]] as const) {
+        if (j) { const lo = foot(t, l + g * 0.5), h = hw - 0.4, c = Q(t, l + g * 0.05, (h + lo) / 2); k.box(c[0], c[1], c[2], 0.8, h - lo, 0.5, PALE, yaw); }
+        for (const e of j ? [-1.95, -1.35, -0.78, 0.78, 1.35, 1.95] : [0.7, 1.3, 1.9]) { // the outer ones long, shorter towards the crown
+          const c = t + e, v = vaultAt(c), y1 = -0.4, y0 = Math.max(v === null ? -3 : -v + 0.3, -2.9), w = 0.17, o = l + g * 0.02; if (y1 - y0 < 0.6) continue;
+          const T = (a: number, h: number) => Q(c + a, o, h), f = [T(-w, y0 + 0.18), T(0, y0), T(w, y0 + 0.18), T(w, y1 - 0.4), T(0, y1), T(-w, y1 - 0.4)] as const; for (let q = 1; q < 5; q++) { k.tri(f[0], f[q]!, f[q + 1]!, DARK); k.tri(f[0], f[q + 1]!, f[q]!, DARK); }
+        }
+      }
+    }
+  };
+  /** The breast wall under the outer railing: inner face and coping. */
+  const breast = (i: number, l: number, g: number) => { const a = l - g * 0.34, h = top + LOW_PATH.wall, h0 = top - lowAt(d.s[i]!, d.len) - 0.03, h1 = top - lowAt(d.s[i + 1]!, d.len) - 0.03, lo = Math.min(a, l + g * 0.05), hi = Math.max(a, l + g * 0.05); m.quad([P(i, a, h0), P(i + 1, a, h1), P(i + 1, a, h), P(i, a, h)], n3(i, -g as 1 | -1), L.stone, 0, 240); m.quad([P(i, lo, h), P(i + 1, lo, h), P(i + 1, hi, h), P(i, hi, h)], UP, L.kerb); };
+  /** Beside the road a narrow sidewalk with the inner railing, beyond it the footpath that dips under the road's level. */
+  const lowSide = (i: number, g: 1 | -1) => {
+    const e = g < 0 ? lanes[0]!.a : lanes[lanes.length - 1]!.b, edge = e + g * LOW_PATH.sill, out = g < 0 ? d.l0 : d.l1, h0 = top - lowAt(d.s[i]!, d.len), h1 = top - lowAt(d.s[i + 1]!, d.len), open = s.joins(d, (d.s[i]! + d.s[i + 1]!) / 2, g), flat = open ? 0.02 : 0;
+    const band = (a: number, b: number, y0: number, y1: number, layer: number) => { const lo = Math.min(a, b), hi = Math.max(a, b); m.quad([P(i, lo, y0), P(i + 1, lo, y1), P(i + 1, hi, y1), P(i, hi, y0)], UP, layer); };
+    if (open) { band(e, out, flat, flat, paved(lanes[0]!.road) ? L.paving : L.asphalt); return; }
+    band(e, edge, top, top, L.sidewalk); band(edge, out, h0, h1, L.sidewalk);
+    if (h0 < top - 0.01 || h1 < top - 0.01) m.quad([P(i, edge, h0 - 0.02), P(i + 1, edge, h1 - 0.02), P(i + 1, edge, top), P(i, edge, top)], n3(i, g), L.stone, 0, 240);
+    if (Math.min(d.s[i]!, d.len - d.s[i + 1]!) < 3) return; // open at both ends
+    const p = P(i, edge - g * 0.1, top), q = P(i + 1, edge - g * 0.1, top); railing(rail, p, q, -g, k, m, pan, puv); walls.push({ ax: p[0] + ox, az: p[2] + oz, bx: q[0] + ox, bz: q[2] + oz, y0: p[1] - 1, y1: p[1] + 1.1 });
+  };
   for (let i = 0; i < N - 1; i++) {
     const at = (d.s[i]! + d.s[i + 1]!) / 2, open = (g: number) => d.car && s.joins(d, at, g), side = (a: number, b: number) => (a === d.l0 && open(-1)) || (b === d.l1 && open(1)); // where a street comes in
-    for (const c of cuts) { const j = c.layer === L.sidewalk && side(c.a, c.b), h = j ? 0.02 : c.h; m.quad([P(i, c.a, h), P(i + 1, c.a, h), P(i + 1, c.b, h), P(i, c.b, h)], UP, j ? (paved(lanes[0]!.road) ? L.paving : L.asphalt) : c.layer); }
+    for (const c of cuts) { if (d.low && (c.a === d.l0 || c.b === d.l1)) { lowSide(i, c.a === d.l0 ? -1 : 1); continue; } const j = c.layer === L.sidewalk && side(c.a, c.b), h = j ? 0.02 : c.h; m.quad([P(i, c.a, h), P(i + 1, c.a, h), P(i + 1, c.b, h), P(i, c.b, h)], UP, j ? (paved(lanes[0]!.road) ? L.paving : L.asphalt) : c.layer); }
     for (const w of lanes) for (const [l, g] of [[w.a, 1], [w.b, -1]] as const) { if (l === (g > 0 ? lanes[0]!.a : lanes[lanes.length - 1]!.b) && open(-g)) continue; m.quad([P(i, l, 0.02), P(i + 1, l, 0.02), P(i + 1, l, top), P(i, l, top)], n3(i, g), L.kerb, 60, bright, [d.s[i]!, d.s[i + 1]!, d.s[i + 1]!, d.s[i]!]); m.quad([P(i, l, top + 0.004), P(i + 1, l, top + 0.004), P(i + 1, l - g * 0.18, top + 0.004), P(i, l - g * 0.18, top + 0.004)], UP, L.kerb, 0, bright, [d.s[i]!, d.s[i + 1]!, d.s[i + 1]!, d.s[i]!]); }
     for (const [l, sg] of [[d.l0, -1], [d.l1, 1]] as const) { // edge beam; near the ends an abutment down to the ground
       const low = (q: number) => { const e = l + sg * 0.6, g = s.groundAt(d.p[q * 2]! + d.n[q * 2]! * e, d.p[q * 2 + 1]! + d.n[q * 2 + 1]! * e, -99); return d.y[q]! - g < 2.1 ? Math.min(-d.thick, g - d.y[q]! - 0.5) : -d.thick; };
       let a = low(i), b = low(i + 1); if (Math.abs(a - b) > 1) a = b = -d.thick;
-      m.quad([P(i, l, a), P(i + 1, l, b), P(i + 1, l, open(sg) ? 0.02 : top), P(i, l, open(sg) ? 0.02 : top)], n3(i, sg), L.concrete, 40); if (open(sg)) continue;
-      const p = P(i, l - sg * 0.12, top), q = P(i + 1, l - sg * 0.12, top); railing(rail, p, q, -sg, k, m, pan, puv);
+      if (!d.low) m.quad([P(i, l, a), P(i + 1, l, b), P(i + 1, l, open(sg) ? 0.02 : top), P(i, l, open(sg) ? 0.02 : top)], n3(i, sg), L.concrete, 40); if (open(sg)) continue;
+      const w0 = d.low ? LOW_PATH.wall : 0; if (d.low) breast(i, l, sg);
+      const p = P(i, l - sg * 0.12, top + w0), q = P(i + 1, l - sg * 0.12, top + w0); railing(rail, p, q, -sg, k, m, pan, puv);
       walls.push({ ax: p[0] + ox, az: p[2] + oz, bx: q[0] + ox, bz: q[2] + oz, y0: Math.min(p[1], q[1]) - 1, y1: Math.max(p[1], q[1]) + 1.1 });
     }
-    m.quad([P(i, d.l0, -d.thick), P(i + 1, d.l0, -d.thick), P(i + 1, d.l1, -d.thick), P(i, d.l1, -d.thick)], [0, -1, 0], L.concrete, 90);
+    if (!d.low) m.quad([P(i, d.l0, -d.thick), P(i + 1, d.l0, -d.thick), P(i + 1, d.l1, -d.thick), P(i, d.l1, -d.thick)], [0, -1, 0], L.concrete, 90);
   }
   for (const w of lanes) { if (paved(w.road)) continue; const c = Math.max(1, s.data.roads[w.road]!.lanes); for (let q = 1; q < c; q++) { const l = w.a + ((w.b - w.a) * q) / c; for (let i = 0; i < N - 1; i += 2) paint.quad([P(i, l - 0.07, 0.032), P(i + 1, l - 0.07, 0.032), P(i + 1, l + 0.07, 0.032), P(i, l + 0.07, 0.032)], UP, L.paint); } }
+  if (d.low) masonry();
   // Piers where there is room under the deck, never in a street or in the water
-  for (let i = 3; i < N - 3; i += 4) for (const f of d.l1 - d.l0 > 9 ? [0.15, 0.5, 0.85] : [0.5]) {
+  if (!d.low) for (let i = 3; i < N - 3; i += 4) for (const f of d.l1 - d.l0 > 9 ? [0.15, 0.5, 0.85] : [0.5]) {
     const l = d.l0 + (d.l1 - d.l0) * f, x = d.p[i * 2]! + d.n[i * 2]! * l, z = d.p[i * 2 + 1]! + d.n[i * 2 + 1]! * l, g = s.groundAt(x, z, -99), h = d.y[i]! - d.thick - g; if (h < 1.6 || s.near(x, z).c < 0.7 || s.inWater(x, z, 0.6)) continue; const r = d.car ? 0.5 : 0.22;
     k.tube([x - ox, g - 0.3, z - oz], [x - ox, g + h, z - oz], r, r, CONC, 10); piers.push({ x, z, r, y0: g - 1, y1: g + h });
   }
-  return { part: { x: ox, z: oz, r: d.len / 2 + 15, ground: m.done(), paint: paint.done(), kit: k.done(), ...(pan.length ? { panels: { pos: new Float32Array(pan), uv: new Float32Array(puv) } } : {}) }, walls, piers };
+  return { part: { x: ox, z: oz, r: d.len / 2 + (d.low ? 50 : 15), ground: m.done(), paint: paint.done(), kit: k.done(), ...(pan.length ? { panels: { pos: new Float32Array(pan), uv: new Float32Array(puv) } } : {}) }, walls, piers };
 }
 
 /** Channels in pieces of 60 points. Each bank is an upright wall with a fence, or a grassy slope one can walk down. */
@@ -65,7 +124,7 @@ export function buildChannels(s: Surface): { parts: Structure[]; walls: Wall[] }
     for (let i = from; i <= to; i++) {
       for (const g of [-1, 1]) { const l = c.off[i]! + g * c.wet[i]!; pos.push(X(i, l) - ox, c.level[i]!, Z(i, l) - oz); uv.push(g * 6.5, i * c.step); }
       if (i === to) break; const q = (i - from) * 2, j = i + 1; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3);
-      const kind = c.prof[i]!, town = c.river && s.zoneAt(X(i, 0), Z(i, 0)) > 0, soft = kind === 'earth' || kind === 'natural' || !c.river, bed = kind === 'canal' || kind === 'walled' ? L.apron : kind === 'reed' ? L.grass : L.dirt, face = kind === 'walled' ? L.stone : L.concrete;
+      const kind = c.prof[i]!, town = c.river && s.zoneAt(X(i, 0), Z(i, 0)) > 0, soft = kind === 'earth' || kind === 'natural' || !c.river, bed = kind === 'canal' || kind === 'walled' ? L.apron : kind === 'reed' ? L.grass : L.dirt, face = kind === 'walled' && !s.decks.some((d) => d.low && s.onDeck(d, X(i, 0), Z(i, 0), 55)) ? L.stone : L.concrete; // plain streaked concrete beside the stone bridge
       for (const g of [-1, 1]) {
         const b = c.banks[g < 0 ? 0 : 1], ei = b.edge[i]!, ej = b.edge[j]!, fi = ei - b.run[i]!, fj = ej - b.run[j]!, wi = c.wet[i]! + c.off[i]! * g, wj = c.wet[j]! + c.off[j]! * g, ti = b.top[i]!, tj = b.top[j]!, bi = c.berm[i]!, bj = c.berm[j]!, nn: V3 = [-g * c.nx[i * 2]!, 0, -g * c.nx[i * 2 + 1]!], out: V3 = [-nn[0], 0, -nn[2]];
         { const at = (n: number, t: number): V3 => (n ? P(j, g * (fj + (wj - fj) * t), bj + (c.lip[j]! - bj) * t) : P(i, g * (fi + (wi - fi) * t), bi + (c.lip[i]! - bi) * t)), from = m.lay.length; m.quad([at(0, 0), at(1, 0), at(1, 0.55), at(0, 0.55)], UP, bed); m.quad([at(0, 0.55), at(1, 0.55), at(1, 1), at(0, 1)], UP, bed); if (bed === L.apron) for (const v of [6, 7]) m.lay[from + v * 4 + 1] = 255; } m.quad([P(i, g * wi, c.level[i]! - 0.5), P(j, g * wj, c.level[j]! - 0.5), P(j, g * wj, c.lip[j]!), P(i, g * wi, c.lip[i]!)], nn, bed);

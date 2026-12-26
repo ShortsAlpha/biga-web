@@ -1,16 +1,19 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { WorldData } from '@shared/world';
+import { COACH_IDS, isCoach, standing } from '../client/src/game/birlik';
 import { Border, heart, playArea } from '../client/src/game/border';
 import { shapeOf } from '../client/src/game/car';
 import { buildFleet, type Home } from '../client/src/game/fleet';
+import { lookOf } from '../client/src/game/models/vehicles/signs';
 import { SPECS } from '../client/src/game/specs';
 import { PERIOD, place, type Spot } from '../client/src/game/traffic';
 import { laidOut } from './laidout';
 import { inPoly } from '../client/src/world/geo';
 import { buildLayout, CARS, STRIDE, type Kind } from '../client/src/world/layout';
 import { parkingOf } from '../client/src/world/parking';
-import { GRAVEL_LOTS, PLACED, TAXIS } from '../client/src/world/places';
+import { QUAY } from '../client/src/world/kibris';
+import { GRAVEL_LOTS, PLACED, TAXIS, TERMINAL_APRON } from '../client/src/world/places';
 import { Surface } from '../client/src/world/surface';
 
 const dir = 'client/public/world/';
@@ -50,7 +53,8 @@ describe.skipIf(!existsSync(dir + 'world.json'))('vehicles left standing in the 
     for (const a of town.spawns) expect(fleet.filter((c) => Math.hypot(c.x - a.x, c.z - a.z) < 270).length, a.label).toBeGreaterThanOrEqual(3);
   });
   it('they stand on the street or in a car park with their whole footprint, not on sidewalks, medians, crossings, junctions or before gates', () => {
-    expect(fleet.filter((c) => !WANTED.includes(c.kind) && !parking.fits(c.x, c.z, c.yaw, SPECS[c.kind].width / 2, SPECS[c.kind].length / 2)).map(name)).toEqual([]);
+    const platform = new Set(standing(town).filter((c) => c.x < -1000).map((c) => c.id));
+    expect(fleet.filter((c) => !WANTED.includes(c.kind) && !platform.has(c.id) && !parking.fits(c.x, c.z, c.yaw, SPECS[c.kind].width / 2, SPECS[c.kind].length / 2)).map(name)).toEqual([]);
     const golf = fleet.find((c) => c.kind === 'golf8')!;
     for (const q of parts(golf)) expect(s.near(q.x, q.z).c).toBeLessThan(-0.8);
   });
@@ -70,9 +74,30 @@ describe.skipIf(!existsSync(dir + 'world.json'))('vehicles left standing in the 
     }
     expect([...new Set(bad)]).toEqual([]);
   }, 60_000);
+  it('the midibuses of Biga Birlik wait at their office, among the village buses and at the terminal', () => {
+    const coaches = fleet.filter((c) => isCoach(c.kind));
+    const at = (x: number, z: number, d: number) => coaches.filter((c) => Math.hypot(c.x - x, c.z - z) < d);
+    expect([at(292, 60, 15).length, at(150, -190, 75).length, at(-1420, -1706, 45).length]).toEqual([2, 3, 4]);
+    // Before the office: nose west as the street runs, at the kerb, not on the sidewalk.
+    for (const c of at(292, 60, 15)) { expect(-Math.sin(c.yaw)).toBeLessThan(-0.95); for (const q of parts(c)) expect(s.near(q.x, q.z).c).toBeLessThan(-0.9); }
+    // A way out: fourteen metres behind the ones at the platforms are free, for their whole width.
+    for (const c of at(-1420, -1706, 45)) for (let d = SPECS[c.kind].length / 2 + 0.5; d < 18; d += 0.5) {
+      const [x, z] = [c.x + Math.sin(c.yaw) * d, c.z + Math.cos(c.yaw) * d];
+      expect(ground.collide(x, z, 1.3).hit).toBe(false);
+      expect(Math.abs(ground.groundAt(x, z) - ground.groundAt(c.x, c.z))).toBeLessThan(1.5);
+    }
+    // No fence of the plots across the way from the platforms to the road, except the one that is left out (world/yards/index.ts).
+    const yards = JSON.parse(readFileSync(dir + 'yards.json', 'utf8')) as { duvar: number[] };
+    const apart = (x: number, z: number, i: number) => { const [ax, az, bx, bz] = yards.duvar.slice(i, i + 4).map((v) => v / 10) as [number, number, number, number]; const l = (bx - ax) ** 2 + (bz - az) ** 2 || 1; const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l)); return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t); };
+    const fences = Array.from({ length: yards.duvar.length / 7 }, (_, i) => i * 7).filter((i) => !inPoly((yards.duvar[i]! + yards.duvar[i + 2]!) / 20, (yards.duvar[i + 1]! + yards.duvar[i + 3]!) / 20, TERMINAL_APRON));
+    const way: [number, number][] = [...at(-1420, -1706, 45).flatMap((c): [number, number][] => [6, 10, 14].map((d) => [c.x + Math.sin(c.yaw) * d, c.z + Math.cos(c.yaw) * d])), [-1420, -1700], [-1435, -1687], [-1450, -1672]];
+    for (const [x, z] of way) for (const i of fences) expect(apart(x, z, i), `${x.toFixed(0)},${z.toFixed(0)}`).toBeGreaterThan(1.6);
+    for (const id of COACH_IDS.striped) expect(lookOf(id).variant % 2).toBe(0);
+    for (const id of COACH_IDS.plain) expect(lookOf(id).variant % 2).toBe(1);
+  });
   it('cars of the scenery stand on the asphalt or in a car park as well', () => {
     const bad: string[] = []; let n = 0;
-    const lots = [...town.areas.filter((a) => a.kind === 'parking').map((a) => a.p), ...s.bays, ...GRAVEL_LOTS.map((q) => q.ring)];
+    const lots = [...town.areas.filter((a) => a.kind === 'parking').map((a) => a.p), ...s.bays, ...GRAVEL_LOTS.map((q) => q.ring), QUAY];
     for (const k of cars) { const v = l.items[k] ?? []; for (let i = 0; i < v.length; i += STRIDE) {
       const [x, z, yaw] = [v[i]!, v[i + 2]!, v[i + 3]!];
       // Scooters stand on the sidewalk in Biga too (docs/gezi/carsi-ara.md), or where the photo has them, but not at a crossing or a gate. Taxis wait on the paved bay behind it.

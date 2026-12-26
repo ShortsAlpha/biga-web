@@ -1,4 +1,6 @@
+import type { Kerb } from '../approach';
 import { sidestep, walls, type Step, type Threat } from '../sidestep';
+import { kerb as kerbOf } from '../traffic';
 import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
 import { clamp, ease, lerpAngle, smooth, wrap, yawOf, slicer } from '../math';
@@ -15,7 +17,7 @@ export type { Fitting, Konu } from './place';
 /** `y` is the height of the feet; for seated people so much lower that `y + 1.6` is just above the head for everybody. */
 export interface Npc { id: number; x: number; y: number; z: number; konu: Konu; tur?: string; kadin: boolean; yasli: boolean }
 /** Direction and size help, but `speed` is enough. */
-export interface Car { x: number; z: number; speed: number; vx?: number; vz?: number; r?: number; /** 'belediye' = municipal minibus: people waiting for it turn to its door. */ kind?: string }
+export interface Car { x: number; z: number; speed: number; vx?: number; vz?: number; r?: number; /** 'belediye' = municipal minibus: people waiting for it turn to its door. */ kind?: string; /** While it moves: all of it, as approach.ts sees it. */ body?: Threat }
 export interface Npcs {
   group: THREE.Group;
   near(x: number, z: number, r: number): Npc[];
@@ -41,6 +43,10 @@ export function createNpcs(o: {
   data: WorldData; groundAt: (x: number, z: number, y?: number) => number; quality: Quality;
   /** World.collide: keeps people out of trees, benches and parked cars. */
   collide?: (x: number, z: number, r: number, y: number) => { x: number; z: number; hit: boolean };
+  /** World.kerb: metres to the carriageway, negative on it. */
+  kerb?: (x: number, z: number, y?: number) => number;
+  /** Passers-by near a place. */
+  others?: (x: number, z: number) => readonly { x: number; z: number }[];
   /** World.slots: the drivable village buses. */
   slots?: Slot[];
   fittings?: Fitting[];
@@ -75,6 +81,7 @@ export function createNpcs(o: {
   const ball = new THREE.Sphere(new THREE.Vector3(), 1.3);
   const facing = new THREE.Vector3();
   let threats: Threat[] = [];
+  const road: NonNullable<typeof o.kerb> = o.kerb ?? kerbOf(o.data);
   let halted: { x: number; z: number }[] = [];
   let before: { x: number; z: number }[] = [];
   const guess: { x: number; z: number }[] = [{ x: 0, z: 0 }];
@@ -149,14 +156,24 @@ export function createNpcs(o: {
     return l.y;
   };
 
-  /** Cars push people off their place and frighten them; players only make standing people give way. */
+  const soon: Where = { x: 0, z: 0, yaw: 0, clip: 'dur', walk: false, away: false };
+  /** Who else is near a place, and where those are about to stand who make way. */
+  const beside = (x: number, z: number, not: Live) => {
+    const out: { x: number; z: number }[] = [];
+    for (const q of live) {
+      if (q === not || q.w.away || Math.abs(q.w.x - x) > 9 || Math.abs(q.w.z - z) > 9) continue;
+      out.push({ x: q.w.x + q.ox, z: q.w.z + q.oz });
+      if (q.step) out.push({ x: q.w.x + q.step.lx + q.step.nx * q.step.want, z: q.w.z + q.step.lz + q.step.nz * q.step.want });
+    }
+    return out;
+  };
   /** Makes way for cars and for players on foot; the decision itself, and that it is kept, is in sidestep.ts. */
-  const dodge = (l: Live, dt: number, players: { x: number; z: number }[]) => {
+  const dodge = (l: Live, seconds: number, dt: number, players: { x: number; z: number }[]) => {
     const about = (t: { x: number; z: number }) => Math.abs(t.x - l.w.x) < 45 && Math.abs(t.z - l.w.z) < 45;
     const list: Threat[] = threats.filter((t) => about(t) && (!l.p.sit || t.vx * t.vx + t.vz * t.vz > 0.7));
     if (!l.p.sit) for (const q of players) if (Math.abs(q.x - l.w.x) < 4 && Math.abs(q.z - l.w.z) < 4) list.push({ x: q.x, z: q.z, vx: 0, vz: 0, r: 0.3 });
     const v = l.w.walk ? 1.05 : 0;
-    l.step = sidestep(l.step, l.w.x, l.w.z, -Math.sin(l.w.yaw) * v, -Math.cos(l.w.yaw) * v, dt, list, l.p.sit || !o.collide ? () => false : walls(l.w.x, l.w.z, (x, z) => o.collide!(x, z, 0.24, l.y)));
+    l.step = sidestep(l.step, l.w.x, l.w.z, -Math.sin(l.w.yaw) * v, -Math.cos(l.w.yaw) * v, dt, list, !o.collide || Number.isNaN(l.y) ? () => false : walls(l.w.x, l.w.z, (x, z) => o.collide!(x, z, 0.24, l.y)), { kerb: ((x, z) => road(x, z, l.y)) satisfies Kerb, others: (x, z) => [...beside(x, z, l), ...(o.others?.(x, z) ?? [])], ...(l.w.walk ? { ahead: (t, out) => (whereAt(l.p, seconds + t, soon), (out.x = soon.x), (out.z = soon.z)) } : {}) });
     const s = l.step;
     l.ox = s?.x ?? 0;
     l.oz = s?.z ?? 0;
@@ -206,6 +223,10 @@ export function createNpcs(o: {
       halted = cars.filter((c) => c.kind === 'belediye' && Math.abs(c.speed) < 1);
       for (const c of cars) {
         if (Math.abs(c.x - at.x) > 95 || Math.abs(c.z - at.z) > 95) continue;
+        if (c.body) {
+          threats.push(c.body);
+          continue;
+        }
         let [vx, vz] = [c.vx ?? 0, c.vz ?? 0];
         if (c.vx === undefined && Math.abs(c.speed) > 0.5 && dt > 0) {
           // Only the speed is known: the way it goes follows from where it was a moment ago.
@@ -233,7 +254,7 @@ export function createNpcs(o: {
           l.yaw = l.w.yaw;
           continue;
         }
-        if (l.d < 40) dodge(l, dt, players);
+        if (l.d < 40) dodge(l, seconds, dt, players);
         const [x, z] = [l.w.x + l.ox, l.w.z + l.oz];
         const y = height(l, x, z);
         const talks = l.talk > clock;
@@ -257,7 +278,8 @@ export function createNpcs(o: {
         l.head += (head - l.head) * ease(5, dt);
         l.nod += (nod - l.nod) * ease(5, dt);
         // Standing people turn their body to the one they talk to.
-        const want = talks && !l.p.sit && !l.w.walk ? l.yaw + clamp(head, -1.2, 1.2) * 0.9 : l.w.yaw;
+        const aside = l.step && Math.abs(l.step.s) > 0.25 ? yawOf(l.step.nx * l.step.s, l.step.nz * l.step.s) : null;
+        const want = aside !== null ? aside : talks && !l.p.sit && !l.w.walk ? l.yaw + clamp(head, -1.2, 1.2) * 0.9 : l.w.yaw;
         const bus = l.p.kind === 'minibus' && !talks ? halted.find((c) => Math.hypot(c.x - x, c.z - z) < 14) : undefined;
         if (bus && l.fear <= 0) l.yaw = lerpAngle(l.yaw, yawOf(bus.x - x, bus.z - z), ease(2.5, dt));
         else if (l.fear <= 0) l.yaw = lerpAngle(l.yaw, want, ease(talks ? 2.5 : 6, dt));

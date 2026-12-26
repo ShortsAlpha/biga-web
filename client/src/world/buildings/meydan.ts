@@ -120,6 +120,7 @@ function kapaliCarsi(c: Ctx): void {
       for (const u of [a + 1, b - 1]) { const p = f.p(u, 0, 4), y = yer(c, p[0], p[2]); f.box(g, u - 0.75, u + 0.75, y - 0.2, y + 0.42, 3.75, 4.2, { layer: 'WOOD', col: [150, 86, 60] }, 'uB'); citle(c, f, u - 0.72, u + 0.72, y + 0.4, 3.98, 0.5); }
     } }
 
+  E[2]!.rect(g, 0, E[2]!.len, bot, Y + 5, 0, pg); // doğu kanat ile revak arasındaki pah
   // --- Altınbaş
   altinbas(c, aE!);
   // --- revaklı alçak çarşı: batı kütlesi yolla birlikte biraz yüksekte
@@ -152,7 +153,9 @@ function altinbas(c: Ctx, aE: Frame): void {
   { const q = xz([...B(-0.15, 0.1)].reduce<V3>((a, v, i) => (i ? [a[0], 0, v] : [v, 0, 0]), [0, 0, 0]), F.p(0, 0, -0.1), Df.p(0, 0, -0.1), Wf.p(Wf.len, 0, -0.1)), t = tris(q); flatPoly(g, t.pts, t.t, y4, { layer: 'FLAT', col: [196, 192, 180] }); }
   // zemin: geride iki kepenk, traverten ayaklar
   const d = -1.18; F.rect(g, 0, L - 2.7, low, y1, d, tr); for (const [a, b] of [[0.75, 4.75], [5.7, 9.05]] as const) { F.rect(g, a, b, Y - 0.35, y1, d + 0.03, { layer: 'SHUTTER', col: [240, 218, 166] }); if (lod < 2) putText(o.text, F, 'HER GÜN HİZMETİNİZDE', (a + b) / 2, Y + 2.35, 0.17, b - a - 1, d + 0.05, { font: FONT.dar, col: [206, 40, 34] }); }
-  for (const [a, b] of [[0, 0.72], [4.78, 5.67], [9.08, 9.95]] as const) F.box(g, a, b, low, y1, d, -0.35, tr, 'tu'); const wi = Frame.edge(...B(2.6, 1.2), ...B(2.6, 15)); wi.rect(g, 0, wi.len, low, y1, 0, tr); for (const [a, b] of [[1, 4.4], [5.4, 8.8], [9.8, 13]] as const) wi.rect(g, a, b, c.hAt(...xy(wi, a, 0.5)) + 0.35, y1 - 0.1, 0.03, { layer: 'SHUTTER', col: [222, 200, 152] });
+  for (const [a, b] of [[0, 0.72], [4.78, 5.67], [9.08, 9.95]] as const) { F.box(g, a, b, low, y1, d, -0.35, tr, 'tu'); c.solidRing(xz(F.p(a, 0, d), F.p(a, 0, -0.35), F.p(b, 0, -0.35), F.p(b, 0, d)), low, y1); } const wi = Frame.edge(...B(2.6, 1.2), ...B(2.6, 15)); wi.rect(g, 0, wi.len, low, y1, 0, tr); for (const [a, b] of [[1, 4.4], [5.4, 8.8], [9.8, 13]] as const) wi.rect(g, a, b, c.hAt(...xy(wi, a, 0.5)) + 0.35, y1 - 0.1, 0.03, { layer: 'SHUTTER', col: [222, 200, 152] });
+  aE.rect(g, 0, aE.len + 0.05, low, y1, 0, tr); // doğu yanın zemin katı; kapalı köşe, fotoğraflarda görünmüyor
+  c.solidRing(xz(F.p(0, 0, 0), F.p(L, 0, 0), Wf.p(Wf.len, 0, 0), Df.p(0, 0, 0)), y1, y4); // haritadaki çevre zaten zemin katınki: batıda ve önde üst kütlenin altından geçilir, kütlenin kendisi ayrıca katı
   // pano: kendi çizimimiz, tek taş yüzük ve ad
   const pano = (f: Frame, a: number, b: number, bg: RGB, big: boolean) => {
     f.box(g, a, b, y2 + 0.02, y3, 0, 0.14, col([226, 230, 232]), ''); f.rect(g, a + 0.1, b - 0.1, y2 + 0.1, y3 - 0.08, 0.15, board(bg)); if (lod === 2) return; const m = (a + b) / 2, w = b - a, yo = (y2 + y3) / 2, wh = glow([250, 252, 252]);
@@ -249,7 +252,7 @@ function meydanEsyasi(c: Ctx): void {
   // uzun, kavisli koyu lambalar: kuzey kaldırımı
   for (const t of [20, 34, 48, 62]) { const l = -5, p = yol(t, l), y = c.hAt(...p), n = lod ? 5 : 10, q = (k: number): V3 => { const a = (k / n) * 1.45, r = 3.3; const e = yol(t, l + r * (1 - Math.cos(a))); return [e[0], y + 5 + Math.sin(a) * r * 0.95, e[1]]; }; lathe(g, p[0], p[1], [[0.11, y - 0.2], [0.1, y + 1.2], [0.06, y + 5.05]], lod ? 6 : 10, col([36, 38, 42])); for (let k = 0; k < n; k++) bar(c, q(k), q(k + 1), 0.04, col([36, 38, 42])); const e = q(n); kutu(c, e[0], e[2] + 0.35, 0.2, 0.75, e[1] - 0.06, e[1] + 0.04, col([36, 38, 42])); kutu(c, e[0], e[2] + 0.38, 0.14, 0.6, e[1] - 0.075, e[1] - 0.06, glow([255, 240, 206])); c.solidRing(ring(p[0], p[1], 0.14, 6)); }
   // tel örgülü köşede sarı trafo kabini
-  { const y = c.hAt(57.8, 100.4); kutu(c, 57.9, 100.5, 1.9, 1.3, y - 0.2, y + 2, col([236, 204, 62])); kutu(c, 57.9, 100.5, 2, 1.4, y + 2, y + 2.08, col([210, 180, 50])); Frame.at(58.86, 100.5, 0, -1).rect(g, -0.5, 0.5, y + 0.2, y + 1.7, 0.01, col([120, 176, 206])); const r: [number, number][] = [[55.9, 98.7], [59.7, 98.9], [59.7, 102.3]]; for (let i = 0; i < 2; i++) { const f = Frame.edge(r[i]![0], r[i]![1], r[i + 1]![0], r[i + 1]![1]); const Y = c.hAt(...xy(f, f.len / 2, 0)); f.pic(o.cut, 0, f.len, Y, Y + 1.7, 0, { layer: 'GRILLE', mode: MODE.SUBREP, variant: 3, col: [46, 84, 62] }, Math.round(f.len / 0.9)); for (let u = 0; u <= f.len + 0.01; u += f.len / 2) { const p = f.p(u, 0, 0); kutu(c, p[0], p[2], 0.07, 0.07, Y - 0.2, Y + 1.8, col([40, 74, 54])); } } c.solidRing([55.9, 98.7, 59.7, 98.9, 59.7, 102.4, 55.9, 102.3]); }
+  { const y = c.hAt(57.8, 100.4); kutu(c, 57.9, 100.5, 1.9, 1.3, y - 0.2, y + 2, col([236, 204, 62])); kutu(c, 57.9, 100.5, 2, 1.4, y + 2, y + 2.08, col([210, 180, 50])); Frame.at(58.86, 100.5, 0, -1).rect(g, -0.5, 0.5, y + 0.2, y + 1.7, 0.01, col([120, 176, 206])); const r: [number, number][] = [[55.9, 98.7], [59.7, 98.9], [59.7, 102.3]]; for (let i = 0; i < 2; i++) { const f = Frame.edge(r[i]![0], r[i]![1], r[i + 1]![0], r[i + 1]![1]); const Y = c.hAt(...xy(f, f.len / 2, 0)); f.pic(o.cut, 0, f.len, Y, Y + 1.7, 0, { layer: 'GRILLE', mode: MODE.SUBREP, variant: 3, col: [46, 84, 62] }, Math.round(f.len / 0.9)); for (let u = 0; u <= f.len + 0.01; u += f.len / 2) { const p = f.p(u, 0, 0); kutu(c, p[0], p[2], 0.07, 0.07, Y - 0.2, Y + 1.8, col([40, 74, 54])); } } c.solidRing([56.95, 99.85, 58.85, 99.85, 58.85, 101.15, 56.95, 101.15]); for (let i = 0; i < 2; i++) { const f = Frame.edge(r[i]![0], r[i]![1], r[i + 1]![0], r[i + 1]![1]); c.solidRing(xz(f.p(0, 0, -0.06), f.p(0, 0, 0.06), f.p(f.len, 0, 0.06), f.p(f.len, 0, -0.06))); } }
   { const y = c.hAt(62.6, 65.4); kutu(c, 62.6, 65.4, 1.1, 0.5, y - 0.1, y + 1.25, col([176, 180, 176]), 0, 1); kutu(c, 62.3, 66.5, 0.6, 0.6, y - 0.1, y + 0.95, col([36, 92, 190])); c.solidRing([62.2, 64.8, 63, 64.8, 63, 66.9, 62, 66.9]); }
 }
 /** Koyu kahve otobüs durağı: kemerli çatı, iki ucunda ışıklı reklam panosu, içinde oturak. */
@@ -260,7 +263,7 @@ function durak(c: Ctx): void {
   f.rect(g, -L / 3, L / 3, y + 0.4, y + 2.1, 0, { layer: 'WHITE', mode: MODE.SIGN, variant: 1, col: [120, 132, 138] }); f.box(g, -L + 0.5, L - 0.5, y + 0.42, y + 0.48, 0.1, 0.5, { layer: 'WOOD', col: [150, 104, 70] }, 'B'); for (const u of [-1.6, 0, 1.6]) f.box(g, u - 0.03, u + 0.03, y - 0.1, y + 0.42, 0.25, 0.35, br, 'tuB');
   const pano = (u: number, bg: RGB, fg: RGB, l: string[]) => { const p = f.p(u, 0, D / 2), k = Frame.at(p[0], p[2], f.tz, -f.tx), b = Frame.at(p[0], p[2], -f.tz, f.tx); for (const q of [k, b]) { q.box(g, -0.68, 0.68, y + 0.25, y + 2.15, 0, 0.07, br); q.rect(g, -0.6, 0.6, y + 0.34, y + 2.06, 0.075, board(bg)); l.forEach((t, i) => putText(c.o.text, q, t, 0, y + 1.7 - i * 0.3, 0.17, 1.05, 0.085, { font: FONT.kalin, col: fg, lit: 0.01 })); } };
   pano(-L, [196, 24, 30], WHITE, ['18 MART\'TAN', '30 AĞUSTOS\'A']); pano(L, [238, 178, 34], [40, 34, 30], ['BİGA', 'BELEDİYESİ']);
-  c.solidRing(xz(f.p(-L - 0.1, 0, -0.1), f.p(-L - 0.1, 0, 0.12), f.p(L + 0.1, 0, 0.12), f.p(L + 0.1, 0, -0.1)));
+  c.solidRing(xz(f.p(-L / 3, 0, -0.08), f.p(L / 3, 0, -0.08), f.p(L / 3, 0, 0.08), f.p(-L / 3, 0, 0.08))); c.solidRing(xz(f.p(-L + 0.5, 0, 0.1), f.p(L - 0.5, 0, 0.1), f.p(L - 0.5, 0, 0.5), f.p(-L + 0.5, 0, 0.5)), y - 1, y + 0.48); for (const u of [-L, L]) c.solidRing(xz(f.p(u - 0.08, 0, -0.05), f.p(u + 0.08, 0, -0.05), f.p(u + 0.08, 0, D), f.p(u - 0.08, 0, D)));
 }
 /** Sarı arabalı seyyar tezgâh: önü otomobil burnu, kırmızı çatı, siyah tekerler. */
 function tezgah(c: Ctx): void {
@@ -335,7 +338,7 @@ function ilceSaglik(c: Ctx): void {
   gu.forEach((f) => { f.box(g, -0.2, f.len + (f.len > 20 ? 0.9 : 0.2), y2 - 0.1, y2 + 0.12, 0, 1.35, be, ''); f.box(g, -0.2, f.len + (f.len > 20 ? 0.9 : 0.2), y2 + 0.12, y2 + 0.95, 1.18, 1.35, { layer: 'PLASTER_OLD', col: [222, 204, 164] }, 'B'); });
   const f = gu.reduce((a, k) => (k.len > a.len ? k : a), gu[0]!), m = 4.2, gy = (u: number, d: number) => c.hAt(...xy(f, u, d)); // girişin yeri: batı ucuna yakın
   if (lod < 2) {
-    for (const u of [m - 2.7, m - 0.95, m + 1.15, m + 2.7]) f.box(g, u - 0.2, u + 0.2, bot, y2, 0.8, 1.2, be, 'tu'); f.box(g, m - 3, m + 3, bot, y + 0.05, 0, 1.5, mermer([206, 204, 198]), 'u'); const n = 4; for (let k = 1; k <= n; k++) f.box(g, m - 3, m + 3, bot, y + 0.05 - (k * (y + 0.05 - gy(m, 3))) / (n + 1), 1.5, 1.5 + k * 0.32, mermer([214, 212, 206]), 'u');
+    for (const u of [m - 2.7, m - 0.95, m + 1.15, m + 2.7]) f.box(g, u - 0.2, u + 0.2, bot, y2, 0.8, 1.2, be, 'tu'); f.box(g, m - 3, m + 3, bot, y + 0.05, 0, 1.5, mermer([206, 204, 198]), 'u'); c.solidRing(xz(f.p(m - 3, 0, 0), f.p(m - 3, 0, 2.1), f.p(m + 3, 0, 2.1), f.p(m + 3, 0, 0)), bot, y + 0.05); const n = 4; for (let k = 1; k <= n; k++) f.box(g, m - 3, m + 3, bot, y + 0.05 - (k * (y + 0.05 - gy(m, 3))) / (n + 1), 1.5, 1.5 + k * 0.32, mermer([214, 212, 206]), 'u');
     vitrin(c, f, m - 1.5, m + 1.6, y + 0.05, y + 2.75, 0.1, 'S_OFFICE', [206, 208, 204], 4, 0.4, 2); f.box(g, m - 1.75, m + 1.55, y2 - 0.05, y2 + 1.35, 1.36, 1.44, board([28, 28, 32])); ['T.C.', 'SAĞLIK BAKANLIĞI', 'BİGA İLÇE SAĞLIK', 'MÜDÜRLÜĞÜ'].forEach((t, i) => putText(o.text, f, t, m - 0.1, y2 + 1.06 - i * 0.31, 0.19, 2.9, 1.46, { font: FONT.kalin, col: [238, 238, 234] }));
   }
   // taş bahçe duvarı: kiremit harpuşta, tuğla babalar, küre lambalar

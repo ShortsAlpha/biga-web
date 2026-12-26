@@ -74,6 +74,7 @@ export class Collision {
         const wx = p[j]! - a.x, wz = p[j + 1]! - a.z, u = (wx * ez - wz * ex) / d, v = (wx * dz - wz * dx) / d; if (u < 0 || u >= t || v < 0 || v > 1) continue; const y = a.y + dy * u; if (y > g.y0 && y < g.y1) t = u;
       }
       if (dy < 0 && a.y > g.y1 && b.y < g.y1) { const u = (g.y1 - a.y) / dy, x = a.x + dx * u, z = a.z + dz * u; if (u < t && inside(x, z, p)) t = u; } // down onto a roof
+      if (dy > 0 && a.y < g.y0 && b.y > g.y0) { const u = (g.y0 - a.y) / dy, x = a.x + dx * u, z = a.z + dz * u; if (u < t && inside(x, z, p)) t = u; } // up into what hangs over a passage
     }
     const near = [...new Set([...this.s.decksAt(a.x, a.z), ...this.s.decksAt(b.x, b.z)])], n = Math.max(2, Math.ceil(L / 0.6)); let under: boolean[] | null = null;
     for (let i = 0; i <= n; i++) {
