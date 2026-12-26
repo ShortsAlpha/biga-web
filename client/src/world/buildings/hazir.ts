@@ -1,8 +1,9 @@
 // Binaların hazır hazırlığı: komşuluk çözümlemesi, katı parçalar ve elle modellerin sorduğu yükseklikler. Her oyuncuda aynıdır, saniyeler sürer;
-// yayın derlemesi bir kez hesaplar (tools/bina.mjs), işçi dosyadan okur. Dosya yoksa ya da başka bir haritaya aitse her şey eskisi gibi tarayıcıda hesaplanır.
+// yayın derlemesi bir kez hesaplar (tools/hazirla.mjs), işçi dosyadan okur. Dosya yoksa ya da başka bir haritaya aitse her şey eskisi gibi tarayıcıda hesaplanır.
 import type { Building, WorldData } from '@shared/world';
 import type { Baked } from '../bake';
-import { pack, thaw, unpack } from '../pack';
+export { STRIDE } from '../layout';
+import { dataKey, pack, thaw, unpack } from '../pack';
 import { Surface } from '../surface';
 import { Builder, type HeightMap } from './builder';
 import { newOut } from './geo';
@@ -26,6 +27,8 @@ export function open(f: BinaFile, data: WorldData): Ready {
 }
 export const read = (b: ArrayBuffer): BinaFile => unpack<BinaFile>(b);
 
+/** Hazır zemin bu haritadan mı kuruldu? Yalnız derlemede. */
+export const fits = (json: string, ground: ArrayBuffer): boolean => { const k = unpack<Baked>(ground).key; return k === dataKey(json, Number(k.split('|')[2])); };
 /** Yalnız derlemede çalışır. Elle modeller her düzeyde bir kez kurulur; sordukları yükseklik ve yol gözleri dosyaya yazılır. */
 export function bakeBuildings(json: string, key: string, ground: ArrayBuffer): Uint8Array {
   const data = JSON.parse(json) as WorldData, s = new Surface(data, thaw(unpack<Baked>(ground))), heightAt = (x: number, z: number) => s.groundAt(x, z, s.h(x, z) + 0.4), frame = frameOf(data.meta.bounds), hm: HeightMap = { ...frame, h: new Float32Array(frame.cols * frame.rows) };

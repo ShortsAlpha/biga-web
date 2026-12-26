@@ -84,6 +84,9 @@ try {
   await Promise.all([a, c].map((p) => p.until(`document.querySelector('.time')?.textContent.startsWith('11:0')`)));
   check('saat herkes için değişiyor', true);
 
+  // Entering ends with a flight down into the street; before that nobody walks.
+  await Promise.all([a, c].map((p) => p.until(`document.querySelector('.hud:not(.air)')`)));
+
   // On foot, seen from the other side.
   const s0 = await state(a);
   await c.run(`__biga.teleport(${s0.x + 3}, ${s0.z + 3}, ${s0.yaw})`);
@@ -172,10 +175,12 @@ try {
   await sleep(700);
   await a.shot('tests/shots/7-gece.png');
   await a.press('KeyM');
-  await a.until(`document.querySelector('.bigmap')`);
+  await a.until(`document.querySelector('.sky') && document.querySelector('.over')?.style.opacity === '1'`);
   await sleep(400);
   await a.shot('tests/shots/8-harita.png');
   await a.press('KeyM');
+  await a.until(`document.querySelector('.hud:not(.air)')`);
+  check('haritadan sokağa dönüyor', true);
   await a.run('__biga.setHour(null)');
 
   // The driver leaves the town: slowed, told, and free to come back. The stand-in's bridge street leads out to the east.
@@ -206,9 +211,12 @@ try {
       check('sınırda durduruluyor', last.border > -0.5 && last.border < 25 && told, `${last.border.toFixed(1)} m, en sert ${hardest.toFixed(1)} m/s²`);
       check('sınır duvar gibi değil', hardest < 14);
       await a.down('KeyS');
-      await sleep(2500);
+      // It may still be rolling towards the border: first it brakes, then it backs away from the nearest point it got to.
+      let nearest = last.border;
+      let back = 0;
+      for (let i = 0; i < 40 && back <= 4; i++) await sleep(200), ({ border: back } = await state(a)), (nearest = Math.min(nearest, back)), (back -= nearest);
       await a.up('KeyS');
-      check('sınırdan geri dönülebiliyor', (await state(a)).border > last.border + 4);
+      check('sınırdan geri dönülebiliyor', back > 4, `${back.toFixed(1)} m`);
     }
   }
   const stats = await Promise.all([a, c].map((p) => p.run('__biga.stats()')));

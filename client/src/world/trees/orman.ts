@@ -3,6 +3,7 @@ import { programsOf } from '../../render/programs';
 import type { Quality } from '../types';
 import { aside, Blit, openSheets, shrinkMaterial } from './doku';
 import { bakeMaterial, farDepth, farMaterial, makeUniforms, meshDepth, meshMaterial, SIDES, type Uniforms } from './malzeme';
+import { timed } from '../olcum';
 import { LEAF_MEAN } from './ort';
 import type { Built, ModelInfo } from './uret';
 
@@ -22,7 +23,12 @@ class Multi extends THREE.Mesh {
   end(): number { if (this.changed) this._indirectTexture.needsUpdate = true; return this.n; }
 }
 
-const grow = (set: 'agac' | 'cali', light: number, only: string[]) => new Promise<Built>((ok, no) => { const w = new Worker(new URL('./isci.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<Built>) => { w.terminate(); ok(e.data); }; w.onerror = (e) => { w.terminate(); no(new Error('Ağaçlar üretilemedi: ' + e.message)); }; w.postMessage({ set, light, only }); });
+/** Meshes on their way: started before it is known where the trees stand. Taken once, the arrays go to the graphics card. */
+const growing = new Map<string, Promise<Built>>();
+const nameOf = (set: string, light: number, only: string[]) => `${set}/${light}/${[...new Set(only)].sort().join()}`;
+export function startGrowing(set: 'agac' | 'cali', q: Quality, only: string[]): void { const k = nameOf(set, LEVEL[q].keep, only); if (!only.length || growing.has(k)) return; const p = timed(`ağaç büyütme ${set}`, raise(set, LEVEL[q].keep, only)); p.catch(() => {}); growing.set(k, p); }
+const grow = (set: 'agac' | 'cali', light: number, only: string[]): Promise<Built> => { const k = nameOf(set, light, only), p = growing.get(k); growing.delete(k); return p ?? raise(set, light, only); };
+const raise = (set: 'agac' | 'cali', light: number, only: string[]) => new Promise<Built>((ok, no) => { const w = new Worker(new URL('./isci.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<Built>) => { w.terminate(); ok(e.data); }; w.onerror = (e) => { w.terminate(); no(new Error('Ağaçlar üretilemedi: ' + e.message)); }; w.postMessage({ set, light, only }); });
 
 export class Forest {
   readonly group = new THREE.Group(); readonly u: Uniforms; readonly models: ModelInfo[]; readonly count: number;

@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { lampLit } from '../../world/shared';
 import { clamp, lerp, pick, smooth } from '../math';
 import { B, BONES, CUT, SLOT, figure, type Level, type Shape } from './body/figure';
+import { gather, shiftOf, worn, type Arrays } from './body/gather';
 import type { Corners } from './body/loft';
-import { BOTTOM, FACE, HIGH, STEP, TOP, WIDE, paint } from './body/paint';
+import { BOTTOM, FACE, HIGH, TOP, WIDE, paint } from './body/paint';
 
 /** One body for players, passers-by and the people of the shops: 1.76 m tall, looking towards -z. The shape is in body/. */
 export { BONES, SLOT };
@@ -17,8 +18,8 @@ const THIGH = 0.4;
 const SHIN = 0.415;
 const HIP = 0.9;
 
-/** Head wear: short hair, long hair, headscarf, flat cap. */
-export type Style = 0 | 1 | 2 | 3;
+/** Head wear: short hair, long hair, headscarf, flat cap, printed scarf of the village. */
+export type Style = 0 | 1 | 2 | 3 | 4;
 export interface Look {
   top: string; bottom: string; skin: string; hair: string; shoe: string; style: Style; size: number;
   /** Which garment, hair cut and face; see TOP, BOTTOM, CUT and FACE. */
@@ -50,7 +51,7 @@ export function randomLook(rnd: () => number): Look {
   const covered = style === 2 && top === TOP.tisort ? TOP.gomlek : top;
   const bottom = woman && rnd() < (style === 2 ? 0.7 : 0.28) ? BOTTOM.etek : pick(rnd, old ? [BOTTOM.kumas, BOTTOM.kumas, BOTTOM.kot] : [BOTTOM.kot, BOTTOM.kot, BOTTOM.kumas]);
   return {
-    style, size: woman ? lerp(0.89, 0.97, rnd()) : lerp(0.95, 1.05, rnd()),
+    style: style === 2 && old ? 4 : style, size: woman ? lerp(0.89, 0.97, rnd()) : lerp(0.95, 1.05, rnd()),
     top: pick(rnd, covered === TOP.tisort ? TEES : covered === TOP.gomlek ? SHIRTS : covered === TOP.kazak ? KNITS : JACKETS),
     bottom: pick(rnd, bottom === BOTTOM.etek ? SKIRTS : bottom === BOTTOM.kot ? JEANS : CLOTH),
     skin: pick(rnd, SKIN), shoe: pick(rnd, SHOES),
@@ -78,19 +79,6 @@ export function skeleton(): { bones: THREE.Bone[]; skeleton: THREE.Skeleton } {
   return { bones, skeleton: new THREE.Skeleton(bones) };
 }
 
-/** Is a corner part of what this person wears? */
-const worn = (c: Corners, v: number, l: { style: number; wear: Look['wear'] }): boolean => {
-  if (c.style[v]! >= 0 && c.style[v] !== l.style) return false;
-  const n = c.need[v]!;
-  if (!n) return true;
-  const k = n >> 8 === 1 ? l.wear.top : n >> 8 === 2 ? l.wear.bottom : l.wear.cut;
-  return ((n >> k) & 1) === 1;
-};
-const shiftOf = (c: Corners, v: number, w: Look['wear']): number => {
-  const s = c.shift[v]!;
-  return s === STEP.face ? s * w.face : c.slot[v] === SLOT.top ? s * w.top : s * Math.min(w.bottom, 2);
-};
-
 /** Adds the painted cloth, skin and hair to a material that has `uv` and a roughness per corner (`vRough`). */
 export function painted(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   const p = paint();
@@ -99,8 +87,8 @@ export function painted(m: THREE.MeshStandardMaterial): THREE.MeshStandardMateri
   m.normalScale.set(0.9, 0.9);
   return m;
 }
-/** The picture is no colour of its own: below a half it darkens the garment, above it leads towards white, a half changes nothing. */
-export const MAP_GLSL = 'vec3 cloth = texture2D(map, vMapUv).rgb; diffuseColor.rgb = mix(diffuseColor.rgb * cloth * 2.0, mix(diffuseColor.rgb, vec3(0.9), max(cloth * 2.0 - 1.0, 0.0)), step(0.502, cloth));'
+/** The picture is no colour of its own: below a half it darkens the garment, above it lightens it, a half changes nothing. Only what is nearly white there is white on any cloth: buttons, seams, prints; light strands leave dark hair dark. */
+export const MAP_GLSL = 'vec3 cloth = texture2D(map, vMapUv).rgb; vec3 pale = max(cloth * 2.0 - 1.0, 0.0); diffuseColor.rgb = mix(diffuseColor.rgb * cloth * 2.0, vec3(0.9), pale * pale * (3.0 - 2.0 * pale));'
 /**
  * Street lamps on people: players, walkers and npc/ alike. On skin, itself reddish, the full orange of the lamps gives a clay
  * colour no eye would see there, so a part of the tint is taken out again.
@@ -114,31 +102,35 @@ export const ROUGH_GLSL = 'float roughnessFactor = vRough;';
 /** A person with its own skeleton and colours, for players. */
 export function buildPerson(look: Look, level: Level = 2): { mesh: THREE.SkinnedMesh; bones: THREE.Bone[] } {
   const c = figure(level, look.shape, { style: look.style, wear: [look.wear.top, look.wear.bottom, look.wear.cut] });
-  const colours = new Map<number, THREE.Color>(([[SLOT.skin, look.skin], [SLOT.top, look.top], [SLOT.bottom, look.bottom], [SLOT.shoe, look.shoe], [SLOT.hair, look.hair], [SLOT.dark, '#17100d'], [SLOT.eye, '#f1ede6'], [SLOT.sole, look.shoe === '#d9d8d4' ? '#e8e6e0' : '#2a2725']] as const).map(([k, v]) => [k, new THREE.Color(v)]));
-  const out = { pos: [] as number[], nor: [] as number[], uv: [] as number[], col: [] as number[], bi: [] as number[], bw: [] as number[], rough: [] as number[] };
-  for (let v = 0; v < c.slot.length; v++) {
-    if (!worn(c, v, look)) continue;
-    out.pos.push(c.pos[v * 3]!, c.pos[v * 3 + 1]!, c.pos[v * 3 + 2]!);
-    out.nor.push(c.nor[v * 3]!, c.nor[v * 3 + 1]!, c.nor[v * 3 + 2]!);
-    out.uv.push((c.uv[v * 2]! + shiftOf(c, v, look.wear)) / WIDE, c.uv[v * 2 + 1]! / HIGH);
-    const k = colours.get(c.slot[v]!)!;
-    out.col.push(k.r, k.g, k.b);
-    out.bi.push(c.bone[v * 2]!, c.bone[v * 2 + 1]!, 0, 0);
-    out.bw.push(1 - c.weight[v]!, c.weight[v]!, 0, 0);
-    out.rough.push(c.rough[v]!);
-  }
+  return personMesh(gather(c, look));
+}
+/** A picture that belongs to one person: true colours, and its normals. Corners with `u` from OWN on lie in it, in its pixels. */
+export interface OwnPaint { map: THREE.Texture; normal: THREE.Texture; size: number }
+let none: OwnPaint | null = null;
+const nothing = (): OwnPaint => {
+  if (none) return none;
+  const dot = (...c: number[]) => {
+    const t = new THREE.DataTexture(new Uint8Array(c), 1, 1);
+    t.needsUpdate = true;
+    return t;
+  };
+  return (none = { map: dot(255, 255, 255, 255), normal: dot(128, 128, 255, 255), size: 1 });
+};
+const OWN_NORMAL = THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'mix(texture2D(normalMap, vNormalMapUv), texture2D(uOwnN, vNormalMapUv - vec2(2.0, 0.0)), step(1.5, vNormalMapUv.x))');
+/** Something that is drawn in one call. */
+export function personMesh(a: Arrays, own: OwnPaint = nothing()): { mesh: THREE.SkinnedMesh; bones: THREE.Bone[] } {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(out.nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(out.uv, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3));
-  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(out.bi, 4));
-  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(out.bw, 4));
-  g.setAttribute('aRough', new THREE.Float32BufferAttribute(out.rough, 1));
+  for (const [name, list, size] of [['position', a.pos, 3], ['normal', a.nor, 3], ['uv', a.uv, 2], ['color', a.col, 3], ['skinIndex', a.bi, 4], ['skinWeight', a.bw, 4], ['aRough', a.rough, 1]] as const) g.setAttribute(name, new THREE.BufferAttribute(list, size));
   const mat = painted(new THREE.MeshStandardMaterial({ vertexColors: true }));
   mat.onBeforeCompile = (s) => {
+    s.uniforms.uOwn = { value: own.map };
+    s.uniforms.uOwnN = { value: own.normal };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough; varying float vRough;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvRough = aRough;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRough;').replace('#include <map_fragment>', MAP_GLSL).replace('#include <roughnessmap_fragment>', ROUGH_GLSL);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRough; uniform sampler2D uOwn; uniform sampler2D uOwnN;')
+      .replace('#include <map_fragment>', `diffuseColor.rgb *= vColor.rgb; vec3 worn = diffuseColor.rgb * texture2D(uOwn, vMapUv - vec2(2.0, 0.0)).rgb; ${MAP_GLSL} diffuseColor.rgb = mix(diffuseColor.rgb, worn, step(1.5, vMapUv.x));`)
+      // Already in it: white in the picture has to stay white on any cloth.
+      .replace('#include <color_fragment>', '')
+      .replace('#include <normal_fragment_maps>', OWN_NORMAL).replace('#include <roughnessmap_fragment>', ROUGH_GLSL);
     lampOnPeople(s);
   };
   mat.customProgramCacheKey = () => 'insan';
@@ -191,7 +183,7 @@ export function crowdGeometry(detail: boolean, woman = false): THREE.BufferGeome
   const c = figure(detail ? 1 : 0, { fem: woman ? 1 : 0, fat: 0, cut: 0.3 });
   const wear = { top: TOP.gomlek as number, bottom: BOTTOM.kumas as number, cut: 0, face: woman ? FACE.kadin as number : FACE.erkek };
   const keep: number[] = [];
-  for (let v = 0; v < c.slot.length; v++) if ([0, 1, 2, 3].some((style) => worn(c, v, { style, wear }))) keep.push(v);
+  for (let v = 0; v < c.slot.length; v++) if ([0, 1, 2, 3, 4].some((style) => worn(c, v, { style, wear }))) keep.push(v);
   const g = new THREE.BufferGeometry();
   const set = (name: string, size: number, f: (v: number) => number[]) => g.setAttribute(name, new THREE.Float32BufferAttribute(keep.flatMap(f), size));
   // Their shader knows no eyes and soles; the nearest slot stands in until it reads the picture.

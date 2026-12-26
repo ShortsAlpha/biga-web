@@ -3,9 +3,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { WorldData } from '@shared/world';
 import { Border, heart, playArea } from '../client/src/game/border';
 import { AWARE, DRAWN, Flow, Street, type Blocker, type Eye, type Mover } from '../client/src/game/flow';
-import { buildLines } from '../client/src/game/lines';
+import { laidOut } from './laidout';
 import { buildPeople, strollerAt } from '../client/src/game/people';
 import { sidestep, type Step, type Threat } from '../client/src/game/sidestep';
+import { signalsOf } from '../client/src/game/signals';
 import { SPECS } from '../client/src/game/specs';
 import { stubData } from '../client/src/game/stub';
 import { buildTraffic, kerb, place, trafficFor, type Loop, type Spot } from '../client/src/game/traffic';
@@ -18,8 +19,11 @@ const border = new Border(playArea(town));
 const allowed = (x: number, z: number) => border.contains(x, z, 3);
 let loops: Loop[];
 beforeAll(async () => {
-  loops = [...buildLines(town, allowed).loops, ...(await buildTraffic(town, trafficFor(town), heart(town), allowed))];
-}, 120_000);
+  if (real) {
+    const all = await laidOut();
+    loops = [...all.lines.loops, ...all.loops];
+  } else loops = await buildTraffic(town, trafficFor(town), heart(town), allowed);
+}, 600_000);
 
 const LIMITS: Record<string, number> = { trunk: 90, motorway: 90, trunk_link: 90, primary: 50, secondary: 50, tertiary: 50, unclassified: 50 };
 /** Class of the street under a place, by squares. */
@@ -85,7 +89,7 @@ describe('speeds', () => {
 
 /** Runs a street for one player, 60 pictures a second with a stutter now and then. */
 function run(cars: Mover[], from: number, to: number, stutter: boolean, at: (t: number) => { eyes: Eye[]; blockers: Blocker[] }, each: (t: number, dt: number) => void): void {
-  const street = new Street(cars);
+  const street = new Street(cars, signalsOf(town));
   let n = 0;
   for (let t = from; t < to; ) {
     const dt = stutter && ++n % 240 === 200 ? 1 : 1 / 60;
@@ -101,7 +105,7 @@ describe('a car that is held up', () => {
   it('stops in time, waits, and then never drives faster than usual, stutters or not', () => {
     let [closest, ratio, fastest, hardest] = [Infinity, 0, 0, 0];
     for (const stutter of [false, true])
-      for (const l of loops.filter((x) => !x.fixed).slice(0, 40)) {
+      for (const l of loops.filter((x) => !x.fixed && !x.gates).slice(0, 40)) {
         const t0 = 1000 - l.phase;
         // Somewhere it really drives.
         let s = 40;
@@ -114,7 +118,8 @@ describe('a car that is held up', () => {
         const begin = t0 + s - 14;
         run([c], begin, begin + 100, stutter, (t) => ({ eyes: [{ ...me[0]!, ...(t > begin + 46 ? { x: c.spot.x, z: c.spot.z } : {}) }], blockers: t < begin + 46 ? [{ x: wall.x, z: wall.z, r: 0.9, vx: 0, vz: 0, still: false }] : [] }), (t, dt) => {
           const v = last ? Math.hypot(c.spot.x - last.x, c.spot.z - last.z) / dt : 0;
-          if (t < begin + 46 && !c.flow.side) closest = Math.min(closest, Math.hypot(c.spot.x - wall.x, c.spot.z - wall.z) - SPECS[l.kind].length / 2 - 0.9);
+          // Not when it comes by in the other direction, on its way to a turning place.
+          if (t < begin + 46 && !c.flow.side && Math.cos(c.spot.yaw - wall.yaw) > 0.7) closest = Math.min(closest, Math.hypot(c.spot.x - wall.x, c.spot.z - wall.z) - SPECS[l.kind].length / 2 - 0.9);
           if (last && t > begin + 46) {
             ratio = Math.max(ratio, v / Math.max(3, last.v, c.spot.v));
             fastest = Math.max(fastest, v * 3.6);
@@ -138,7 +143,7 @@ describe('a car that is held up', () => {
   }, 120_000);
 
   it('brakes hard for somebody who steps in front of it, and follows a slow player at a distance', () => {
-    const l = loops.find((x) => !x.fixed && x.kind === 'sedan')!;
+    const l = loops.find((x) => !x.fixed && !x.gates && x.kind === 'sedan')!;
     let s = 0;
     for (let i = 0; i < 480 && !s; i++) if ([0, 2, 4, 6].every((k) => place(l, i + k - l.phase, spot()).v > 7)) s = i;
     const t0 = s - l.phase;
@@ -150,7 +155,7 @@ describe('a car that is held up', () => {
     expect(near).toBeGreaterThan(0);
     // The player drives the same way at 60 % of the speed.
     let gap = Infinity;
-    for (const o of loops.filter((x) => !x.fixed).slice(0, 25))
+    for (const o of loops.filter((x) => !x.fixed && !x.gates).slice(0, 25))
       for (const stutter of [false, true]) {
         const d = mover(o);
         const from = 40 - o.phase;
@@ -170,7 +175,7 @@ describe('a car that is held up', () => {
 
   it('takes up its timetable only where nobody can see it', () => {
     const cars = loops.filter((x) => !x.fixed).slice(0, 80).map(mover);
-    const street = new Street(cars);
+    const street = new Street(cars, signalsOf(town));
     const eye = { id: 1, x: heart(town).x, z: heart(town).z };
     for (const c of cars) c.flow.lag = 9;
     let back = 0;
@@ -191,7 +196,7 @@ describe('a car that is held up', () => {
 
   it('does not believe a stranger who wants to stop the traffic of others', () => {
     const cars = loops.filter((x) => !x.fixed).slice(0, 80).map(mover);
-    const street = new Street(cars);
+    const street = new Street(cars, signalsOf(town));
     const me = { id: 1, x: heart(town).x, z: heart(town).z };
     const far = { id: 2, x: me.x + 5000, z: me.z };
     const lies = cars.map((_, i): [number, number, number, number] => [i, 5, 0, 0]);
@@ -214,7 +219,7 @@ describe('a car that is held up', () => {
     const block = [{ x: wall.x, z: wall.z, r: 0.45, vx: 0, vz: 0, still: false }];
     const eyes: Eye[] = [{ id: 1, x: wall.x + 40, z: wall.z }, { id: 2, x: wall.x - 45, z: wall.z + 5 }, { id: 3, x: wall.x, z: wall.z }];
     const seen = eyes.map(() => cars.map(mover));
-    const streets = seen.map((c) => new Street(c));
+    const streets = seen.map((c) => new Street(c, signalsOf(town)));
     const post: { at: number; to: number; from: Eye; k: number; list: NonNullable<ReturnType<Street['news']>> }[] = [];
     let [worst, closest, beside, leap] = [0, Infinity, Infinity, 0];
     let last = seen.map((c) => ({ x: c[3]!.spot.x, z: c[3]!.spot.z }));
@@ -259,7 +264,7 @@ describe('a car that is held up', () => {
     const block = [{ x: wall.x, z: wall.z, r: 0.45, vx: 0, vz: 0, still: false }];
     const eyes: Eye[] = [{ id: 1, x: wall.x, z: wall.z }, { id: 2, x: wall.x + 60, z: wall.z }];
     const [a, b] = [1, 2].map(() => cars.map(mover)) as [Mover[], Mover[]];
-    const [sa, sb] = [new Street(a), new Street(b)];
+    const [sa, sb] = [new Street(a, signalsOf(town)), new Street(b, signalsOf(town))];
     const post: { at: number; to: Street; from: Eye; k: number; list: ReturnType<Street['news']> }[] = [];
     let worst = 0;
     for (let i = 0, t = t0 + s - 5; t < t0 + s + 60; i++) {

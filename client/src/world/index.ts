@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
 import type { Baked } from './bake';
 import type { Interiors } from './interiors';
+import { SHRUBS } from './kavsak';
+import { Junctions, type Signals } from './signals';
 import { Collision, type Hit } from './collision';
 import { bbox, Grid, hash2, inPoly, segDist } from './geo';
 import { GRAVEL_LOTS, ROAD_SIGNS } from './places';
@@ -9,11 +11,13 @@ import { farGeometry, groundMaterial, meshGeometry, noiseTexture, orderPainters,
 import { Instances } from './instances';
 import { CARS, SPECIES, STRIDE, TREE_STRIDE, type Kind, type Layout, type Species } from './layout';
 import type { MeshData } from './layers';
+import { files } from '../files';
 import { programsOf } from '../render/programs';
 import { pbrAfter, pbrWorkers } from './pbr';
 import { took, timed, work } from './olcum';
 import { groundSet } from './materials';
 import { buildTrees, flagModel, kitGeometry, lampHalos, latticeMaterial, letterSigns, propMaterial, propModels, roadSigns, type PlacedSign } from './models';
+import { parkingOf, type Parking } from './parking';
 import { dataKey, print, SOURCES, swell, thaw, unpack, type TileFile } from './pack';
 import { Pool } from './pool';
 import { U } from './shared';
@@ -35,8 +39,12 @@ export interface World {
   update(dt: number, camera: THREE.Camera, hour: number): void;
   setQuality(q: Quality): void;
   dispose(): void;
+  /** Traffic lights: which lamps belong to which arm, and their colour. */
+  signals: Signals;
   /** Free places in the village bus yard for buses the players can drive. */
   slots: { kind: 'otobus' | 'ikikapili'; x: number; z: number; yaw: number }[];
+  /** Where other vehicles may stand. */
+  parking: Parking;
   /** Benches, bus shelters, taxi stands and town minibus stops (`minibus`) where people can sit or wait; yaw as for vehicles, the front is -z. */
   fittings: { kind: 'bank' | 'durak' | 'taksi' | 'minibus'; x: number; z: number; yaw: number }[];
   /** Shops one can walk into, their seats, and whether a place is indoors. */
@@ -49,9 +57,14 @@ export interface World {
   settled(): boolean;
   /** True once the ground under and around the camera and the houses beside it are there: what somebody sees who arrives. */
   here(): boolean;
+  /** Besides the camera's surroundings: a place that shall be ready in detail, because one is about to come down there. */
+  aim(p: { x: number; z: number } | null): void;
+  there(x: number, z: number): boolean;
+  /** The camera is high over a place (the map): shadows then belong to the quarter below, not to what is beside the camera. */
+  above(p: { x: number; z: number; h: number } | null): void;
 }
 
-interface Buildings { settled?(): boolean; group: THREE.Group; colliders: { p: number[] }[]; update(dt: number, camera: THREE.Camera, night: number, hour?: number): void; setQuality(q: Quality): void; dispose(): void }
+interface Buildings { above?(on: boolean): void; aim?(p: { x: number; z: number } | null): void; there?(x: number, z: number): boolean; settled?(): boolean; group: THREE.Group; colliders: { p: number[] }[]; update(dt: number, camera: THREE.Camera, night: number, hour?: number): void; setQuality(q: Quality): void; dispose(): void }
 /** Textures and shaders of the buildings, begun before the town's data is there. */
 interface EarlyBuildings { seeds: Promise<THREE.Object3D> }
 type CreateBuildings = (o: { early?: EarlyBuildings | undefined; data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; onProgress?: (p: number) => void }) => Promise<Buildings>;
@@ -61,7 +74,7 @@ const foundYards = import.meta.glob<{ createYards: CreateYards; startYards?(): v
 /** Trees and undergrowth from the tree agent; this file only says where which tree stands. */
 export interface TreeItem { kind: Species; x: number; y: number; z: number; h: number; r: number; kirec?: boolean; seed: number }
 interface Layer { group: THREE.Group; update(dt: number, camera: THREE.Camera, night: number, wind: number): void; setQuality(q: Quality): void; dispose(): void }
-interface TreeModule { trunkRadius?(t: TreeItem): number; orderTreeTools?(r: THREE.WebGLRenderer): Promise<void>; seedTrees?(o: { renderer: THREE.WebGLRenderer; quality: Quality }): Promise<THREE.Object3D>; createTrees(o: { renderer: THREE.WebGLRenderer; quality: Quality; items: TreeItem[] }): Promise<Layer>; createGreens?(o: { renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; greenAt: (x: number, z: number) => 'cim' | 'ot' | 'saz' | 'cali' | null; items?: GreenItem[] }): Promise<Layer> }
+interface TreeModule { trunkRadius?(t: TreeItem): number; startTrees?(o: { quality: Quality; trees: Species[]; greens: GreenItem['kind'][] }): void; orderTreeTools?(r: THREE.WebGLRenderer): Promise<void>; seedTrees?(o: { renderer: THREE.WebGLRenderer; quality: Quality }): Promise<THREE.Object3D>; createTrees(o: { renderer: THREE.WebGLRenderer; quality: Quality; items: TreeItem[] }): Promise<Layer>; createGreens?(o: { renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; greenAt: (x: number, z: number) => 'cim' | 'ot' | 'saz' | 'cali' | null; items?: GreenItem[] }): Promise<Layer> }
 interface GreenItem { kind: 'cit' | 'top' | 'sarmal' | 'bulut' | 'cicek' | 'cali'; x: number; y: number; z: number; h?: number; r?: number; seed: number; yaw?: number }
 /** Clipped shrubs and flowers the tree module draws in place of the simple ones here. */
 const CLIPPED: Partial<Record<Kind, GreenItem['kind']>> = { cit: 'cit', top: 'top', sarmal: 'sarmal', katmer: 'bulut' };
@@ -73,7 +86,9 @@ const PARKED = ['sedan', 'hatch', 'suv', 'kamyonet', 'midibus', 'minibus', 'moto
 const STAND_IN: Record<Species, string> = { cinar: 'cinar', fistikcami: 'cam', cam: 'cam', sedir: 'cam', ladin: 'selvi', servi: 'selvi', palmiye: 'palmiye', akcaagac: 'yuvarlak', ihlamur: 'yuvarlak', kavak: 'kavak', sogut: 'cinar', akasya: 'yuvarlak', zeytin: 'yuvarlak', meyve: 'yuvarlak', fidan: 'fidan' };
 const found = import.meta.glob<{ createBuildings: CreateBuildings; startBuildings?(o: { renderer: THREE.WebGLRenderer; quality: Quality }): EarlyBuildings }>('./buildings/index.ts');
 
-const BASE = import.meta.env.BASE_URL + 'world/';
+const BASE = files('world');
+/** Trees in gardens, by chance; large ones are planes and limes. */
+const GARDEN: Species[] = ['meyve', 'meyve', 'ihlamur', 'zeytin', 'akasya', 'servi'];
 const LEVEL = { dusuk: { tiles: 200, reach: 0.45, lights: 0, shadow: 0 }, orta: { tiles: 320, reach: 0.75, lights: 2, shadow: 45 }, yuksek: { tiles: 320, reach: 1, lights: 3, shadow: 42 } } as const;
 const LEANS = new Set<Kind>([...CARS, 'midibus', 'minibus', 'moto']);
 const SOLID: Partial<Record<Kind, number>> = { ulucinar: 1.75, anitcesme: 1.6, cesme: 1, taksi: 1.4, servili: 0.35, sarmal: 0.3, top: 0.4 };
@@ -93,20 +108,22 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   // --- what needs no data starts at once, side by side: shaders take longest of all on a first visit. Seeds are never drawn; three shares a finished program between equal materials.
   const programs = programsOf(renderer), eyeCam = new THREE.PerspectiveCamera(60, 1.7, 0.2, 5000); eyeCam.updateMatrixWorld(); const air = programs.order(() => sky.update(eyeCam, 14)); sky.renew();
   const small = timed('gölgelendirici: küçükler', Promise.race([Promise.allSettled([air, orderPainters(renderer), foundTrees?.().then((m) => m.orderTreeTools?.(renderer))]), new Promise((r) => { setTimeout(r, 3000); })])); // first in the driver's queue: pictures and trees wait for them
-  const link = (name: string, seeds: Promise<THREE.Object3D | null | undefined>) => void timed(`gölgelendirici: ${name}`, small.then(() => seeds).then((q) => (q ? programs.warm(scene, eyeCam, q) : undefined))).catch((e: unknown) => console.warn('Gölgelendirici önceden derlenemedi:', name, e));
+  const link = (name: string, seeds: Promise<THREE.Object3D | null | undefined>, first = false) => void timed(`gölgelendirici: ${name}`, small.then(() => seeds).then((q) => (q ? programs.warm(scene, eyeCam, q, undefined, first) : undefined))).catch((e: unknown) => console.warn('Gölgelendirici önceden derlenemedi:', name, e));
   link('oyun', Promise.resolve(scene)); let opened: (p: unknown) => void = () => {}; pbrAfter(new Promise((r) => { opened = r; })); let based = () => {}; const base = new Promise<void>((r) => { based = r; });
-  const quarry = found['./buildings/index.ts']?.(), masons = quarry?.then((m) => m.startBuildings?.({ renderer, quality })).catch((e: unknown) => { console.warn('Binalara erken başlanamadı', e); return undefined; }); if (masons) link('bina', masons.then((m) => m?.seeds));
+  const quarry = found['./buildings/index.ts']?.(), masons = quarry?.then((m) => m.startBuildings?.({ renderer, quality })).catch((e: unknown) => { console.warn('Binalara erken başlanamadı', e); return undefined; }); if (masons) link('bina', masons.then((m) => m?.seeds), true);
   const matter = timed('zemin dokuları', groundSet(renderer, quality, () => base.then(() => Promise.all(TILES.map((_, k) => crew().run<Tiles>({ t: 'tile', k }, () => -2)))))), far: { mask: THREE.Texture | null } = { mask: null }, sat: Record<'low' | 'high', Awaited<ReturnType<typeof satellite>>> = { low: null, high: null }, nowhere = new THREE.Vector4(0, 0, 1, 1);
   const soil = matter.then((set) => {
     keep(set); const main = () => sat.low ?? sat.high, tex2 = { set, noise: keep(noiseTexture()), get low() { return main()?.rt.texture ?? null; }, get lowBox() { return main()?.box ?? nowhere; }, get high() { return (sat.low && sat.high?.rt.texture) || null; }, get highBox() { return (sat.high ?? main())?.box ?? nowhere; }, square: keep(squareTexture()) }; U.uNoise.value = tex2.noise;
     const m = { ground: keep(groundMaterial(tex2)), paint: keep(groundMaterial(tex2, { paint: true })), farMat: keep(groundMaterial(tex2, { far })), props: keep(propMaterial()), water: keep(waterMaterial(set)) };
     const seeds = new THREE.Group(), speck = keep(new THREE.BufferGeometry()); for (const n of ['position', 'normal', 'color']) speck.setAttribute(n, new THREE.Float32BufferAttribute(new Float32Array(9), 3)); // same attributes as the real meshes, else other programs are built
     for (const v of Object.values(m)) { const q = new THREE.Mesh(speck, v); q.castShadow = true; seeds.add(q); } { const q = new THREE.InstancedMesh(speck, m.props, 1); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); q.castShadow = true; seeds.add(q); }
-    link('zemin', Promise.resolve(seeds)); return m;
+    link('zemin', Promise.resolve(seeds), true); return m;
   }); soil.catch(() => {});
 
   // --- data, workers and the shape of the ground
   const ready = timed('zemin.bin', prepared()), heights = fetch(BASE + 'terrain.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null), yarder = foundYards?.(), roomer = foundRooms?.(), grove = foundTrees?.().catch((e: unknown) => { console.error('Ağaç modülü yüklenemedi', e); return null; }) ?? Promise.resolve(null), garage = foundParked?.().catch(() => null) ?? Promise.resolve(null); // asked for early, used later
+  // Growing takes longest and needs only the kinds: it begins with the first file
+  void Promise.all([ready, grove]).then(([b, m]) => { if (!b) return; const kinds = new Set<Species>([...GARDEN, 'cinar']), t = b.layout.trees; for (let k = 0; k < t.length; k += TREE_STRIDE) kinds.add(SPECIES[t[k]!]!); m?.startTrees?.({ quality, trees: [...kinds], greens: [...(Object.entries(CLIPPED) as [Kind, GreenItem['kind']][]).filter(([k]) => b.layout.items[k]?.length).map(([, q]) => q), ...(b.layout.items.saksi?.length ? ['cicek' as const] : [])] }); });
   link('ağaç', grove.then((m) => m?.seedTrees?.({ renderer, quality }))); for (const p of [quarry, yarder, roomer]) p?.catch(() => {}); void yarder?.then((m) => m.startYards?.());
   const json = await timed('world.json', fetch(BASE + 'world.json').then(need).then((r) => r.text())), data = work('world.json çözme', () => JSON.parse(json) as WorldData); o.onData?.(data); step(0.1, 'Tepeler ve çay yatağı kuruluyor');
   const raw = new Int16Array(((data.terrain.file === 'terrain.bin' && (await heights)) || (await fetch(BASE + data.terrain.file).then(need).then((r) => r.arrayBuffer()))) as ArrayBuffer); step(0.15);
@@ -129,13 +146,13 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   // --- ground tiles
   const g = surface.grid, nx = Math.round(((g.cols - 1) * 5) / CHUNK), nz = Math.round(((g.rows - 1) * 5) / CHUNK), maskData = new Uint8Array(nx * nz), mask = keep(new THREE.DataTexture(maskData, nx, nz, THREE.RedFormat)); mask.unpackAlignment = 1; mask.needsUpdate = true;
   let { ground, paint }: Record<'ground' | 'paint', THREE.MeshStandardMaterial> = soils; far.mask = mask;
-  await pause(); for (const f of farGeometry(surface)) root.add(new THREE.Mesh(keep(f), farMat));
+  await pause(); for (const f of farGeometry(surface)) { const m = new THREE.Mesh(keep(f), farMat); m.receiveShadow = true; root.add(m); }
   interface Tile { state: 'wait' | 'ready'; ground?: THREE.Mesh; paint?: THREE.Mesh } const live = new Map<number, Tile>(), eye = new THREE.Vector3(data.spawns[0]?.x ?? 0, 30, data.spawns[0]?.z ?? 0); let gone = false, coming = 0; const line = nearestFirst(6);
-  const gap = (i: number, j: number) => Math.hypot(Math.max(g.minX + i * CHUNK - eye.x, 0, eye.x - g.minX - (i + 1) * CHUNK), Math.max(g.minZ + j * CHUNK - eye.z, 0, eye.z - g.minZ - (j + 1) * CHUNK));
+  let goal: { x: number; z: number } | null = null; const gapTo = (i: number, j: number, p: { x: number; z: number }) => Math.hypot(Math.max(g.minX + i * CHUNK - p.x, 0, p.x - g.minX - (i + 1) * CHUNK), Math.max(g.minZ + j * CHUNK - p.z, 0, p.z - g.minZ - (j + 1) * CHUNK)), gap = (i: number, j: number) => (goal ? Math.min(gapTo(i, j, eye), gapTo(i, j, goal)) : gapTo(i, j, eye));
   const mesh = (d: MeshData, m: THREE.Material, x: number, z: number) => { const q = new THREE.Mesh(meshGeometry(d), m); q.position.set(x, 0, z); q.matrixAutoUpdate = false; q.updateMatrix(); q.receiveShadow = true; return q; };
   // Tiles come ready from files; one that is missing is built by a worker
   const tileData = async (x: number, z: number, near: () => number): Promise<{ ground: MeshData; paint: MeshData }> => {
-    if (done?.tiles) try { const r = await line(near, () => fetch(`${import.meta.env.BASE_URL}zemin/k/${done.tiles}/${x}_${z}.bin`, { priority: 'high' })); if (r.ok && r.body && !/html/.test(r.headers.get('content-type') ?? '')) { const t = unpack<{ ground: TileFile; paint: TileFile }>(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return { ground: swell(t.ground), paint: swell(t.paint) }; } } catch { /* built below */ }
+    if (done?.tiles) try { const r = await line(near, () => fetch(`${files('zemin')}k/${done.tiles}/${x}_${z}.bin`, { priority: 'high' })); if (r.ok && r.body && !/html/.test(r.headers.get('content-type') ?? '')) { const t = unpack<{ ground: TileFile; paint: TileFile }>(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return { ground: swell(t.ground), paint: swell(t.paint) }; } } catch { /* built below */ }
     return crew().run<{ ground: MeshData; paint: MeshData }>({ t: 'chunk', x, z }, near);
   };
   const wantTiles = (reach: number = LEVEL[quality].tiles) => {
@@ -173,29 +190,33 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const yards = await yarding;
   const items: TreeItem[] = []; for (let k = 0, t = layout.trees; k < t.length; k += TREE_STRIDE) items.push({ kind: SPECIES[t[k]!]!, x: t[k + 1]!, y: t[k + 2]!, z: t[k + 3]!, h: t[k + 4]!, r: t[k + 5]!, kirec: t[k + 6]! > 0, seed: t[k + 7]! });
   if (yards) { // garden trees join the others
-    keep(yards); root.add(yards.group); const garden: Species[] = ['meyve', 'meyve', 'ihlamur', 'zeytin', 'akasya', 'servi'];
-    for (let k = 0; k + 2 < yards.trees.length; k += 3) { const x = yards.trees[k]!, z = yards.trees[k + 1]!, r = yards.trees[k + 2]!; if (surface.near(x, z).c < 0.4) continue; const v = hash2(x, z), kind = r > 3.1 ? (v < 0.5 ? 'cinar' : 'ihlamur') : garden[Math.floor(v * garden.length)]!; items.push({ kind, x, y: heightAt(x, z), z, h: kind === 'servi' ? r * 6 : r * (1.9 + v * 0.5), r: kind === 'servi' ? r * 0.55 : r, seed: Math.floor(v * 65536) }); }
+    keep(yards); root.add(yards.group); 
+    for (let k = 0; k + 2 < yards.trees.length; k += 3) { const x = yards.trees[k]!, z = yards.trees[k + 1]!, r = yards.trees[k + 2]!; if (surface.near(x, z).c < 0.4) continue; const v = hash2(x, z), kind = r > 3.1 ? (v < 0.5 ? 'cinar' : 'ihlamur') : GARDEN[Math.floor(v * GARDEN.length)]!; items.push({ kind, x, y: heightAt(x, z), z, h: kind === 'servi' ? r * 6 : r * (1.9 + v * 0.5), r: kind === 'servi' ? r * 0.55 : r, seed: Math.floor(v * 65536) }); }
   }
   const layers: Layer[] = [], forest = await grove; let own = true;
   for (const t of items) solid.post(t.x, t.z, forest?.trunkRadius?.(t) ?? 0.07 + t.h * (t.kind === 'servi' ? 0.012 : 0.018), t.y - 1, t.y + 3);
   const planting = forest?.createTrees ? forest.createTrees({ renderer, quality, items }).then((t) => { layers.push(t); own = false; }).catch((e: unknown) => console.error('Ağaçlar kurulamadı, basit ağaçlar çiziliyor', e)) : null;
   let clipped = false; const shrubs: GreenItem[] = []; for (const [k, kind] of Object.entries(CLIPPED) as [Kind, GreenItem['kind']][]) { const v = layout.items[k]; if (v) for (let q = 0; q < v.length; q += STRIDE) shrubs.push({ kind, x: v[q]!, y: v[q + 1]!, z: v[q + 2]!, yaw: v[q + 3]!, seed: Math.floor(hash2(v[q]!, v[q + 2]!) * 65536) }); }
   { const v = layout.items.saksi; if (v) for (let q = 0; q < v.length; q += STRIDE) shrubs.push({ kind: 'cicek', x: v[q]!, y: v[q + 1]! + 0.5, z: v[q + 2]!, yaw: v[q + 3]!, r: 0.4, h: 0.3, seed: q }); }
+  for (const [i, q] of SHRUBS.entries()) shrubs.push({ kind: q.kind, x: q.x, y: surface.groundAt(q.x, q.z), z: q.z, r: q.r, h: q.h, seed: i * 7 + 3 });
   const sowing = forest?.createGreens ? pictures.then((main) => greenMap(renderer, main, surface, data)).then((greenAt) => forest.createGreens!({ renderer, quality, heightAt, greenAt, items: shrubs })).then((t) => { layers.push(t); clipped = true; }).catch((e: unknown) => console.error('Çim kurulamadı', e)) : null;
-  await timed('ağaç ve ot', Promise.all([planting, sowing]));
-  for (const q of layers) { keep(q); root.add(q.group); } link('bitkiler', Promise.resolve(root)); link('dükkânlar', rooming.then((q) => q?.group));
+  // Nothing else waits for them; they join when they are grown
+  const plants = timed('ağaç ve ot', Promise.all([planting, sowing])).then(() => { for (const q of layers) { keep(q); root.add(q.group); } link('bitkiler', Promise.resolve(root)); });
+  link('dükkânlar', rooming.then((q) => q?.group));
   let parked: Parked | null = null; const cars = await garage; if (cars) try { const m = cars; parked = new m.ParkedCars(Object.fromEntries(PARKED.map((k) => [k, layout.items[k] ?? []]))); keep(parked); root.add(parked.group); } catch (e) { console.error('Park hâlindeki araçlar kurulamadı, basit modeller çiziliyor', e); }
   { const q = stainMesh(layout.stains); root.add(q); trash.push(q.geometry, q.material); }
   { const q = lampHalos(layout.lights); root.add(q); trash.push(q.geometry, q.material as THREE.Material); }
   const models = propModels(), flag = flagModel(); keep(flag.geometry); keep(flag.material); await pause();
-  if (own) {
+  const plainTrees = () => {
     const woods = keep(buildTrees(renderer)), by = new Map<string, number[]>();
     for (const t of items) { const name = STAND_IN[t.kind], m = woods.models[name as keyof typeof woods.models]; if (!m) continue; let a = by.get(name); if (!a) by.set(name, (a = [])); const g = Math.round(205 + ((t.seed % 97) / 97) * 50); a.push(t.x, t.y, t.z, t.seed % 6.28, t.h / m.h, (g << 16) | (g << 8) | Math.round(g * 0.93)); }
     for (const [name, v] of by) { const m = woods.models[name as keyof typeof woods.models]!; many.push(new Instances(new Float32Array(v), [{ geometry: m.near, material: woods.near, to: name === 'fidan' ? 32 : 40, shadow: true, shaded: false }, { geometry: m.far, material: woods.far, to: name === 'fidan' ? 380 : 1700 }], m.h, woods.depth)); }
-  }
+  };
+  if (!planting) plainTrees();
+  const place = (m: NonNullable<(typeof models)[Kind]>, items: Float32Array, k: Kind) => { many.push(new Instances(items, m.far ? [{ geometry: m.near, material: props, to: m.nearTo, shadow: true }, { geometry: m.far, material: props, to: m.to }] : [{ geometry: m.near, material: props, to: m.to, shadow: true }], m.radius, undefined, LEANS.has(k) ? lean : undefined)); keep(m.near); if (m.far) keep(m.far); };
   for (const [k, items] of Object.entries(layout.items) as [Kind, Float32Array][]) {
-    const m = (parked && (PARKED as readonly string[]).includes(k)) || (clipped && (CLIPPED[k] || k === 'saz')) ? undefined : models[k];
-    if (m) { many.push(new Instances(items, m.far ? [{ geometry: m.near, material: props, to: m.nearTo, shadow: true }, { geometry: m.far, material: props, to: m.to }] : [{ geometry: m.near, material: props, to: m.to, shadow: true }], m.radius, undefined, LEANS.has(k) ? lean : undefined)); keep(m.near); if (m.far) keep(m.far); }
+    const m = (parked && (PARKED as readonly string[]).includes(k)) || (sowing && (CLIPPED[k] || k === 'saz')) ? undefined : models[k];
+    if (m) place(m, items, k);
     if (k === 'bayrak') many.push(new Instances(items, [{ ...flag, to: 420, shadow: true }], 10));
     for (let i = 0; i < items.length; i += STRIDE) {
       const x = items[i]!, y = items[i + 1]!, z = items[i + 2]!, yaw = items[i + 3]!;
@@ -205,6 +226,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
       else solid.post(x, z, k === 'cop' ? 0.2 : k === 'direk' || k === 'cift' ? 0.12 : 0.09, y - 0.5, y + (k === 'baba' ? 0.85 : k === 'cop' ? 1 : 4));
     }
   }
+  const signals = keep(new Junctions(surface, props)); root.add(signals.group); for (const [x, z, r] of signals.posts) { const y = heightAt(x, z); solid.post(x, z, r, y - 0.5, y + 4); }
   const signs = letterSigns(layout.items); if (signs) { root.add(new THREE.Mesh(keep(signs.geometry), keep(signs.material))); }
   const board = roadSigns(placeSigns(surface)); if (board) { root.add(new THREE.Mesh(keep(board.posts), props), new THREE.Mesh(keep(board.plates), keep(board.material))); }
   for (const i of many) for (const m of i.meshes) root.add(m); trash.push(...many);
@@ -216,7 +238,12 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   let turn = 0; const breathe = async () => { if (++turn % 4000 === 0) await pause(); }; // no long blocks while tens of thousands of solids are filed
   for (const b of data.buildings) { if (rooms?.open.has(b.id)) continue; const y = heightAt(b.p[0]!, b.p[1]!); solid.poly(b.p, y - 4, y + b.h + 0.6); if (turn % 4000 === 3999) await breathe(); else turn++; } for (const c of houses.colliders) { const y = heightAt(c.p[0]!, c.p[1]!); solid.poly(c.p, y - 1, y + 30); }
   if (yards) for (const c of yards.colliders) { const y = heightAt(c.p[0]!, c.p[1]!); solid.poly(c.p, y - 1, y + (c.h ?? 2)); if (turn % 4000 === 3999) await breathe(); else turn++; }
-  await first; step(0.95);
+  await first; await timed('ağaç bekleme', plants);
+  { // what could not be grown is drawn simply
+    const from = many.length; if (planting && own) plainTrees(); if (sowing && !clipped) for (const k of [...Object.keys(CLIPPED), 'saz'] as Kind[]) if (models[k] && layout.items[k]) place(models[k]!, layout.items[k]!, k);
+    for (const q of many.slice(from)) { trash.push(q); for (const m of q.meshes) root.add(m); }
+  }
+  step(0.95);
 
   const view = new THREE.Frustum(), m4 = new THREE.Matrix4(), wide = new THREE.PerspectiveCamera(), lastPos = new THREE.Vector3(1e9, 0, 0), lastQ = new THREE.Quaternion(0, 0, 0, 0), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), tilePos = new THREE.Vector3(1e9, 0, 0), size = new THREE.Vector3(); let dirty = true, lampTick = 0;
   const setQuality = (q: Quality) => { quality = q; sky.setQuality(q); houses.setQuality(q); rooms?.setQuality(q); yards?.setQuality(q); for (const l of layers) l.setQuality(q); parked?.setShadows(q !== 'dusuk'); for (const l of lamps) l.visible = LEVEL[q].lights > 0; dirty = true; tilePos.set(1e9, 0, 0); };
@@ -230,8 +257,11 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const slots: World['slots'] = Array.from({ length: layout.slots.length / 3 }, (_, i) => ({ kind: 'otobus' as const, x: layout.slots[i * 3]!, z: layout.slots[i * 3 + 1]!, yaw: layout.slots[i * 3 + 2]! })); for (const q of GRAVEL_LOTS) if (q.van) slots.push({ kind: 'ikikapili', ...q.van });
   const fittings = (['bank', 'durak', 'taksi', 'minibus'] as const).flatMap((kind) => { const v = layout.items[kind === 'minibus' ? 'duraklevha' : kind] ?? new Float32Array(0); return Array.from({ length: v.length / STRIDE }, (_, i) => ({ kind, x: v[i * STRIDE]!, z: v[i * STRIDE + 2]!, yaw: v[i * STRIDE + 3]! })); });
   const world: World = {
-    data, slots, fittings, rooms, seats: rooms?.seats ?? [], indoors: (x, z) => !!rooms && rooms.inside(x, z) !== null, groundAt: (x, z, y) => rooms?.floorAt(x, z, y) ?? surface.groundAt(x, z, y), collide: (x, z, r, y) => solid.collide(x, z, r, y), clearance: (a, b) => (rooms ? Math.min(solid.clearance(a, b), rooms.clearance(a, b)) : solid.clearance(a, b)), roadNameAt: (x, z) => surface.roadNameAt(x, z),
+    data, slots, parking: parkingOf(surface, layout.gaps), fittings, signals, rooms, seats: rooms?.seats ?? [], indoors: (x, z) => !!rooms && rooms.inside(x, z) !== null, groundAt: (x, z, y) => rooms?.floorAt(x, z, y) ?? surface.groundAt(x, z, y) + surface.lift(x, z), collide: (x, z, r, y) => solid.collide(x, z, r, y), clearance: (a, b) => (rooms ? Math.min(solid.clearance(a, b), rooms.clearance(a, b)) : solid.clearance(a, b)), roadNameAt: (x, z) => surface.roadNameAt(x, z),
     night: () => sky.night, here: () => { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (live.get(j * nx + i)?.state === 'wait' && gap(i, j) < 90) return false; return houses.settled?.() ?? true; }, settled: () => (staff?.waiting ?? 0) === 0 && coming === 0 && (houses.settled?.() ?? true),
+    above(p) { sky.over = p && { ...p, y: surface.groundAt(p.x, p.z) }; houses.above?.(!!p); },
+    aim(p) { if (p?.x === goal?.x && p?.z === goal?.z) return; goal = p && { x: p.x, z: p.z }; houses.aim?.(goal); tilePos.set(1e9, 0, 0); },
+    there: (x, z) => { const p = { x, z }; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (gapTo(i, j, p) < 70 && live.get(j * nx + i)?.state !== 'ready') return false; return houses.there?.(x, z) ?? true; },
     update(dt, camera, hour) {
       U.uTime.value += dt; camera.updateMatrixWorld(); camera.matrixWorld.decompose(pos, rot, size); eye.copy(pos); sky.update(camera, hour);
       if (tilePos.distanceTo(pos) > 40) { tilePos.copy(pos); wantTiles(); }
@@ -240,7 +270,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
         view.setFromProjectionMatrix(m4); for (const i of many) i.update(pos, view, LEVEL[quality].reach, LEVEL[quality].shadow); parked?.update(pos, view, LEVEL[quality].reach, LEVEL[quality].shadow);
       }
       if (lampTick-- <= 0) { lampTick = 12; nearestLamps(); for (const f of fine) f.mesh.visible = Math.hypot(f.x - pos.x, f.z - pos.z) < f.r + 330 * LEVEL[quality].reach; }
-      houses.update(dt, camera, sky.night, hour); rooms?.update(dt, camera, sky.night, hour); yards?.update(dt, camera, sky.night); const wind = 0.45 + 0.35 * Math.sin(U.uTime.value * 0.11) * Math.sin(U.uTime.value * 0.037 + 1); for (const l of layers) l.update(dt, camera, sky.night, wind);
+      houses.update(dt, camera, sky.night, hour); rooms?.update(dt, camera, sky.night, hour); yards?.update(dt, camera, sky.night); signals.update(); const wind = 0.45 + 0.35 * Math.sin(U.uTime.value * 0.11) * Math.sin(U.uTime.value * 0.037 + 1); for (const l of layers) l.update(dt, camera, sky.night, wind);
     },
     setQuality,
     dispose() { gone = true; renderer.debug.onShaderError = say; for (const t of live.values()) for (const q of [t.ground, t.paint]) q?.geometry.dispose(); for (const t of trash) t.dispose(); scene.remove(root); },
@@ -261,7 +291,7 @@ function nearestFirst(n: number) {
 /** The file made by tools/bake.mjs, or null when it is missing, broken or (while developing) older than the code. */
 async function prepared(): Promise<Baked | null> {
   try {
-    const r = await fetch(import.meta.env.BASE_URL + 'zemin/zemin.bin'); if (!r.ok || !r.body) return null; const b = unpack<Baked>(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const r = await fetch(files('zemin') + 'zemin.bin'); if (!r.ok || !r.body) return null; const b = unpack<Baked>(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     if (import.meta.env.DEV) { const all = import.meta.glob<string>('./*.ts', { query: '?raw', import: 'default' }); let h: number | undefined; for (const t of await Promise.all(SOURCES.map((f) => all[`./${f}.ts`]!()))) h = print(t.replace(/\r\n/g, '\n'), h); if (h !== b.src) return null; }
     return b;
   } catch { return null; }

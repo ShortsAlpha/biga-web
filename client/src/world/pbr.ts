@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { files } from '../files';
 
 /**
  * Photo-based materials (tools/textures, sources in client/public/tex/KAYNAK.md): colour, normal and ORH (R = AO, G = roughness, B = height)
@@ -82,7 +83,7 @@ export function pbrAfter(p: Promise<unknown>): void { held = p; const go = () =>
 function pump() {
   if (held) return;
   if (jobs.length && pool.length < most) {
-    const p = { w: new Worker(`${import.meta.env.BASE_URL}tex/pbr/isci.js`), free: true };
+    const p = { w: new Worker(`${files('tex')}pbr/isci.js`), free: true };
     const end = (id: number, m: Maps | null) => { const j = busy.get(id); busy.delete(id); p.free = true; j?.done(m); if (pool.length > most) { p.w.terminate(); pool = pool.filter((q) => q !== p); } pump(); };
     let now = 0;
     p.w.onmessage = ({ data }) => { if (data.error) console.warn('Doku yüklenemedi:', data.error); end(data.id, data.error ? null : data); };
@@ -150,7 +151,7 @@ export async function loadPbr(names: PbrName[], o: { res: 512 | 1024; renderer: 
     fill([255, Math.round(p.rough * 255), 128]); put('orh', l, views); await breathe();
   }
 
-  const base = `${import.meta.env.BASE_URL}tex/pbr/${res}/`;
+  const base = `${files('tex')}pbr/${res}/`;
   let turn = Promise.resolve();
   const ready = Promise.all(names.map((n, l) => new Promise<void>((ok) => {
     jobs.push({ base: base.startsWith('http') ? base + n : new URL(base + n, location.href).href, res, bc, done(m) {

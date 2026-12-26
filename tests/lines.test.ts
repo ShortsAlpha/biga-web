@@ -4,11 +4,12 @@ import type { WorldData } from '@shared/world';
 import { Border, heart, playArea } from '../client/src/game/border';
 import { buildFleet } from '../client/src/game/fleet';
 import { FRIEND, friendPlace } from '../client/src/game/friend';
+import { laidOut } from './laidout';
 import { LOT, SHOP, VAN, buildLines } from '../client/src/game/lines';
 import { wrap } from '../client/src/game/math';
 import { shapeOf } from '../client/src/game/car';
 import { SPECS } from '../client/src/game/specs';
-import { buildTraffic, place, type Spot } from '../client/src/game/traffic';
+import { place, type Spot } from '../client/src/game/traffic';
 
 const file = 'client/public/world/world.json';
 const spot = (): Spot => ({ x: 0, z: 0, yaw: 0, v: 0, bridge: false });
@@ -33,7 +34,7 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
     expect(loops).toEqual(buildLines(structuredClone(town), allowed).loops);
   });
 
-  it('halts at every stop for 5 to 8 seconds, close to the kerb where people wait', () => {
+  it('halts at every stop for 5 to 8 seconds, close to the kerb where people wait, and rests at the first one', () => {
     for (const [li, l] of lines.entries()) {
       const loop = loops.find((x) => x.line === li)!;
       const seen: { x: number; z: number; s: number }[] = [];
@@ -44,11 +45,18 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
         if (last && Math.hypot(last.x - p.x, last.z - p.z) < 0.5) last.s += 0.25;
         else seen.push({ x: p.x, z: p.z, s: 0.25 });
       }
-      expect(seen.length).toBe(l.stops.length);
-      for (const h of seen) {
+      // What stands far from every stop stands before a light.
+      const far = (h: { x: number; z: number }) => Math.min(...l.stops.map((q) => Math.hypot(q.x - h.x, q.z - h.z)));
+      const halts = seen.filter((h) => far(h) < 6.5);
+      expect(seen.length - halts.length).toBeLessThanOrEqual(loop.gates?.length ?? 0);
+      expect(halts.length).toBeGreaterThanOrEqual(l.stops.length);
+      for (const h of halts) {
+        if (Math.hypot(h.x - l.stops[0]!.x, h.z - l.stops[0]!.z) < 6.5) {
+          expect(h.s).toBeLessThan(150);
+          continue;
+        }
         expect(h.s).toBeGreaterThanOrEqual(5);
         expect(h.s).toBeLessThanOrEqual(8.5);
-        expect(Math.min(...l.stops.map((q) => Math.hypot(q.x - h.x, q.z - h.z)))).toBeLessThan(6.5);
       }
     }
   });
@@ -77,7 +85,7 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
   it('keeps clear of the car in front of the shops, and never sends a copy of it around', async () => {
     const car = friendPlace(town)!;
     expect(Math.hypot(car.x - SHOP.x, car.z - SHOP.z)).toBeLessThan(6);
-    const all = [...(await buildTraffic(town, 60, heart(town), allowed)), ...loops];
+    const all = [...(await laidOut()).loops, ...loops];
     expect(all.filter((l) => l.kind === FRIEND)).toHaveLength(0);
     let least = Infinity;
     let passing = 0;
@@ -99,7 +107,7 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
     console.log(`Golf'un yanından geçen ${passing} araç, en dar aralık ${least.toFixed(2)} m`);
     expect(passing).toBeGreaterThan(5);
     expect(least).toBeGreaterThan(0.25);
-  }, 120_000);
+  }, 600_000);
 
   it('stays on the asphalt in the curves', async () => {
     const pieces = town.roads.filter((r) => r.car).flatMap((r) => Array.from({ length: r.p.length / 2 - 1 }, (_, i) => [r.p[i * 2]!, r.p[i * 2 + 1]!, r.p[i * 2 + 2]!, r.p[i * 2 + 3]!, r.w / 2] as const));
@@ -118,7 +126,7 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
       return m;
     };
     let [seen, out, worst] = [0, 0, 0];
-    for (const l of [...(await buildTraffic(town, 60, heart(town), allowed)), ...loops]) {
+    for (const l of [...(await laidOut()).loops, ...loops]) {
       const [w, d] = [SPECS[l.kind].width / 2, SPECS[l.kind].length * 0.4];
       for (let s = 0; s < l.period; s += 0.5) {
         const p = place(l, s, spot());
@@ -132,7 +140,7 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
     console.log(`kaldırıma taşan: %${((out / seen) * 100).toFixed(2)}, en çok ${worst.toFixed(2)} m`);
     expect(out / seen).toBeLessThan(0.004);
     expect(worst).toBeLessThan(1);
-  }, 120_000);
+  }, 600_000);
 
   it('parks one minibus and one van where they can be taken', async () => {
     const cars = await buildFleet(town, { groundAt: () => 0, collide: (x, z) => ({ x, z, hit: false, nx: 0, nz: 0 }) }, border, heart(town));

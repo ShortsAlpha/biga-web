@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Quality } from '../world/types';
-import views from './views.json';
 
 /** World with createView, for pictures and timings: demo.html?quality=&plain=1 (plain: as it looks without this folder). */
 const q = new URLSearchParams(location.search), plain = q.has('plain'), quality = (q.get('quality') ?? 'yuksek') as Quality;
@@ -8,8 +7,6 @@ const renderer = new THREE.WebGLRenderer({ antialias: plain || q.has('pairs'), p
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.15, 9000); camera.rotation.order = 'YXZ'; renderer.setSize(innerWidth, innerHeight, false);
 const { createView } = plain ? { createView: null } : await import('./index'), { GpuTimer } = await import('./timer');
 const view = createView?.({ renderer, scene, camera, quality }), timer = view?.timer ?? new GpuTimer(renderer.getContext() as WebGL2RenderingContext);
-// Only the houses near the places in views.json: this page is for light and picture, and has to open quickly on a busy computer (?hepsi=1: all)
-if (!q.has('hepsi')) { const parse = JSON.parse; JSON.parse = (t: string, r) => { const v = parse(t, r); if (Array.isArray(v?.buildings)) v.buildings = v.buildings.filter((b: { p: number[] }) => Object.values(views).some(({ at }) => Math.hypot(b.p[0]! - at[0]!, b.p[1]! - at[1]!) < 330)); return v; }; }
 const { createWorld } = await import('../world/index'), world = await createWorld({ scene, renderer, quality, onProgress: (p) => { document.title = `%${Math.round(p * 100)}`; } });
 const { smooth } = await import('../world/geo'), { sunAt } = await import('../world/sky');
 let hour = 14, calm = 0, last = performance.now(), n = 0; const times: number[] = [];

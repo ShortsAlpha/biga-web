@@ -22,7 +22,7 @@ describe('the body', () => {
 
   it('has no slits: every tube closes where it began', () => {
     // Along the seams at the back of trunk and head each corner has to have a twin at the same place.
-    for (const style of [0, 1, 2, 3]) {
+    for (const style of [0, 1, 2, 3, 4]) {
       const c = figure(2, { fem: 0, fat: 0.4, cut: 0.5 }, { style, wear: [0, 0, 0] });
       const edges = new Map<string, number>();
       const key = (i: number) => `${Math.round(c.pos[i * 3]! * 2e4)},${Math.round(c.pos[i * 3 + 1]! * 2e4)},${Math.round(c.pos[i * 3 + 2]! * 2e4)}`;
@@ -66,9 +66,9 @@ describe('hair and head wear', () => {
     }
     return best;
   };
-  it.each([[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [3, 0]])('style %i, cut %i covers the crown at every level', (style, cut) => {
+  it.each([[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [3, 0], [4, 0]])('style %i, cut %i covers the crown at every level', (style, cut) => {
     for (const level of [0, 1, 2] as Level[]) {
-      const c = figure(level, { fem: style === 1 || style === 2 ? 1 : 0, fat: 0, cut: 0 }, { style, wear: [1, 1, cut] });
+      const c = figure(level, { fem: style === 1 || style === 2 || style === 4 ? 1 : 0, fat: 0, cut: 0 }, { style, wear: [1, 1, cut] });
       let least = Infinity;
       for (let i = 0; i < 12; i++) {
         const r = 0.052 * Math.sqrt(i / 12);

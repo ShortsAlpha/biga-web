@@ -9,6 +9,11 @@ import * as THREE from 'three';
 interface Program { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown; program: WebGLProgram; vertexShader: WebGLShader; fragmentShader: WebGLShader; type: string; name: string; cacheKey: string }
 type Drawable = THREE.Mesh & { isInstancedMesh?: boolean; isSkinnedMesh?: boolean; isBatchedMesh?: boolean; isPoints?: boolean; isLine?: boolean; isSprite?: boolean; instanceColor?: unknown; _colorsTexture?: unknown };
 
+/**
+ * Programs in the driver's hands at a time. It has only so many threads, and the graphics process also needs one for every small
+ * job: with ninety programs in the queue each picture that is uploaded waits behind them, for seconds.
+ */
+const LINES = Math.min(8, Math.max(3, (globalThis.navigator?.hardwareConcurrency || 4) - 2));
 /** Thrown through three's drawing code, caught a few lines further up; not an error. */
 const WAIT = { wait: true };
 const known = new WeakMap<THREE.WebGLRenderer, Programs>();
@@ -32,6 +37,10 @@ export class Programs {
   readonly late: string[] = [];
   private list: Program[] = [];
   private readonly since = new WeakMap<Program, number>();
+  /** What the driver is busy with. */
+  private running: Program[] = [];
+  /** How many warm-ups with the largest programs are still handing them over. */
+  private large = 0;
   private readonly over = new WeakSet<Program>();
   private readonly askAt = new WeakMap<Program, number>();
   private readonly checked = new WeakSet<Program>();
@@ -50,15 +59,23 @@ export class Programs {
     const push = list.push; list.push = (...p: Program[]) => { p.forEach((q) => this.guard(q)); return push.apply(list, p); }; list.forEach((q) => this.guard(q)); return list;
   }
   /** Is it finished? The question itself waits for the graphics process, so nobody asks about the same program twice within a tenth of a second. */
-  private finished(p: Program): boolean {
+  private finished(p: Program, every = 100): boolean {
     if (this.over.has(p)) return true; const now = performance.now(); if (now < (this.askAt.get(p) ?? 0)) return false;
-    if (p.isReady()) { this.over.add(p); return true; } this.askAt.set(p, performance.now() + 100); return false;
+    if (p.isReady()) { this.over.add(p); return true; } this.askAt.set(p, performance.now() + every); return false;
+  }
+  /** Waits until the driver can take another one. `first`: may use the lines that are kept free for the largest. */
+  private async room(first: boolean): Promise<void> {
+    const end = performance.now() + 60_000;
+    for (;;) {
+      this.running = this.running.filter((p) => this.list.includes(p) && !this.finished(p, 25)); if (this.running.length < (first || !this.large ? LINES : LINES - 2) || performance.now() > end) return; await pause(10);
+    }
   }
   /**
    * three asks for the inputs of a program right before its first use, and before it has touched anything of the graphics card: a
    * draw that ends here leaves only the note which program the material wants, which is what the next draw needs.
    */
   private guard(p: Program): void {
+    this.running.push(p);
     if (this.sealed) this.late.push(`${p.type} ${p.name} ${p.cacheKey.slice(0, 60)}`);
     const inputs = p.getUniforms;
     p.getUniforms = () => {
@@ -87,7 +104,7 @@ export class Programs {
    * Orders all programs that `root` (or the whole scene) needs in its present light: also of what is hidden, and those of the
    * shadows. Done in small slices. The promise is kept when every program can be used at once.
    */
-  async warm(scene: THREE.Scene, camera: THREE.Camera, root: THREE.Object3D = scene, say?: (share: number) => void): Promise<void> {
+  async warm(scene: THREE.Scene, camera: THREE.Camera, root: THREE.Object3D = scene, say?: (share: number) => void, first = false): Promise<void> {
     this.watch(); const one = new Map<string, Drawable>(), cast = new Map<string, Drawable>();
     root.traverse((q) => {
       const o = q as Drawable; if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !o.geometry) return; const g = o.geometry, at = g.attributes as Record<string, THREE.BufferAttribute | undefined>;
@@ -97,12 +114,13 @@ export class Programs {
     // Nothing else about the scene matters to a shadow's program than its lamps
     const bare = { isScene: true, fog: null, environment: null, traverseVisible: (f: (o: THREE.Object3D) => void) => { scene.traverseVisible(f); } } as unknown as THREE.Scene;
     const shadows = this.renderer.shadowMap.enabled ? [...cast.values()].flatMap((o) => this.shadowOf(o)) : [];
+    if (first) this.large++;
     let t = performance.now();
-    for (const [list, into, target] of [[[...one.values()], scene, null], [shadows, bare, this.shadowTarget]] as const) for (const o of list) {
-      const old = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(target); // colours are written differently into a shadow map
+    try { for (const [list, into, target] of [[[...one.values()], scene, null], [shadows, bare, this.shadowTarget]] as const) for (const o of list) {
+      await this.room(first); const old = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(target); // colours are written differently into a shadow map
       this.renderer.compile({ traverse: (f: (q: THREE.Object3D) => void) => { f(o); }, traverseVisible() {} } as unknown as THREE.Object3D, camera, into); this.renderer.setRenderTarget(old);
       if (performance.now() - t > 14) { await pause(); t = performance.now(); }
-    }
+    } } finally { if (first) this.large--; }
     await this.done([...this.watch()], say);
   }
   /** What three puts in place of a material when it draws the shadow map (WebGLShadowMap.getDepthMaterial). */

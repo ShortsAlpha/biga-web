@@ -55,6 +55,8 @@ describe('CityRoom', () => {
     for (const o of [a, b, c]) expect(await o.wait('chat')).toMatchObject({ n: 'B', x: 'Selam gençler, ğüşıöç' });
     a.send({ t: 'away', on: true });
     expect(await b.wait('away')).toMatchObject({ i: a.id, on: true });
+    a.send({ t: 'map', on: true });
+    expect(await c.wait('map')).toMatchObject({ i: a.id, on: true });
   });
 
   it('gives a car one driver, then passengers, then nobody', async () => {

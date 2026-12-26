@@ -11,7 +11,10 @@ import { Window } from './bits';
 import { Credits, Entry } from './entry';
 import { FixList, FixPanel } from './fixpanel';
 import { fixes, waiting } from './fixes';
-import { BigMap, MiniMap } from './maps';
+import { Arrival } from './arrival';
+import { BirdMap } from './birdmap';
+import { Character } from './character';
+import { MiniMap } from './maps';
 import { Outline } from './outline';
 import { keepPlace, type Place } from './places';
 import * as ui from './state';
@@ -42,8 +45,10 @@ function App({ game, actions, outline }: { game: Game; actions: Actions; outline
 function Hud({ game, outline }: { game: Game; outline: Outline }) {
   const panel = ui.panel.value;
   const close = (relock = true) => {
+    const flying = ui.panel.value === 'harita';
     ui.panel.value = 'yok';
     game.input.release();
+    if (flying) return game.settleDown();
     // Esc is the way out of the capture, so it must not lead back in.
     if (relock) game.input.lock();
   };
@@ -52,7 +57,7 @@ function Hud({ game, outline }: { game: Game; outline: Outline }) {
     const key = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLInputElement && e.target.type !== 'range';
       if (e.code === 'Escape' && panel !== 'yok') (e.preventDefault(), close(false));
-      else if (!typing && !e.repeat && ((panel === 'harita' && e.code === 'KeyM') || (panel === 'ayar' && e.code === 'KeyP') || (panel === 'yardim' && (e.code === 'KeyK' || e.code === 'F1')))) close();
+      else if (!typing && !e.repeat && ((panel === 'harita' && e.code === 'KeyM') || (panel === 'ayar' && e.code === 'KeyP') || (panel === 'yardim' && e.code === 'F1'))) close();
       if (e.code === 'F1') e.preventDefault();
     };
     addEventListener('keydown', key);
@@ -60,7 +65,7 @@ function Hud({ game, outline }: { game: Game; outline: Outline }) {
   }, [panel]);
 
   return (
-    <div class="hud">
+    <div class={`hud${ui.air.value || panel === 'harita' ? ' air' : ''}`}>
       <Credits />
       <div class="corner">
         <MiniMap game={game} />
@@ -70,11 +75,13 @@ function Hud({ game, outline }: { game: Game; outline: Outline }) {
         <span class="time">{ui.clock.value}</span>
         <button onClick={() => (ui.panel.value = 'harita')}>Harita <kbd>M</kbd></button>
         <button onClick={() => (ui.panel.value = 'ayar')}>Ayarlar <kbd>P</kbd></button>
-        <button onClick={() => (ui.panel.value = 'yardim')}>Tuşlar <kbd>K</kbd></button>
+        <button onClick={() => (ui.panel.value = 'karakter')}>Karakter <kbd>K</kbd></button>
+        <button onClick={() => (ui.panel.value = 'yardim')}>Tuşlar <kbd>F1</kbd></button>
         {ui.friend.value && <button onClick={() => (ui.panel.value = 'duzelt')}>Binayı düzelt <kbd>B</kbd></button>}
         {ui.friend.value && fixes.value.length + waiting.value.length > 0 && <button class="count" onClick={() => (ui.panel.value = 'notlar')} aria-label="Düzeltme listesi">{fixes.value.length + waiting.value.length} not</button>}
       </div>
       <People game={game} />
+      <Arrival />
       {ui.speed.value !== null && (
         <div class="speed" aria-label="Hız"><b>{ui.speed.value}</b><span>km/sa</span><small>{ui.vehicle.value}</small></div>
       )}
@@ -85,11 +92,22 @@ function Hud({ game, outline }: { game: Game; outline: Outline }) {
         {ui.net.value === 'koptu' && !ui.solo.value && <p class="lost">Bağlantı koptu, yeniden bağlanılıyor</p>}
       </div>
       {ui.hint.value && panel === 'yok' && <Hint text={ui.hint.value} />}
-      {!ui.locked.value && panel === 'yok' && <p class="click">Etrafa bakmak için tıkla</p>}
+      {!ui.locked.value && panel === 'yok' && !ui.air.value && <p class="click">Etrafa bakmak için tıkla</p>}
       <Chat game={game} open={panel === 'sohbet'} close={close} />
-      {panel === 'harita' && <BigMap game={game} close={close} />}
+      {panel === 'harita' && <BirdMap game={game} close={close} />}
       {panel === 'ayar' && <SettingsPanel game={game} close={close} />}
       {panel === 'yardim' && <Help close={close} />}
+      {panel === 'karakter' && (
+        <Character
+          close={() => close(false)}
+          done={(look, woman) => {
+            ui.me.value = { ...ui.me.value, look, woman };
+            ui.save('biga-oyuncu', ui.me.value);
+            game.setLook(look);
+            close();
+          }}
+        />
+      )}
       {panel === 'duzelt' && <FixPanel game={game} close={close} outline={outline} />}
       {panel === 'notlar' && <FixList game={game} close={close} outline={outline} />}
     </div>
@@ -192,6 +210,7 @@ function SettingsPanel({ game, close }: { game: Game; close: () => void }) {
       <p class="aside">Saat herkes için değişir.</p>
       <label class="slide">Ses %{Math.round(s.volume * 100)}<input type="range" min={0} max={1} step={0.05} value={s.volume} onInput={(e) => ui.change({ volume: Number(e.currentTarget.value) })} /></label>
       <label class="tick"><input type="checkbox" checked={s.bubbles} onChange={(e) => ui.change({ bubbles: e.currentTarget.checked })} />Konuşma balonlarını göster</label>
+      <label class="tick"><input type="checkbox" checked={s.blur} onChange={(e) => ui.change({ blur: e.currentTarget.checked })} />Hızlanınca hareket bulanıklığı</label>
       <label class="slide">Fare hızı {s.mouse.toFixed(1).replace('.', ',')}<input type="range" min={0.3} max={2.5} step={0.1} value={s.mouse} onInput={(e) => ui.change({ mouse: Number(e.currentTarget.value) })} /></label>
     </Window>
   );
@@ -200,7 +219,7 @@ function SettingsPanel({ game, close }: { game: Game; close: () => void }) {
 const KEYS: [string, [string, string][]][] = [
   ['Yaya', [['W A S D', 'Yürü'], ['Shift', 'Koş'], ['Boşluk', 'Zıpla'], ['F', 'En yakın araca bin'], ['G', 'Yolcu koltuğuna otur']]],
   ['Araçta', [['W S', 'Gaz, fren ve geri'], ['A D', 'Direksiyon'], ['Boşluk', 'El freni'], ['H', 'Korna'], ['L', 'Farlar'], ['F', 'İn']]],
-  ['Her yerde', [['Fare', 'Etrafa bak'], ['Tekerlek', 'Yaklaş, uzaklaş'], ['C', 'Kamerayı değiştir'], ['R', 'En yakın yola dön'], ['B', 'Baktığın binayı düzelt'], ['M', 'Harita'], ['T', 'Sohbet'], ['P', 'Ayarlar']]],
+  ['Her yerde', [['Fare', 'Etrafa bak'], ['Tekerlek', 'Yaklaş, uzaklaş'], ['C', 'Kamerayı değiştir'], ['R', 'En yakın yola dön'], ['B', 'Baktığın binayı düzelt'], ['M', 'Harita'], ['T', 'Sohbet'], ['K', 'Karakterin'], ['P', 'Ayarlar'], ['F1', 'Tuşlar']]],
 ];
 function Help({ close }: { close: () => void }) {
   return (

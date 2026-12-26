@@ -38,6 +38,8 @@ export default {
     // Personal pictures: the room knows who is in.
     if (req.method === 'GET' && url.pathname.startsWith('/api/foto/')) return env.CITY.get(env.CITY.idFromName('biga'), { locationHint: 'eeur' }).fetch(req);
     if (url.pathname.startsWith('/api/')) return new Response('Yok', { status: 404 });
-    return env.ASSETS.fetch(req);
+    // Only what is not a file gets here. The start page for any other address somebody types; for a missing file an answer nobody keeps.
+    if (/^\/(assets|h)\//.test(url.pathname) || /\.\w+$/.test(url.pathname)) return new Response('Yok', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    return env.ASSETS.fetch(new Request(new URL('/', url), req));
   },
 } satisfies ExportedHandler<Env>;

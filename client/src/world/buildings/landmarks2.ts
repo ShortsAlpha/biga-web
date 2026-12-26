@@ -16,7 +16,7 @@ import { FONT, measure, putText, type FontId } from './text';
 
 const TAU = Math.PI * 2;
 const IRON: RGB = [34, 33, 32], WH: RGB = [244, 243, 238], RED: RGB = [206, 26, 34], NAVY: RGB = [28, 48, 104];
-const botOf = (P: Prep, d = 0.8): number => Math.min(...P.ground) - d;
+export const botOf = (P: Prep, d = 0.8): number => Math.min(...P.ground) - d;
 /** (nx, nz) yönüne en çok bakan uzun kenar. */
 const facing = (E: Frame[], nx: number, nz: number): number => { let b = 0, s = -1e9; E.forEach((f, i) => { const v = (-f.tz * nx + f.tx * nz) * f.len; if (v > s) { s = v; b = i; } }); return b; };
 
@@ -55,7 +55,7 @@ function pitched(c: Ctx, p: number[], y: number, eave: number, slope: number, ti
 
 
 /** Yazı ve altında ince gölgesi; gece ışıklı. */
-function sign(c: Ctx, f: Frame, s: string, u: number, y: number, cap: number, w: number, d: number, cc: RGB, font: FontId = FONT.kalin): void {
+export function sign(c: Ctx, f: Frame, s: string, u: number, y: number, cap: number, w: number, d: number, cc: RGB, font: FontId = FONT.kalin): void {
   if (c.lod === 2) return; if (!c.lod) putText(c.o.text, f, s, u + 0.04, y - 0.04, cap, w, d + 0.02, { font, col: [60, 58, 56] }); putText(c.o.text, f, s, u, y, cap, w, d + 0.08, { font, col: cc, lit: 0.01 });
 }
 interface Fence { h: number; wall: Surf; t?: number; rail?: RGB; mesh?: boolean; railH?: number; post?: RGB; postW?: number; step?: number; bricks?: RGB[] }
@@ -76,7 +76,7 @@ function fence(c: Ctx, pts: [number, number][], q: Fence): void {
   }
 }
 /** Direkte bayrak: 0 Türk bayrağı, RGB verilirse düz renk flama. */
-function flag(c: Ctx, x: number, z: number, h: number, tx: number, tz: number, plain?: RGB, k0 = 1): void {
+export function flag(c: Ctx, x: number, z: number, h: number, tx: number, tz: number, plain?: RGB, k0 = 1): void {
   const y = c.hAt(x, z), f = Frame.at(x, z, tx, tz), b = Frame.at(x, z, -tx, -tz), n = c.lod ? 2 : 6, W = 2.1 * k0, H = 1.4 * k0, g = c.o.solid; lathe(g, x, z, [[0.07 * k0 ** 0.6, y - 0.3], [0.04 * k0 ** 0.6, y + h], [0.09, y + h + 0.06], [0.01, y + h + 0.16]], c.lod ? 5 : 8, col([206, 208, 210]));
   if (c.lod === 2) return; const w = (t: number) => Math.sin(t * 7 + x) * 0.16 * t, dip = (t: number) => -0.22 * t * t;
   for (let i = 0; i < n; i++) { const p = i / n, q = (i + 1) / n, y0 = y + h - H, s: Surf = plain ? col(plain) : { layer: 'PAPER', mode: MODE.SUB, variant: 2 }; for (const e of [f, b]) { const k = e === f ? 1 : -1, A = e.p(k * W * p, y0 + dip(p), k * w(p)), B = e.p(k * W * q, y0 + dip(q), k * w(q)), up = (v: V3): V3 => [v[0], v[1] + H, v[2]]; if (k > 0) g.quad(A, B, up(B), up(A), s, [p, 0, q, 0, q, 1, p, 1]); else g.quad(B, A, up(A), up(B), s, [q, 0, p, 0, p, 1, q, 1]); } }
@@ -94,7 +94,7 @@ function selcuk(c: Ctx, f: Frame, u0: number, u1: number, y0: number, y1: number
   for (const [a, b, m, n] of [[u0, u1, y0 - 0.06, y0 + 0.06], [u0, u1, y1 - 0.06, y1 + 0.06], [u0 - 0.06, u0 + 0.06, y0, y1], [u1 - 0.06, u1 + 0.06, y0, y1]] as const) f.box(g, a, b, m, n, 0, d + 0.03, st);
 }
 /** Vitrin: tek dörtgende bütün oda, önünde doğrama. */
-function vitrin(c: Ctx, f: Frame, u0: number, u1: number, y0: number, y1: number, d: number, layer: LayerName, frame: RGB, panes: number, lit = 0.05, seed = 0): void {
+export function vitrin(c: Ctx, f: Frame, u0: number, u1: number, y0: number, y1: number, d: number, layer: LayerName, frame: RGB, panes: number, lit = 0.05, seed = 0): void {
   const g = c.o.solid, w = u1 - u0, h = y1 - y0, m = Math.max(1, Math.ceil(w / 12)); for (let k = 0; k < m; k++) f.pic(g, u0 + (k * w) / m, u0 + ((k + 1) * w) / m, y0, y1, d, { layer, mode: MODE.SHOP, col: frame, lit, variant: (seed * 9 + k * 8) & 63, fac: [0, 0, Math.min(1, ((w / m) * 20) / 255), Math.min(1, (h * 20) / 255)] });
   const s = col(frame), t = 0.035; for (let k = 0; k <= panes; k++) { const u = u0 + (k * w) / panes; f.box(g, u - t, u + t, y0, y1, d, d + 0.05, s, 'tu'); } for (const y of [y0 + t, y1 - t]) f.box(g, u0, u1, y - t, y + t, d, d + 0.05, s, 'lr');
 }
@@ -377,7 +377,7 @@ function soyunma(c: Ctx): void { const { P } = c, y = P.y0, w: Surf = { layer: '
 
 // ---------------------------------------------------------------- Atatürk Kültür Merkezi: ortada yeşil ayna camlı silindir, bej panelli kanatlar, yamalı renkli köşe kuleleri
 /** Yazıyı silindir yüzeyine harf harf dizer; mid = yazının ortasındaki açı. */
-function arcText(c: Ctx, x: number, z: number, R: number, mid: number, y: number, cap: number, s: string, cc: RGB): void {
+export function arcText(c: Ctx, x: number, z: number, R: number, mid: number, y: number, cap: number, s: string, cc: RGB): void {
   if (c.lod === 2) return; const em = cap / 0.7, W = measure(s, FONT.kalin, 0.05) * em; let u = -W / 2; for (const t of s) { const w = measure(t, FONT.kalin) * em, a = mid + (u + w / 2) / R; if (t !== ' ') putText(c.o.text, Frame.at(x + Math.cos(a) * R, z - Math.sin(a) * R, -Math.sin(a), -Math.cos(a)), t, 0, y, cap, w * 1.1, 0.05, { font: FONT.kalin, col: cc, lit: 0.01 }); u += w + 0.05 * em; }
 }
 function kulturMerkezi(c: Ctx): void {
@@ -432,12 +432,6 @@ function opet(c: Ctx): void {
 }
 
 // ---------------------------------------------------------------- Hastaneler ve Şirintepe tarafı
-/** Düz çatılı panelli kamu yapısı: iki renk panel bölmeleri ve cam bantlar. */
-function panelBlock(c: Ctx, q: { floors: number; a: RGB; b: RGB; glass: RGB; base: RGB; fh?: number; every?: number }): { E: Frame[]; H: number } {
-  const { P, lod } = c, g = c.o.solid, y = P.y0, fh = q.fh ?? 3.5, H = fh * q.floors, E = edgesOf(P), pa: Surf = { layer: 'PANEL', col: q.a }, pb: Surf = { layer: 'PANEL', col: q.b };
-  E.forEach((f, e) => { const L = f.len; f.rect(g, 0, L, botOf(P), y + 0.4, 0, { layer: 'PANEL', col: q.base, ao: 0.75 }); const n = Math.max(1, Math.round(L / 13)), s = L / n; for (let k = 0; k < n; k++) { const gl = L > 10 && (k + e) % (q.every ?? 3) === 1; if (gl) { f.rect(g, k * s, (k + 1) * s, y + 0.4, y + H, 0, pb); for (let r = 0; r < q.floors; r++) f.rect(g, k * s + 0.3, (k + 1) * s - 0.3, y + r * fh + 0.9, y + (r + 1) * fh - 0.25, 0.04, { layer: 'CURTAIN', col: q.glass, variant: r + k }); } else grid(c, f, k * s, (k + 1) * s, y + 0.4, fh - 0.4 / q.floors, q.floors, { bay: 3.4, w: 2, h: 1.6, sill: 0.95, win: 'WIN_ANTH', wall: k % 2 ? pb : pa, glass: lod === 2 ? q.glass : undefined, seed: e * 5 + k }); } f.box(g, 0, L, y + fh - 0.1, y + fh + 0.12, 0, 0.1, pb, 'lr'); });
-  parapet(c, P.p, y + H, 1, pa, { layer: 'FLAT', col: [206, 202, 194] }); return { E, H };
-}
 function devletHastanesi(c: Ctx): void { // krem taş panel, içine gömülü bordo çerçeveli mavi ayna cam bölmeler, batıda dar kule, çatıda bordo ad
   const { P } = c, g = c.o.solid, y = P.y0, fh = 3.6, H = fh * 4, E = edgesOf(P), BR: RGB = [104, 34, 40], w: Surf = { layer: 'PANEL', col: [236, 224, 198] }; E.forEach((f, e) => { f.rect(g, 0, f.len, botOf(P), y + 0.3, 0, { ...w, col: [150, 140, 122] }); grid(c, f, 0, f.len, y + 0.3, fh, 4, { bay: 5, w: 3, h: 3.05, sill: 0.3, win: 'WIN_ANTH', wall: w, glass: [58, 92, 156], frame: BR, seed: e * 5 }, f.len < 4); }); parapet(c, P.p, y + H + 0.3, 1, w, { layer: 'FLAT', col: [206, 202, 194] });
   const W = E[facing(E, -1, 0.2)]!, m = W.len * 0.42; const wp = W.p(m, 0, 3), wy = Math.min(y + 0.1, c.hAt(wp[0], wp[2]) + 0.1); W.box(g, m - 2.6, m + 2.6, botOf(P), y + H + 3.4, -1.5, 1.6, w, 'uB'); W.rect(g, m - 1.5, m + 1.5, y + 3.8, y + H + 2, 1.64, { layer: 'CURTAIN', col: [58, 92, 156], variant: 1 }); c.solidRing(xz(W.p(m - 2.6, 0, 0), W.p(m - 2.6, 0, 1.6), W.p(m + 2.6, 0, 1.6), W.p(m + 2.6, 0, 0))); entrance(c, W, m, wy, 4, 2.9, 1.6, BR, [236, 224, 198], 3);
@@ -450,8 +444,23 @@ function disPoliklinigi(c: Ctx): void {
 }
 /** Hastanenin caddeye bakan uzun tek katlı bloğu: somon duvar, kiremit çatı, kırmızı ACİL yazısı. */
 function acil(c: Ctx): void { const { P } = c, g = c.o.solid, y = P.y0, w: Surf = { layer: 'PLASTER', col: [240, 176, 148] }, E = edgesOf(P), i = facing(E, 0.7, 0.7), H = 3.9; E.forEach((f, e) => { f.rect(g, 0, f.len, botOf(P), y + 0.4, 0, { ...w, col: [150, 120, 110] }); grid(c, f, 0, f.len, y + 0.4, H - 0.4, 1, { bay: 3.2, w: 1.7, h: 1.5, sill: 0.8, win: 'WIN_PVC2', wall: w, seed: e }); }); pitched(c, P.p, y + H, 0.8, 0.4, { layer: 'TILE', col: hex(P.b.rc) }, w); const f = E[i]!, m = f.len / 2; entrance(c, f, m, y + 0.1, 3.6, 2.5, 0.05, [230, 232, 232], [206, 26, 34], 3.2); f.box(g, m - 2.2, m + 2.2, y + 2.65, y + 3.45, 3.2, 3.32, board([206, 26, 34])); if (c.lod < 2) putText(c.o.text, f, 'ACİL', m, y + 2.82, 0.48, 4, 3.35, { font: FONT.kalin, col: [255, 255, 255], lit: 0.01 }); }
-/** Özel Biga Can Hastanesi: beyaz-turkuaz, mavi camlı, 5 kat. */
-function canHastanesi(c: Ctx): void { const { E, H } = panelBlock(c, { floors: 5, a: [246, 248, 248], b: [58, 184, 190], glass: [64, 126, 196], base: [96, 104, 110], fh: 3.3, every: 2 }), y = c.P.y0, i = facing(E, 0.3, 1), f = E[i]!, m = f.len / 2; entrance(c, f, m, y + 0.15, 5, 2.8, 0.05, [44, 50, 56], [58, 184, 190], 3.5); for (const nx of [[0.3, 1], [-0.6, -0.8], [0.9, -0.3]] as const) { const k = E[facing(E, nx[0], nx[1])]!; sign(c, k, 'BİGA CAN HASTANESİ', k.len / 2, y + H + 0.15, 0.7, Math.min(16, k.len - 1), 0.05, [20, 120, 140]); } }
+/** Özel Biga Royal Hastanesi (data/ref/kavsak): 4 kat; kavşağa bakan kör turkuaz uçta yangın merdiveni ve üstünde kemerli gri alında kırmızı ad;
+ *  kavisli uzun cephe gümüş dikmelerle bölmelere ayrılır, ilk ve son bölme turkuaz, arası gri. */
+function royalHastanesi(c: Ctx): void {
+  const { P, lod } = c, g = c.o.solid, y = P.y0, fh = 3.35, H = fh * 4 + 0.3, E = edgesOf(P), TQ: Surf = { layer: 'PANEL', col: [74, 178, 168] }, GR: Surf = { layer: 'PANEL', col: [184, 188, 190] }, AL: Surf = { layer: 'PANEL', col: [206, 209, 210] }, RED: RGB = [196, 26, 34], END = facing(E, -0.79, -0.62), long = E.map((_, i) => i).filter((i) => i >= 3), total = long.reduce((n, i) => n + E[i]!.len, 0); let run = 0;
+  E.forEach((f, e) => {
+    const L = f.len; f.rect(g, 0, L, botOf(P), y + 0.3, 0, { ...AL, col: [120, 124, 126], ao: 0.75 });
+    if (e === END || e === 0) { f.rect(g, 0, L, y + 0.3, y + H, 0, TQ); const n = e === END ? [[0.62, 1], [0.62, 2], [0.62, 3], [0.8, 2], [0.8, 3]] : [[0.2, 1], [0.2, 2], [0.2, 3], [0.5, 1], [0.5, 2], [0.5, 3], [0.8, 1], [0.8, 2], [0.8, 3]]; for (const [u, r] of n as [number, number][]) f.pic(g, L * u - 0.65, L * u + 0.65, y + r * fh + 1, y + r * fh + 2.3, 0.03, { layer: 'WIN_ANTH', mode: MODE.SUB, variant: r & 3, lit: 0.3 }); f.box(g, 0, L, y + H * 0.62, y + H * 0.62 + 0.09, 0, 0.05, AL, 'lr'); }
+    else if (e < 3) grid(c, f, 0, L, y + 0.3, fh, 4, { bay: 3.6, w: 1.9, h: 1.5, sill: 1, win: 'WIN_ANTH', wall: GR, seed: e * 5 });
+    else { const a = run / total, b = (run + L) / total; run += L; const end = b < 0.24 || a > 0.8; grid(c, f, 0, L, y + 0.3, fh, 4, { bay: 2.6, w: 1.5, h: 1.45, sill: 1, win: 'WIN_ANTH', wall: end ? TQ : GR, frame: [58, 64, 68], seed: e * 5 }, L < 2.4); f.box(g, -0.28, 0.28, y + 0.1, y + H + 0.1, 0, 0.38, AL); f.box(g, 0, L, y + fh * 3 + 0.35, y + fh * 3 + 0.5, 0, 0.12, AL, 'lr'); if (e === long.at(-1)) f.box(g, L - 0.28, L + 0.28, y + 0.1, y + H + 0.1, 0, 0.38, AL); }
+  });
+  parapet(c, P.p, y + H, 1.25, AL, { layer: 'FLAT', col: [198, 200, 200] });
+  const N = E[END]!, L = N.len, n = lod === 2 ? 4 : 16; for (let i = 0; i < n; i++) { const a = (i / n) * L, b = ((i + 1) / n) * L, top = (u: number) => y + H + 1.25 + Math.sin((u / L) * Math.PI) * 0.95; for (const [d, q] of [[0.14, 0], [-0.26, 1]] as const) { const A = N.p(a, y + H - 0.1, d), B = N.p(b, y + H - 0.1, d), C = N.p(b, top(b), d), D = N.p(a, top(a), d); if (q) g.quad(B, A, D, C, AL); else g.quad(A, B, C, D, AL); } g.quad(N.p(a, top(a), 0.14), N.p(b, top(b), 0.14), N.p(b, top(b), -0.26), N.p(a, top(a), -0.26), AL); }
+  sign(c, N, 'ÖZEL BİGA ROYAL HASTANESİ', L / 2, y + H + 0.35, 1.15, L - 1.6, 0.16, RED);
+  // yangın merdiveni: kör uçta, dikmeler arasında zikzak kollar
+  const u0 = L * 0.16, u1 = u0 + 4.2, st = col([92, 104, 106]); for (const u of [u0, u1]) N.box(g, u - 0.12, u + 0.12, y - 0.4, y + fh * 3 + 1.2, 1.5, 1.74, st, 'B'); if (lod < 2) for (let r = 1; r <= 3; r++) { const t = y + r * fh + 0.3; N.box(g, u0 - 0.3, u1 + 0.3, t - 0.14, t, 0.05, 1.75, st, ''); N.box(g, u0 - 0.3, u1 + 0.3, t + 0.95, t + 1.02, 1.7, 1.75, st, ''); const m = r % 2 ? [u0, u1] : [u1, u0]; bar(c, N.p(m[0]!, t - fh, 1.2), N.p(m[1]!, t, 1.2), 0.1, st); bar(c, N.p(m[0]!, t - fh + 0.95, 1.72), N.p(m[1]!, t + 0.95, 1.72), 0.03, st); N.rect(g, u1 - 1.2, u1 - 0.2, t, t + 2.1, 0.05, col([172, 52, 46])); }
+  const f = E[long.reduce((m, i) => (E[i]!.len > E[m]!.len && i > 3 && i < 9 ? i : m), 5)]!, m = f.len / 2; entrance(c, f, m, y + 0.15, 5, 2.8, 0.05, [44, 50, 56], [206, 209, 210], 3.5); sign(c, f, 'ÖZEL BİGA ROYAL HASTANESİ', m, y + fh + 0.42, 0.42, f.len - 0.8, 0.4, RED);
+}
 /** Biga Atatürk Anadolu Lisesi: 4 kat bej düz cephe, küçük mavi çerçeveler, iki uçta siyah kafesli yangın merdiveni. */
 function ataturkLisesi(c: Ctx): void {
   ustGecit(c, [1837.3, -1225.3], [1857.6, -1201.9], [248, 248, 246], [206, 26, 34], [['BU TOPRAKLARDA DOĞDUK', 0.4, 0.6], ['DOĞTAŞ', 0.84, 0.2]]);
@@ -475,7 +484,7 @@ const carsiBlogu = (name: string, bg: RGB, fg: RGB, totem: boolean) => (c: Ctx):
 
 // ---------------------------------------------------------------- Yaya üst geçidi, trafo merkezi, güney Çan'daki çeşmeli meydan
 /** İki nokta arasında çelik çubuk: birbirine dik iki şerit (uzakta tek), iki yüzlü. */
-function bar(c: Ctx, a: V3, b: V3, w: number, s: Surf): void {
+export function bar(c: Ctx, a: V3, b: V3, w: number, s: Surf): void {
   const g = c.o.solid, d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, up: V3 = Math.abs(d[1]) > l * 0.9 ? [1, 0, 0] : [0, 1, 0], X = (p: V3, q: V3): V3 => { const r: V3 = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], m = Math.hypot(...r) || 1; return [(r[0] / m) * w, (r[1] / m) * w, (r[2] / m) * w]; }, u = X(d, up), v = X(d, u);
   for (const k of c.lod ? [v] : [u, v]) { const A: V3 = [a[0] - k[0], a[1] - k[1], a[2] - k[2]], B: V3 = [b[0] - k[0], b[1] - k[1], b[2] - k[2]], C: V3 = [b[0] + k[0], b[1] + k[1], b[2] + k[2]], D: V3 = [a[0] + k[0], a[1] + k[1], a[2] + k[2]]; g.quad(A, B, C, D, s); g.quad(B, A, D, C, s); }
 }
@@ -645,7 +654,7 @@ function halkbank(c: Ctx): void {
 function solid4(c: Ctx, x: number, z: number, w: number, d: number, y0: number, y1: number, s: Surf): void { Frame.at(x, z, 1, 0).box(c.o.solid, -w / 2, w / 2, y0, y1, -d / 2, d / 2, s, 'uB'); }
 /** Eğimli sokağa uyan cephe: u boyunca zeminle birlikte yükselir, dikeyler dik kalır. */
 class SlopeFrame extends Frame { constructor(f: Frame, private readonly k: number) { super(f.ox, f.oz, f.tx, f.tz, f.len); } override p(u: number, y: number, d: number): V3 { const q = super.p(u, y, d); q[1] += this.k * u; return q; } }
-const glow = (c: RGB): Surf => ({ layer: 'WHITE', mode: MODE.SIGN, col: c, lit: 0.004 });
+export const glow = (c: RGB): Surf => ({ layer: 'WHITE', mode: MODE.SIGN, col: c, lit: 0.004 });
 /** Balıkçılar ara yolu (balikcilar-1..7): Halkbank'ın güney duvarı ile bitişik balıkçı sırası arasında yaya yolu. Kuzey kenarı cephedir;
  *  u doğudan (Arnavutoğlu) batıya (Kemer), d kuzeye, bankaya doğru. Yolun üstünde ağlar, kabuk dizileri, şamandıralar, ampuller. */
 function balikcilar(c: Ctx): void {
@@ -808,7 +817,7 @@ export const LANDMARKS2: Record<string, (c: Ctx) => void> = {
   w1588831876: opet,
   w1258522294: devletHastanesi,
   w1420850976: acil,
-  w573340491: canHastanesi,
+  w573340491: royalHastanesi,
   w1420705750: ataturkLisesi, // + hastane önündeki yaya üst geçidi
   e22: carsiBlogu('ebebek', [28, 142, 214], [255, 255, 255], false),
   e23: carsiBlogu('MİGROS', [255, 122, 0], [255, 255, 255], true),

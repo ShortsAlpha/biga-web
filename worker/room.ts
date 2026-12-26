@@ -3,6 +3,7 @@ import {
   Bucket, CLOSE, FIXES_MAX, MAX_PLAYERS, PROTOCOL, NAME_MAX, SEAT_HELD_MS, SPEED_MAX, VEHICLES_MAX, askedFor, bigaHour, parseClient,
   type ChatLine, type ClientMsg, type ErrorCode, type Fix, type Kind, type PlayerInfo, type Pose, type ServerMsg, type VehicleInfo,
 } from '../shared/protocol';
+import { decode } from '../shared/look';
 import { SPECS } from '../client/src/game/specs';
 import type { Env } from './index';
 import { PHOTOS, PLATE } from './ozel/fotolar';
@@ -33,6 +34,8 @@ interface Conn {
   other: Bucket;
   chat: Bucket;
   fix: Bucket;
+  /** Every other browser sews the new clothes. */
+  look: Bucket;
 }
 interface Vehicle extends VehicleInfo { used: number; /** Sessions on its seats: only they get back in after a restart without standing beside it. */ sids?: string[]; /** Last driven by a friend; guests do not push it out of the list. */ kept?: boolean }
 /** What all guests of one household may do together; coming back with a new name does not refill it. */
@@ -117,7 +120,7 @@ export class CityRoom extends DurableObject<Env> {
   }
 
   private conn(s: Saved, now: number): Conn {
-    return { ...s, rolling: false, seen: now, moved: 0, jumped: 0, savedAt: now, strikes: 0, floods: 0, state: new Bucket(16, 24), other: new Bucket(4, 12), chat: new Bucket(0.7, 5), fix: new Bucket(0.5, 10) };
+    return { ...s, rolling: false, seen: now, moved: 0, jumped: 0, savedAt: now, strikes: 0, floods: 0, state: new Bucket(16, 24), other: new Bucket(4, 12), chat: new Bucket(0.7, 5), fix: new Bucket(0.5, 10), look: new Bucket(0.2, 3) };
   }
 
   override async fetch(req: Request): Promise<Response> {
@@ -223,7 +226,7 @@ export class CityRoom extends DurableObject<Env> {
       for (id = 1; used.has(id); id++);
     }
     this.waiting.delete(ws);
-    const info: PlayerInfo = { id, name: this.nameFor(m.name), color: m.color, woman: m.woman, away: false, p: m.p ?? old?.info.p ?? [0, 0, 0, 0], a: 0 };
+    const info: PlayerInfo = { id, name: this.nameFor(m.name), color: m.color, woman: m.look ? decode(m.look)?.figur === 1 : m.woman, ...(m.look ? { look: m.look } : {}), away: false, p: m.p ?? old?.info.p ?? [0, 0, 0, 0], a: 0 };
     const c = this.conn({ info, sid: m.sid, v: old?.v ?? '', key: friend ? crypto.randomUUID() : '', friend, net }, now);
     this.conns.set(ws, c);
     const seat = this.resume(c, m.p, now);
@@ -319,6 +322,17 @@ export class CityRoom extends DurableObject<Env> {
         // The room may fall asleep now; the car has to be where it stands when it wakes.
         if (c.v) this.store(now);
         return this.others(ws, { t: 'away', i: c.info.id, on: m.on });
+      case 'map':
+        if (!!c.info.map === m.on) return;
+        c.info.map = m.on;
+        return this.others(ws, { t: 'map', i: c.info.id, on: m.on });
+      case 'look':
+        if (c.info.look === m.x) return;
+        if (!c.look.take(now)) return;
+        c.info.look = m.x;
+        c.info.woman = decode(m.x)?.figur === 1;
+        this.remember(ws, c, now);
+        return this.others(ws, { t: 'look', i: c.info.id, x: m.x });
       case 'chat': {
         if (!c.chat.take(now) || (!c.friend && !this.house(c.net ?? LOCAL).chat.take(now))) return;
         const line: ChatLine = { i: c.info.id, n: c.info.name, c: c.info.color, x: m.x, s: now };

@@ -2,7 +2,8 @@ import { Mesh } from './chunk';
 import { Kit, made, rgb, type KitData, type V3 } from './kit';
 import { L, type MeshData } from './layers';
 import { railOf, type Rail } from './places';
-import { KERB, type Deck, type Surface } from './surface';
+import { KERB } from './kerbs';
+import { type Deck, type Surface } from './surface';
 
 /** Bridges and the river channel. Coordinates are relative to each part's origin. */
 export interface Structure { x: number; z: number; r: number; ground: MeshData; kit: KitData; paint?: MeshData; water?: { pos: Float32Array; idx: Uint32Array; uv: Float32Array }; panels?: { pos: Float32Array; uv: Float32Array } }
@@ -34,12 +35,13 @@ export function buildDeck(s: Surface, d: Deck): { part: Structure; walls: Wall[]
   else { for (const w of lanes) { if (w.a > at + 0.02) cuts.push({ a: at, b: w.a, h: KERB + 0.02, layer: L.sidewalk }); cuts.push({ a: w.a, b: w.b, h: 0.02, layer: paved(w.road) ? L.paving : L.asphalt }); at = w.b; } if (d.l1 > at + 0.02) cuts.push({ a: at, b: d.l1, h: KERB + 0.02, layer: L.sidewalk }); }
   const top = d.car ? KERB + 0.02 : 0.02, bright = rail === 'lattice' ? 255 : 0;
   for (let i = 0; i < N - 1; i++) {
-    for (const c of cuts) m.quad([P(i, c.a, c.h), P(i + 1, c.a, c.h), P(i + 1, c.b, c.h), P(i, c.b, c.h)], UP, c.layer);
-    for (const w of lanes) for (const [l, g] of [[w.a, 1], [w.b, -1]] as const) { m.quad([P(i, l, 0.02), P(i + 1, l, 0.02), P(i + 1, l, top), P(i, l, top)], n3(i, g), L.kerb, 60, bright, [d.s[i]!, d.s[i + 1]!, d.s[i + 1]!, d.s[i]!]); m.quad([P(i, l, top + 0.004), P(i + 1, l, top + 0.004), P(i + 1, l - g * 0.18, top + 0.004), P(i, l - g * 0.18, top + 0.004)], UP, L.kerb, 0, bright, [d.s[i]!, d.s[i + 1]!, d.s[i + 1]!, d.s[i]!]); }
+    const at = (d.s[i]! + d.s[i + 1]!) / 2, open = (g: number) => d.car && s.joins(d, at, g), side = (a: number, b: number) => (a === d.l0 && open(-1)) || (b === d.l1 && open(1)); // where a street comes in
+    for (const c of cuts) { const j = c.layer === L.sidewalk && side(c.a, c.b), h = j ? 0.02 : c.h; m.quad([P(i, c.a, h), P(i + 1, c.a, h), P(i + 1, c.b, h), P(i, c.b, h)], UP, j ? (paved(lanes[0]!.road) ? L.paving : L.asphalt) : c.layer); }
+    for (const w of lanes) for (const [l, g] of [[w.a, 1], [w.b, -1]] as const) { if (l === (g > 0 ? lanes[0]!.a : lanes[lanes.length - 1]!.b) && open(-g)) continue; m.quad([P(i, l, 0.02), P(i + 1, l, 0.02), P(i + 1, l, top), P(i, l, top)], n3(i, g), L.kerb, 60, bright, [d.s[i]!, d.s[i + 1]!, d.s[i + 1]!, d.s[i]!]); m.quad([P(i, l, top + 0.004), P(i + 1, l, top + 0.004), P(i + 1, l - g * 0.18, top + 0.004), P(i, l - g * 0.18, top + 0.004)], UP, L.kerb, 0, bright, [d.s[i]!, d.s[i + 1]!, d.s[i + 1]!, d.s[i]!]); }
     for (const [l, sg] of [[d.l0, -1], [d.l1, 1]] as const) { // edge beam; near the ends an abutment down to the ground
       const low = (q: number) => { const e = l + sg * 0.6, g = s.groundAt(d.p[q * 2]! + d.n[q * 2]! * e, d.p[q * 2 + 1]! + d.n[q * 2 + 1]! * e, -99); return d.y[q]! - g < 2.1 ? Math.min(-d.thick, g - d.y[q]! - 0.5) : -d.thick; };
       let a = low(i), b = low(i + 1); if (Math.abs(a - b) > 1) a = b = -d.thick;
-      m.quad([P(i, l, a), P(i + 1, l, b), P(i + 1, l, top), P(i, l, top)], n3(i, sg), L.concrete, 40);
+      m.quad([P(i, l, a), P(i + 1, l, b), P(i + 1, l, open(sg) ? 0.02 : top), P(i, l, open(sg) ? 0.02 : top)], n3(i, sg), L.concrete, 40); if (open(sg)) continue;
       const p = P(i, l - sg * 0.12, top), q = P(i + 1, l - sg * 0.12, top); railing(rail, p, q, -sg, k, m, pan, puv);
       walls.push({ ax: p[0] + ox, az: p[2] + oz, bx: q[0] + ox, bz: q[2] + oz, y0: Math.min(p[1], q[1]) - 1, y1: Math.max(p[1], q[1]) + 1.1 });
     }

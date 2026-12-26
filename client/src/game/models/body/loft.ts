@@ -20,6 +20,20 @@ export interface Part {
 }
 export const need = (channel: 1 | 2 | 3, ...variants: number[]) => channel * 256 + variants.reduce((a, v) => a | (1 << v), 0);
 
+/** The two strongest bones are enough: both, and the share of the second. Whole rings ask with the same object. */
+const known = new WeakMap<Pull, readonly [number, number, number]>();
+function strongest(w: Pull): readonly [number, number, number] {
+  let r = known.get(w);
+  if (r) return r;
+  const list = Object.entries(w).filter(([, v]) => v > 0.001).sort((a, b) => b[1] - a[1]).slice(0, 2);
+  const [a, b] = [list[0]!, list[1] ?? list[0]!];
+  r = [Number(a[0]), Number(b[0]), a === b ? 0 : b[1] / (a[1] + b[1])];
+  known.set(w, r);
+  return r;
+}
+/** Texture coordinates from here on lie in the picture of one person, in its pixels; see personMesh. */
+export const OWN = 10_000;
+
 /** Corner lists of a body. Built several times with other proportions they line up corner by corner. */
 export class Corners {
   /** `only` leaves out from the start what a certain person does not wear. */
@@ -73,12 +87,9 @@ export class Corners {
     this.need.push(part.need ?? 0);
     this.shift.push(part.shift ?? 0);
     this.rough.push(part.rough ?? 0.9);
-    // The two strongest bones are enough.
-    const list = Object.entries(w).filter(([, v]) => v > 0.001).sort((a, b) => b[1] - a[1]).slice(0, 2);
-    const [a, b] = [list[0]!, list[1] ?? list[0]!];
-    const sum = a === b ? 1 : a[1] + b[1];
-    this.bone.push(Number(a[0]), Number(b[0]));
-    this.weight.push(a === b ? 0 : b[1] / sum);
+    const two = strongest(w);
+    this.bone.push(two[0], two[1]);
+    this.weight.push(two[2]);
   }
 
   /**

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Quality } from '../world/types';
 import { StreetLight } from './env';
 import { ADAPT, AO, BLUR, DOWN, DOWN0, FINAL, LINEAR, QUAD, UP } from './glsl';
-import { adopt, VIEW } from './patch';
+import { Air, Mood } from './mood';
+import { adopt, lightOnRoad, VIEW } from './patch';
 import { Probe } from './probe';
 import { programsOf } from './programs';
 import { GpuTimer } from './timer';
@@ -17,24 +18,27 @@ const LEVEL = {
 } as const;
 
 export interface View {
-  render(dt: number, s: { hour: number; night: number; speed?: number }): void;
+  render(dt: number, s: { hour: number; night: number; speed?: number; /** Rushing up to the map or down from it, 0..1. */ flight?: number; /** Seen from the map, 0..1: soft edges. */ soft?: number }): void;
   setSize(w: number, h: number, dpr: number): void;
   setQuality(q: Quality): void;
   dispose(): void;
   /** Own car and own figure, so that they do not show up in the reflections around them. */
   skip(things: THREE.Object3D[]): void;
+  /** The light streaks at speed (`yuksek`, `orta`); on unless the player switches them off. */
+  motion(on: boolean): void;
   /** Links every program the scene needs, hidden things and shadows too, without stopping the page; kept when all are ready. */
   warm(say?: (share: number) => void): Promise<void>;
   /** For measuring and for the test page. */
   timer: GpuTimer;
-  tune: { ao: number; glow: number; show: number; env: boolean; probe: boolean; old: boolean; sky: number; hemi: number };
+  tune: { ao: number; glow: number; show: number; env: boolean; probe: boolean; old: boolean; sky: number; hemi: number; mood: boolean };
 }
 
 export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; quality: Quality }): View {
   const { renderer, scene, camera } = o, gl = renderer.getContext() as WebGL2RenderingContext;
   gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
   renderer.toneMapping = THREE.CustomToneMapping; // set first, so that a world compiled later already fits
-  const timer = new GpuTimer(gl), street = new StreetLight(renderer), tune = { ao: 1, glow: 1, show: 0, env: true, probe: true, old: false, sky: 0.85, hemi: 0.5 };
+  const timer = new GpuTimer(gl), street = new StreetLight(renderer), tune = { ao: 1, glow: 1, show: 0, env: true, probe: true, old: false, sky: 0.85, hemi: 0.5, mood: true };
+  const mood = new Mood(), air = new Air(), light = new THREE.Color(), before = new THREE.Matrix4(), then = new THREE.Vector3(1e9, 0, 0), now = new THREE.Vector3(); let streaks = true, felt = true;
   let own: { map: THREE.Texture | null; k: number } = { map: null, k: 1 }, mine: THREE.Texture | null = null; // surroundings that the world set itself
   let quality = o.quality, W = 1, H = 1, frame = 0, settled = false, night = 0;
 
@@ -60,7 +64,7 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
   const mDown0 = pass(DOWN0, { tMap: null, uHot: 0 }), mDown = pass(DOWN, { tMap: null }), mUp = pass(UP, { tMap: null, uMix: 0.5 });
   mUp.blending = THREE.CustomBlending; mUp.blendSrc = THREE.SrcAlphaFactor; mUp.blendDst = THREE.OneMinusSrcAlphaFactor; mUp.transparent = true;
   const mAdapt = pass(ADAPT, { tMap: null, tOld: null, uRate: 1 });
-  const mFinal = pass(FINAL, { tMap: null, tAo: white, tGlow: null, tEye: null, tZ: null, tDepth: null, uClip: new THREE.Vector2(), uSet: new THREE.Vector4(), uWb: new THREE.Vector3(1, 1, 1), uEye: new THREE.Vector4(), uSeed: 0, uShow: 0 });
+  const mFinal = pass(FINAL, { tMap: null, tAo: white, tGlow: null, tEye: null, tZ: null, tDepth: null, uClip: new THREE.Vector2(), uSet: new THREE.Vector4(), uWb: new THREE.Vector3(1, 1, 1), uEye: new THREE.Vector4(), uSeed: 0, uShow: 0, uMood: new THREE.Vector4(), uRay: new THREE.Vector4(), uMove: new THREE.Matrix4() });
 
   const drop = () => { main?.depthTexture?.dispose(); for (const t of [main, zed, aoA, aoB, ...glow]) t?.dispose(); main = zed = aoA = aoB = null; glow = []; };
   const build = () => {
@@ -79,22 +83,30 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
     for (let i = 0, a = W, b = H; i <= L.glow; i++) { const s = i ? 2 : 4; a = Math.max(2, Math.round(a / s)); b = Math.max(2, Math.round(b / s)); glow.push(new THREE.WebGLRenderTarget(a, b, { ...soft, format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type })); }
   };
 
+  /** Headlights: a soft warm pool that grows with the dark. The strength is set only while a picture is drawn, like the rest of the mood. */
+  const pools = new Set<THREE.MeshBasicMaterial>(), spots: THREE.SpotLight[] = [];
+  const headlights = (n: number, k: number) => {
+    for (const m of pools) m.opacity = 0.12 + 0.2 * n + 0.4 * k; for (const l of spots) mood.hold(l, 0.05 + 0.08 * n + 0.72 * k); // `n` lamps on, `k` dark sky: the picture is exposed for the dark, so the lamp may be brighter then
+  };
   /** Now and then: hand-written materials get the shared values, and labels that skipped tone mapping join it (they would glow otherwise). */
-  const scan = () => scene.traverse((q) => { const m = (q as THREE.Mesh).material; if (!m) return; for (const k of Array.isArray(m) ? m : [m]) { adopt(k); if (!k.toneMapped && !(k as THREE.ShaderMaterial).isShaderMaterial) { k.toneMapped = true; k.needsUpdate = true; } } });
+  const scan = () => { spots.length = 0; scene.traverse((q) => { if ((q as THREE.SpotLight).isSpotLight) spots.push(q as THREE.SpotLight); const m = (q as THREE.Mesh).material; if (!m) return; for (const k of Array.isArray(m) ? m : [m]) { adopt(k); if (lightOnRoad(k)) pools.add(k as THREE.MeshBasicMaterial); if (!k.toneMapped && !(k as THREE.ShaderMaterial).isShaderMaterial) { k.toneMapped = true; k.needsUpdate = true; } } }); };
 
   let probe: Probe | null = null, skipped: THREE.Object3D[] = [], hemi: THREE.HemisphereLight | null = null; const eye = new THREE.Vector3();
-  let sun: THREE.DirectionalLight | null = null; const dir = new THREE.Vector3(), tint = new THREE.Color(), air = new THREE.Color(), fog = new THREE.Color();
-  const surroundings = (hour: number, n: number) => {
+  let sun: THREE.DirectionalLight | null = null; const dir = new THREE.Vector3(), tint = new THREE.Color(), haze = new THREE.Color(), fog = new THREE.Color();
+  const lamps = () => {
     if (!sun?.parent) { sun = null; scene.traverse((q) => { if (((q as THREE.DirectionalLight).isDirectionalLight || q.type === 'SunLight') && !sun) sun = q as THREE.DirectionalLight; if ((q as THREE.HemisphereLight).isHemisphereLight) hemi = q as THREE.HemisphereLight; }); }
+  };
+  /** `n`: lamps on, 0..1; `k`: how dark the sky itself is. Lamps come on while the sky still gives light. */
+  const surroundings = (hour: number, n: number, k: number) => {
     if (sun) dir.copy(sun.position).sub(sun.target?.position ?? eye.set(0, 0, 0)).normalize();
-    if (!street.horizon(scene, air, tint)) { air.copy((scene.fog as THREE.FogExp2 | null)?.color ?? fog.setRGB(0.6, 0.68, 0.75)); tint.setRGB(0, 0, 0); }
-    const grey = air.r * 0.3 + air.g * 0.59 + air.b * 0.11; air.lerp(fog.setRGB(grey, grey, grey), 0.22); tint.multiplyScalar(1 - n);
-    VIEW.set([dir.x, dir.y, dir.z, 0.00026 * (1 - 0.35 * n), tint.r, tint.g, tint.b, 1 / 110]);
-    VIEW.set([1 - 0.16 * n, 1, 1 + 0.32 * n, n, 1.25, 24, 0.3 + 0.5 * n, 0, air.r, air.g, air.b, 0.14], 8);
+    if (!street.horizon(scene, haze, tint)) { haze.copy((scene.fog as THREE.FogExp2 | null)?.color ?? fog.setRGB(0.6, 0.68, 0.75)); tint.setRGB(0, 0, 0); }
+    const grey = haze.r * 0.3 + haze.g * 0.59 + haze.b * 0.11; haze.lerp(fog.setRGB(grey, grey, grey), 0.22); tint.multiplyScalar(1 - k);
+    VIEW.set([dir.x, dir.y, dir.z, 0.00026 * (1 - 0.35 * k), tint.r, tint.g, tint.b, 1 / 110]);
+    const m = LEVEL[quality].post && tune.mood && !tune.old ? 1 - k : 0; VIEW.set([1 - 0.16 * k + 0.018 * m, 1, 1 + 0.32 * k - 0.04 * m, k, 1.25, 24, 0.3 + 0.5 * k + 0.14 * m, 0, haze.r, haze.g, haze.b, 0.14], 8);
     if (scene.environment !== mine) own = { map: scene.environment, k: scene.environmentIntensity };
     if (LEVEL[quality].post && tune.env && !tune.old) { let map = street.update(scene, hour, n, sun);
-      if (LEVEL[quality].probe && tune.probe) { probe ??= new Probe(renderer); probe.skip = skipped; scene.environmentIntensity = tune.sky * (1 - 0.5 * n); map = probe.update(scene, eye.setFromMatrixPosition(camera.matrixWorld), hour, map) ?? map; }
-      if (map) { scene.environment = mine = map; scene.environmentIntensity = tune.sky * (1 - 0.5 * n); } }
+      if (LEVEL[quality].probe && tune.probe) { probe ??= new Probe(renderer); probe.skip = skipped; scene.environmentIntensity = tune.sky * (1 - 0.2 * k) * (1 + 0.35 * mood.dusk); map = probe.update(scene, eye.setFromMatrixPosition(camera.matrixWorld), hour, map) ?? map; }
+      if (map) { scene.environment = mine = map; scene.environmentIntensity = tune.sky * (1 - 0.2 * k) * (1 + 0.35 * mood.dusk); } }
     else if (scene.environment !== own.map) { scene.environment = own.map; scene.environmentIntensity = own.k; }
   };
 
@@ -102,7 +114,8 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
   const warm = () => {
     if (!LEVEL[quality].post) return; const crowd = new THREE.Scene(), last = new THREE.Scene(), old = renderer.getRenderTarget(); probe ??= new Probe(renderer); // also for the other level with passes: the game may change to it while somebody drives
     const other = Object.values(LEVEL).flatMap((l) => (l.ao ? [pass(AO, mAoUniforms, { SLICES: l.ao.slices, STEPS: l.ao.steps })] : []));
-    for (const m of [...other, mLinear, mAo, mBlur, mDown0, mDown, mUp, mAdapt]) crowd.add(new THREE.Mesh(tri, m)); const lit = new THREE.BufferGeometry().copy(tri); lit.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(9), 3)); for (const m of [street.material, probe.material]) crowd.add(new THREE.Mesh(lit, m)); // drawn on shapes with normals, and that is part of a program last.add(new THREE.Mesh(tri, mFinal));
+    for (const m of [...other, mLinear, mAo, mBlur, mDown0, mDown, mUp, mAdapt]) crowd.add(new THREE.Mesh(tri, m)); last.add(new THREE.Mesh(tri, mFinal));
+    const lit = new THREE.BufferGeometry().copy(tri); lit.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(9), 3)); for (const m of [street.material, probe.material]) crowd.add(new THREE.Mesh(lit, m)); // drawn on shapes with normals, and that is part of a program
     renderer.setRenderTarget(eyes[0]!); const a = renderer.compileAsync(crowd, flat); renderer.setRenderTarget(null); const b = renderer.compileAsync(last, flat); renderer.setRenderTarget(old); // the last pass goes to the screen, the others into targets: three builds these differently
     Promise.all([a, b]).catch((e: unknown) => console.warn('Görüntü programları önceden derlenemedi', e));
   };
@@ -112,15 +125,18 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
 
   const self: View = {
     timer, tune,
-    warm(say) { scan(); return programs.warm(scene, camera, scene, say); },
+    warm(say) { scan(); return programs.warm(scene, camera, scene, say, true); },
     render(dt, s) {
       timer.collect(); if (frame++ % 120 === 0) scan();
       night = s.night; const L = LEVEL[quality], exp = Math.abs(renderer.toneMappingExposure) || 1, auto = renderer.autoClear;
       renderer.toneMapping = THREE.CustomToneMapping;
+      lamps(); const soul = L.post && tune.mood && !tune.old; if (soul !== felt) { felt = soul; street.renew(); probe?.renew(); }
+      const sky = street.sky(scene), dark = sky ? mood.look((sky.sun!.value as THREE.Vector3).y) : night; mood.apply(sky, sun, hemi, soul, !tune.old); if (!tune.old) headlights(night, dark); const speed = s.speed ?? 0; if (probe) probe.stride = speed > 6 ? 32 : 9;
+      air.points.visible = soul && night < 0.6 && camera.matrixWorld.elements[13]! < 130; /* not in the picture from high above */ if (air.points.visible) { const w = sun as THREE.DirectionalLight | null; light.setRGB(0.22, 0.22, 0.23); if (w) { fog.copy(w.color).multiplyScalar(w.intensity * 0.17); light.add(fog); } air.update(dt, H, light); }
       const h = hemi as THREE.HemisphereLight | null, lit = h?.intensity ?? 0; if (h && L.post && mine && !tune.old) h.intensity = lit * tune.hemi; // the surroundings give most of the soft light now
-      timer.time('ortam', () => surroundings(s.hour, night));
-      if (tune.old) { VIEW[3] = 0; VIEW[12] = 0; VIEW[15] = 1; } if (!L.post || !main || tune.old) { renderer.setRenderTarget(null); renderer.toneMappingExposure = exp * (tune.old ? 1 : 1 - 0.3 * night); timer.time('sahne', town); renderer.toneMappingExposure = exp; return; }
-      renderer.toneMappingExposure = -exp; renderer.setRenderTarget(main); timer.time('sahne', town); renderer.toneMappingExposure = exp; if (h) h.intensity = lit;
+      timer.time('ortam', () => surroundings(s.hour, night, dark));
+      if (tune.old) { VIEW[3] = 0; VIEW[12] = 0; VIEW[15] = 1; } if (!L.post || !main || tune.old) { renderer.setRenderTarget(null); renderer.toneMappingExposure = exp * (tune.old ? 1 : (1 - 0.3 * dark) * (1 + 0.3 * mood.dusk)); timer.time('sahne', town); renderer.toneMappingExposure = exp; mood.restore(); return; }
+      renderer.toneMappingExposure = -exp; renderer.setRenderTarget(main); timer.time('sahne', town); renderer.toneMappingExposure = exp; if (h) h.intensity = lit; mood.restore();
 
       renderer.autoClear = false; const n = camera.near, f = camera.far, ty = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom, F = mFinal.uniforms;
       if (L.ao && zed && aoA && aoB && tune.ao > 0) {
@@ -135,8 +151,12 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
         for (let i = glow.length - 1; i > 0; i--) { mUp.uniforms.tMap!.value = glow[i]!.texture; mUp.uniforms.uMix!.value = 0.62; draw(mUp, glow[i - 1]!); }
       });
       F.tMap!.value = main.texture; F.tDepth!.value = main.depthTexture; F.tZ!.value = zed?.texture ?? white; F.tAo!.value = aoA?.texture ?? white; F.tGlow!.value = glow[0]!.texture; F.tEye!.value = eyes[0]!.texture; (F.uClip!.value as THREE.Vector2).set(n, f);
-      (F.uSet!.value as THREE.Vector4).set(tune.ao, (0.035 + 0.075 * night) * tune.glow, 0.28 - 0.16 * night, night); (F.uWb!.value as THREE.Vector3).set(VIEW[8]!, VIEW[9]!, VIEW[10]!);
-      (F.uEye!.value as THREE.Vector4).set(-1.75 - 2.65 * night, -0.4 - 1.35 * night, 0.6 - 0.55 * night, 0.5 + 0.1 * night); F.uSeed!.value = frame % 61; F.uShow!.value = tune.show; // key brightness, darkest and brightest correction in stops, share of the difference that is made up
+      (F.uSet!.value as THREE.Vector4).set(tune.ao, (0.035 + 0.075 * night) * tune.glow, 0.28 - 0.16 * dark, dark); (F.uWb!.value as THREE.Vector3).set(VIEW[8]!, VIEW[9]!, VIEW[10]!);
+      (F.uEye!.value as THREE.Vector4).set(-1.75 - 2.65 * dark, -0.4 - 0.95 * dark, 0.6 - 0.55 * dark + 0.25 * mood.dusk, 0.5 + 0.1 * dark); F.uSeed!.value = frame % 61; F.uShow!.value = tune.show; // key brightness, darkest and brightest correction in stops, share of the difference that is made up
+      // How the picture has moved since the last one, scaled to a shutter of 1/280 s, whatever the frame rate; nothing after a jump
+      now.setFromMatrixPosition(camera.matrixWorld); const move = F.uMove!.value as THREE.Matrix4, rush = streaks && soul && speed > 7 && now.distanceTo(then) < 4 ? Math.min(1, (speed - 7) / 9) * Math.min(1, 0.0036 / Math.max(dt, 0.001)) : 0;
+      move.multiplyMatrices(before, camera.matrixWorld); before.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); then.copy(now);
+      (F.uRay!.value as THREE.Vector4).set(ty * camera.aspect, ty, 0, 0); (F.uMood!.value as THREE.Vector4).set(mood.gold, mood.evening, soul ? 1 + mood.clear : 0, rush);
       timer.time('birlestirme', () => draw(mFinal, null));
       renderer.autoClear = auto;
     },
@@ -146,8 +166,10 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
     },
     setQuality(q) { if (q === quality && (main || !LEVEL[q].post)) return; quality = q; scene.environment = null; build(); warm(); },
     skip(things) { skipped = things; },
-    dispose() { drop(); probe?.dispose(); for (const e of eyes) e.dispose(); for (const m of mats) m.dispose(); tri.dispose(); white.dispose(); street.dispose(); },
+    motion(on) { streaks = on; },
+    dispose() { drop(); air.dispose(); probe?.dispose(); for (const e of eyes) e.dispose(); for (const m of mats) m.dispose(); tri.dispose(); white.dispose(); street.dispose(); },
   };
+  scene.add(air.points); air.points.visible = false; // from the start, so that its program is linked with the town's
   const s = renderer.getDrawingBufferSize(new THREE.Vector2()); W = Math.max(2, s.x); H = Math.max(2, s.y); build(); warm();
   if (new URLSearchParams(location.search).has('olcum')) (window as unknown as { __goruntu: View }).__goruntu = self; // ?olcum=1: timings and parts of the picture from the console
   return self;

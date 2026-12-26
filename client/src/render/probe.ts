@@ -35,7 +35,7 @@ export class Probe {
   /** Null until the first picture is whole. */
   update(scene: THREE.Scene, eye: THREE.Vector3, hour: number, first: THREE.Texture | null): THREE.Texture | null {
     const now = performance.now(), off = Math.abs(hour - this.hour), jump = this.seen.distanceTo(eye) > 60;
-    if (this.side < 0 && this.mixing >= 1 && (this.seen.distanceTo(eye) > 9 || Math.min(off, 24 - off) > 0.08 || now - this.at > 45_000)) { this.side = 0; this.seen.copy(eye); this.hour = hour; this.at = now; this.rig.position.set(eye.x, eye.y + 0.5, eye.z); this.rig.updateMatrixWorld(); this.cubes.reverse(); if (jump) this.filled = false; }
+    if (this.side < 0 && this.mixing >= 1 && (this.seen.distanceTo(eye) > this.stride || Math.min(off, 24 - off) > 0.08 || now - this.at > 45_000)) { this.side = 0; this.seen.copy(eye); this.hour = hour; this.at = now; this.rig.position.set(eye.x, eye.y + 0.5, eye.z); this.rig.updateMatrixWorld(); this.cubes.reverse(); if (jump) this.filled = false; }
     if (this.side >= 0 && this.wait-- <= 0) {
       this.wait = this.filled ? QUIET : 0; const r = this.renderer, auto = r.shadowMap.autoUpdate, old = r.toneMappingExposure, hidden = this.skip.filter((o) => o.visible);
       r.shadowMap.autoUpdate = false; r.toneMappingExposure = -1; for (const o of hidden) o.visible = false; if (!this.filled && first) scene.environment = first;
@@ -50,6 +50,10 @@ export class Probe {
     }
     return this.filled || this.map ? (this.map?.texture ?? null) : null;
   }
+  /** The next picture follows at once. */
+  renew() { this.hour = -99; }
+  /** Metres the camera may travel before the street is looked at again; longer while driving, so that it costs less. */
+  stride = 9;
   get material() { return this.mat; }
   dispose() { for (const c of this.cubes) c.dispose(); this.map?.dispose(); this.pmrem.dispose(); this.mat.dispose(); }
 }

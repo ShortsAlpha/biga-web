@@ -35,7 +35,8 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryP
 #define RE_Direct RE_Direct_Lambert
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `;
-const AO = '{ float o=mix(gLeaf>.5?.4:.2,1.,gAo); reflectedLight.indirectDiffuse*=o*(gLeaf>.5?vec3(1.24,1.2,1.02):vec3(1.)); }';
+/** Light from the sky inside the crown; dark needles and bark get more of it, or cedars and pines turn black in the shade. */
+const AO = '{ float dk=1.-smoothstep(.03,.16,dot(diffuseColor.rgb,vec3(.3,.6,.1))), o=mix(gLeaf>.5?.5:.4,1.,gAo)*(1.+.75*dk); reflectedLight.indirectDiffuse*=o*(gLeaf>.5?vec3(1.24,1.2,1.02):vec3(1.)); }';
 const LAMP = 'totalEmissiveRadiance+=diffuseColor.rgb*lampLight(vWp,.8)*exp(-max(0.,vWp.y-uCam.y-3.)*.3);';
 const lamps = () => ({ uNight: U.uNight, uLamp: U.uLamp, uLampBox: U.uLampBox, uLampColor: U.uLampColor });
 

@@ -107,6 +107,16 @@ it.runIf(out)('poz ve kıyafet sayfaları', () => {
     people.person(m.low, m.bones, s.body, 'dur', 0.3, x + 50, y, 150, -0.3);
   });
   people.save('kisiler');
+  // Scarf, woollen hat and straw hat: near, middle and far.
+  const winter = new Sheet();
+  [PART.atki, PART.bere, PART.bere | PART.atki, PART.hasir, PART.hasir | PART.atki].forEach((mask, i) => {
+    const s = i % 2 ? man(r) : oldMan(r);
+    s.body.mask = mask;
+    s.body.extra = 0x8c2f2f;
+    s.body.style = 0;
+    [[m.men, -0.3], [m.men, 2.6], [m.mid, -0.3], [m.low, -0.3]].forEach(([mesh, turn], k) => winter.person(mesh as typeof m.mid, m.bones, s.body, 'dur', 0.3, 80 + i * 290 + (k % 2) * 130, 430 + Math.floor(k / 2) * 480, 235, turn as number));
+  });
+  winter.save('sapkalar');
   const VIEWS = [[0, 0.1], [1.57, 0.1], [3.14, 0.35], [0.5, 1.35]] as const;
   // Heads of the townspeople: everything that belongs to a head, near, middle and far.
   const heads = new Sheet();

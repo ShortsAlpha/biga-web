@@ -15,7 +15,7 @@ export class Photos {
   get any(): boolean { return Object.keys(this.idx).length > 0; }
   static async load(base: string): Promise<Photos> {
     let idx: PhotoIndex = {};
-    try { const r = await fetch(`${base}facades/index.json`); if (r.ok) idx = (await r.json()) as PhotoIndex; } catch { /* dosya yoksa fotoğraf yok */ }
+    try { const r = await fetch(`${base}index.json`); if (r.ok) idx = (await r.json()) as PhotoIndex; } catch { /* dosya yoksa fotoğraf yok */ }
     return new Photos(base, idx);
   }
   /** Kat sayısı fotoğraftan alınır; yükseklik kat başına aynı kalır. */
@@ -31,7 +31,7 @@ export class Photos {
       const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([ax + ox, hAt(ax, az), az + oz, bx + ox, hAt(bx, bz), bz + oz, bx + ox, top, bz + oz, ax + ox, top, az + oz], 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); q.setIndex([0, 1, 2, 0, 2, 3]); q.computeVertexNormals();
       const mat = new THREE.MeshLambertMaterial({ color: new THREE.Color(b.wc) });
       mat.onBeforeCompile = (s) => { s.uniforms.uNight = uNight; s.fragmentShader = `uniform float uNight;\n${s.fragmentShader}`.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.22 * uNight;'); };
-      const m = new THREE.Mesh(q, mat); m.receiveShadow = true; m.visible = false; this.group.add(m); this.items.push({ m, mat, file: `${this.base}facades/${v.file}`, x: (ax + bx) / 2, z: (az + bz) / 2, on: false });
+      const m = new THREE.Mesh(q, mat); m.receiveShadow = true; m.visible = false; this.group.add(m); this.items.push({ m, mat, file: `${this.base}${v.file}`, x: (ax + bx) / 2, z: (az + bz) / 2, on: false });
     }
   }
   update(p: THREE.Vector3): void {

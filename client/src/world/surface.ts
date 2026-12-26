@@ -1,12 +1,13 @@
 import type { Road, WorldData } from '@shared/world';
 import { bbox, clamp, Grid, inPoly, lerp, lineAt, lineLen, polyDist, resample, segDist, smooth } from './geo';
-import { ASPHALT_STREETS, CORE, CORE_STREETS, FLOOR, floorLevel, PAVED_STREETS, PAVED_UNTIL_X, PLAZAS, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
+import { junctionAt, JUNCTIONS, kerbAt, measure } from './kavsak';
+import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, MEDIAN_TOWN, PLAZA_RUN, RAMP, rampAt, ROUND } from './kerbs';
+import { ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
 
 /** Where the ground is. One description of terrain, kerbs, river channel and bridge decks, used by the mesh worker, by physics and by placement. */
 
 export const CELL = 5;          // terrain triangle grid, m
 export const CHUNK = 250;       // ground tile, m
-export const KERB = 0.13;
 
 export interface HeightGrid { a: Float32Array; cols: number; rows: number; minX: number; minZ: number }
 
@@ -23,9 +24,9 @@ export type Profile = 'natural' | 'earth' | 'canal' | 'walled' | 'reed';
 export interface Bank { edge: number[]; run: number[]; top: number[] }
 /** River or stream: centre line with normals and, per point, the kind of cross-section, both banks, half width and side shift of the water, heights. */
 export interface Channel { p: number[]; nx: number[]; prof: Profile[]; banks: [Bank, Bank]; wet: number[]; off: number[]; berm: number[]; lip: number[]; level: number[]; river: boolean; step: number }
-export interface Median { p: number[]; w: number[]; cut?: boolean; road?: Road } // green strip between two one-way carriageways: centre line and widths
+export interface Median { p: number[]; w: number[]; h: number[]; cut?: boolean; road?: Road } // green strip between two one-way carriageways: centre line, widths and heights
 export interface DeckLane { a: number; b: number; road: number } // lateral range of a carriageway
-export interface Deck { p: number[]; n: number[]; s: number[]; y: number[]; l0: number; l1: number; lanes: DeckLane[]; ring: number[]; car: boolean; len: number; bb: [number, number, number, number]; thick: number }
+export interface Deck { p: number[]; n: number[]; s: number[]; y: number[]; l0: number; l1: number; lanes: DeckLane[]; ring: number[]; car: boolean; len: number; bb: [number, number, number, number]; thick: number; /** Where a street joins from the side (-1 at l0, 1 at l1), from a to b along the deck: no railing, no kerb. */ open: { g: 1 | -1; a: number; b: number }[] }
 
 /** Unit normals (left to right = +) of a polyline, averaged at the joints. */
 function normals(p: number[]): number[] {
@@ -38,10 +39,10 @@ function normals(p: number[]): number[] {
 }
 const blur = (v: number[], r: number) => v.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - r); k <= Math.min(v.length - 1, i + r); k++) { s += v[k]!; n++; } return s / n; });
 
-/** `flats`: stretches of road close to a bank that carry their own level across, ten numbers each (see level). */
-export interface Shape { grid: HeightGrid; decks: Deck[]; flats: Float32Array }
-const FLAT = 10;
-export interface Near { c: number; s: number; pl: number } // signed distances: carriageway, outer sidewalk edge, plaza
+/** `flats`: stretches of road close to a bank that carry their own level across, ten numbers each (see level). `ramps`: lowered kerbs (kerbs.ts). */
+export interface Shape { grid: HeightGrid; decks: Deck[]; flats: Float32Array; ramps: Float32Array }
+const FLAT = 10, OWN = 1e5; // from this number on: a street of its own, not a slip road
+export interface Near { c: number; s: number; pl: number; k: number } // signed distances: carriageway, outer sidewalk edge, plaza; full height of the kerb here
 
 export class Surface {
   readonly grid: HeightGrid;
@@ -55,6 +56,9 @@ export class Surface {
   readonly plazaBB: [number, number, number, number][];
   private readonly seg: number[] = [];        // ax,az,bx,bz,half,side,road
   private readonly from: number[] = [];       // metres from the road's start
+  private readonly high: number[] = [];       // kerb height by piece of road
+  private readonly strip: number[] = []; private readonly strips = new Grid(20); private readonly cuts = new Set<number>(); // medians: ax,az,bx,bz,half,half,height,height; those in two-way streets
+  readonly ramps: Float32Array; private readonly rampIdx = new Grid(20); private meet: Crossings | null = null;
   private readonly splitEnds: { x: number; z: number; r: number }[] = [];
   private readonly split = new Map<Road, number>(); // two-way streets with a green strip in the middle: its half width
   private readonly segs = new Grid(20);
@@ -94,7 +98,6 @@ export class Surface {
     if (from instanceof Int16Array) { this.underpasses(); this.slipRoads(); }
     const tips = roads.filter((r) => r.bridge && r.car).flatMap((r) => [[r.p[0]!, r.p[1]!], [r.p[r.p.length - 2]!, r.p[r.p.length - 1]!]] as [number, number][]);
     for (const r of roads) if (r.car && !r.bridge && tips.some(([x, z]) => Math.hypot(r.p[0]! - x, r.p[1]! - z) < 1.5 || Math.hypot(r.p[r.p.length - 2]! - x, r.p[r.p.length - 1]! - z) < 1.5)) this.leads.add(r);
-    this.buildChannels();
     // Share of ground under buildings, 25 m squares, blurred: tells town from field
     const g = this.grid; this.dc = Math.ceil((g.cols * CELL) / 25) + 1; this.dr = Math.ceil((g.rows * CELL) / 25) + 1; const share = new Float32Array(this.dc * this.dr);
     for (const b of data.buildings) {
@@ -109,8 +112,16 @@ export class Surface {
     for (const r of roads) if (r.name && PAVED_STREETS[r.name] && r.surface === 'asphalt') { const m = lineAt(r.p, lineLen(r.p) / 2); if (this.zoneAt(m[0], m[1]) >= PAVED_STREETS[r.name]! && m[0] < (PAVED_UNTIL_X[r.name] ?? 1e9)) r.surface = 'paving'; }
     this.findMedians();
     this.dens = new Float32Array(share.length);
+    // How high the sidewalks are, and where they are lowered
+    const flush = data.areas.filter((a) => a.name && FLUSH_AREAS.includes(a.name)).map((a) => a.p), mean = new Map<Road, number>();
+    for (let k = 0; k < this.from.length; k++) { const r = roads[this.seg[k * 7 + 6]!]!; let v = mean.get(r); if (v === undefined) { const m = lineAt(r.p, lineLen(r.p) / 2); mean.set(r, (v = kerbOf(r, this.coreAt(m[0], m[1]), flush.some((p) => inPoly(m[0], m[1], p))))); } this.high.push(v); }
+    this.buildChannels();
     for (let j = 0; j < this.dr; j++) for (let i = 0; i < this.dc; i++) { let v = 0, n = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const w = p || q ? 1 : 2; v += w * share[clamp(j + q, 0, this.dr - 1) * this.dc + clamp(i + p, 0, this.dc - 1)]!; n += w; } this.dens[j * this.dc + i] = v / n; }
+    this.ramps = from instanceof Int16Array ? findRamps(this) : from.ramps;
+    for (let k = 0; k < this.ramps.length / RAMP; k++) { const o = k * RAMP, m = this.ramps[o + 4]! + this.ramps[o + 5]! + 1.5, x = this.ramps[o]!, z = this.ramps[o + 1]!; this.rampIdx.add(x - m, z - m, x + m, z + m, k); }
   }
+  /** Junctions and zebras; worked out when first asked for. */
+  get crossings(): Crossings { return (this.meet ??= new Crossings(this)); }
   /** 0..1 share of built ground around a point. */
   density(x: number, z: number) {
     const g = this.grid, u = clamp((x - g.minX) / 25 - 0.5, 0, this.dc - 1.01), v = clamp((z - g.minZ) / 25 - 0.5, 0, this.dr - 1.01), i = Math.floor(u), j = Math.floor(v), f = u - i, a = this.dens, k = j * this.dc + i;
@@ -160,7 +171,9 @@ export class Surface {
   private level(x: number, z: number, y: number) {
     const ks = this.flatIdx.at(x, z); if (!ks.length) return y; const f = this.flats, by: { id: number; d: number; y: number; w: number }[] = [];
     for (const k of ks) { const o = k * FLAT, ax = f[o]!, az = f[o + 1]!, dx = f[o + 4]! - ax, dz = f[o + 5]! - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - f[o + 8]!; if (d > 3.3) continue; const id = f[o + 9]!, q = by.find((v) => v.id === id); if (q && q.d <= d) continue; const v = { id, d, y: lerp(f[o + 2]!, f[o + 6]!, t), w: lerp(f[o + 3]!, f[o + 7]!, t) * (1 - smooth(1, 3.3, d)) }; if (q) Object.assign(q, v); else by.push(v); }
-    let w = 0, sum = 0, to = 0; for (const q of by) { const k = 1 - smooth(-2.5, 3.3, q.d); w = Math.max(w, q.w); sum += k; to += q.y * k; } // where two of them fork they share the level
+    let own: (typeof by)[number] | null = null, rest = 0; for (const q of by) if (q.id < OWN) rest++; else if (!own || q.d < own.d) own = q;
+    if (own) y = lerp(y, own.y, own.w); if (!rest) return y;
+    let w = 0, sum = 0, to = 0; for (const q of by) { if (q.id >= OWN) continue; const k = 1 - smooth(-2.5, 3.3, q.d); w = Math.max(w, q.w); sum += k; to += q.y * k; } // where two of them fork they share the level
     if (w <= 0) return y; let main = 99; for (const i of this.segs.at(x, z)) if (this.data.roads[this.seg[i * 7 + 6]!]!.cls !== 'trunk_link') main = Math.min(main, this.dist(i, x, z));
     return sum > 0 ? lerp(y, to / sum, w * smooth(-0.5, 2, main)) : y;
   }
@@ -170,7 +183,7 @@ export class Surface {
     const len = (r: Road) => lineLen(r.p);
     br.sort((a, b) => Number(b.r.car) - Number(a.r.car) || len(b.r) - len(a.r));
     for (const m of br) {
-      if (used.has(m.i)) continue; used.add(m.i);
+      if (used.has(m.i)) continue; used.add(m.i); if (DRAWN_FOOTBRIDGES.includes(m.r.id)) continue;
       let axis = m.r.p.slice();
       const L = len(m.r), group = [m];
       for (const o of br) { // carriageways side by side share one deck
@@ -181,7 +194,14 @@ export class Surface {
       if (group.some((q) => q.r.car) && L > 30) { // the deck rests on the bank: 4 m longer at both ends, so that the ground may drop right behind it
         const e = axis.length, a = lineAt(axis, 0), b = lineAt(axis, lineLen(axis)); axis = [a[0] - a[2] * 4, a[1] - a[3] * 4, ...axis.slice(2, e - 2), b[0] + b[2] * 4, b[1] + b[3] * 4];
       }
-      axis = resample(axis, 4); const n = normals(axis);
+      const streets = (x: number, z: number) => this.segs.at(x, z).filter((k) => !/^(service|track)$/.test(this.data.roads[this.seg[k * 7 + 6]!]!.cls)), foot = !group.some((q) => q.r.car);
+      const over = foot && Array.from({ length: Math.floor(L) }, (_, i) => lineAt(m.r.p, i)).some(([x, z]) => streets(x, z).some((k) => this.dist(k, x, z) < 0));
+      if (over) { // over a street: room for stairs beyond both ends, as far as nothing stands there
+        const free = (x: number, z: number) => !this.segs.at(x, z).some((k) => this.dist(k, x, z) < 1) && !this.data.buildings.some((b) => { const q = bbox(b.p); return x > q[0] - 2 && x < q[2] + 2 && z > q[1] - 2 && z < q[3] + 2 && polyDist(x, z, b.p) < 1.6; });
+        const e = axis.length, a = lineAt(axis, 0), b = lineAt(axis, lineLen(axis)), run = (p: typeof a, g: number) => { let t = 0; while (t < 10 && free(p[0] + p[2] * g * (t + 1), p[1] + p[3] * g * (t + 1))) t++; return t * g; }, ra = run(a, -1), rb = run(b, 1);
+        axis = [a[0] + a[2] * ra, a[1] + a[3] * ra, ...axis.slice(ra ? 0 : 2, rb ? e : e - 2), b[0] + b[2] * rb, b[1] + b[3] * rb];
+      }
+      axis = resample(axis, over ? 2 : 4); const n = normals(axis);
       const lateral = (x: number, z: number) => { let b = Infinity, v = 0; for (let k = 0; k < axis.length; k += 2) { const d = Math.hypot(x - axis[k]!, z - axis[k + 1]!); if (d < b) { b = d; v = (x - axis[k]!) * n[k]! + (z - axis[k + 1]!) * n[k + 1]!; } } return v; };
       const lanes: DeckLane[] = []; let l0 = Infinity, l1 = -Infinity; const car = group.some((q) => q.r.car);
       for (const q of group) {
@@ -196,15 +216,21 @@ export class Surface {
       const y0 = this.h(px(0, mid), pz(0, mid)), y1 = this.h(px(N - 1, mid), pz(N - 1, mid)), thick = car ? 0.9 : 0.45;
       const need = new Array<number>(N).fill(-Infinity);
       for (let i = 1; i < N - 1; i++) { // headroom over streets that pass below
-        for (const l of [l0, mid, l1]) { const x = px(i, l), z = pz(i, l); need[i] = Math.max(need[i]!, this.h(x, z) + 0.25); for (const k of this.segs.at(x, z)) { const r = this.data.roads[this.seg[k * 7 + 6]!]!; if (r.cls !== 'service' && r.cls !== 'track' && s[i]! > 25 && D - s[i]! > 25 && this.dist(k, x, z) < 1) need[i] = Math.max(need[i]!, this.h(x, z) + 5.2); } }
+        for (const l of [l0, mid, l1]) { const x = px(i, l), z = pz(i, l); need[i] = Math.max(need[i]!, this.h(x, z) + 0.25); for (const k of this.segs.at(x, z)) { const r = this.data.roads[this.seg[k * 7 + 6]!]!; if (r.cls !== 'service' && r.cls !== 'track' && (over || (s[i]! > 25 && D - s[i]! > 25)) && this.dist(k, x, z) < 1) need[i] = Math.max(need[i]!, this.h(x, z) + 5.2); } }
       }
-      const high = !car && need.some((v, i) => v > lerp(y0, y1, s[i]! / D) + 2.6), rise = high ? 0.55 : car ? 0.09 : 0.12; // footbridges over a road climb by stairs
+      const high = !car && need.some((v, i) => v > lerp(y0, y1, s[i]! / D) + 2.6), rise = over ? 0.7 : high ? 0.55 : car ? 0.09 : 0.12; // footbridges over a road climb by stairs
       const y = s.map((v, i) => { let t = lerp(y0, y1, v / D) + (car ? Math.min(0.35, D * 0.006) : Math.min(0.9, D * 0.016)) * Math.sin((Math.PI * v) / D); for (let k = 1; k < N - 1; k++) if (need[k]! > t) t = Math.max(t, need[k]! - Math.abs(s[k]! - s[i]!) * (high ? 0.02 : 0.055)); return Math.min(t, lerp(y0, y1, v / D) + Math.min(v, D - v) * rise + 0.02); });
-      const sm = blur(y, 2); sm[0] = y0; sm[N - 1] = y1;
+      const sm = blur(y, over ? 1 : 2); sm[0] = y0; sm[N - 1] = y1;
+      if (over && sm.some((v, i) => v - this.h(px(i, 0), pz(i, 0)) < 3.6 && streets(px(i, 0), pz(i, 0)).some((k) => this.dist(k, px(i, 0), pz(i, 0)) < 0))) continue; // no room for its stairs beside the street: better none than one across the lanes
+      const open: Deck['open'] = []; if (car) for (const g of [-1, 1] as const) for (let i = 0, from = -1; i <= N; i++) { // a street that joins from the side close to an end
+        let hit = false; if (i < N && (s[i]! < 30 || D - s[i]! < 30)) { const l = (g < 0 ? l0 : l1) + g * 1.2, x = px(i, l), z = pz(i, l); hit = Math.abs(this.h(x, z) - sm[i]!) < 1.6 && streets(x, z).some((k) => { const o = k * 7, dx = this.seg[o + 2]! - this.seg[o]!, dz = this.seg[o + 3]! - this.seg[o + 1]!; return this.dist(k, x, z) < -0.3 && Math.abs(dx * n[i * 2]! + dz * n[i * 2 + 1]!) > 0.7 * Math.hypot(dx, dz); }); }
+        if (hit && from < 0) from = i; if (!hit && from >= 0) { open.push({ g, a: s[from]! - 2.2, b: s[i - 1]! + 2.2 }); from = -1; }
+      }
+      for (const o of open) { const at = (q: number) => Math.max(...[l0, mid, l1].map((l) => this.h(px(q, l), pz(q, l)))) + 0.03, on = s.map((_, q) => q).filter((q) => s[q]! > o.a && s[q]! < o.b); for (let i = 1; i < N - 1; i++) { let e = on[0]!; for (const q of on) if (Math.abs(q - i) < Math.abs(e - i)) e = q; sm[i] = Math.min(sm[i]!, at(e) + Math.abs(s[i]! - s[e]!) * 0.055); } } // level with it there
       if (car && D > 200) this.embank(px, pz, s, sm, l0, l1);
       const ring: number[] = []; for (let i = 0; i < N; i++) ring.push(px(i, l0), pz(i, l0)); for (let i = N - 1; i >= 0; i--) ring.push(px(i, l1), pz(i, l1));
-      for (const e of [0, N - 1]) this.levelEnd(px(e, mid), pz(e, mid), e ? [n[N * 2 - 1]!, -n[N * 2 - 2]!] : [-n[1]!, n[0]!], (l1 - l0) / 2, e ? y1 : y0);
-      this.decks.push({ p: axis, n, s, y: sm, l0, l1, lanes, ring, car, len: D, bb: bbox(ring), thick });
+      if (!over) for (const e of [0, N - 1]) this.levelEnd(px(e, mid), pz(e, mid), e ? [n[N * 2 - 1]!, -n[N * 2 - 2]!] : [-n[1]!, n[0]!], (l1 - l0) / 2, e ? y1 : y0);
+      this.decks.push({ p: axis, n, s, y: sm, l0, l1, lanes, ring, car, len: D, bb: bbox(ring), thick, open });
     }
   }
   /** A long overpass is an earth bank with short openings where streets pass below, not a viaduct. */
@@ -281,6 +307,12 @@ export class Surface {
       const w = y.map((_, i) => { let m = 0; for (let j = Math.max(0, i - 6); j <= Math.min(N - 1, i + 6); j++) if (need[j]) m = Math.max(m, 1 - smooth(8, 30, Math.abs(i - j) * CELL)); return m; });
       for (let i = 0; i < N - 1; i++) if (w[i]! > 0 || w[i + 1]! > 0) flats.push(p[i * 2]!, p[i * 2 + 1]!, y[i]! - 0.02, w[i]!, p[i * 2 + 2]!, p[i * 2 + 3]!, y[i + 1]! - 0.02, w[i + 1]!, half, id);
     }
+    // A street that passes under a bridge is level across there as well; the bank begins beside it
+    R.forEach((r, i) => {
+      if (!r.car || r.bridge || /^(service|track|trunk_link)$/.test(r.cls)) return; const b = bbox(r.p), near = this.cut.filter((c) => c[0] > b[0] - 45 && c[0] < b[2] + 45 && c[1] > b[1] - 45 && c[1] < b[3] + 45); if (!near.length) return;
+      const p = resample(r.p, CELL), N = p.length / 2, y: number[] = [], w: number[] = []; for (let k = 0; k < N; k++) { const h = this.h(p[k * 2]!, p[k * 2 + 1]!); y.push(h); w.push(Math.max(0, ...near.map((c) => (Math.abs(h - c[2]) < 2 ? 1 - smooth(25, 45, Math.hypot(p[k * 2]! - c[0], p[k * 2 + 1]! - c[1])) : 0)))); }
+      for (let k = 0; k < N - 1; k++) if (w[k]! > 0 || w[k + 1]! > 0) flats.push(p[k * 2]!, p[k * 2 + 1]!, y[k]!, w[k]!, p[k * 2 + 2]!, p[k * 2 + 3]!, y[k + 1]!, w[k + 1]!, r.w / 2, OWN + i);
+    });
     this.useFlats(new Float32Array(flats));
   }
   /** Makes the ground meet a deck end without a step; `d` points away from the bridge. */
@@ -310,7 +342,7 @@ export class Surface {
       const bank = (g: number): Bank => { // the edge steps in where a street or a parking aisle runs close to the water
         const o = outer.map((half, i) => { const c = (l: number) => this.near(p[i * 2]! + nx[i * 2]! * l * g, p[i * 2 + 1]! + nx[i * 2 + 1]! * l * g).c; if (!river || c(0) < 1) return half; let l = Math.min(6.7, half); while (l < half && c(l + 0.5) > 1.1) l += 0.5; return l; });
         const low = o.map((_, i) => Math.min(...o.slice(Math.max(0, i - 2), i + 3))), edge = blur(low, 2).map((v, i) => Math.min(v, o[i]!)), run = num((v, i) => (nx[i * 2]! * g > 0 ? v.east : v.west)).map((r, i) => (r < 0.6 ? 0 : clamp(r, 0, edge[i]! - wet[i]! - off[i]! * g - 0.6)));
-        return { edge, run, top: edge.map((l, i) => { const x = p[i * 2]! + nx[i * 2]! * g * (l + 0.01), z = p[i * 2 + 1]! + nx[i * 2 + 1]! * g * (l + 0.01); return this.h(x, z) + this.rise(this.near(x, z)); }) };
+        return { edge, run, top: edge.map((l, i) => { const x = p[i * 2]! + nx[i * 2]! * g * (l + 0.01), z = p[i * 2 + 1]! + nx[i * 2 + 1]! * g * (l + 0.01); return this.h(x, z) + this.rise(x, z, this.near(x, z)); }) };
       };
       const berm = blur(V.map((v, i) => top[i]! - v.berm), 2), level = blur(V.map((v, i) => top[i]! - v.level), 2), lip = V.map((v, i) => (v.ledge ? berm[i]! : level[i]! + 0.08));
       const id = this.channels.push({ p, nx, prof, banks: [bank(-1), bank(1)], wet, off, berm, lip, level, river, step: L / (N - 1) }) - 1;
@@ -333,8 +365,8 @@ export class Surface {
     for (const r of this.split.keys()) { // strip in the middle, open at every side street
       for (let k = 0; k < r.p.length; k += 2) { let w = 0; for (const o of cars) if (o !== r && lineDist(r.p[k]!, r.p[k + 1]!, o.p) < 0.6) w = Math.max(w, this.split.has(o) ? 0 : o.w); if (w) this.splitEnds.push({ x: r.p[k]!, z: r.p[k + 1]!, r: w / 2 + 5 }); }
     }
-    for (const [r, half] of this.split) { let cur: Median | null = null; for (let t = 0, L = lineLen(r.p); t <= L; t += 3) { const [x, z] = lineAt(r.p, t); if (this.junction(x, z)) { cur = null; continue; } if (!cur) this.medians.push((cur = { p: [], w: [], cut: true })); cur.p.push(x, z); cur.w.push(half * 2); } }
-    const one = this.data.roads.map((r, i) => ({ r, i })).filter((q) => q.r.oneway && q.r.car && !q.r.bridge && q.r.name).map((q) => ({ ...q, bb: bbox(q.r.p) })), pair = (a: Road, b: Road) => a.name === b.name || (a.cls === 'trunk' && b.cls === 'trunk');
+    for (const [r, half] of this.split) { let cur: Median | null = null; for (let t = 0, L = lineLen(r.p); t <= L; t += 3) { const [x, z] = lineAt(r.p, t); if (this.junction(x, z)) { cur = null; continue; } if (!cur) this.medians.push((cur = { p: [], w: [], h: [], cut: true })); cur.p.push(x, z); cur.w.push(half * 2); } }
+    const one = this.data.roads.map((r, i) => ({ r, i })).filter((q) => q.r.oneway && q.r.car && !q.r.bridge && q.r.name && !q.r.round).map((q) => ({ ...q, bb: bbox(q.r.p) })), pair = (a: Road, b: Road) => a.name === b.name || (a.cls === 'trunk' && b.cls === 'trunk');
     for (const { r, i, bb } of one) {
       const others = one.filter((o) => o.i !== i && pair(o.r, r) && o.bb[0] < bb[2] + 26 && o.bb[2] > bb[0] - 26 && o.bb[1] < bb[3] + 26 && o.bb[3] > bb[1] - 26); if (!others.length) continue;
       let cur: Median | null = null; const L = lineLen(r.p), g = r.oneway;
@@ -344,33 +376,48 @@ export class Surface {
           const ax = o.r.p[k - 2]!, az = o.r.p[k - 1]!, ex = o.r.p[k]! - ax, ez = o.r.p[k + 1]! - az, q = ex * ex + ez * ez, u = ((x - ax) * ex + (z - az) * ez) / q; if (u < 0 || u > 1 || (ex * dx + ez * dz) * g * o.r.oneway > -0.9 * Math.sqrt(q)) continue;
           const lat = (ax + ex * u - x) * dz * g - (az + ez * u - z) * dx * g; if (lat > 0 && lat < best) { best = lat; wb = o.r.w; }
         }
-        const w = best - (r.w + wb) / 2; if (best < 24 && w > 0.7) { if (!cur) this.medians.push((cur = { p: [], w: [], road: r })); const m = r.w / 2 + w / 2; cur.p.push(x + dz * g * m, z - dx * g * m); cur.w.push(w); } else cur = null;
+        const w = best - (r.w + wb) / 2; if (best < 24 && w > 0.7) { if (!cur) this.medians.push((cur = { p: [], w: [], h: [], road: r })); const m = r.w / 2 + w / 2; cur.p.push(x + dz * g * m, z - dx * g * m); cur.w.push(w); } else cur = null;
       }
     }
     for (let i = this.medians.length - 1; i >= 0; i--) if (this.medians[i]!.w.length < 3) this.medians.splice(i, 1);
+    // the concrete edge by the hospital goes on a little behind the junction and comes down to the usual height
+    const tall = JUNCTIONS.flatMap((j) => j.isles.filter((q) => q.kerb === 'gri').map((q) => q.p));
+    for (const m of this.medians) {
+      const wide = !!m.road && /^(trunk|primary)/.test(m.road.cls), low = wide ? MEDIAN : MEDIAN_TOWN, e = m.cut ? 0 : 0.35; m.h = m.w.map((_, i) => { if (m.road?.cls !== 'primary') return low; const d = Math.min(1e3, ...tall.map((p) => polyDist(m.p[i * 2]!, m.p[i * 2 + 1]!, p))); return lerp(ISLE.gri, low, clamp((d - 10) / 16, 0, 1)); });
+      for (let i = 0; i < m.w.length - 1; i++) { const a = m.p.slice(i * 2, i * 2 + 4) as [number, number, number, number], h0 = m.w[i]! / 2 + e, h1 = m.w[i + 1]! / 2 + e; const id = this.strip.push(...a, h0, h1, m.h[i]!, m.h[i + 1]!) / 8 - 1; if (m.cut) this.cuts.add(id); this.strips.add(...pad(...a, Math.max(h0, h1) + (m.cut ? 3 : 0.5)), id); }
+    }
   }
 
   private dist(k: number, x: number, z: number) {
     const s = this.seg, o = k * 7, d = segDist(x, z, s[o]!, s[o + 1]!, s[o + 2]!, s[o + 3]!), half = this.split.size ? this.split.get(this.data.roads[s[o + 6]!]!) : undefined;
-    if (half === undefined || d > half + 3 || this.junction(x, z)) return d - s[o + 4]!;
-    let m = d; for (const r of this.split.keys()) m = Math.min(m, lineDist(x, z, r.p)); return half - m; // the strip runs on across the joints of the street
+    if (half === undefined || d > half + 3) return d - s[o + 4]!;
+    return Math.max(d - s[o + 4]!, this.inCut(x, z));
+  }
+  /** Metres into the green strip of a two-way street, negative beside it. */
+  private inCut(x: number, z: number) {
+    let q = -1e3; const t = this.strip;
+    for (const i of this.strips.at(x, z)) { if (!this.cuts.has(i)) continue; const o = i * 8, ax = t[o]!, az = t[o + 1]!, dx = t[o + 2]! - ax, dz = t[o + 3]! - az, l = Math.hypot(dx, dz) || 1, u = ((x - ax) * dx + (z - az) * dz) / l, lat = Math.abs((x - ax) * dz - (z - az) * dx) / l, over = Math.max(-0.03 - u, u - l - 0.03), half = t[o + 4]!; q = Math.max(q, over > 0 ? -Math.hypot(over, Math.max(0, lat - half)) : half - lat); }
+    return q;
   }
   private junction(x: number, z: number) { for (const e of this.splitEnds) if ((x - e.x) ** 2 + (z - e.z) ** 2 < e.r * e.r) return true; return false; }
   near(x: number, z: number): Near {
-    let c = 1e3, s = 1e3, pl = 1e3;
-    for (const k of this.segs.at(x, z)) { const d = this.dist(k, x, z), w = this.seg[k * 7 + 5]!; if (d < c) c = d; if (w && d - w < s) s = d - w; }
+    let c = 1e3, s = 1e3, pl = 1e3, sum = 0, all = 0;
+    for (const k of this.segs.at(x, z)) { const d = this.dist(k, x, z), w = this.seg[k * 7 + 5]!; if (d < c) c = d; if (w) { if (d - w < s) s = d - w; const q = 0.3 + Math.max(0, d), v = 1 / (q * q * q); sum += v; all += v * (this.high[k] ?? KERB); } }
+    if (c < 0 && this.cuts.size) { const q = this.inCut(x, z); if (q > 0) (c = q), (s = Math.min(s, -q)); } // side streets end at the strip
     for (let i = 0; i < this.plazas.length; i++) { const b = this.plazaBB[i]!; if (x > b[0] - 8 && x < b[2] + 8 && z > b[1] - 8 && z < b[3] + 8) pl = Math.min(pl, polyDist(x, z, this.plazas[i]!)); }
     for (const q of ROUNDABOUTS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.R + 8) { c = d < q.r + 2 ? q.r - d : Math.min(c, d - q.R); if (d < q.r) s = Math.min(s, -1); } }
-    return { c, s, pl };
+    const j = junctionAt(x, z); if (j) { const m = measure(j, x, z); c = Math.max(Math.min(c, m.out), -m.isle); s = Math.min(s, m.isle < 0 ? m.isle - 1 : m.out - j.walk); const q = 0.3 + Math.max(0, m.out), v = 1 / (q * q * q); sum += v; all += v * KERB_MAIN; } // asphalt = outline and streets, less the islands
+    return { c, s, pl, k: sum > 0 ? all / sum : KERB };
   }
   /** Place on a sidewalk: distance to the kerb, to the far edge (negative inside) and metres along the street. */
   walkAt(x: number, z: number) {
-    let c = 1e3, s = 1e3, run = 0, main = false, bold = false; const q = this.seg;
+    let c = 1e3, s = 1e3, run = 0, main = false, bold = false, blue = false; const q = this.seg;
     for (const k of this.segs.at(x, z)) {
       const o = k * 7; if (!q[o + 5]) continue; const d = this.dist(k, x, z); s = Math.min(s, d - q[o + 5]!); if (d >= c) continue; c = d;
-      const dx = q[o + 2]! - q[o]!, dz = q[o + 3]! - q[o + 1]!, l = Math.hypot(dx, dz) || 1; const r = this.data.roads[q[o + 6]!]!; main = YELLOW_KERBS.includes(r.name ?? '') && this.zoneAt(x, z) > 0; bold = r.name === 'İstiklal Caddesi'; run = this.from[k]! + clamp(((x - q[o]!) * dx + (z - q[o + 1]!) * dz) / l, 0, l);
+      const dx = q[o + 2]! - q[o]!, dz = q[o + 3]! - q[o + 1]!, l = Math.hypot(dx, dz) || 1; const r = this.data.roads[q[o + 6]!]!; main = YELLOW_KERBS.includes(r.name ?? '') && this.zoneAt(x, z) > 0 && !(x > GREY_KERBS[0] && x < GREY_KERBS[2] && z > GREY_KERBS[1] && z < GREY_KERBS[3]); bold = r.name === 'İstiklal Caddesi'; run = this.from[k]! + clamp(((x - q[o]!) * dx + (z - q[o + 1]!) * dz) / l, 0, l);
     }
-    return { c, s, run, main, bold };
+    const j = junctionAt(x, z); if (j) { const m = measure(j, x, z); if (m.out > -0.5 && m.out < j.walk + 0.5 && m.out < c + 0.5) { c = m.out; s = m.out - j.walk; } const e = kerbAt(j, x, z); if (e) { run = e.run; main = e.tone > 128; blue = e.tone > 0 && e.tone < 128; } }
+    return { c, s, run, main, bold, blue };
   }
   /** Shopping streets with their banded sidewalks, bollards and curled lamps. */
   coreAt(x: number, z: number) { if (this.zoneAt(x, z) !== 2) return false; if (x > CORE.minX && x < CORE.maxX && z > CORE.minZ && z < CORE.maxZ) return true; const r = this.roadAt(x, z); return r.r >= 0 && r.c < 5 && CORE_STREETS.includes(this.data.roads[r.r]!.name ?? '') && x < 740 && z > -720; }
@@ -383,8 +430,22 @@ export class Surface {
   }
   /** Nearest carriageway: its road and the distance to its edge. */
   roadAt(x: number, z: number) { let c = 1e3, r = -1; for (const k of this.segs.at(x, z)) { const d = this.dist(k, x, z); if (d < c) { c = d; r = this.seg[k * 7 + 6]!; } } return { c, r }; }
+  /** Height of the sidewalk over the street: the street's kerb, lower where one crosses or drives in and next to a square. */
+  top(x: number, z: number, n = this.near(x, z)): number { let f = clamp(n.pl / PLAZA_RUN, 0, 1); for (const k of this.rampIdx.at(x, z)) f = Math.min(f, rampAt(this.ramps, k, x, z)); return KERB_LOW + (n.k - KERB_LOW) * f; }
   /** Height over the terrain for ground that is neither carriageway, plaza nor sidewalk: it runs up to the sidewalk's level. */
-  rise(n: Near) { return n.s > 6 ? 0 : KERB * (1 - Math.max(0, n.s) / 6) * clamp(n.c / 1.5, 0, 1) * clamp(n.pl / 1.5, 0, 1); }
+  rise(x: number, z: number, n: Near) { return n.s > 6 ? 0 : this.top(x, z, n) * (1 - Math.max(0, n.s) / 6) * clamp(n.c / 1.5, 0, 1) * clamp(n.pl / 1.5, 0, 1); }
+  /** In the way of a crossing, a gate or a garage? Street furniture keeps off. */
+  passage(x: number, z: number, r: number) { const f = this.ramps; return this.rampIdx.at(x, z).some((k) => { const o = k * RAMP, dx = x - f[o]!, dz = z - f[o + 1]!, d = dx * f[o + 2]! + dz * f[o + 3]!; return d > -0.5 && d < 3 && Math.abs(dz * f[o + 2]! - dx * f[o + 3]!) < f[o + 4]! + r; }); }
+  /** Lowered kerbs near a box. */
+  rampsNear(x0: number, z0: number, x1: number, z1: number) { return this.rampIdx.near(x0, z0, x1, z1); }
+  /** Height of a strip or island in the middle of the road, 0 beside them. `tol`: also this far outside. Whether asphalt lies there is not asked. */
+  medianH(x: number, z: number, tol = 0): number {
+    const j = junctionAt(x, z); if (j) { const m = measure(j, x, z); if (m.isle < tol) return ISLE[j.isles[m.k]!.kerb]; }
+    for (const q of ROUNDABOUTS) if (Math.hypot(x - q.x, z - q.z) < q.r + tol) return ROUND;
+    let top = 0; const q = this.strip;
+    for (const k of this.strips.at(x, z)) { const o = k * 8, ax = q[o]!, az = q[o + 1]!, dx = q[o + 2]! - ax, dz = q[o + 3]! - az, l = Math.hypot(dx, dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / l; if (t < -0.03 - tol || t > l + 0.03 + tol) continue; const u = clamp(t / l, 0, 1); if (Math.abs((x - ax) * dz - (z - az) * dx) / l > lerp(q[o + 4]!, q[o + 5]!, u) + tol) continue; top = Math.max(top, lerp(q[o + 6]!, q[o + 7]!, u)); }
+    return top;
+  }
 
   /** Position across and along a deck, or null outside it. */
   decksAt(x: number, z: number) { return this.deckGrid.at(x, z).map((k) => this.decks[k]!); }
@@ -400,7 +461,9 @@ export class Surface {
     }
     return r && r.l >= d.l0 - margin && r.l <= d.l1 + margin ? r : null;
   }
-  deckTop(d: Deck, q: { l: number; y: number }) { if (!d.car) return q.y + 0.02; let k = KERB; for (const w of d.lanes) k = Math.min(k, KERB * smooth(0, 0.25, Math.max(w.a - q.l, q.l - w.b))); return q.y + 0.02 + k; }
+  /** Does a street join the deck here, on side g? */
+  joins(d: Deck, s: number, g: number) { return d.open.some((o) => o.g === g && s > o.a && s < o.b); }
+  deckTop(d: Deck, q: { l: number; y: number; s: number }) { if (!d.car || (d.open.length && ((q.l < d.lanes[0]!.a && this.joins(d, q.s, -1)) || (q.l > d.lanes[d.lanes.length - 1]!.b && this.joins(d, q.s, 1))))) return q.y + 0.02; let k = KERB; for (const w of d.lanes) k = Math.min(k, KERB * smooth(0, 0.25, Math.max(w.a - q.l, q.l - w.b))); return q.y + 0.02 + k; }
 
   /** Place in a channel (`v` metres to the side, right +), or null outside. */
   inChannel(x: number, z: number) {
@@ -420,11 +483,15 @@ export class Surface {
       const t = this.deckTop(d, q); if (y === undefined || y > t - 1.3) return t;
     }
     const n = this.near(x, z), h = this.h(x, z);
-    if (n.c > 0) { const q = this.inChannel(x, z); if (q) return lerp(this.bedAt(q.c, q.i, q.v), this.bedAt(q.c, q.i + 1, q.v), q.t); }
+    const m = n.c > 0 ? this.medianH(x, z) : 0; if (n.c > 0 && n.s > 0 && !m) { const q = this.inChannel(x, z); if (q) return lerp(this.bedAt(q.c, q.i, q.v), this.bedAt(q.c, q.i + 1, q.v), q.t); }
     if (n.c <= 0 || n.pl <= 0) return h;
-    if (n.s <= 0) return h + KERB * smooth(0, 0.25, n.c) * smooth(0, 0.25, n.pl);
-    return h + this.rise(n);
+    if (m) return h + m * smooth(0, 0.25, n.c) * smooth(0, 0.25, n.pl);
+    if (n.s <= 0) return h + this.top(x, z, n) * smooth(0, 0.25, n.c) * smooth(0, 0.25, n.pl);
+    return h + this.rise(x, z, n);
   }
+
+  /** How far a laid floor stands above the ground (platforms, steps); drawn by chunk.ts, walked on by everybody. */
+  lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return 0; for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
 
   roadNameAt(x: number, z: number): string | null {
     let b = 1e3, name: string | null = null; const s = this.named;
@@ -432,6 +499,7 @@ export class Surface {
     return name;
   }
 }
+export const liftOf = (q: Paving, x: number, z: number) => (q.up ? Math.max(0, q.up[0] + q.up[1] * x + q.up[2] * z) : 0);
 function lineDist(x: number, z: number, p: number[]) { let d = 1e9; for (let k = 2; k < p.length; k += 2) d = Math.min(d, segDist(x, z, p[k - 2]!, p[k - 1]!, p[k]!, p[k + 1]!)); return d; }
 interface Section { half: number; wet: number; west: number; east: number; berm: number; level: number; sway: number; ledge?: boolean }
 /** Cross-sections seen along the town (docs/gezi-notlari.md): half width, water half width, slope widths, depths under the bank. */

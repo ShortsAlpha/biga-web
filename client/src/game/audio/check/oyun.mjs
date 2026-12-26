@@ -22,7 +22,7 @@ try {
   await sleep(500);
   const st = () => p.run('(() => { const s = window.__ses?.stats?.(); return s && { state: s.state, vehicles: s.vehicles, beds: s.beds, shots: s.shots, rpm: +s.rpm.toFixed(2), gear: s.gear, MB: s.unpackedMB }; })()');
   console.log('tıklamadan önce', JSON.stringify(await st()));
-  await p.run(`(async () => { const i = document.querySelector('input[name=ad]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Ses'); i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 80)); document.querySelector('form button').click(); })()`);
+  await p.run(`(async () => { const i = document.querySelector('input[name=ad]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Ses'); i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 80)); document.querySelector('.gate .go').click(); })()`);
   await sleep(4000);
   console.log('girince', JSON.stringify(await st()));
   const car = await p.run(`(() => { const v = __biga.state().fleet?.[0] ?? null; return v; })()`);

@@ -30,7 +30,7 @@ export class Sky {
   night = 0;
   private readonly dome: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private readonly pmrem: THREE.PMREMGenerator; private env: THREE.WebGLRenderTarget | null = null; private envHour = -99;
-  private readonly envScene = new THREE.Scene(); private half = 95; private last = -99; private dir = new THREE.Vector3(0, 1, 0); private reflect = true;
+  private readonly envScene = new THREE.Scene(); private half = 95; private base = 95; private wait = 0; private at = { x: 0, z: 0 }; private last = -99; private dir = new THREE.Vector3(0, 1, 0); private reflect = true;
 
   constructor(private readonly scene: THREE.Scene, private readonly renderer: THREE.WebGLRenderer) {
     const m = new THREE.ShaderMaterial({
@@ -56,10 +56,12 @@ export class Sky {
     this.group.add(this.dome, this.sun, this.sun.target, this.hemi); scene.fog = this.fog; this.pmrem = new THREE.PMREMGenerator(renderer);
     this.sun.shadow.bias = -0.0003; this.sun.shadow.normalBias = 0.05; this.sun.shadow.camera.near = 1; this.sun.shadow.camera.far = 520;
   }
+  /** Seen from high above: shadows of the whole quarter under the camera instead of those around it. `h`: height over the ground. */
+  over: { x: number; y: number; z: number; h: number } | null = null;
   /** The next update draws everything anew, after a rehearsal. */
   renew() { this.last = this.envHour = -99; }
   setQuality(q: Quality) {
-    const size = q === 'yuksek' ? 4096 : q === 'orta' ? 2048 : 0; this.sun.castShadow = size > 0; this.half = q === 'yuksek' ? 95 : 70; this.reflect = q !== 'dusuk';
+    const size = q === 'yuksek' ? 4096 : q === 'orta' ? 2048 : 0; this.sun.castShadow = size > 0; this.base = this.half = q === 'yuksek' ? 95 : 70; this.reflect = q !== 'dusuk';
     if (size && this.sun.shadow.mapSize.x !== size) { this.sun.shadow.mapSize.set(size, size); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
     const c = this.sun.shadow.camera; c.left = c.bottom = -this.half; c.right = c.top = this.half; c.updateProjectionMatrix();
     this.fog.density = q === 'yuksek' ? 0.00042 : q === 'orta' ? 0.0006 : 0.0011; this.envHour = -99;
@@ -70,7 +72,7 @@ export class Sky {
       this.last = hour; const s = sunAt(hour), a = s.y; let i = 0; while (i < KEYS.length - 2 && a > KEYS[i + 1]!.a) i++;
       const A = KEYS[i]!, B = KEYS[i + 1]!, t = clamp((a - A.a) / (B.a - A.a), 0, 1), moon = sunAt(hour + 12.6); moon.y = Math.abs(moon.y) * 0.8 + 0.25; moon.normalize();
       (u.zen!.value as THREE.Color).copy(A.zen).lerp(B.zen, t); (u.hor!.value as THREE.Color).copy(A.hor).lerp(B.hor, t); (u.sunCol!.value as THREE.Color).copy(A.sun).lerp(B.sun, t); (u.sun!.value as THREE.Vector3).copy(s); (u.moon!.value as THREE.Vector3).copy(moon);
-      u.dark!.value = smooth(-0.05, -0.22, a); u.glow!.value = smooth(-0.14, 0.04, a); this.night = smooth(0.06, -0.1, a); U.uNight.value = this.night;
+      u.dark!.value = smooth(-0.05, -0.22, a); u.glow!.value = smooth(-0.14, 0.04, a); this.night = smooth(0.15, -0.03, a); U.uNight.value = this.night;
       const day = a > -0.02; this.dir.copy(day ? s : moon); if (day) this.dir.y = Math.max(this.dir.y, 0.07); this.dir.normalize(); this.sun.color.copy(day ? (u.sunCol!.value as THREE.Color) : C(0x93aee0)); this.sun.intensity = day ? lerp(A.si, B.si, t) * smooth(-0.02, 0.05, a) : 0.32 * smooth(-0.04, -0.2, a);
       this.hemi.color.copy(u.zen!.value as THREE.Color).lerp(u.hor!.value as THREE.Color, 0.6); const grey = this.hemi.color.r * 0.3 + this.hemi.color.g * 0.55 + this.hemi.color.b * 0.15; this.hemi.color.lerp(new THREE.Color(grey * 1.02, grey, grey * 0.95), 0.75 * (1 - this.night)); this.hemi.groundColor.setRGB(grey * 0.62, grey * 0.52, grey * 0.4); this.hemi.intensity = lerp(A.hi, B.hi, t) * (this.reflect ? 0.75 : 1.15);
       U.uDay.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * 0.16).add(new THREE.Color().copy(this.sun.color).multiplyScalar(day ? this.sun.intensity * 0.045 : 0)); this.fog.color.copy(u.hor!.value as THREE.Color).lerp(u.zen!.value as THREE.Color, 0.12); this.renderer.toneMappingExposure = lerp(A.exp, B.exp, t);
@@ -81,9 +83,13 @@ export class Sky {
       this.env?.dispose(); this.env = n; this.scene.environment = n.texture; this.scene.environmentIntensity = 0.55;
     } else if (!this.reflect && this.scene.environment) this.scene.environment = null;
     // Shadows follow the camera in whole texels so that they stand still
-    const fx = -p[8]!, fz = -p[10]!, l = Math.hypot(fx, fz) || 1, ah = this.half * 0.55, cx = p[12]! + (fx / l) * ah, cz = p[14]! + (fz / l) * ah, tx = (2 * this.half) / (this.sun.shadow.mapSize.x || 1);
-    const L = this.sun.shadow.camera, dir = this.dir, right = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), upv = dir.clone().cross(right), c = new THREE.Vector3(cx, p[13]! - Math.min(60, Math.max(0, p[13]! - 40)), cz), a = Math.round(c.dot(right) / tx) * tx, b = Math.round(c.dot(upv) / tx) * tx, k = c.dot(dir);
-    c.copy(right).multiplyScalar(a).addScaledVector(upv, b).addScaledVector(dir, k); this.sun.target.position.copy(c); this.sun.position.copy(c).addScaledVector(dir, 260); this.sun.target.updateMatrixWorld(); this.sun.updateMatrixWorld(); void L;
+    const o = this.over, S = this.sun.shadow, wide = o ? Math.max(this.base, 100 * 1.5 ** Math.ceil(Math.log((Math.min(o.h, 900) * 1.35) / 100) / Math.log(1.5))) : this.base, reach = o ? Math.max(260, wide * 1.7) : 260;
+    if (wide !== this.half) { this.half = wide; const c = S.camera; c.left = c.bottom = -wide; c.right = c.top = wide; c.far = reach * 2; c.updateProjectionMatrix(); this.wait = 0; } S.normalBias = 0.05 * Math.max(1, wide / 190);
+    // From above only houses count, and they stand still: a new picture of their shadows is needed now and then, not sixty times a second
+    if (o) { S.autoUpdate = false; if (this.wait-- > 0 && Math.hypot(o.x - this.at.x, o.z - this.at.z) < wide * 0.18) return; this.wait = 50; this.at = { x: o.x, z: o.z }; S.needsUpdate = true; } else S.autoUpdate = true;
+    const fx = -p[8]!, fz = -p[10]!, l = Math.hypot(fx, fz) || 1, ah = this.half * 0.55, cx = o ? o.x : p[12]! + (fx / l) * ah, cz = o ? o.z : p[14]! + (fz / l) * ah, tx = (2 * this.half) / (this.sun.shadow.mapSize.x || 1);
+    const L = this.sun.shadow.camera, dir = this.dir, right = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), upv = dir.clone().cross(right), c = new THREE.Vector3(cx, o ? o.y : p[13]! - Math.min(60, Math.max(0, p[13]! - 40)), cz), a = Math.round(c.dot(right) / tx) * tx, b = Math.round(c.dot(upv) / tx) * tx, k = c.dot(dir);
+    c.copy(right).multiplyScalar(a).addScaledVector(upv, b).addScaledVector(dir, k); this.sun.target.position.copy(c); this.sun.position.copy(c).addScaledVector(dir, reach); this.sun.target.updateMatrixWorld(); this.sun.updateMatrixWorld(); void L;
   }
   dispose() { this.env?.dispose(); this.pmrem.dispose(); this.dome.geometry.dispose(); this.dome.material.dispose(); this.sun.dispose(); this.scene.environment = null; this.scene.fog = null; }
 }

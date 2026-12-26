@@ -12,6 +12,7 @@ import { Sound, type Heard } from './audio';
 import { FRIEND } from './friend';
 import { actors } from './actors';
 import { Avatar } from './avatar';
+import { Bird, streetNear, type Pose as View3 } from './bird';
 import { Border, heart, playArea } from './border';
 import { Rig, type Followed } from './camera';
 import { STEP, forward, makeCar, shapeOf, stepCar, type Car, type Obstacle } from './car';
@@ -31,7 +32,9 @@ import { asTown, placeCounts, readSeats, type Left } from './seats';
 import { SPECS } from './specs';
 import { Ride, River, Talk, whoIs, type Place3, type Topic } from './talk';
 import { outNow, type Loop, type Spot } from './traffic';
-import { DRAWN, Flow, Street, type Blocker, type Eye, type Held } from './flow';
+import { Lamps } from './lamps';
+import { signalsOf } from './signals';
+import { DRAWN, Flow, Street, atLight, type Blocker, type Eye, type Held } from './flow';
 import { VehicleMesh, nameOf } from './vehicleMesh';
 import { makeWalker, stepWalker, type Walker } from './walker';
 import { took } from '../world/olcum';
@@ -77,7 +80,7 @@ const LOOKS = 24;
 const empty = (kind: Kind): number[] => Array<number>(SPECS[kind].seats.length).fill(0);
 
 /** What the traffic worker delivers. */
-export interface TrafficPlan { loops: Promise<Loop[]>; lines(signs: { x: number; z: number }[]): Promise<Lines> }
+export interface TrafficPlan { /** Worked out here because the published file could not be had: these cars are others than everybody else's. */ own?: boolean; loops: Promise<Loop[]>; lines(signs: { x: number; z: number }[]): Promise<Lines> }
 
 export class Game {
   readonly scene = new THREE.Scene();
@@ -93,6 +96,8 @@ export class Game {
   playing = false;
 
   private rig = new Rig(this.camera);
+  /** The camera over the roofs: the map, and the way down into a street. */
+  bird!: Bird;
   private me = makeWalker(0, 0, 0, 0);
   private was = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   private avatar: Avatar | null = null;
@@ -131,7 +136,10 @@ export class Game {
   private readonly vehs = new Map<string, Veh>();
   private readonly friends = new Map<number, Friend>();
   private taxis: Taxi[] = [];
+  /** See TrafficPlan.own. */
+  private ownCars = false;
   private street = new Street([]);
+  private signals: Lamps | null = null;
   private trafficAt = 0;
   private crowd: Crowd | null = null;
   private readonly cars = new VehicleMesh();
@@ -237,6 +245,7 @@ export class Game {
     this.world = world;
     ui.town.value = world.data;
     this.border = new Border(playArea(world.data));
+    this.bird = new Bird(this.camera, world, this.border);
     this.center = heart(world.data);
     this.quality(ui.settings.value.quality);
     this.last = performance.now();
@@ -244,15 +253,19 @@ export class Game {
     onProgress(0, 'Arabalar yola çıkıyor');
     // Nobody plays yet, so the pieces may be longer than a frame.
     const tick = slicer(24);
-    for (const h of await buildFleet(world.data, world, this.border, this.center, world.slots, tick)) this.vehs.set(h.id, { ...START, ...h, seats: empty(h.kind), home: h });
-    step('park');
     const signs = (world.fittings ?? []).filter((f) => f.kind === 'minibus');
     const [loops, lines] = await Promise.all([plan.loops, plan.lines(signs.map(({ x, z }) => ({ x, z })))]);
     ui.lines2.value = lines.lines;
+    this.ownCars = !!plan.own;
+    // Cars are left where no traffic comes by.
+    for (const h of await buildFleet(world.data, world, this.border, this.center, world.slots, tick, { ...world.parking, loops: [...lines.loops, ...loops] })) this.vehs.set(h.id, { ...START, ...h, seats: empty(h.kind), home: h });
+    step('park');
     step('trafik');
     onProgress(0.15, 'Biga’lılar sokağa çıkıyor');
     this.taxis = [...lines.loops, ...loops].map((loop) => ({ loop, flow: new Flow(), spot: { x: 0, z: 0, yaw: 0, v: 0, bridge: false }, y: 0, pitch: 0, spin: 0, steer: 0, yaw: 0, near: false, honk: 0, door: 0 }));
-    this.street = new Street(this.taxis);
+    const lights = signalsOf(world.data);
+    this.street = new Street(this.taxis, lights);
+    this.signals = world.signals ? new Lamps(world.signals, lights) : null;
     this.crowd = new Crowd(await buildPeople(world.data, world, this.border, this.center, tick), world);
     this.river = new River(world.data);
     this.chairs = [...(world.seats ?? [])];
@@ -302,15 +315,6 @@ export class Game {
       onProgress(0.8 + 0.2 * Math.min(1, this.showing / LOOKS));
       await new Promise((r) => setTimeout(r, 30));
     }
-    this.showing = null;
-  }
-
-  /** Behind the entry screen until ground and houses around the chosen place are there, a few seconds at most. */
-  async arrive(): Promise<void> {
-    if (this.playing) return;
-    const late = performance.now() + 8000;
-    this.showing = 0;
-    while (this.showing !== null && !document.hidden && performance.now() < late && (this.showing < 4 || this.world.here?.() === false)) await new Promise((r) => setTimeout(r, 30));
     this.showing = null;
   }
 
@@ -408,15 +412,19 @@ export class Game {
     return { feet, seen: hits[0]?.point.y ?? null, what: hits[0]?.object.name || hits[0]?.object.parent?.name || '' };
   }
   /** From the entry screen into the town. */
-  enter(name: string, color: string, woman: boolean): void {
+  enter(name: string, color: string, woman: boolean, look?: string): void {
     this.playing = true;
     if (ui.solo.value) this.myId = 1;
     this.avatar?.dispose();
-    this.avatar = new Avatar(name, color, woman);
+    this.avatar = new Avatar(name, color, woman, look, (m) => this.world.rooms?.litInside(m));
     this.scene.add(this.avatar.group);
     this.view.skip([this.avatar.group]);
-    this.world.rooms?.litInside(this.avatar.material);
     ui.phase.value = 'oyun';
+  }
+  /** Other clothes while playing, for everybody. */
+  setLook(look: string): void {
+    void this.avatar?.dress(look);
+    this.net.dress(look);
   }
 
   /** The lowest level is drawn by other shaders. The last picture stays, and nobody moves, until they are there. */
@@ -484,6 +492,8 @@ export class Game {
           this.net.send({ t: 'in', id: v.id, seat: this.car ? 'surucu' : 'yolcu', kind: v.kind, color: v.color, p: poseOfVeh(v), back: 1 });
         } else this.pending = null;
         this.lastSent = '';
+        // The room knows a newcomer only as somebody in the street.
+        if (this.aloft) this.net.send({ t: 'map', on: true });
         if (m.friend) fixes.online((x) => this.net.send(x));
         break;
       }
@@ -542,7 +552,7 @@ export class Game {
         if (this.ride?.id === m.id && !this.ride.seats.includes(this.myId)) this.stepOut(false);
         break;
       case 'q':
-        {
+        if (!this.ownCars) {
           const f = this.friends.get(m.i);
           const at = this.seatOf(m.i) ?? f?.s;
           this.street.hear(m.k / 1000, m.l as Held[], f?.shown && at ? { id: m.i, x: at.x, z: at.z } : null);
@@ -562,16 +572,25 @@ export class Game {
         ui.say(m.n, m.c, m.x);
         if (m.i !== this.myId) this.sound.ui('mesaj');
         break;
+      case 'map': {
+        const f = this.friends.get(m.i);
+        if (f) f.info.map = m.on;
+        break;
+      }
       case 'away': {
         const f = this.friends.get(m.i);
         if (f) f.info.away = m.on;
         break;
       }
+      case 'look': {
+        const f = this.friends.get(m.i);
+        if (f) (f.info.look = m.x), void f.avatar.dress(m.x);
+        break;
+      }
     }
   }
   private meet(p: PlayerInfo): void {
-    const avatar = new Avatar(p.name, p.color, p.woman);
-    this.world?.rooms?.litInside(avatar.material);
+    const avatar = new Avatar(p.name, p.color, p.woman, p.look, (m) => this.world?.rooms?.litInside(m));
     this.scene.add(avatar.group);
     const track = new Track();
     track.push({ k: this.net.now() - 1000, x: p.p[0], y: p.p[1], z: p.p[2], yaw: p.p[3], pitch: 0, roll: 0, vx: 0, vz: 0, steer: 0, a: p.a, f: 0, v: '' });
@@ -870,8 +889,12 @@ export class Game {
 
   private frame(): void {
     const now = performance.now();
-    // While the town is being prepared a few pictures a second are enough; the computer has better things to do.
-    if (!ui.ready.value && this.showing === null && now - this.last < 120) return;
+    // While the town is being prepared the entry screen hides it: nothing is drawn, only the models that arrive are put in place.
+    if (!ui.ready.value && this.showing === null) {
+      this.last = now;
+      this.cars.flush();
+      return;
+    }
     if (this.holding) {
       this.last = now;
       this.input.clear();
@@ -894,8 +917,9 @@ export class Game {
     this.moveTraffic(dt, server);
     t = this.lap('trafik', t);
     const f = this.followed();
-    if (this.playing) this.rig.update(dt, f, this.input, this.world);
+    if (this.playing || this.bird?.on) this.rig.update(dt, f, this.input, this.world);
     else this.fly(dt);
+    this.soar(dt);
     this.camera.updateMatrixWorld();
     this.camera.getWorldDirection(this.look);
     t = this.lap('kamera', t);
@@ -903,7 +927,7 @@ export class Game {
     if (this.playing) this.chatter(dt, server);
     t = this.lap('insanlar', t);
     this.draw(dt, night);
-    this.talk.show = ui.settings.value.bubbles;
+    this.talk.show = ui.settings.value.bubbles && !this.bird?.on;
     this.talk.update(this.camera, innerWidth, innerHeight);
     t = this.lap('araclar', t);
     this.world.update(dt, this.camera, hour);
@@ -920,9 +944,99 @@ export class Game {
     this.renderer.info.reset();
     const drawn = performance.now();
     const o = this.ride ?? this.me;
-    this.view.render(dt, { hour, night: this.world.night?.() ?? night, speed: Math.hypot(o.vx, o.vz) });
+    this.view.render(dt, { hour, night: this.world.night?.() ?? night, speed: this.bird?.on ? this.bird.rush * 30 : Math.hypot(o.vx, o.vz), flight: this.bird?.rush ?? 0, soft: this.bird?.share ?? 0 });
     this.lap('cizim', drawn);
     this.measure(real, performance.now() - now);
+  }
+
+  // ---------------------------------------------------------------- the map
+
+  /** Up out of the street. */
+  rise(): void {
+    if (!this.playing || this.bird.on) return;
+    const o = this.ride ?? this.me;
+    this.bird.rise(o);
+    // The way back stays ready.
+    this.world.aim?.({ x: o.x, z: o.z });
+    ui.air.value = true;
+    this.aloft = true;
+    this.net.send({ t: 'map', on: true });
+  }
+  /** Down to where one stands. */
+  settleDown(title = ''): void {
+    if (!this.bird.on) return;
+    const o = this.ride ?? this.me;
+    this.descend(o.x, o.z, () => {}, title);
+  }
+  /** Down into the street nearest to a place on the map. */
+  drop(x: number, z: number, title = ''): void {
+    if (this.bird.mode !== 'harita') return;
+    const at = this.streetAt(x, z);
+    this.descend(at.x, at.z, () => {
+      this.teleport(at.x, at.z, at.yaw);
+      const { x, z } = this.ride ?? this.me;
+      return { x, z, side: at.side };
+    }, title);
+  }
+  /** The click before was not meant. */
+  stay(): boolean {
+    if (!this.bird.stay()) return false;
+    const o = this.ride ?? this.me;
+    this.world.aim?.({ x: o.x, z: o.z });
+    return true;
+  }
+  /** From the entry screen: over the chosen place, and down as soon as the room has let us in. */
+  dropIn(title: string): void {
+    this.descend(this.me.x, this.me.z, () => {}, title, () => !this.playing);
+  }
+  /** The room did not let us in: back to the slow turn over the town. */
+  stayOut(): void {
+    if (!this.bird?.on) return;
+    this.bird.end();
+    this.world.aim?.(null);
+    this.aloft = false;
+    ui.air.value = false;
+  }
+  private descend(x: number, z: number, go: () => { x: number; z: number; side?: number } | void, title: string, hold: () => boolean = () => false): void {
+    this.landed = title;
+    this.world.aim?.({ x, z });
+    this.bird.land(x, z, () => {
+      const at = go();
+      if (at) this.world.aim?.({ x: at.x, z: at.z });
+      return at;
+    }, () => this.world.there?.(x, z) ?? true, hold);
+    ui.air.value = true;
+  }
+  private landed = '';
+  /** The others are told that one looks at the map; the flight in at the start does not count. */
+  private aloft = false;
+  /** Beside the street, or on its lane in a vehicle; in the open where one has pointed. */
+  private streetAt(x: number, z: number): { x: number; z: number; yaw: number | undefined; side: number } {
+    const yaw = this.bird.yaw;
+    if (!this.car) return streetNear(this.world.data, x, z, yaw) ?? { x, z, yaw: undefined, side: 0 };
+    const lane = this.roadside({ x, z, yaw }, true);
+    return lane ? { ...lane, side: 1.5 } : { x, z, yaw: undefined, side: 0 };
+  }
+  /** After the game has placed its own camera: the bird may have it instead. */
+  private soar(dt: number): void {
+    const b = this.bird;
+    if (!b?.on) return;
+    const c = this.camera;
+    const street: View3 = { ...b.pose(), fov: 60 };
+    b.update(dt, street);
+    const m = b.middle;
+    this.world.above?.(b.on && m.h > 70 ? m : null);
+    const show = b.mode === 'suzul' ? 0 : b.share;
+    if (Math.abs(show - ui.above.value) > 0.02 || (show === 0 && ui.above.value) || (show === 1 && ui.above.value !== 1)) ui.above.value = show;
+    if (b.on) return;
+    // Down again: the picture is the street camera's own from the next frame on.
+    c.position.set(street.x, street.y, street.z);
+    this.world.aim?.(null);
+    ui.air.value = false;
+    this.aloft = false;
+    this.net.send({ t: 'map', on: false });
+    ui.arrival.value = this.landed || this.world.roadNameAt(street.x, street.z) || '';
+    this.input.lock();
   }
 
   private keys(): void {
@@ -950,7 +1064,8 @@ export class Game {
     }
     if (i.pressed('KeyT') || i.pressed('Enter')) ui.panel.value = 'sohbet';
     if (i.pressed('KeyP')) ui.panel.value = 'ayar';
-    if (i.pressed('F1') || i.pressed('KeyK')) ui.panel.value = 'yardim';
+    if (i.pressed('F1')) ui.panel.value = 'yardim';
+    if (i.pressed('KeyK')) ui.panel.value = 'karakter';
     if (i.pressed('KeyB') && ui.friend.value) ui.panel.value = 'duzelt';
     if (this.pending && performance.now() > this.pending.until) this.pending = null;
     this.horn = i.is('KeyH') && !!this.car;
@@ -986,7 +1101,7 @@ export class Game {
     if (car) {
       const input = {
         throttle: this.leaving ? (forward(car) > 0.6 ? -1 : 0) : i.axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']),
-        steer: i.axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']), hand: i.is('Space'),
+        steer: i.axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']), hand: i.is('Space') || this.bird.on,
       };
       const near = this.obstacles(car.x, car.z, 16, this.ride);
       let edge = false;
@@ -1139,11 +1254,21 @@ export class Game {
     for (const v of this.vehs.values()) if (v.vx || v.vz) v.spin += (-v.vx * Math.sin(v.yaw) - v.vz * Math.cos(v.yaw)) * dt;
   }
 
+  /** What vehicles are kept moving and drawn around: the camera; from above the middle of the picture, and further out. */
+  private get stage(): { x: number; z: number; up: number; moving: number; drawn: number } {
+    const c = this.camera.position;
+    const drawn = ui.settings.value.quality === 'dusuk' ? 170 : 280;
+    const b = this.bird;
+    if (!b?.on) return { x: c.x, z: c.z, up: 0, moving: DRAWN, drawn };
+    const { x, z, h } = b.middle;
+    const reach = clamp(h * 1.5, drawn, ui.settings.value.quality === 'dusuk' ? 500 : 1300);
+    return { x, z, up: h, moving: Math.max(DRAWN, reach + 40), drawn: reach };
+  }
   private moveTraffic(dt: number, server: number): void {
     const t = (this.trafficAt = server / 1000);
     const buses = this.taxis.findIndex((x) => !x.loop.fixed);
-    const out = Math.max(0, buses) + outNow(this.taxis.length - Math.max(0, buses), server);
-    const c = this.camera.position;
+    const out = Math.max(0, buses) + outNow(this.taxis.length - Math.max(0, buses), server + ui.shift.peek() * 3.6e6);
+    const c = this.stage;
     // People and vehicles of players: these stop the traffic.
     const block: Blocker[] = [];
     const eyes: Eye[] = [{ id: this.playing ? this.myId : 0, ...(this.playing ? { x: this.me.x, z: this.me.z } : { x: c.x, z: c.z }) }];
@@ -1161,10 +1286,11 @@ export class Game {
       const { at, r } = shapeOf(SPECS[v.kind]);
       for (const f of at) block.push({ x: v.x - Math.sin(v.yaw) * f, z: v.z - Math.cos(v.yaw) * f, r: r * 0.8, vx: v.vx, vz: v.vz, still: !v.seats.some(Boolean) });
     }
+    this.signals?.update(t);
     const waited = this.taxis.map((x) => x.flow.wait);
     this.street.step(t, dt, eyes[0]!.id, eyes, block, (i) => i >= out || this.vehs.has(this.taxis[i]!.loop.id));
-    // The room does not pass on what guests say about the traffic.
-    if (this.net.open_ && this.playing && ui.friend.value) {
+    // The room does not pass on what guests say about the traffic. Numbers of other cars would hold up the wrong ones at everybody's.
+    if (!this.ownCars && this.net.open_ && this.playing && ui.friend.value) {
       const held = this.street.news(t);
       if (held) this.net.send({ t: 'q', k: Math.round(server), l: held });
     }
@@ -1175,7 +1301,7 @@ export class Game {
       }
       const s = x.spot;
       const d = Math.hypot(s.x - c.x, s.z - c.z);
-      const near = d < DRAWN;
+      const near = d < c.moving;
       if (near) {
         const v = s.v * x.flow.rate;
         const last = x.yaw;
@@ -1186,7 +1312,7 @@ export class Game {
         const rate = x.near ? wrap(x.yaw - last) / dt : 0;
         x.steer = lerp(x.steer, v > 0.5 ? clamp(Math.atan((rate * 2.6) / v), -0.6, 0.6) : x.steer, ease(8, dt));
         x.spin += v * dt;
-        if (x.loop.line !== undefined) x.door = clamp(x.door + (s.v < 0.02 && x.flow.rate > 0 ? dt * 1.4 : -dt * 1.8), 0, 1);
+        if (x.loop.line !== undefined) x.door = clamp(x.door + (s.v < 0.02 && x.flow.rate > 0 && !atLight(x.loop, t - x.flow.lag) ? dt * 1.4 : -dt * 1.8), 0, 1);
       }
       x.near = near;
     });
@@ -1194,7 +1320,7 @@ export class Game {
       if (!x.near) continue;
       const s = x.spot;
       const d = Math.hypot(s.x - c.x, s.z - c.z);
-      if (waited[i]! < 2.2 && x.flow.wait >= 2.2 && d < 60) {
+      if (waited[i]! < 2.2 && x.flow.wait >= 2.2 && x.flow.odd && d < 60) {
         x.honk = 0.45;
         this.talk.say('surucu', () => (x.near ? { x: x.spot.x, y: x.y + 1.4, z: x.spot.z } : null), { id: x.loop.id }, i);
       }
@@ -1249,7 +1375,7 @@ export class Game {
       const v = t.spot.v * t.flow.rate;
       if (t.near && v > 1 && Math.abs(t.spot.x - c.x) < 70 && Math.abs(t.spot.z - c.z) < 70) threats.push({ x: t.spot.x, z: t.spot.z, vx: -Math.sin(t.yaw) * v, vz: -Math.cos(t.yaw) * v, r: SPECS[t.loop.kind].width / 2 });
     }
-    const h = (server / 3.6e6 + 3) % 24;
+    const h = this.hour;
     this.crowd.update(dt, server / 1000, h < 6 || h > 22.5, this.camera.position, this.look, threats);
   }
 
@@ -1372,14 +1498,14 @@ export class Game {
 
   private draw(dt: number, night: number): void {
     const c = this.camera.position;
-    const reach = ui.settings.value.quality === 'dusuk' ? 170 : 280;
+    const stage = this.stage;
+    const reach = stage.drawn;
+    const above = stage.up > 0;
     const hidden = this.rig.view === 'on' && this.car ? this.ride : null;
-    const behind = (x: number, z: number, d: number) => d > 30 && (x - c.x) * this.look.x + (z - c.z) * this.look.z < -12;
+    const behind = (x: number, z: number, d: number) => !above && d > 30 && (x - c.x) * this.look.x + (z - c.z) * this.look.z < -12;
     for (const v of this.vehs.values()) {
-      const dx = v.x - c.x;
-      const dz = v.z - c.z;
-      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
-      const d = Math.hypot(dx, dz);
+      if (Math.abs(v.x - stage.x) > reach || Math.abs(v.z - stage.z) > reach) continue;
+      const d = Math.hypot(v.x - c.x, v.z - c.z, stage.up);
       if (behind(v.x, v.z, d) && v !== this.ride) continue;
       this.settle(v);
       const on = !!v.seats[0];
@@ -1394,8 +1520,8 @@ export class Game {
     for (const t of this.taxis) {
       if (!t.near) continue;
       const s = t.spot;
-      const d = Math.hypot(s.x - c.x, s.z - c.z);
-      if (d > reach || behind(s.x, s.z, d)) continue;
+      const d = Math.hypot(s.x - c.x, s.z - c.z, stage.up);
+      if (Math.hypot(s.x - stage.x, s.z - stage.z) > reach || behind(s.x, s.z, d)) continue;
       this.cars.add({
         kind: t.loop.kind, color: t.loop.color, x: s.x, y: t.y, z: s.z, yaw: t.yaw, pitch: t.pitch, roll: 0, spin: t.spin, steer: t.steer,
         far: night > 0.5 ? 1 : 0, stop: t.flow.braking || t.spot.v < 0.3 ? 1 : night > 0.5 ? 0.3 : 0, back: 0, id: t.loop.id, ...(t.loop.line === undefined ? {} : { line: t.loop.line, door: t.door, busy: d < 40 }),
@@ -1422,7 +1548,7 @@ export class Game {
       }
       if (!this.ride && !this.chair && !this.rig.tight) this.underfoot(a.group.position);
       a.tag.visible = false;
-      a.body(!hidden && !this.rig.tight);
+      a.body((!hidden && !this.rig.tight) || this.bird.on);
     }
     for (const f of this.friends.values()) {
       const v = this.seatOf(f.info.id);
@@ -1447,7 +1573,7 @@ export class Game {
       f.avatar.group.visible = d < 400;
       f.avatar.body(d < 160);
       f.avatar.shadow(d < 50);
-      f.avatar.label(d, true);
+      f.avatar.label(d, !this.bird.on);
     }
 
     for (const q of this.crowd?.seen ?? []) if (q.d < 24) this.footing.add(q.x, q.y, q.z, 0);
@@ -1633,7 +1759,7 @@ export class Game {
     for (const f of this.friends.values()) {
       const v = this.seatOf(f.info.id);
       const p = this.whereIs(f);
-      list.push({ id: f.info.id, name: f.info.name, color: f.info.color, away: f.info.away, me: false, where: v ? nameOf(v.kind, v.id) : 'Yürüyor', far: far(p.x, p.z) });
+      list.push({ id: f.info.id, name: f.info.name, color: f.info.color, away: f.info.away, me: false, where: f.info.map ? 'Haritada' : v ? nameOf(v.kind, v.id) : 'Yürüyor', far: far(p.x, p.z) });
     }
     if (JSON.stringify(list) !== JSON.stringify(ui.people.value)) ui.people.value = list;
     const m = ui.mark.value;
@@ -1671,6 +1797,9 @@ export class Game {
     const p = this.whereIs(f);
     // Beside the friend, not on him.
     this.teleport(p.x + Math.cos(p.yaw) * 2.4, p.z - Math.sin(p.yaw) * 2.4, p.yaw);
+  }
+  set streaks(on: boolean) {
+    this.view.motion(on);
   }
   set mouse(v: number) {
     this.rig.sensitivity = v;
@@ -1735,6 +1864,7 @@ export class Game {
       friends: [...this.friends.values()].map((f) => ({ id: f.info.id, name: f.info.name, away: f.info.away, vehicle: this.seatOf(f.info.id)?.id ?? null, seat: this.seatOf(f.info.id)?.seats.indexOf(f.info.id) ?? -1, ...this.whereIsPlain(f) })),
       /** Server time of the last picture, s. */
       at: this.trafficAt,
+      lamps: this.signals?.shown ?? {},
       traffic: this.taxis.filter((t) => t.near).map((t) => ({ id: t.loop.id, x: t.spot.x, z: t.spot.z, lag: t.flow.lag })),
       fleet: [...this.vehs.values()].filter((v) => Math.hypot(v.x - o.x, v.z - o.z) < 60).map((v) => ({ id: v.id, kind: v.kind, x: v.x, z: v.z, yaw: v.yaw })),
       counts: { fleet: this.vehs.size, traffic: this.taxis.length, ...this.crowd?.counts },

@@ -9,6 +9,7 @@ import { Surface } from '../../world/surface';
 import { landmarkFor } from '../../world/buildings/registry';
 import { createNpcs, type Fitting } from './index';
 import { buildMeshes, PART } from './body';
+import { TEA_TABLES } from '../../world/places';
 import { FISH_LANE, frontOf } from './doors';
 import { Plan } from './ground';
 import { kerb } from '../traffic';
@@ -97,6 +98,9 @@ describe.runIf(existsSync(dir + 'world.json'))('Biga', { timeout: 150_000 }, () 
     const lane = scene.people.filter((p) => p.curve === 'balik');
     expect(lane.length).toBeGreaterThan(18);
     expect(lane.filter((p) => share('balik', 20) > p.rank).length).toBeGreaterThan(lane.filter((p) => share('balik', 11) > p.rank).length * 1.5);
+    // Coloured chairs on Tevfik Güremen Sokak: somebody at most tables in the afternoon
+    const tea = TEA_TABLES.filter(([x, z]) => scene.people.some((p) => p.sit && Math.hypot(p.x - x, p.z - z) < 0.8 && share(p.curve, 16) > p.rank));
+    expect(tea.length).toBeGreaterThan(4);
     expect(count.minibus).toBeGreaterThan(25);
     console.info('minibüs:', scene.people.filter((p: Person) => p.kind === 'minibus').map((p) => `${p.x.toFixed(0)},${p.z.toFixed(0)}`).join(' '));
   });

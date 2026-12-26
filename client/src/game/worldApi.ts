@@ -1,6 +1,8 @@
+import type { LampHeads } from './lamps';
 import type * as THREE from 'three';
 import type { WorldData } from '@shared/world';
 import type { Interiors } from '../world/interiors';
+import type { Parking } from '../world/parking';
 import type { Fitting } from './npc/place';
 
 /** The contract between game and world (docs/sozlesme.md, "Dünya arayüzü"). client/src/world/index.ts fulfils it, and so does the stub. */
@@ -14,12 +16,20 @@ export interface World {
   update(dt: number, camera: THREE.Camera, hour: number): void;
   setQuality(q: Quality): void;
   dispose(): void;
+  /** Traffic lights: the game switches them. */
+  signals?: LampHeads;
   /** Ground and houses around the camera are there: what somebody sees who arrives. */
   here?(): boolean;
+  /** A place that shall be ready in detail although the camera is far above it, and whether it is. */
+  aim?(p: { x: number; z: number } | null): void;
+  there?(x: number, z: number): boolean;
+  above?(p: { x: number; z: number; h: number } | null): void;
   /** 0 by day, 1 at night, from the height of the sun. */
   night?(): number;
   /** Places kept free for vehicles that players may take. */
   slots?: Slot[];
+  /** Free bays, and whether a vehicle may be left somewhere. */
+  parking?: Parking;
   /** Chairs, stools and benches players may sit on; y is the height of the seat, yaw where one looks. */
   seats?: readonly Chair[];
   /** Shops one can walk into and the friends who spend their day there. */

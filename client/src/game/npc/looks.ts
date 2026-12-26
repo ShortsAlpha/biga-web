@@ -20,6 +20,17 @@ export const WHITE = 0xf1f0ea;
 
 const base = (r: Rnd, h: number, w: number): Body => ({ skin: pick(r, SKIN), top: pick(r, SHIRT), bottom: pick(r, TROUSERS), hair: pick(r, DARK), extra: WHITE, style: 0, mask: 0, h, w });
 
+const KNIT = ['#7a2e2e', '#2f3e55', '#6d6a62', '#3f5d45', '#b79f73', '#41383f', '#8c8f94', '#5b3f56'].map(n);
+const JACKET = ['#23272e', '#4a4437', '#2f3d33', '#5c3b2a', '#39465a', '#6b6a66', '#7c2b2f'].map(n);
+const JEANS = ['#3d5478', '#2a3a55', '#566e8f', '#1f2733'].map(n);
+/** Jumper or jacket instead of a shirt, jeans instead of cloth trousers; the picture has them all. */
+function casual(b: Body, r: Rnd, knit: number, jacket: number, jeans: number): void {
+  const q = r();
+  if (q < knit) (b.mask |= PART.kazak), (b.top = pick(r, KNIT));
+  else if (q < knit + jacket) (b.mask |= PART.mont), (b.top = pick(r, JACKET));
+  if (r() < jeans) (b.mask |= PART.kot), (b.bottom = pick(r, JEANS));
+}
+
 export function man(r: Rnd, young = false): Someone {
   const b = base(r, lerp(0.95, 1.06, r()), lerp(0.93, 1.1, r()));
   if (!young) {
@@ -27,6 +38,7 @@ export function man(r: Rnd, young = false): Someone {
     if (r() < 0.3) b.w *= 1.09;
     if (r() < 0.18) b.mask |= PART.gozluk;
   }
+  casual(b, r, young ? 0.35 : 0.22, young ? 0.25 : 0.16, young ? 0.8 : 0.35);
   return { body: b, kadin: false, yasli: false };
 }
 /** Retired men: flat cap or white hair, cardigan or waistcoat, every one a little different. */
@@ -36,7 +48,10 @@ export function oldMan(r: Rnd): Someone {
   else b.hair = pick(r, GREY);
   const q = r();
   if (q < 0.45) (b.mask |= PART.yelek), (b.extra = pick(r, VEST));
-  else if (q < 0.7) b.top = pick(r, COAT);
+  else if (q < 0.7) (b.top = pick(r, COAT)), (b.mask |= PART.mont);
+  else casual(b, r, 0.6, 0.2, 0.05);
+  // A scarf in the colour of nothing else he wears.
+  if (!(b.mask & PART.yelek) && r() < 0.14) (b.mask |= PART.atki), (b.extra = pick(r, VEST));
   if (r() < 0.55) b.mask |= PART.sakal;
   if (r() < 0.35) b.w *= 1.09;
   if (r() < 0.35) b.mask |= PART.gozluk;
@@ -46,13 +61,14 @@ export function oldMan(r: Rnd): Someone {
 export function woman(r: Rnd, old = false): Someone {
   const b = base(r, lerp(0.88, 0.97, r()), lerp(0.92, old ? 1.16 : 1.08, r()));
   b.top = pick(r, r() < 0.6 ? DRESS : SHIRT);
-  if (r() < (old ? 0.8 : 0.4)) (b.style = 2), (b.hair = pick(r, SCARF));
+  if (r() < (old ? 0.8 : 0.4)) (b.style = old ? 4 : 2), (b.hair = pick(r, SCARF));
   else (b.style = 1), (b.hair = old ? pick(r, GREY) : pick(r, FAIR));
   if (r() < (old ? 0.75 : 0.45)) {
     // A long coat in one colour, or a skirt of its own.
     b.mask |= PART.etek;
     b.extra = r() < 0.55 ? b.top : pick(r, DRESS);
   }
+  if (!(b.mask & PART.etek)) casual(b, r, 0.4, old ? 0.1 : 0.2, old ? 0 : 0.6);
   if (r() < 0.15) b.mask |= PART.gozluk;
   if (old) b.mask |= PART.yasli;
   return { body: b, kadin: true, yasli: old };
@@ -66,6 +82,8 @@ export type Outfit = 'usta' | 'kasap' | 'manav' | 'doktor' | 'berber' | 'garson'
 export function dressed(outfit: Outfit, r: Rnd): Someone {
   const s = outfit === 'kadinsatici' || outfit === 'kadinasci' ? woman(r) : outfit === 'doktor' ? (r() < 0.75 ? woman(r) : man(r)) : man(r, outfit === 'garson');
   const b = s.body;
+  // Under an apron or a white coat a shirt it is.
+  if (outfit !== 'sade' && outfit !== 'kadinsatici') b.mask &= ~(PART.kazak | PART.mont | PART.atki);
   switch (outfit) {
     case 'usta':
     case 'kasap':

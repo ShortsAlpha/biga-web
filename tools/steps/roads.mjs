@@ -95,7 +95,7 @@ export function buildRoads(raw, blds, obstacles = []) {
       const cls = w.t.highway, isCar = CLS[cls][3], car = !!w.c[3] && !/^(no|private)$/.test(w.t.motor_vehicle || ''), nm = w.t.name && /\p{L}/u.test(w.t.name) ? w.t.name.replace(/ sokak$/, ' Sokak') : undefined;
       const r = { id: 'w' + w.w.id + (ways.filter(q => q.w === w.w).length > 1 ? 'b' + w.part : '') + (n ? '.' + n : ''), p: s.ids.flatMap(i => pos.get(i).map(r1)), w: r1(s.w), cls, ...(nm ? { name: nm } : {}),
         oneway: w.t.oneway === '-1' ? -1 : /^(yes|1|true)$/.test(w.t.oneway || '') || w.t.junction === 'roundabout' ? 1 : 0, lanes: 0, sidewalk: r1(s.sw) < .6 ? 0 : r1(s.sw),
-        surface: w.out && isCar && cls !== 'track' ? 'asphalt' : w.t.surface === 'unpaved' || (cls === 'track' && w.t.surface !== 'asphalt') || cls === 'path' ? 'dirt' : car && cls !== 'living_street' ? 'asphalt' : 'paving', ...(w.bridge ? { bridge: true } : {}), car };
+        surface: w.out && isCar && cls !== 'track' ? 'asphalt' : w.t.surface === 'unpaved' || (cls === 'track' && w.t.surface !== 'asphalt') || cls === 'path' ? 'dirt' : car && cls !== 'living_street' ? 'asphalt' : 'paving', ...(w.bridge ? { bridge: true } : {}), ...(/^(circular|roundabout)$/.test(w.t.junction || '') ? { round: true } : {}), car };
       r.lanes = car ? +w.t.lanes || (r.oneway ? (r.w >= 6.5 ? 2 : 1) : r.w >= 5 ? 2 : 1) : 0;
       roads.push(r); nodesOf.push(s.ids);
     });

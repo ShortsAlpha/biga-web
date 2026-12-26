@@ -57,6 +57,10 @@ export class StreetLight {
     if (!this.dome?.parent) { this.dome = null; scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.isShaderMaterial && m.uniforms.zen && m.uniforms.hor && m.uniforms.sunCol) this.dome = o as Dome; }); }
     return this.dome;
   }
+  /** Values of the sky dome, or null while there is none of the expected kind. */
+  sky(scene: THREE.Scene): Record<string, THREE.IUniform> | null { return this.find(scene)?.material.uniforms ?? null; }
+  /** Draws the surroundings anew at the next chance. */
+  renew() { this.hour = -99; }
   /** Colour of the sky just above the horizon and of its glow around the sun, as the dome draws them. */
   horizon(scene: THREE.Scene, air: THREE.Color, glow: THREE.Color): boolean {
     const u = this.find(scene)?.material.uniforms; if (!u) return false;

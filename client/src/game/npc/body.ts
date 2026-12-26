@@ -4,8 +4,8 @@ import { BONES, MAP_GLSL, crowdGeometry, lampOnPeople, painted } from '../models
 import { bake, CLIPS, type Clip } from './poses';
 
 /** The shared body plus what people of a trade wear and carry; each person shows the parts of his `mask`. */
-export const PART = { onluk: 1, etek: 2, ceket: 4, yelek: 8, bone: 16, biyik: 32, sakal: 64, bardak: 128, tepsi: 256, supurge: 512, posetR: 1024, posetL: 2048, cuval: 4096, baston: 8192, gazete: 16384, havlu: 32768, gozluk: 65536, /** No garment: the painted face of an old person. */ yasli: 131072 } as const;
-export interface Body { skin: number; top: number; bottom: number; hair: number; extra: number; style: 0 | 1 | 2 | 3; mask: number; h: number; w: number }
+export const PART = { onluk: 1, etek: 2, ceket: 4, yelek: 8, bone: 16, biyik: 32, sakal: 64, bardak: 128, tepsi: 256, supurge: 512, posetR: 1024, posetL: 2048, cuval: 4096, baston: 8192, gazete: 16384, havlu: 32768, gozluk: 65536, /** No garment: the painted face of an old person. */ yasli: 131072, /** Which cloth is drawn on shirt and trousers; plain shirt and pressed trousers without. */ kazak: 262144, mont: 524288, kot: 1048576, atki: 2097152, bere: 4194304, hasir: 8388608 } as const;
+export interface Body { skin: number; top: number; bottom: number; hair: number; extra: number; style: 0 | 1 | 2 | 3 | 4; mask: number; h: number; w: number }
 
 const B = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<(typeof BONES)[number], number>;
 const [TOP, BOTTOM, SKIN, HAIR, EXTRA, FIXED] = [1, 2, 0, 4, 6, 7];
@@ -196,6 +196,15 @@ function wear(c: Cloth, n: number, women: boolean, men: boolean): Cloth {
     for (const m of [-1, 1]) c.box([m * 0.12, 1.3, -0.345], [0.245, 0.36, 0.006], FIXED, PART.gazete, B.torso, 0xd9d6cc, new THREE.Euler(0.12, m * 0.22, 0));
     for (const [y, w2, col] of [[1.42, 0.17, 0x8e1f1f], [1.33, 0.18, 0x77756f], [1.24, 0.15, 0x77756f]] as const) c.box([-0.12, y, -0.356 - (1.3 - y) * 0.1], [w2, 0.03, 0.004], FIXED, PART.gazete, B.torso, col, new THREE.Euler(0.12, -0.22, 0));
   }
+  {
+    const head = on(B.head);
+    // Scarf around the neck with one end in front, woollen hat, straw hat.
+    c.tube([[1.44, 0.098, 0.088, t, 0, 0.01], [1.462, 0.112, 0.103, t, 0, 0.008], [1.492, 0.106, 0.098, [B.torso, B.head, 0.3], 0, 0.006], [1.512, 0.082, 0.078, [B.torso, B.head, 0.5], 0, 0.006]], n, EXTRA, PART.atki);
+    c.box([0.036, 1.345, -0.139], [0.07, 0.22, 0.012], EXTRA, PART.atki, B.torso, 0, new THREE.Euler(-0.08, 0, 0));
+    c.tube([[1.682, 0.093, 0.108, head, 0, 0.006], [1.69, 0.101, 0.118, head, 0, 0.006], [1.722, 0.101, 0.118, head, 0, 0.006], [1.728, 0.095, 0.111, head, 0, 0.006], [1.768, 0.088, 0.103, head, 0, 0.007], [1.793, 0.062, 0.072, head, 0, 0.008], [1.803, 0.02, 0.022, head, 0, 0.009]], n, EXTRA, PART.bere);
+    c.tube([[1.7, 0.095, 0.112, head, 0, 0.004], [1.701, 0.2, 0.214, head, 0, 0.004], [1.7055, 0.201, 0.215, head, 0, 0.004], [1.712, 0.095, 0.113, head, 0, 0.004], [1.79, 0.084, 0.1, head, 0, 0.004], [1.802, 0.062, 0.076, head, 0, 0.004]], n, FIXED, PART.hasir, { colour: 0xcdb27a });
+    c.tube([[1.713, 0.0965, 0.1145, head, 0, 0.004], [1.732, 0.094, 0.1115, head, 0, 0.004]], n, FIXED, PART.hasir, { colour: 0x2a2623, caps: false });
+  }
   if (women || men) {
     for (const [m, p, a, b] of [[1, PART.posetR, 0xe7e4dc, 0xb8342c], [-1, PART.posetL, 0x3f6f9e, 0xe7e4dc]] as const) {
       const f = m > 0 ? B.foreR : B.foreL;
@@ -226,11 +235,14 @@ function small(): Cloth {
   const hair = (style: number, r: Ring[]) => c.tube([...r, [r.at(-1)![0] + 0.004, 1e-4, 1e-4, on(B.head)]], 5, HAIR, 0, { style, caps: false });
   hair(0, [[1.62, 0.07, 0.06, d, 0, 0.05], [1.71, 0.086, 0.1, d, 0, 0.014], [1.785, 0.045, 0.055, d]]);
   hair(1, [[1.38, 0.08, 0.035, t, 0, 0.1], [1.6, 0.09, 0.07, d, 0, 0.05], [1.71, 0.09, 0.106, d, 0, 0.012], [1.79, 0.045, 0.055, d]]);
-  hair(2, [[1.4, 0.165, 0.125, t], [1.54, 0.085, 0.09, d, 0, 0.012], [1.68, 0.093, 0.104, d, 0, 0.022], [1.785, 0.045, 0.055, d]]);
+  // Around the head behind the face, then closed below the chin.
+  for (const style of [2, 4]) hair(style, [[1.39, 0.16, 0.118, t], [1.5, 0.078, 0.078, d, 0, 0.004], [1.62, 0.084, 0.07, d, 0, 0.036], [1.7, 0.089, 0.085, d, 0, 0.026], [1.745, 0.078, 0.092, d, 0, 0.006], [1.785, 0.042, 0.05, d]]);
   hair(3, [[1.7, 0.1, 0.135, d, 0, -0.02], [1.78, 0.07, 0.09, d]]);
   c.tube([[0.5, 0.215, 0.185, h], [1.06, 0.17, 0.121, [B.hips, B.torso, 0.5]]], 6, EXTRA, PART.etek, { caps: false, fit: 0.008, w: skirt });
   c.tube([[0.56, 0.2, 0.185, h], [1.02, 0.178, 0.135, h], [1.33, 0.18, 0.14, t]], 4, EXTRA, PART.onluk, { ...FRONT, fit: 0.012, w: skirt });
   c.tube([[1.7, 0.092, 0.11, d], [1.8, 0.075, 0.09, d]], 5, FIXED, PART.bone, { colour: 0xf4f3ee });
+  c.tube([[1.685, 0.1, 0.118, d], [1.75, 0.095, 0.11, d], [1.8, 0.03, 0.03, d]], 5, EXTRA, PART.bere, { caps: false });
+  c.tube([[1.7, 0.2, 0.215, d], [1.705, 0.095, 0.112, d], [1.795, 0.08, 0.095, d], [1.8, 1e-4, 1e-4, d]], 6, FIXED, PART.hasir, { colour: 0xcdb27a, caps: false });
   c.tube([[1.262, 0.15, 0.15, t, -0.21, -0.33], [1.33, 1e-4, 1e-4, t, -0.21, -0.33]], 5, FIXED, PART.tepsi, { colour: 0xc9b8a8, caps: false });
   c.rod([0.06, 1.34, -0.24], [0.31, 0.12, -0.9], 0.016, FIXED, PART.supurge, B.torso, 0xb98a4e, 0.08, 3);
   c.box([0.275, 0.52, 0], [0.12, 0.3, 0.28], FIXED, PART.posetR, B.foreR, 0xe7e4dc).box([-0.275, 0.52, 0], [0.12, 0.3, 0.28], FIXED, PART.posetL, B.foreL, 0x3f6f9e);
@@ -290,8 +302,18 @@ export class NpcMesh {
       // The face of a man, a woman or somebody old: neighbours in the picture.
       s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
         if (aSlot.x < 0.5 && uv.y > ${(1024 / HIGH).toFixed(6)}) {
-          float face = ((int(iMore.y + 0.5) >> 17) & 1) == 1 ? ${FACE.yasli}.0 : iAnim.w > 0.5 && iAnim.w < 2.5 ? ${FACE.kadin}.0 : ${FACE.erkek}.0;
+          float face = ((int(iMore.y + 0.5) >> 17) & 1) == 1 ? ${FACE.yasli}.0 : (iAnim.w > 0.5 && iAnim.w < 2.5) || iAnim.w > 3.5 ? ${FACE.kadin}.0 : ${FACE.erkek}.0;
           vMapUv.x += (face - (uWoman > 0.5 ? ${FACE.kadin}.0 : ${FACE.erkek}.0)) * ${(STEP.face / WIDE).toFixed(6)};
+          vNormalMapUv = vMapUv;
+        }
+        // Jumper, jacket and jeans are neighbours of shirt and trousers in the picture.
+        if (aSlot.x > 0.5 && aSlot.x < 1.5 && uv.y < ${(1024 / HIGH).toFixed(6)}) {
+          float worn = float((int(iMore.y + 0.5) >> 18) & 3);
+          if (uv.y < ${(512 / HIGH).toFixed(6)} && uv.x < ${(1280 / WIDE).toFixed(6)}) vMapUv.x += worn * ${(STEP.top / WIDE).toFixed(6)};
+          else if (uv.x < ${(640 / WIDE).toFixed(6)}) vMapUv.x += worn * ${(STEP.sleeve / WIDE).toFixed(6)};
+          vNormalMapUv = vMapUv;
+        } else if (aSlot.x > 1.5 && aSlot.x < 2.5 && uv.x < ${(1408 / WIDE).toFixed(6)} && ((int(iMore.y + 0.5) >> 20) & 1) == 1) {
+          vMapUv.x -= ${(STEP.leg / WIDE).toFixed(6)};
           vNormalMapUv = vMapUv;
         }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNpc;').replace('#include <map_fragment>', `diffuseColor.rgb *= vNpc; ${MAP_GLSL}`);
@@ -353,8 +375,8 @@ export function buildMeshes(): { men: NpcMesh; women: NpcMesh; mid: NpcMesh; low
   return {
     bones,
     men: new NpcMesh(6, wear(new Cloth().take(crowdGeometry(true), [0, 3]), 14, false, true).done(), bones),
-    women: new NpcMesh(4, wear(new Cloth().take(crowdGeometry(true, true), [1, 2]), 14, true, false).done(), bones, true),
-    mid: new NpcMesh(12, wear(new Cloth().take(crowdGeometry(false), [0, 1, 2, 3]), 8, true, true).done(), bones),
+    women: new NpcMesh(4, wear(new Cloth().take(crowdGeometry(true, true), [1, 2, 4]), 14, true, false).done(), bones, true),
+    mid: new NpcMesh(12, wear(new Cloth().take(crowdGeometry(false), [0, 1, 2, 3, 4]), 8, true, true).done(), bones),
     low: new NpcMesh(70, small().done(), bones),
   };
 }

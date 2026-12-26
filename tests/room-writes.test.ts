@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { PRESETS, encode } from '@shared/look';
 import { PROTOCOL } from '@shared/protocol';
 
 /** The room without Cloudflare, to count what it writes. Everything else about it is tested against the real thing in server/. */
@@ -78,4 +79,20 @@ it('writes at once when the last one leaves', async () => {
   expect((kept.vehicles as { seats: number[] }[])[0]!.seats[0]).toBe(0);
   expect((kept.chat as { x: string }[])[0]!.x).toBe('iyi geceler');
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('passes on new clothes only as often as others can sew them', async () => {
+  const room = await open();
+  const [a, b] = [socket(), socket()];
+  hello(room, a, 'Ali');
+  hello(room, b, 'Can');
+  const codes = [0, 1, 2, 3].map((i) => encode(PRESETS[i]!.look));
+  // Four a second for a minute, never the same twice.
+  for (let i = 0; i < 240; i++) {
+    say(room, a, { t: 'look', x: codes[i % 4]! });
+    await vi.advanceTimersByTimeAsync(250);
+  }
+  const n = b.got.filter((m) => m.t === 'look').length;
+  expect(n).toBeGreaterThan(8);
+  expect(n).toBeLessThanOrEqual(15);
 });

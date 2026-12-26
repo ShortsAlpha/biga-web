@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { random } from '../../math';
+import { paintEye, paintFace, type FaceLook } from './face';
 import type { Area } from './loft';
 
 /**
@@ -31,7 +32,16 @@ export const warp = (u: number) => {
   return 0.5 + (Math.sign(u - 0.5) * (1 - (1 - d) ** 2.3)) / 2;
 };
 
-class Brush {
+/** A canvas to draw on, also in a worker. */
+export function sheet(w: number, h: number): CanvasRenderingContext2D {
+  if (typeof document === 'undefined') return new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }) as unknown as CanvasRenderingContext2D;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c.getContext('2d', { willReadFrequently: true })!;
+}
+/** Draws cloth on two canvases at once: colour, and height. */
+export class Brush {
   constructor(readonly col: CanvasRenderingContext2D, readonly hgt: CanvasRenderingContext2D, private readonly rnd: () => number) {}
   /** Both canvases, limited to an area, with its corner as origin. */
   in(a: Area, draw: () => void): void {
@@ -113,9 +123,8 @@ class Brush {
   /** Threads: fine grain in both pictures. */
   weave(a: Area, size: number, tone: number, height: number, kind: 'dokuma' | 'kot' | 'orgu' | 'fitil' | 'deri'): void {
     const n = 64;
-    const c = document.createElement('canvas');
-    c.width = c.height = n;
-    const g = c.getContext('2d')!;
+    const g = sheet(n, n);
+    const c = g.canvas;
     const im = g.createImageData(n, n);
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) {
@@ -322,84 +331,43 @@ function legs(b: Brush): void {
   });
 }
 
+const tones = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+/** Between two colours. */
+export const blend = (a: string, b: string, t: number): string => {
+  const [p, q] = [tones(a), tones(b)];
+  return `#${p.map((v, i) => Math.round(v + (q[i]! - v) * t).toString(16).padStart(2, '0')).join('')}`;
+};
+/** Colours of a face that follow from skin and hair. */
+export function complexion(skin: string, hair: string, woman: boolean): Pick<FaceLook, 'lip' | 'line' | 'brow' | 'blush' | 'shade' | 'light' | 'beard'> {
+  const [r, g, bl] = tones(skin) as [number, number, number];
+  const pale = (r * 0.3 + g * 0.59 + bl * 0.11) / 255;
+  const grey = tones(hair)[0]! > 95 && Math.abs(tones(hair)[0]! - tones(hair)[2]!) < 22;
+  return {
+    lip: woman ? blend(skin, '#9c2f3a', 0.62) : blend(skin, '#8f3f3a', 0.52), line: blend(skin, '#1c0907', 0.86), blush: blend(skin, pale > 0.55 ? '#c4483f' : '#a83a26', 0.42),
+    // Brows are darker than fair hair and grey later than it.
+    brow: blend(hair, '#20130c', grey ? 0.45 : tones(hair)[0]! > 90 ? 0.55 : 0.2), shade: blend(skin, '#43160c', 0.56), light: blend(skin, '#fff1e2', 0.6), beard: blend(skin, blend(hair, '#2b2c30', 0.45), 0.6),
+  };
+}
+/** The common picture multiplies: what a colour is to a middling skin. */
+function relative(c: string): string {
+  const lin = (v: number) => (v / 255) ** 2.2;
+  const s = tones(MIDDLE);
+  return `#${tones(c).map((v, i) => Math.max(0, Math.min(126, Math.round((127.5 * lin(v)) / lin(s[i]!)))).toString(16).padStart(2, '0')).join('')}`;
+}
+const MIDDLE = '#caa08a';
 function faces(b: Brush): void {
-  const a0 = AREA.face;
-  const Y = (y: number) => (1 - (y - SPAN.face[0]) / (SPAN.face[1] - SPAN.face[0])) * 512;
-  /** Sideways place of something at x metres on a face about 7 cm to either side. */
-  const X = (x: number, r = 0.073) => warp(0.5 + Math.asin(Math.max(-1, Math.min(1, x / r))) / (Math.PI * 2)) * 512;
   for (const k of [0, 1, 2, 3]) {
     const woman = k === FACE.kadin;
     const old = k === FACE.yasli;
-    b.in(side(a0, k, STEP.face), () => {
-      b.weave(a0, 0.9, 0.035, 0.05, 'deri');
-      const mirror = (f: (m: number) => void) => (f(-1), f(1));
-      const deep = old ? 1 : 0.4;
-      // Warm cheeks, nose and ears, cooler jaw.
-      mirror((m) => b.spot(X(m * 0.042), Y(1.632), 62, 48, '#b06a62', woman ? 0.34 : 0.26));
-      b.spot(256, Y(1.632), 34, 26, '#b8706a', 0.3);
-      if (k === FACE.erkek || old) {
-        // Shaved beard.
-        b.spot(256, Y(1.572), 150, 62, old ? '#7d7f80' : '#5f646a', old ? 0.3 : 0.34);
-        mirror((m) => b.spot(X(m * 0.052), Y(1.6), 46, 60, old ? '#7d7f80' : '#5f646a', 0.22));
-        b.spot(256, Y(1.6085), 48, 13, '#5f646a', 0.32);
-      }
-      mirror((m) => {
-        const x = (d: number) => X(m * d);
-        // Shade in the socket, crease of the lid, bags of the old.
-        b.spot(x(0.031), Y(1.672), 44, 22, '#6b4a42', 0.16);
-        b.soft([[x(0.016), Y(1.672)], [x(0.031), Y(1.6795)], [x(0.047), Y(1.671)]], 5, -0.3, -0.35);
-        b.soft([[x(0.018), Y(1.653)], [x(0.031), Y(1.6485)], [x(0.045), Y(1.654)]], 6, old ? -0.55 : -0.08, old ? -0.35 : -0.08);
-        // An eye for those seen from afar; close by the real one lies over it.
-        b.spot(x(0.0312), Y(1.6655), 17, 7, '#ffffff', 0.75);
-        b.dot(x(0.0312), Y(1.6655), 6, 'rgb(22,13,9)', 0);
-        b.line([[x(0.018), Y(1.666)], [x(0.031), Y(1.6712)], [x(0.045), Y(1.6655)]], 3, 0, 'rgba(20,12,9,0.8)');
-        // Brows, hair by hair.
-        for (let i = 0; i < (woman ? 46 : 84); i++) {
-          const t = b.random();
-          const px = 0.013 + t * 0.036;
-          const arch = 1.6855 + Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * (woman ? 0.0065 : 0.004) - (t > 0.75 ? (t - 0.75) * 0.014 : 0);
-          const thick = (woman ? 0.0016 : 0.0034) * (1 - t * 0.55);
-          const py = arch + (b.random() - 0.5) * 2 * thick;
-          b.line([[x(px), Y(py)], [x(px + 0.0045), Y(py + 0.0022 * (1 - t * 1.4))]], 1.9, 0.12, old ? 'rgba(120,112,104,0.75)' : 'rgba(26,18,14,0.72)');
-        }
-        // Wing of the nose, fold down to the mouth.
-        b.soft([[x(0.0125), Y(1.633)], [x(0.0165), Y(1.6265)], [x(0.0125), Y(1.62)]], 5, -0.25, -0.34);
-        b.spot(x(0.0068), Y(1.6195), 8, 5, '#1c0d0a', 0.85, -0.6);
-        b.soft([[x(0.018), Y(1.624)], [x(0.0265), Y(1.607)], [x(0.029), Y(1.592)]], old ? 8 : 9, -0.6 * deep, old ? -0.32 : -0.07);
-        if (old) for (const dy of [0.004, -0.001, -0.006]) b.soft([[x(0.049), Y(1.664 + dy * 0.4)], [x(0.056), Y(1.664 + dy)], [x(0.062), Y(1.664 + dy * 2)]], 3.5, -0.5, -0.25);
-      });
-      if (old) for (const y of [1.708, 1.7175, 1.727]) b.soft([[X(-0.04), Y(y - 0.002)], [X(0), Y(y + 0.0015)], [X(0.04), Y(y - 0.002)]], 6, -0.55, -0.2);
-      // Mouth.
-      const lip = woman ? 'rgba(150,62,66,0.62)' : 'rgba(140,82,76,0.42)';
-      const y0 = Y(1.5975);
-      for (const g of [b.col]) {
-        g.fillStyle = lip;
-        g.beginPath();
-        g.moveTo(X(-0.0235), y0);
-        g.bezierCurveTo(X(-0.012), Y(1.604), X(-0.006), Y(1.6065), 256, Y(1.604));
-        g.bezierCurveTo(X(0.006), Y(1.6065), X(0.012), Y(1.604), X(0.0235), y0);
-        g.bezierCurveTo(X(0.012), Y(1.5885), X(-0.012), Y(1.5885), X(-0.0235), y0);
-        g.fill();
-      }
-      b.soft([[X(-0.012), Y(1.5935)], [256, Y(1.5925)], [X(0.012), Y(1.5935)]], 9, 0.12, 0.16);
-      b.line([[X(-0.0245), y0 + 1], [X(-0.009), y0 - 1.5], [256, y0 + 1], [X(0.009), y0 - 1.5], [X(0.0245), y0 + 1]], 2.6, -0.4, 'rgba(52,18,16,0.75)');
-      b.soft([[X(-0.016), Y(1.584)], [256, Y(1.5825)], [X(0.016), Y(1.584)]], 8, -0.1, -0.16);
-      b.soft([[256, Y(1.6175)], [256, Y(1.609)]], 6, -0.12, -0.08);
-      // Neck and jaw lie in shade.
-      b.line([[0, 506], [512, 506]], 26, 0, 'rgba(60,30,24,0.28)');
+    const c = complexion(MIDDLE, old ? '#8a8580' : '#2b1c14', woman);
+    b.in(side(AREA.face, k, STEP.face), () => {
+      b.weave(AREA.face, 0.9, 0.035, 0.05, 'deri');
+      const tint = Object.fromEntries(Object.entries(c).map(([n, v]) => [n, relative(v)])) as typeof c;
+      // Old women have the same one, so there is hardly a beard on it.
+      paintFace(b, { ...tint, woman, age: old ? 1 : k === FACE.genc ? 0 : 0.2, stubble: old ? 0.08 : k === FACE.erkek ? 0.4 : 0, full: 1, brows: { arch: woman ? 0.0058 : 0.0035, thick: old ? 1.15 : 1, tilt: 0, gap: 0.0125 } }, warp);
     });
   }
-  b.in(AREA.eye, () => {
-    b.fill(AREA.eye, 'rgb(122,120,118)');
-    b.col.fillStyle = 'rgba(150,70,60,0.25)';
-    b.col.fillRect(0, 0, 14, 128);
-    b.col.fillRect(114, 0, 14, 128);
-    b.dot(64, 64, 27, 'rgb(14,9,7)', 0);
-    b.dot(64, 64, 24, 'rgb(48,28,16)', 0);
-    b.spot(64, 72, 17, 12, '#7a4a28', 0.8);
-    b.dot(64, 64, 11, 'rgb(3,3,3)', 0);
-    b.dot(73, 54, 4.5, 'rgb(255,255,255)', 0);
-  });
+  b.in(AREA.eye, () => paintEye(b, 128, 'rgb(92,86,82)', '#1d0b04', '#060302', '#1a1210'));
 }
 
 function rest(b: Brush): void {
@@ -415,19 +383,27 @@ function rest(b: Brush): void {
     }
     for (let i = 0; i < 22; i++) b.soft([[b.random() * 256, -10], [b.random() * 256, 250], [b.random() * 256, 520]], 12, -0.35, -0.2);
   });
-  b.in(AREA.scarf, () => {
-    b.weave(AREA.scarf, 0.6, 0.06, 0.06, 'dokuma');
-    // Small printed flowers and a border.
-    for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
-      const [px, py] = [x * 40 + (y & 1) * 20, y * 40 + 8];
-      for (let q = 0; q < 5; q++) b.dot(px + Math.cos(q * 1.257) * 5, py + Math.sin(q * 1.257) * 5, 3.2, q & 1 ? 'rgba(245,240,230,0.55)' : 'rgba(40,30,40,0.35)', 0);
-      b.dot(px, py, 2.4, 'rgba(230,180,70,0.6)', 0);
+  // Left the printed cotton of the village, right the plain silk; their edges, white and dark, along the bottom.
+  b.in({ ...AREA.scarf, w: 256 }, () => {
+    b.weave(AREA.scarf, 0.6, 0.05, 0.06, 'dokuma');
+    for (let j = 0; j < 14; j++) for (let i = 0; i < 6; i++) {
+      const [x, y] = [i * 43 + (j & 1) * 21 + 6, j * 34 + 16];
+      for (const m of [-1, 1]) b.spot(x + m * 9, y + 8, 6, 5, '#28401f', 0.75);
+      for (let q = 0; q < 5; q++) b.spot(x + Math.cos(q * 1.257) * 6.4, y + Math.sin(q * 1.257) * 6.8, 5, 5.3, (i + j) % 3 ? '#ece6da' : '#4e1420', 0.95);
+      b.spot(x, y, 3.6, 3.8, (i + j) % 3 ? '#6b2a12' : '#e8dcc0', 1);
     }
-    for (let i = 0; i < 26; i++) {
-      const x = b.random() * 512;
-      b.soft([[x, 0], [x + (b.random() - 0.5) * 120, 220], [x + (b.random() - 0.5) * 220, 512]], 20, i & 1 ? 0.6 : -0.6, i & 1 ? 0.08 : -0.14);
-    }
-    b.line([[0, 500], [512, 500]], 8, 0.1, 'rgba(250,245,235,0.4)');
+    for (const x of [248]) { b.line([[x, 0], [x, 512]], 8, 0.2, 'rgba(238,232,220,0.85)'); b.line([[x, 0], [x, 512]], 2, 0, 'rgba(78,20,32,0.8)', [6, 6]); }
+    b.line([[0, 470], [256, 470]], 12, 0.2, 'rgba(238,232,220,0.85)');
+    b.col.fillStyle = '#f6f2ea';
+    b.col.fillRect(0, 484, 256, 28);
+  });
+  b.in({ ...AREA.scarf, x: AREA.scarf.x + 256, w: 256 }, () => {
+    b.weave(AREA.scarf, 0.5, 0.03, 0.03, 'dokuma');
+    // Soft folds where it is drawn around the neck.
+    for (let i = 0; i < 13; i++) { const [y, k] = [268 + i * 15 + b.random() * 9, Math.min(1, 0.25 + i * 0.13)]; b.soft([[-10, y - 16 + b.random() * 14], [90, y - 4 + b.random() * 12], [180, y + 12 + b.random() * 14], [266, y + 20 + b.random() * 14]], 14 + b.random() * 12, (i & 1 ? 0.42 : -0.42) * k, i & 1 ? 0.03 * k : -0.11 * k); }
+    b.line([[0, 470], [256, 470]], 3, -0.4, 'rgba(0,0,0,0.4)');
+    b.col.fillStyle = 'rgb(46,46,50)';
+    b.col.fillRect(0, 484, 256, 28);
   });
   b.in(AREA.cap, () => {
     b.weave(AREA.cap, 1.1, 0.24, 0.25, 'kot');
@@ -499,15 +475,15 @@ export function paint(): Paint {
   return (done = { map, normal });
 }
 /** Height into directions, x to the right, y up in the picture. */
-function slopes(h: Uint8ClampedArray): Uint8Array {
-  const out = new Uint8Array(WIDE * HIGH * 4);
-  for (let y = 0; y < HIGH; y++) {
-    const up = Math.max(0, y - 1) * WIDE;
-    const dn = Math.min(HIGH - 1, y + 1) * WIDE;
-    const at = y * WIDE;
-    for (let x = 0; x < WIDE; x++) {
+export function slopes(h: Uint8ClampedArray, w = WIDE, hgt = HIGH): Uint8Array {
+  const out = new Uint8Array(w * hgt * 4);
+  for (let y = 0; y < hgt; y++) {
+    const up = Math.max(0, y - 1) * w;
+    const dn = Math.min(hgt - 1, y + 1) * w;
+    const at = y * w;
+    for (let x = 0; x < w; x++) {
       const l = h[(at + (x ? x - 1 : 0)) * 4]!;
-      const r = h[(at + (x < WIDE - 1 ? x + 1 : x)) * 4]!;
+      const r = h[(at + (x < w - 1 ? x + 1 : x)) * 4]!;
       const dx = (l - r) / 46;
       const dy = (h[(up + x) * 4]! - h[(dn + x) * 4]!) / 46;
       const n = 127 / Math.sqrt(dx * dx + dy * dy + 1);

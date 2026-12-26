@@ -120,3 +120,29 @@ describe('gölgelendirici kapısı', () => {
     expect(state.drawn).toBe(1);
   });
 });
+
+describe('gölgelendirici sırası', () => {
+  it('sürücüye aynı anda birkaç program verir, hepsini bitirir', async () => {
+    const { keeper, make } = stage();
+    const made: ReturnType<typeof make>[] = [];
+    let most = 0;
+    const renderer = (keeper as unknown as { renderer: Record<string, unknown> }).renderer;
+    Object.assign(renderer, {
+      shadowMap: { enabled: false },
+      getRenderTarget: () => null,
+      setRenderTarget: () => {},
+      compile: () => {
+        const p = make();
+        made.push(p);
+        most = Math.max(most, made.filter((q) => !q.ready).length);
+        setTimeout(() => (p.ready = true), 15);
+      },
+    });
+    const things = Array.from({ length: 30 }, (_, i) => ({ isMesh: true, material: { id: i }, geometry: { attributes: {}, morphAttributes: {} }, userData: {} }));
+    const root = { traverse: (f: (o: unknown) => void) => things.forEach(f) } as unknown as THREE.Scene;
+    await keeper.warm(root, {} as THREE.Camera, root);
+    expect(made).toHaveLength(30);
+    expect(made.every((p) => p.diagnostics === 'uyarı')).toBe(true);
+    expect(most).toBeLessThanOrEqual(8);
+  });
+});

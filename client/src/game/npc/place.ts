@@ -1,7 +1,7 @@
 import type { Building, WorldData } from '@shared/world';
 import { edgeRoom, roadGap } from '../../world/buildings/roadGap';
 import { OPEN } from '../../world/interiors/open';
-import { LANDMARKS } from '../../world/places';
+import { LANDMARKS, PIDE_TABLES, TEA_TABLES } from '../../world/places';
 import { inside, lerp, pick, random, yawOf } from '../math';
 import { PART } from './body';
 import { FISH_LANE, frontOf, type Front } from './doors';
@@ -275,7 +275,13 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
       plan.take(p.x, p.z, 0.3);
       add(s, p, yaw, clip, konu, kind, 'balik', rank, r, { lift, tur });
     };
-    FISH_LANE.piers.forEach((u, i) => stand(dressed('manav', r), u, 0.42, f.out + (r() - 0.5) * 0.5, (['cagir', 'hizmet', 'kollar'] as const)[i]!, 'esnaf', 'balikci', 0.02 + i * 0.05, FISH_LANE.step, 'balik'));
+    const fisher = (i: number) => {
+      const s = dressed('manav', r);
+      // Woollen hats, in the colour of the apron.
+      if (i !== 1) (s.body.mask |= PART.bere | PART.kazak), (s.body.style = 0), (s.body.hair = 0x2b1c14), (s.body.top = 0x2f3e55);
+      return s;
+    };
+    FISH_LANE.piers.forEach((u, i) => stand(fisher(i), u, 0.42, f.out + (r() - 0.5) * 0.5, (['cagir', 'hizmet', 'kollar'] as const)[i]!, 'esnaf', 'balikci', 0.02 + i * 0.05, FISH_LANE.step, 'balik'));
     FISH_LANE.customers.forEach((u, i) => stand(i % 2 ? luggage(anyone(r), r) : anyone(r), u, 1.22, f.out + Math.PI + (r() - 0.5) * 0.5, r() < 0.4 ? 'konus' : 'dur', 'selam', 'misafir', [0.25, 0.42, 0.6, 0.85][i]!, FISH_LANE.floor));
     FISH_LANE.tables.forEach((t, i) => {
       const rank = lerp(0.12, 0.92, (i * 3 % 7) / 7);
@@ -285,6 +291,24 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
         const who = r() < 0.4 ? woman(r) : r() < 0.7 ? man(r) : oldMan(r);
         stand(who, a / f.length, d, yaw, pick(r, ['otAnlat', 'otOkey', 'otur', 'otOkey'] as const), 'selam', 'misafir', Math.min(0.97, rank + (k > 1 ? 0.15 : 0)), FISH_LANE.floor);
       });
+    });
+    yield;
+  }
+
+  // --- Tevfik Güremen Sokak: tea on coloured chairs in front of the tea house, a waiter in a black waistcoat, a few people at the pide shop
+  {
+    const r = random(SEED * 41);
+    [...TEA_TABLES, ...PIDE_TABLES].forEach(([x, z, turn], i) => {
+      plan.take(x, z, 0.9);
+      const full = i < TEA_TABLES.length ? 3 : 2;
+      for (let q = 0; q < full; q++) {
+        const a = turn + ((q + (i % 2)) * Math.PI) / 2;
+        const p = { x: x + Math.cos(a) * 0.66, z: z + Math.sin(a) * 0.66 };
+        const who = i < TEA_TABLES.length ? (r() < 0.6 ? oldMan(r) : man(r)) : anyone(r);
+        const clip: Clip = pick(r, ['otCay', 'otAnlat', 'otCay', 'otur'] as const);
+        if (clip === 'otCay') who.body.mask |= PART.bardak;
+        add(who, p, toYaw(p, { x, z }), clip, i < TEA_TABLES.length ? 'kahve' : 'selam', i < TEA_TABLES.length ? 'cayevi' : 'misafir', i < TEA_TABLES.length ? 'kahve' : 'lokanta', lerp(0.05, 0.92, ((i * 3 + q * 4) % 10) / 10), r);
+      }
     });
     yield;
   }
@@ -351,6 +375,8 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
     plan.take(p.x, p.z, 0.3);
     put(what, c, yaw, 'tezgah', 0.02);
     const s = what === 'simit' ? man(r) : dressed('manav', r);
+    // All day in the sun beside his stall.
+    if (what === 'sergi') (s.body.mask |= PART.hasir), (s.body.style = 0), (s.body.hair = 0x3d291b);
     if (what === 'simit') (s.body.mask |= PART.onluk | PART.bone), (s.body.style = 0), (s.body.extra = 0xf1f0ea);
     add(s, p, yaw, 'hizmet', 'esnaf', what === 'simit' ? 'simitci' : 'sergici', 'tezgah', 0.03, r, { tur: what === 'simit' ? 'firin' : 'manav' });
     for (const g of [-0.45, 0.5]) {

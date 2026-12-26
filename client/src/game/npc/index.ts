@@ -145,7 +145,7 @@ export function createNpcs(o: {
   };
 
   const height = (l: Live, x: number, z: number): number => {
-    if (Math.abs(l.yx - x) + Math.abs(l.yz - z) > 0.12) (l.y = o.groundAt(x, z, Number.isNaN(l.y) ? undefined : l.y + 1)), (l.yx = x), (l.yz = z);
+    if (Math.abs(l.yx - x) + Math.abs(l.yz - z) > 0.04) (l.y = o.groundAt(x, z, Number.isNaN(l.y) ? undefined : l.y + 1)), (l.yx = x), (l.yz = z);
     return l.y;
   };
 

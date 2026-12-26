@@ -106,4 +106,24 @@ export function adopt(m: THREE.Material): boolean {
   if (!s.isShaderMaterial || s.uniforms.uView || !/tonemapping_fragment|fog_fragment/.test(s.fragmentShader)) return false;
   s.uniforms.uView = uView; s.needsUpdate = true; return true;
 }
+/** Like a second exposure on the same film: brightens, but never beyond white. For colours that are already multiplied by their alpha. */
+function screen(m: THREE.Material): void {
+  m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneMinusDstColorFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
+}
+/**
+ * Light that is painted onto the road (the headlight pools of other cars). Added up in the compressed picture it would run
+ * into pure white with a hard rim; laid over it like a second exposure it stays below white, and its rim is faded.
+ */
+export function lightOnRoad(m: THREE.Material): boolean {
+  const h = m as THREE.ShaderMaterial; if (h.isShaderMaterial && h.blending === THREE.AdditiveBlending && h.uniforms.uNight && h.uniforms.uH) { screen(h); return false; } // the glow around street lamps, for the same reason
+  const b = m as THREE.MeshBasicMaterial; if (!b.isMeshBasicMaterial || b.blending !== THREE.AdditiveBlending || !b.map) return !!m.userData.lightOnRoad;
+  b.userData.lightOnRoad = true; screen(b); b.premultipliedAlpha = true; b.color.setRGB(1, 0.66, 0.34); // deeper than it looks: the compressed picture washes it out to warm white
+  b.onBeforeCompile = (s) => {
+    // The pool is flat and the road is not: compared with the road as if it lay 30 cm higher, so that a rise does not cut it off
+    s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    { vec3 e = mvPosition.xyz; float d = length( e ), down = abs( dot( e / d, viewMatrix[1].xyz ) ); vec4 q = projectionMatrix * vec4( e * max( 0.3, 1.0 - 0.3 / max( down, 0.07 ) / d ), 1.0 ); gl_Position.z = q.z / q.w * gl_Position.w; }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 e=abs(vMapUv*2.-1.); float f=(1.-smoothstep(.25,1.,e.x))*(1.-smoothstep(.45,1.,e.y)); diffuseColor.a*=f*f*(3.-2.*f); }');
+  };
+  b.customProgramCacheKey = () => 'isik-havuzu'; b.needsUpdate = true; return true;
+}
 install();

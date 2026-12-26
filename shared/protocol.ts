@@ -1,7 +1,9 @@
 /** Messages between the browser and the CityRoom. Everything a client sends passes through `parseClient`. */
 
+import { isLook, type Look } from './look';
+
 /** Raise it whenever messages or the lists both sides derive from the world change. */
-export const PROTOCOL = 7;
+export const PROTOCOL = 8;
 /** Guests are turned away above this; friends always get in. */
 export const MAX_PLAYERS = 12;
 export const STATE_HZ = 12;
@@ -64,12 +66,12 @@ export type Speed = [number, number];
 /** x, y, z, yaw, pitch, roll, vx, vz, steer */
 export type Drive = [number, number, number, number, number, number, number, number, number];
 
-export interface PlayerInfo { id: number; name: string; color: string; /** Woman's figure; the player chooses. */ woman: boolean; away: boolean; p: Pose; a: number }
+export interface PlayerInfo { id: number; name: string; color: string; /** Woman's figure; the player chooses. */ woman: boolean; /** Code of shared/look.ts; not there for a page from before it existed. */ look?: Look; away: boolean; /** Is looking at the map at the moment. */ map?: boolean; p: Pose; a: number }
 /** A vehicle someone has used; it has as many seats as its kind has in specs.ts. Untouched ones exist only in the clients, which all compute the same list. */
 export interface VehicleInfo { id: string; kind: Kind; color: string; p: Pose; seats: number[] }
 
 export type ClientMsg =
-  | { t: 'hello'; v: number; /** From the invitation link; without it, or with a wrong one, the sender is a guest. */ key?: string; name: string; color: string; woman: boolean; sid: string; /** Build of the page: old and new pages compute different towns. */ b: string; p?: Pose }
+  | { t: 'hello'; v: number; /** From the invitation link; without it, or with a wrong one, the sender is a guest. */ key?: string; name: string; color: string; woman: boolean; look?: Look; sid: string; /** Build of the page: old and new pages compute different towns. */ b: string; p?: Pose }
   /** Walking, with the speed along x and z. `k` is the sender's idea of the server clock, `tp` marks a deliberate jump. */
   | { t: 's'; k: number; p: Pose; a: number; v: Speed; tp?: 1 }
   /** Driving; the vehicle is the one the server has the sender in. */
@@ -78,6 +80,10 @@ export type ClientMsg =
   | { t: 'out'; p: Pose }
   | { t: 'chat'; x: string }
   | { t: 'away'; on: boolean }
+  /** Looks at the town from above while the body stands in the street. */
+  | { t: 'map'; on: boolean }
+  /** Changed clothes while playing. */
+  | { t: 'look'; x: Look }
   /** Sets the time of day for the whole room; null goes back to the real one. */
   | { t: 'hour'; h: number | null }
   /** Traffic cars that are held up around this player, see `Held` in client/src/game/flow.ts. */
@@ -105,6 +111,8 @@ export type ServerMsg =
   | { t: 'back'; p: Pose }
   | ({ t: 'chat' } & ChatLine)
   | { t: 'away'; i: number; on: boolean }
+  | { t: 'map'; i: number; on: boolean }
+  | { t: 'look'; i: number; x: Look }
   /** `shift`: hours by which the room's clock is ahead of the one in Biga; `h` is what player `n` asked for. */
   | { t: 'hour'; n: string; h: number | null; shift: number }
   /** Guests may change the time of day only once a minute. */
@@ -188,7 +196,7 @@ export function parseClient(raw: unknown): ClientMsg | null {
       if (!num(m.v, 0, 1e6) || (m.key !== undefined && (typeof m.key !== 'string' || m.key.length > 128)) || !name) return null;
       if (typeof m.color !== 'string' || !COLOR.test(m.color) || typeof m.sid !== 'string' || !SID.test(m.sid)) return null;
       if (typeof m.b !== 'string' || !BUILD.test(m.b)) return null;
-      return { t: 'hello', v: m.v, ...(m.key ? { key: m.key as string } : {}), name, color: m.color, woman: m.woman === true, sid: m.sid, b: m.b, ...(isPose(m.p) ? { p: m.p } : {}) };
+      return { t: 'hello', v: m.v, ...(m.key ? { key: m.key as string } : {}), name, color: m.color, woman: m.woman === true, ...(isLook(m.look) ? { look: m.look } : {}), sid: m.sid, b: m.b, ...(isPose(m.p) ? { p: m.p } : {}) };
     }
     case 's':
       return num(m.k, 0, 1e14) && isPose(m.p) && num(m.a, 0, ANIMS.length - 1) && Number.isInteger(m.a) && isSpeed(m.v) ? { t: 's', k: m.k, p: m.p, a: m.a, v: m.v, ...tp } : null;
@@ -205,8 +213,11 @@ export function parseClient(raw: unknown): ClientMsg | null {
       const x = cleanText(m.x, CHAT_MAX);
       return x ? { t: 'chat', x } : null;
     }
+    case 'look':
+      return isLook(m.x) ? { t: 'look', x: m.x } : null;
     case 'away':
-      return typeof m.on === 'boolean' ? { t: 'away', on: m.on } : null;
+    case 'map':
+      return typeof m.on === 'boolean' ? { t: m.t, on: m.on } : null;
     case 'hour':
       return m.h === null || num(m.h, 0, 23.999) ? { t: 'hour', h: m.h } : null;
     case 'q':

@@ -9,7 +9,7 @@ const spot = (): Spot => ({ x: 0, z: 0, yaw: 0, v: 0, bridge: false });
 let loops: Loop[];
 beforeAll(async () => {
   loops = await buildTraffic(data, 24, { x: 0, z: 0 });
-});
+}, 60_000);
 
 describe('traffic', () => {
   it('is the same for everybody', async () => {

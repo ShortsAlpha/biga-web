@@ -1,7 +1,7 @@
 import { invitation } from './invite';
 import { PROTOCOL, type ClientMsg, type ErrorCode, type Pose, type ServerMsg } from '@shared/protocol';
 
-export interface Who { name: string; color: string; woman: boolean }
+export interface Who { name: string; color: string; woman: boolean; /** Code of shared/look.ts. */ look?: string }
 export type NetStatus = 'kapali' | 'baglaniyor' | 'acik' | 'koptu';
 export interface NetEvents {
   message(m: ServerMsg): void;
@@ -23,6 +23,8 @@ export class Net {
   private heard = 0;
   private welcome = false;
   private why: ErrorCode | undefined;
+  /** Let in at least once since `join`. */
+  private been = false;
   /** Server clock minus performance.now(). The shortest round trip of the last ones tells the truth best. */
   private offset = Date.now() - performance.now();
   private shown = this.offset;
@@ -50,6 +52,7 @@ export class Net {
 
   join(who: Who): void {
     this.who = who;
+    this.been = false;
     this.tries = 0;
     this.open();
   }
@@ -58,6 +61,11 @@ export class Net {
     this.ws?.close(1000);
     this.drop();
     this.on.status('kapali');
+  }
+  /** Other clothes: told now, and again after a broken line. */
+  dress(look: string): void {
+    if (this.who) this.who = { ...this.who, look };
+    this.send({ t: 'look', x: look });
   }
   send(m: ClientMsg): boolean {
     // A full buffer means the line is stuck: states are worthless later, so they are not queued.
@@ -94,7 +102,7 @@ export class Net {
   }
 
   private welcomed(now: number): void {
-    this.welcome = true;
+    this.welcome = this.been = true;
     this.tries = 0;
     if (!this.samples.length) this.offset = this.shown = now - performance.now();
     this.samples = [];
@@ -123,7 +131,8 @@ export class Net {
   private closed(): void {
     this.drop();
     if (!this.who) return;
-    if (this.why && FINAL.includes(this.why)) {
+    // A greeting that was not understood will not be understood the next time either.
+    if (this.why && (FINAL.includes(this.why) || (this.why === 'mesaj' && !this.been))) {
       this.who = null;
       this.on.status('kapali', this.why);
       return;

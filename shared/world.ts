@@ -37,6 +37,7 @@ export interface Road {
   id: string; p: number[]; w: number; cls: string; name?: string;
   oneway: 0 | 1 | -1; lanes: number; sidewalk: number;   // kaldırım genişliği, 0 = yok
   surface: 'asphalt' | 'paving' | 'dirt'; bridge?: boolean; car: boolean;
+  round?: boolean;           // göbekli kavşağın çevresinde dönen tek yönlü yol
   median?: number;           // ortadaki refüjün genişliği, m; w bunu içerir, şeritler refüjün iki yanındadır
 }
 export interface Edge { a: number; b: number; road: number; p: number[]; len: number; speed: number; oneway: 0 | 1 | -1 }

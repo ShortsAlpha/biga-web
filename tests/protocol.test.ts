@@ -28,6 +28,28 @@ it('the page leaves an open line before it sends anything, except at home', () =
   for (const same of ['https://biga.example.com/', 'http://localhost:5190/', 'http://127.0.0.1:5190/?solo=1', 'http://[::1]:5190/']) expect(visit(same)).toBe('');
 });
 
+it('the page is loaded once more when its script is missing, and only once', () => {
+  const script = [...readFileSync('client/index.html', 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)][1]![1]!;
+  const kept = new Map<string, string>();
+  const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+  /** One loading of the page; says how often it asks for another. */
+  const visit = (what: 'error' | 'load', tagName = 'SCRIPT', sessionStorage: object = store) => {
+    const on: Record<string, (e: object) => void> = {};
+    let again = 0;
+    new Function('addEventListener', 'sessionStorage', 'location', 'setTimeout', script)(
+      (k: string, f: (e: object) => void, early: boolean) => early && (on[k] = f), sessionStorage, { reload: () => again++ }, (f: () => void) => f());
+    on[what]!({ target: { tagName } });
+    return again;
+  };
+  expect(visit('error', 'IMG')).toBe(0);
+  expect([visit('error'), visit('error'), visit('error')]).toEqual([1, 0, 0]);
+  // It came after all: the next update may do it again.
+  expect(visit('load')).toBe(0);
+  expect([visit('error'), visit('error')]).toEqual([1, 0]);
+  const shut = { getItem() { throw new Error('zu'); } };
+  expect(visit('error', 'SCRIPT', shut)).toBe(0);
+});
+
 describe('parseClient', () => {
   it('accepts every kind of message', () => {
     expect(parse(hello)).toEqual(hello);

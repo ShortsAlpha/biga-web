@@ -3,6 +3,7 @@ import type { Point } from './audio/nodes';
 import type { Kim, Konu } from './audio/speech';
 import { Stage, type Ear, type Mix, type Own, type Signal } from './audio/stage';
 import type { Heard } from './audio/vehicle';
+import { files } from '../files';
 import { clamp, lerp } from './math';
 import type { CarSpec } from './specs';
 
@@ -38,7 +39,7 @@ export class Sound {
       return;
     }
     const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }));
-    const stage = (this.stage = new Stage(ctx, `${import.meta.env.BASE_URL}ses/`));
+    const stage = (this.stage = new Stage(ctx, files('ses')));
     stage.volume(this.level);
     stage.mix(this.parts);
     if (this.clock) stage.speech.clock = this.clock;

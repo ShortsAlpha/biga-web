@@ -4,12 +4,17 @@ import type { Road, WorldData } from '@shared/world';
 import { describe, expect, it } from 'vitest';
 import { ChunkBuilder } from './chunk';
 import { Collision } from './collision';
-import { inPoly } from './geo';
+import { inPoly, lineAt, lineLen } from './geo';
+import { HASTANE } from './kavsak';
+import { signalsOf } from '../game/signals';
 import { FRAG, FRAG_HEAD } from './groundShader';
+import { KERB_LOW, RAMP } from './kerbs';
+import { L } from './layers';
+import { PLACED } from './places';
 import { pack, squeeze, swell, unpack, type TileFile } from './pack';
-import { buildLayout, CARS, STRIDE } from './layout';
+import { buildLayout, CARS, STRIDE, TREE_STRIDE } from './layout';
 import { buildDeck } from './structures';
-import { CHUNK, KERB, Surface } from './surface';
+import { CHUNK, Surface } from './surface';
 
 /** A valley running north, 6 m deep, with a bridge from bank to bank, a stream bed and one street with sidewalks. */
 function valley(): Surface {
@@ -31,7 +36,7 @@ describe('groundAt', () => {
     expect(top).toBeGreaterThan(25.5); expect(top).toBeLessThan(27); expect(under).toBeLessThan(21.5); expect(s.groundAt(35, 0, top + 0.4)).toBeCloseTo(top); expect(top - 0.9 - under).toBeGreaterThan(2.5);
   });
   it('meets the street at both bridge ends without a step', () => { for (const x of [-70, 70]) expect(Math.abs(s.groundAt(x - 0.2, 0, 27) - s.groundAt(x + 0.2, 0, 27))).toBeLessThan(0.08); });
-  it('raises sidewalks by a kerb', () => { expect(s.groundAt(150, 4.8) - s.groundAt(150, 2)).toBeCloseTo(KERB, 1); });
+  it('raises sidewalks by a kerb', () => { expect(s.groundAt(150, 4.8) - s.groundAt(150, 2)).toBeCloseTo(0.19, 2); });
   it('puts the river bed below its banks', () => { expect(s.groundAt(0, 100)).toBeLessThan(s.groundAt(25, 100) - 1.5); });
 });
 
@@ -67,6 +72,51 @@ const dir = fileURLToPath(new URL('../../public/world/', import.meta.url));
 describe.runIf(existsSync(dir + 'world.json'))('Biga', () => {
   const data = JSON.parse(readFileSync(dir + 'world.json', 'utf8')) as WorldData, buf = readFileSync(dir + data.terrain.file), s = new Surface(data, new Int16Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)));
   it('lets cars pass under the main bridge', () => { const d = s.decks.find((q) => q.car && q.lanes.length > 1 && q.p.some((v, i) => i % 2 === 0 && Math.hypot(v - 137, q.p[i + 1]! - 64) < 12))!; expect(d).toBeTruthy(); const x = 108, z = 58, top = s.groundAt(x, z), low = s.groundAt(x, z, 24.5); expect(top - d.thick - low).toBeGreaterThan(2.5); });
+  it('lets a car go in, round the hospital junction and out again by every arm, on asphalt and without a step', () => {
+    const J = HASTANE, P = (deg: number, R: number): [number, number] => [J.x + Math.cos((deg * Math.PI) / 180) * R, J.z + Math.sin((deg * Math.PI) / 180) * R], off: string[] = [], hub = (r: { p: number[] }, e: number) => Math.abs(Math.hypot(r.p[e]! - J.x, r.p[e + 1]! - J.z) - 15.3) < 0.4;
+    expect(data.roads.filter((r) => r.round && hub(r, 0)).length).toBe(4);
+    for (const R of [11.2, 13.5, 15.3, 17.5, 19.8]) for (let a = 0; a < 360; a += 3) { const n = s.near(...P(a, R)).c; if (n > -0.25) off.push(`halka ${R} ${a}: ${n.toFixed(2)}`); }
+    let step = 0, at = ''; const probe = (p: [number, number][]) => { for (let i = 2; i < p.length; i++) { const h = [2, 1, 0].map((k) => s.groundAt(...p[i - k]!)), v = Math.abs(h[0]! - 2 * h[1]! + h[2]!); if (v > step) { step = v; at = p[i]!.map((q) => q.toFixed(0)).join(); } } };
+    for (const R of [11.5, 15.3, 19]) probe(Array.from({ length: 100 }, (_, i) => P(i * 3.6, R)));
+    const arms = data.roads.filter((r) => r.car && r.oneway && !r.round && !r.bridge && (hub(r, 0) || hub(r, r.p.length - 2))); expect(arms.length).toBe(8);
+    for (const r of arms) { const L = lineLen(r.p), end = hub(r, 0) ? 0 : L; for (const o of [-1.8, 0, 1.8]) { const p: [number, number][] = []; for (let t = 0; t < Math.min(L, 90); t += 1) { const [x, z, dx, dz] = lineAt(r.p, Math.abs(end - t)), q: [number, number] = [x - dz * o, z + dx * o], n = s.near(...q).c; p.push(q); if (n > -0.3) off.push(`${r.id} ${t} ${o}: ${n.toFixed(2)} @${q.map((v) => v.toFixed(0))}`); } probe(p); } }
+    expect(off).toEqual([]); expect(step, at).toBeLessThan(0.06);
+    for (const a of J.arms) for (const o of [-a.w / 2 + 0.6, 0, a.w / 2 - 0.6]) expect(s.near(a.x - a.dz * o, a.z + a.dx * o).c, a.id).toBeLessThan(0);
+  }, 60000);
+  /** Height over the street, half a metre behind the kerb beside the middle of a road. */
+  const beside = (name: string, at: (x: number, z: number) => boolean) => data.roads.filter((r) => r.car && !r.bridge && r.name === name && r.sidewalk > 1).flatMap((r) => { const o: number[] = []; for (let t = 5; t < lineLen(r.p) - 5; t += 5) for (const g of [-1, 1]) { const [x, z, dx, dz] = lineAt(r.p, t), px = x - dz * g * (r.w / 2 + 0.5), pz = z + dx * g * (r.w / 2 + 0.5), n = s.near(px, pz); if (at(px, pz) && n.c > 0.3 && n.s < 0 && n.pl > 3 && !s.medianH(px, pz) && !s.decksAt(px, pz).length) o.push(s.groundAt(px, pz) - s.h(px, pz)); } return o.sort((a, b) => a - b); });
+  it('has sidewalks as high as real ones: 18-20 cm on avenues, 15-18 on streets, hardly any in the industrial estate', () => {
+    for (const n of ['İstiklal Caddesi', 'İnönü Caddesi', 'Kıbrıs Şehitleri Caddesi']) { const h = beside(n, () => true); expect(h.length, n).toBeGreaterThan(50); expect(h[h.length >> 1], n).toBeGreaterThan(0.18); expect(h.at(-1), n).toBeLessThan(0.201); }
+    const streets = data.roads.filter((r) => r.cls === 'residential' && r.name && !s.coreAt(r.p[0]!, r.p[1]!)).flatMap((r) => beside(r.name!, (x, z) => !s.coreAt(x, z) && s.near(x, z).k > 0.1)).sort((a, b) => a - b); expect(streets[streets.length >> 1]).toBeGreaterThan(0.15); expect(streets[streets.length >> 1]).toBeLessThan(0.181);
+    const estate = data.areas.find((a) => a.name === 'Sanayi Bölgesi')!.p, low = data.roads.filter((r) => r.car && r.sidewalk > 0.8 && !r.bridge && [0.2, 0.5, 0.8].every((t) => { const m = lineAt(r.p, lineLen(r.p) * t); return inPoly(m[0], m[1], estate); })); expect(low.length).toBeGreaterThan(10); for (const r of low) { const [x, z] = lineAt(r.p, lineLen(r.p) / 2); expect(s.near(x, z).k).toBeLessThan(0.12); }
+  });
+  it('lowers the kerb at zebras, lit crossings, gates and garages', () => {
+    const low = (x: number, z: number, m: number) => { for (let i = 0; i < s.ramps.length; i += RAMP) if (Math.hypot(s.ramps[i]! - x, s.ramps[i + 1]! - z) < m) return true; return false; };
+    for (let i = 0; i < s.ramps.length; i += RAMP) { const x = s.ramps[i]! + s.ramps[i + 2]! * 0.05, z = s.ramps[i + 1]! + s.ramps[i + 3]! * 0.05; expect(s.top(x, z), `${x.toFixed(0)},${z.toFixed(0)}`).toBeLessThan(KERB_LOW + 0.03); }
+    const Z = s.crossings.zebras.filter((z) => s.crossings.drawn(z)), ends = Z.flatMap((z) => [-1, 1].map((g) => [z.x - z.dz * g * (z.w / 2 + 0.2), z.z + z.dx * g * (z.w / 2 + 0.2)] as const)).filter(([x, z]) => { const n = s.near(x, z); return n.c > 0.1 && n.s < -0.3 && !s.medianH(x, z); }); expect(ends.length).toBeGreaterThan(150); expect(ends.filter(([x, z]) => low(x, z, 1.6)).length / ends.length).toBeGreaterThan(0.85);
+    // entrances.ts still belongs to these yards and signals; if not: node client/src/world/tools/girisler.mjs
+    const Y = JSON.parse(readFileSync(dir + 'yards.json', 'utf8')) as { kapi: number[] }; let gates = 0, fit = 0; for (let i = 0; i < Y.kapi.length; i += 7) { const [x, z, a, w] = [Y.kapi[i]! / 10, Y.kapi[i + 1]! / 10, Y.kapi[i + 2]! / 100, Y.kapi[i + 3]! / 10]; if (w < 2.4) continue; let walk = false; for (let t = 0; t < 5.5; t += 0.1) { const px = x + Math.cos(a) * t, pz = z + Math.sin(a) * t, n = s.near(px, pz); if (n.s < -0.5 && n.c > 0) walk = true; if (n.c <= 0) { if (walk && n.pl > 2) { gates++; if (low(px, pz, 4.2)) fit++; } break; } } } expect(gates).toBeGreaterThan(500); expect(fit / gates).toBeGreaterThan(0.85);
+    const bad: string[] = []; let all = 0; for (const j of signalsOf(data)) for (const w of j.walks) for (const g of [-1, 1]) for (let t = w.len / 2 - 1; t < w.len / 2 + 5; t += 0.1) { const x = w.x + w.dx * t * g, z = w.z + w.dz * t * g, n = s.near(x, z); if (n.c < 0.12) continue; if (n.s < -0.4 && !s.medianH(x, z)) { all++; if (!low(x, z, 2.5)) bad.push(`${j.id} ${x.toFixed(0)},${z.toFixed(0)}`); } break; } expect(all).toBeGreaterThan(15); expect(bad.length / all, bad.join(' ')).toBeLessThan(0.25);
+  });
+  it('raises medians and islands: 45 cm of concrete at the hospital, 20-25 cm elsewhere', () => {
+    const up = (x: number, z: number) => s.groundAt(x, z) - s.h(x, z);
+    expect(up(1290, -712)).toBeCloseTo(0.45, 2); expect(up(1375, -788)).toBeCloseTo(0.45, 2); expect(up(HASTANE.x, HASTANE.z)).toBeCloseTo(0.25, 2); expect(up(384, 56.5)).toBeCloseTo(0.25, 2);
+    let n = 0; for (const m of s.medians) for (let i = 1; i < m.w.length - 1; i++) { const x = m.p[i * 2]!, z = m.p[i * 2 + 1]!, c = s.near(x, z); if (c.c < 0.3 || c.pl < 0.3 || s.decksAt(x, z).length) continue; n++; const h = up(x, z); expect(h, `${m.road?.name} ${x.toFixed(0)},${z.toFixed(0)}`).toBeGreaterThan(0.19); expect(h).toBeLessThan(0.451); if (Math.hypot(x - HASTANE.x, z - HASTANE.z) > 170) expect(h).toBeLessThan(0.251); } expect(n).toBeGreaterThan(1000);
+  });
+  it('draws sidewalks, medians and streets exactly where one walks', () => {
+    const g = s.grid, b = new ChunkBuilder(s), far: string[] = []; let n = 0;
+    for (const [x, z] of [[60, -60], [1336, -752], [560, -70]] as const) {
+      const ox = g.minX + Math.floor((x - g.minX) / CHUNK) * CHUNK, oz = g.minZ + Math.floor((z - g.minZ) / CHUNK) * CHUNK, m = b.build(ox, oz).ground;
+      for (let i = 0; i < m.idx.length; i += 3) { const v = [0, 1, 2].map((k) => m.idx[i + k]! * 3), lay = m.lay[(v[0]! / 3) * 4]!; if (!([L.sidewalk, L.grass, L.paving, L.asphalt] as number[]).includes(lay)) continue; const P = (k: number) => (m.pos[v[0]! + k]! + m.pos[v[1]! + k]! + m.pos[v[2]! + k]!) / 3, X = ox + P(0), Z = oz + P(2), Y = P(1), q = s.near(X, Z); if (Math.abs(q.c) < 0.26 || Math.abs(q.pl) < 0.26) continue; n++; const e = Y - s.groundAt(X, Z, Y + 0.3); if (Math.abs(e) > 0.03) far.push(`${lay} ${X.toFixed(1)},${Z.toFixed(1)}: ${e.toFixed(2)}`); }
+    }
+    expect(n).toBeGreaterThan(10000); expect(far.length, far.slice(0, 5).join(' | ')).toBeLessThan(10);
+  });
+  it('has nothing across a street: no footbridge at knee height, no railing at the mouth of a side street, no bank in the lane', () => {
+    const bad: string[] = []; for (const r of data.roads) { if (!r.car || r.bridge || /^(service|track)$/.test(r.cls)) continue; for (let t = 1, y = NaN, was = NaN; t < lineLen(r.p) - 1; t += 0.5) { const [x, z, dx, dz] = lineAt(r.p, t), g = Number.isNaN(y) ? s.groundAt(x, z) : s.groundAt(x, z, y + 0.6), up = g - y; if (s.medianH(x, z, 1.1)) { y = was = NaN; continue; } if (Math.abs(up - was) > 0.2) bad.push(`${r.name ?? r.id} ${x.toFixed(0)},${z.toFixed(0)}: ${(up - was).toFixed(2)}`); was = up; y = g; const e = [-1, 1].map((o) => s.groundAt(x - dz * o, z + dx * o, y + 0.6) - y); if (Math.abs(e[0]! + e[1]!) > 0.35) bad.push(`${r.name ?? r.id} ${x.toFixed(0)},${z.toFixed(0)} yana ${(e[0]! + e[1]!).toFixed(2)}`); } } // kinks, not slopes
+    expect(bad).toEqual([]);
+    const rails = s.decks.flatMap((d) => buildDeck(s, d).walls), mouth = data.roads.filter((r) => r.name === 'Kevser Özengil Caddesi' && !r.bridge).flatMap((r) => [2, 4, 6].flatMap((t) => [lineAt(r.p, t), lineAt(r.p, lineLen(r.p) - t)])); expect(mouth.length).toBeGreaterThan(5);
+    for (const [x, z] of mouth) { const g = s.groundAt(x, z, s.h(x, z) + 0.6); for (const w of rails) { const l = Math.hypot(w.bx - w.ax, w.bz - w.az) || 1, u = Math.max(0, Math.min(1, ((x - w.ax) * (w.bx - w.ax) + (z - w.az) * (w.bz - w.az)) / (l * l))); if (w.y0 < g + 1 && w.y1 > g + 0.4) expect(Math.hypot(x - w.ax - (w.bx - w.ax) * u, z - w.az - (w.bz - w.az) * u), `${x.toFixed(0)},${z.toFixed(0)}`).toBeGreaterThan(1.5); } }
+  }, 60000);
   it('keeps the riverside aisle level enough to drive under the bridge', () => { const r = data.roads.filter((q) => q.cls === 'service').flatMap((q) => q.p.map((v, i) => (i % 2 ? null : [v, q.p[i + 1]!] as const)).filter((v) => v !== null)).filter(([x, z]) => x > 84 && x < 97 && z > 35 && z < 80); expect(r.length).toBeGreaterThan(1); for (const [x, z] of r) { const g = s.groundAt(x, z, 24.5), top = s.groundAt(x, z); expect(g).toBeLessThan(25.6); if (top > g + 0.5) expect(top - 0.9 - g).toBeGreaterThan(2.2); } });
   it('builds a ground tile without gaps: the triangles cover the whole square', () => {
     const g = s.grid, b = new ChunkBuilder(s), ox = g.minX + Math.floor((-150 - g.minX) / CHUNK) * CHUNK, oz = g.minZ + Math.floor((-150 - g.minZ) / CHUNK) * CHUNK, m = b.build(ox, oz).ground; let a = 0;
@@ -74,7 +124,8 @@ describe.runIf(existsSync(dir + 'world.json'))('Biga', () => {
     let water = 0; for (let x = 1; x < CHUNK; x += 2) for (let z = 1; z < CHUNK; z += 2) if (s.near(ox + x, oz + z).c > 0 && s.inChannel(ox + x, oz + z)) water += 4; expect(Math.abs(a + water - CHUNK * CHUNK)).toBeLessThan(CHUNK * CHUNK * 0.002);
   });
   const l = buildLayout(s);
-  it('keeps every object off the carriageways', () => { const bad: string[] = []; for (const [k, v] of Object.entries(l.items)) for (let i = 0; i < v.length; i += STRIDE) { const x = v[i]!, z = v[i + 2]!; if (s.decks.some((d) => s.onDeck(d, x, z)) || k === 'saz') continue; if (s.near(x, z).c < 0) bad.push(`${k} ${x.toFixed(1)},${z.toFixed(1)}`); } expect(bad).toEqual([]); });
+  it('keeps every object off the carriageways', () => { const bad: string[] = []; for (const [k, v] of Object.entries(l.items)) for (let i = 0; i < v.length; i += STRIDE) { const x = v[i]!, z = v[i + 2]!; if (s.decks.some((d) => s.onDeck(d, x, z)) || k === 'saz' || (k === 'moto' && PLACED.some((q) => q.kind === 'moto' && Math.hypot(q.x - x, q.z - z) < 0.05))) continue; /* the motorcycles by Altınbaş do stand on the street, along its kerb */ if (s.near(x, z).c < 0) bad.push(`${k} ${x.toFixed(1)},${z.toFixed(1)}`); } expect(bad).toEqual([]); });
+  it('keeps crossings, gates and garages clear of posts, lamps, benches and trees', () => { const at: string[] = []; for (const k of ['baba', 'bank', 'cop', 'saksi', 'direk', 'kivrik'] as const) { const v = l.items[k] ?? []; for (let i = 0; i < v.length; i += STRIDE) if (s.passage(v[i]!, v[i + 2]!, 0) && s.near(v[i]!, v[i + 2]!).c > 0) at.push(`${k} ${v[i]!.toFixed(0)},${v[i + 2]!.toFixed(0)}`); } for (let i = 0; i < l.trees.length; i += TREE_STRIDE) if (s.passage(l.trees[i + 1]!, l.trees[i + 3]!, 0)) at.push(`ağaç ${l.trees[i + 1]!.toFixed(0)},${l.trees[i + 3]!.toFixed(0)}`); expect(at.length, at.slice(0, 12).join(' | ')).toBeLessThan(12); });
   it('leaves room for at least six drivable buses', () => { expect(l.slots.length / 3).toBeGreaterThanOrEqual(6); for (let i = 0; i < l.slots.length; i += 3) for (const k of [...CARS, 'midibus', 'minibus'] as const) { const v = l.items[k] ?? []; for (let j = 0; j < v.length; j += STRIDE) expect(Math.hypot(v[j]! - l.slots[i]!, v[j + 2]! - l.slots[i + 1]!)).toBeGreaterThan(3); } });
   it('builds every bridge', () => { expect(s.decks.length).toBeGreaterThan(10); for (const d of s.decks) { const r = buildDeck(s, d); expect(r.part.ground.pos.every(Number.isFinite)).toBe(true); expect(r.walls.length).toBeGreaterThan(0); } });
 });

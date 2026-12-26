@@ -47,7 +47,7 @@ describe('talking', () => {
   it('matches the voice to the person', () => {
     for (let i = 0; i < 300; i++) {
       const l = randomLook(random(i));
-      expect(whoIs(l)).toEqual({ kadin: l.style === 1 || l.style === 2, yasli: l.wear.face === FACE.yasli });
+      expect(whoIs(l)).toEqual({ kadin: l.style === 1 || l.style === 2 || l.style === 4, yasli: l.wear.face === FACE.yasli });
       // A flat cap belongs to an old man here, and nobody is dressed in something that does not exist.
       if (l.style === 3) expect(whoIs(l)).toEqual({ kadin: false, yasli: true });
     }

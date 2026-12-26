@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { files } from '../../files';
 import { programsOf } from '../../render/programs';
 import type { Quality } from '../types';
 
 /** Leaf and bark sheets as two array textures (one layer per twig or bark). Shared by trees and greens. */
 export interface Sheets { leaf: THREE.Texture; slope: THREE.Texture }
-const URL_ = import.meta.env.BASE_URL + 'tex/bitki/', GRID = 5, COUNT = 25;
+const URL_ = files('tex') + 'bitki/', GRID = 5, COUNT = 25;
 const open = new WeakMap<THREE.WebGLRenderer, { p: Promise<Sheets & { rt: THREE.WebGLRenderTarget[] }>; users: number }>();
 
 /** One triangle that covers the target. */

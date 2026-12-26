@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { decode } from '@shared/look';
 import { clamp, ease, random } from './math';
+import { plain } from './look/plain';
 import { BOTTOM, FACE } from './models/body/paint';
 import { seatPose, sip } from '../world/interiors/poses';
 import { SIT_DROP, applyPose, buildPerson, mixPose, newPose, poseOf, randomLook, stride, type Look, type Move, type Pose } from './models/human';
@@ -18,8 +20,12 @@ export function lookOf(name: string, color: string, woman = false): Look {
 /** A person with a name tag that walks, runs, jumps, stands and sits. */
 export class Avatar {
   readonly group = new THREE.Group();
-  private readonly mesh: THREE.SkinnedMesh;
-  private readonly bones: THREE.Bone[];
+  private mesh: THREE.SkinnedMesh;
+  private bones: THREE.Bone[];
+  private free: () => void;
+  /** The code asked for last; clothes that arrive after others were chosen are not put on. */
+  private code = '';
+  private gone = false;
   private readonly pose: Pose = newPose();
   private readonly want: Pose = newPose();
   private phase = 0;
@@ -30,14 +36,46 @@ export class Avatar {
   stepped = false;
   move: Move = 'dur';
 
-  constructor(name: string, color: string, woman = false) {
-    const p = buildPerson(lookOf(name, color, woman));
+  /** `lit` gets every material this person is drawn with before it is shown. */
+  constructor(name: string, color: string, woman = false, look?: string, private readonly lit: (m: THREE.Material) => void = () => {}) {
+    const known = decode(look);
+    const p = buildPerson(known ? plain(known) : lookOf(name, color, woman));
     this.mesh = p.mesh;
     this.bones = p.bones;
+    this.free = () => release(p.mesh);
+    lit(p.mesh.material as THREE.Material);
     this.group.add(this.mesh);
+    if (known) void this.dress(look!);
     this.tag = nameTag(name, color);
     this.tag.position.y = 2.05;
     this.group.add(this.tag);
+  }
+
+  /** Clothes, hair and face of a code. They are fetched when the first player needs them; until then he stands there as he is. */
+  async dress(look: string): Promise<void> {
+    if (this.gone || look === this.code) return;
+    this.code = look;
+    try {
+      const { dress } = await import('./look/dress');
+      const d = await dress(look, this);
+      if (!d) return;
+      if (this.gone || this.code !== look) return d.dispose();
+      this.lit(d.mesh.material as THREE.Material);
+      d.mesh.visible = this.mesh.visible;
+      d.mesh.castShadow = this.mesh.castShadow;
+      d.mesh.position.copy(this.mesh.position);
+      applyPose(d.bones, this.pose);
+      this.group.remove(this.mesh);
+      this.free();
+      this.mesh = d.mesh;
+      this.bones = d.bones;
+      this.free = d.dispose;
+      this.group.add(this.mesh);
+    } catch (e) {
+      // An update of the site may have taken the file away; he keeps what he has on.
+      if (this.code === look) this.code = '';
+      console.warn('Kıyafet yüklenemedi', e);
+    }
   }
 
   update(dt: number, move: Move, speed: number, steer = 0): void {
@@ -87,14 +125,19 @@ export class Avatar {
     this.mesh.visible = on;
   }
   dispose(): void {
-    this.mesh.geometry.dispose();
-    (this.mesh.material as THREE.Material).dispose();
-    this.mesh.skeleton.dispose();
+    this.gone = true;
+    this.free();
     this.tag.material.map?.dispose();
     this.tag.material.dispose();
     this.group.removeFromParent();
   }
 }
+
+const release = (m: THREE.SkinnedMesh): void => {
+  m.geometry.dispose();
+  (m.material as THREE.Material).dispose();
+  m.skeleton.dispose();
+};
 
 function nameTag(name: string, color: string): THREE.Sprite {
   const c = document.createElement('canvas');

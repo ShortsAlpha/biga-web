@@ -6,6 +6,24 @@
       // Before anything is sent: names, chat and the key of the invitation do not go over an open line.
       if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) location.replace(location.href.replace(/^http:/, 'https:'));
     </script>
+    <script>
+      // In the minute of an update the page may ask for a script that is gone. Then it is loaded once more, not again and again:
+      // the note is taken away only when the script has come, and without a place for the note nothing is done.
+      (function () {
+        var note = 'biga-yeniden';
+        addEventListener('error', function (e) {
+          if (!e.target || e.target.tagName !== 'SCRIPT') return;
+          try {
+            if (sessionStorage.getItem(note)) return;
+            sessionStorage.setItem(note, '1');
+            if (sessionStorage.getItem(note)) setTimeout(function () { location.reload(); }, 3000);
+          } catch (x) {}
+        }, true);
+        addEventListener('load', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT') try { sessionStorage.removeItem(note); } catch (x) {}
+        }, true);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#0b4da2" />

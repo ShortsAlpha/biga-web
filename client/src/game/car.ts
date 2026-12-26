@@ -50,12 +50,14 @@ export interface Car {
   /** Where it last stood free of everything. */
   free: [number, number, number, number];
   vyGround: number;
+  /** Ground under the four wheels a step ago, then how much of a kerb each has just gone up or down. */
+  tread: number[];
 }
 
 export function makeCar(spec: CarSpec, x: number, y: number, z: number, yaw: number): Car {
   return {
     spec, x, y, z, yaw, vx: 0, vy: 0, vz: 0, w: 0, steer: 0, pitch: 0, roll: 0, leanP: 0, leanR: 0, heave: 0, grounded: true, bite: 1, ax: 0, ay: 0,
-    brake: false, reverse: false, skid: 0, hit: 0, hitId: '', land: 0, free: [x, y, z, yaw], vyGround: 0, ...still(),
+    brake: false, reverse: false, skid: 0, hit: 0, hitId: '', land: 0, free: [x, y, z, yaw], vyGround: 0, tread: [y, y, y, y, 0, 0, 0, 0], ...still(),
   };
 }
 
@@ -183,6 +185,7 @@ export function stepCar(c: Car, input: CarInput, ground: Ground, obstacles: read
   c.yaw = wrap(c.yaw + c.w * dt);
 
   collide(c, ground, obstacles);
+  walled(c, ground);
   const before = c.vyGround;
   stand(c, ground, dt);
 
@@ -232,6 +235,7 @@ function stand(c: Car, ground: Ground, dt: number): void {
     // From now on it moves as the ground here rises or falls.
     c.vyGround = clamp((forward(c) * (front - rear)) / (s.a + s.b), -9, 5);
   }
+  kerbs(c, ground, [fl, fr, rl, rr], dt);
   const before = c.y;
   // Goes along with the slope, otherwise a car driving down a steep street would lag above it and count as flying.
   c.y += c.vyGround * dt;
@@ -243,6 +247,74 @@ function stand(c: Car, ground: Ground, dt: number): void {
   const roll = Math.atan2((fr + rr - fl - rl) / 2, s.track);
   c.pitch += (clamp(pitch, -0.6, 0.6) - c.pitch) * ease(16, dt);
   c.roll += (clamp(roll, -0.5, 0.5) - c.roll) * ease(16, dt);
+}
+
+/** Steeper than any street or bank: a kerb. */
+const KERB_GRADE = 0.55;
+/** A wheel that goes up a kerb takes speed off and shakes the car; down again it only bumps. Slowly the car always gets up. */
+function kerbs(c: Car, ground: Ground, wheels: number[], dt: number): void {
+  const v = Math.hypot(c.vx, c.vz);
+  const sin = Math.sin(c.yaw);
+  const cos = Math.cos(c.yaw);
+  let lost = 0;
+  for (let k = 0; k < 4; k++) {
+    const up = wheels[k]! - c.tread[k]!;
+    c.tread[k] = wheels[k]!;
+    // The edge is over once the wheel rolls on level ground again.
+    if (v < 0.05 || Math.abs(up) > 0.3 || Math.abs(up) < 0.12 * v * dt) {
+      c.tread[k + 4] = 0;
+      continue;
+    }
+    const f = k < 2 ? c.spec.a : -c.spec.b;
+    const r = (k % 2 ? 0.5 : -0.5) * c.spec.track;
+    const x = c.x - sin * f + cos * r;
+    const z = c.z - cos * f - sin * r;
+    const e = 0.1;
+    const at = (dx: number, dz: number) => ground.groundAt(x + dx, z + dz, c.y + 0.6);
+    if (!c.tread[k + 4] && Math.hypot(at(e, 0) - at(-e, 0), at(0, e) - at(0, -e)) < KERB_GRADE * 2 * e) continue;
+    const was = Math.abs(c.tread[k + 4]!);
+    c.tread[k + 4]! += up;
+    if (up > 0) lost += (up / 2) * (3.4 + 0.45 * v);
+    if (was < 0.07 && Math.abs(c.tread[k + 4]!) >= 0.07 && v > 1.5) c.land = Math.max(c.land, (up > 0 ? 2.5 : 1.9) + v * 0.14);
+  }
+  if (lost > 0) {
+    const keep = Math.max(0.5, 1 - lost / Math.max(v, 0.5));
+    c.vx *= keep;
+    c.vz *= keep;
+  }
+}
+
+/** What a car's nose and flanks do not get over: a step higher than this. */
+const STEP_MAX = 0.3;
+const REACH = 0.35;
+/** A high edge, such as the concrete one along a median, stops the car. Only on the way towards it: whoever came down from it drives on. */
+function walled(c: Car, ground: Ground): void {
+  const { length, width, a, b } = c.spec;
+  const sin = Math.sin(c.yaw);
+  const cos = Math.cos(c.yaw);
+  const y = c.y + 0.6;
+  for (const f of [length / 2 - 0.05, a, 0, -b, 0.05 - length / 2]) {
+    for (const side of [-1, 0, 1]) {
+      const end = Math.abs(f) > Math.max(a, b);
+      if (!side && !end) continue;
+      const r = side * (width / 2 - (end ? 0.08 : 0));
+      const px = c.x - sin * f + cos * r;
+      const pz = c.z - cos * f - sin * r;
+      const top = ground.groundAt(px, pz, y);
+      // Measured from the car as it stands, on a slope or leaning with the street.
+      const own = c.y + f * Math.tan(c.pitch) + r * Math.tan(c.roll);
+      if (top < own + STEP_MAX) continue;
+      // Straight out of the edge, from the way the ground rises here; a slope, however long, is no edge.
+      const [e, w, n, o] = [ground.groundAt(px + REACH, pz, y), ground.groundAt(px - REACH, pz, y), ground.groundAt(px, pz - REACH, y), ground.groundAt(px, pz + REACH, y)];
+      if (top - Math.min(e, w, n, o) < STEP_MAX) continue;
+      const g = Math.hypot(e - w, o - n);
+      if (g < 0.05) continue;
+      const nx = (w - e) / g;
+      const nz = (n - o) / g;
+      if ((c.vx + c.w * (pz - c.z)) * nx + (c.vz - c.w * (px - c.x)) * nz >= 0) continue;
+      contact(c, px, pz, 0, nx, nz, 0.02, 0, 0, 0.1, '');
+    }
+  }
 }
 
 function collide(c: Car, ground: Ground, obstacles: readonly Obstacle[]): void {

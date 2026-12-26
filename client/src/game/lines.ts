@@ -2,7 +2,8 @@ import { friendPlace } from './friend';
 import { type Kind } from '@shared/protocol';
 import type { WorldData } from '@shared/world';
 import { clamp, yawOf } from './math';
-import { cheapest, drive, network, type Loop, type Net, type Way } from './traffic';
+import { bare, schedule, turned, type Track } from './timetable';
+import { PERIOD, cheapest, network, newPlan, settle, trace, type Loop, type Net, type Plan, type Way } from './traffic';
 
 /**
  * The town's municipal minibuses. Like the traffic they need no network: each drives its line by the server's clock, halts
@@ -31,8 +32,8 @@ export const LOT = { x: -108, z: 40 };
 export const VAN = 'ikikapili' satisfies Kind;
 export const VAN_WHITE = '#f1f2f1';
 const VANS: { count: number; round: (string | { x: number; z: number })[] }[] = [
-  { count: 3, round: [{ x: -153, z: -111 }, { x: 190, z: -230 }, 'İnönü Caddesi', { x: 340, z: 67 }, { x: 700, z: 60 }, { x: 163, z: 222 }] },
-  { count: 2, round: [{ x: -153, z: -111 }, { x: -962, z: -1199 }, { x: 1889, z: -1332 }, { x: 1030, z: 455 }] },
+  { count: 2, round: [{ x: -153, z: -111 }, { x: 190, z: -230 }, 'İnönü Caddesi', { x: 340, z: 67 }, { x: 163, z: 222 }] },
+  { count: 3, round: [{ x: -153, z: -111 }, { x: -962, z: -1199 }, { x: 1889, z: -1332 }, { x: 1030, z: 455 }] },
 ];
 
 const where = (k: PlaceKey) => ({ x: (PLACES[k][2] - 27.2428) * 85111, z: -(PLACES[k][1] - 40.227) * 111039 });
@@ -53,8 +54,43 @@ function way(net: Net, a: number, b: number): number[] | null {
 
 interface Halt { way: number; x: number; z: number; d: number }
 
+/**
+ * One round for several vehicles. They follow each other a whole period apart, so that the town looks the same after every period and each
+ * light meets them at the same moment of its cycle. What is left over goes into a calmer pace and a rest at the first stop, as at any
+ * terminus. A round that fits into one period is driven by `most` vehicles at different moments.
+ */
+function timed(track: Track, first: { x: number; z: number }, most: number, plan: Plan, from: number): Loop[] {
+  let t = track;
+  // The sample of the first stop: the timetable may let them stay there longer.
+  let term = [...t.halts.keys()][0]!;
+  for (const i of t.halts.keys()) if (Math.hypot(t.x[i]! - first.x, t.z[i]! - first.z) < Math.hypot(t.x[term]! - first.x, t.z[term]! - first.z)) term = i;
+  t = { ...t, halts: new Map(t.halts) };
+  const wait = t.halts.get(term)!;
+  const least = Math.max(1, Math.ceil((bare(t) + t.gates.length * 9) / PERIOD));
+  const find = (count: number, start: number) => {
+    const period = count * PERIOD;
+    const spare = period - bare(t) - t.gates.length * 14;
+    const calm = clamp(bare(t) / (bare(t) + Math.max(0, spare - 70)), 0.8, 1);
+    const slow = { ...t, v: t.v.map((v) => v * calm) };
+    const left = Math.max(0, period - bare(slow) - t.gates.length * 14);
+    for (let k = 0; k < 480; k++) {
+      const extra = Math.max(0, left - 25 - (k % 8) * 12);
+      const q = turned({ ...slow, halts: new Map([...t.halts].map(([i, w]) => [i, i === term ? wait + extra : w])) });
+      const one = schedule(q, (start + k * 7) % period, period, plan.book);
+      if (!one || plan.yard.hits(one.loop)) continue;
+      settle(plan, one);
+      plan.fixed.push(one.loop);
+      return one.loop;
+    }
+    return null;
+  };
+  if (least === 1) return Array.from({ length: most }, (_, k) => find(1, from + Math.round((k * PERIOD) / most))).filter((l) => l !== null);
+  const loop = find(least, from) ?? find(least + 1, from);
+  return loop ? Array.from({ length: Math.round(loop.period / PERIOD) }, (_, k) => ({ ...loop, phase: loop.phase + k * PERIOD })) : [];
+}
+
 /** `signs` are the stop posts of the world; without them the nearest kerb has to do. */
-export function buildLines(data: WorldData, allowed: (x: number, z: number) => boolean, signs: readonly { x: number; z: number }[] = []): Lines {
+export function buildLines(data: WorldData, allowed: (x: number, z: number) => boolean, signs: readonly { x: number; z: number }[] = [], plan: Plan = newPlan(data)): Lines {
   let net = nets.get(data);
   if (!net) nets.set(data, (net = network(data, allowed)));
   const loops: Loop[] = [];
@@ -73,8 +109,8 @@ export function buildLines(data: WorldData, allowed: (x: number, z: number) => b
     const h = route.stops[0]!.halt;
     const car = friendPlace(data);
     const at = car ? { x: h.x + car.dx * 16, z: h.z + car.dz * 16 } : h;
-    const first = drive(`t${9100 + vi * 10}`, ways, data, net.degree, VAN, VAN_WHITE, [{ x: at.x, z: at.z, way: 0, wait: 9, aside }]);
-    for (let k = 0; k < v.count; k++) loops.push({ ...first, id: `t${9100 + vi * 10 + k}`, phase: (first.period * k) / v.count + vi * 61, fixed: true });
+    const track = trace(`t${9100 + vi * 10}`, ways, data, net.degree, VAN, VAN_WHITE, [{ x: at.x, z: at.z, way: 0, wait: 9, aside }]);
+    timed(track, at, v.count, plan, vi * 61).forEach((l, k) => loops.push({ ...l, id: `t${9100 + vi * 10 + k}`, fixed: true }));
   });
   LINES.forEach((l, li) => {
     const keys = l.back ? [...l.stops, ...l.stops.slice(1, -1).reverse()] : l.stops;
@@ -87,9 +123,12 @@ export function buildLines(data: WorldData, allowed: (x: number, z: number) => b
       const lane = w.edge.oneway ? Math.min(0.6, w.w * 0.08) : clamp(w.w / 4, 0.5, 2.1);
       return { x: halt.x, z: halt.z, way: at, wait: i % 3 === 0 ? 7.5 : 6, aside: clamp(w.w / 2 - lane - 1.25, 0, 1.7) };
     });
-    const first = drive(`t${9000 + li * 10}`, ways, data, net.degree, 'belediye', '#f2f3f1', stops);
-    const count = clamp(Math.round(first.period / 390), 2, 3);
-    for (let k = 0; k < count; k++) loops.push({ ...first, id: `t${9000 + li * 10 + k}`, phase: (first.period * k) / count + li * 37, line: li, fixed: true });
+    const track = trace(`t${9000 + li * 10}`, ways, data, net.degree, 'belediye', '#f2f3f1', stops);
+    const all = timed(track, stops[0]!, 3, plan, li * 37);
+    const first = all[0];
+    if (!first) return;
+    const count = all.length;
+    all.forEach((l, k) => loops.push({ ...l, id: `t${9000 + li * 10 + k}`, line: li, fixed: true }));
     const path: number[] = [];
     for (let i = 0; i < first.x.length; i += 3) path.push(first.x[i]!, first.z[i]!);
     path.push(first.x[0]!, first.z[0]!);

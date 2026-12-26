@@ -146,6 +146,63 @@ describe('car', () => {
     expect(high).toBeLessThan(0.45);
   });
 
+  /** The street ends at z = -20: from there everything stands `h` higher, with the worn edge of the real ground. */
+  const kerb = (h: number): Ground => ({ groundAt: (_, z) => { const t = Math.min(1, Math.max(0, (-20 - z) / 0.25)); return h * t * t * (3 - 2 * t); }, collide: free });
+  it.each(KINDS)('%s climbs a kerb at every speed: slower, with a bump, on its wheels', (kind) => {
+    for (const v of [4, 20, 40, 70])
+      for (const yaw of [0, 1.1]) {
+        const c = make(kind);
+        c.yaw = yaw;
+        c.z = -20 + (SPECS[kind].a + 1.5) * Math.cos(yaw);
+        c.vx = (-Math.sin(yaw) * v) / 3.6;
+        c.vz = (-Math.cos(yaw) * v) / 3.6;
+        // The foot only holds the speed; from a crawl it gives gas.
+        let slowest = 99;
+        let land = 0;
+        let air = 0;
+        for (let i = 0; i < 5 * 120; i++) {
+          stepCar(c, go(0, v < 10 ? 0.7 : 0.1), kerb(0.19));
+          if (c.z < -21) slowest = Math.min(slowest, forward(c) * 3.6);
+          land = Math.max(land, c.land);
+          if (!c.grounded) air++;
+          expect(Math.abs(c.roll) + Math.abs(c.pitch) + Math.abs(c.tip)).toBeLessThan(0.45);
+        }
+        expect(c.z).toBeLessThan(-22);
+        expect(c.y).toBeCloseTo(0.19, 1);
+        if (v >= 20) expect(land).toBeGreaterThan(2.5);
+        expect(air).toBeLessThan(12);
+        if (v >= 20) {
+          expect(slowest).toBeLessThan(v - 2);
+          expect(slowest).toBeGreaterThan(v * 0.35);
+        }
+      }
+  });
+  it.each(KINDS)('%s is stopped by an edge of 45 cm and can leave it, on both sides', (kind) => {
+    for (const v of [5, 20, 40, 70])
+      for (const yaw of [0, 0.7]) {
+        const c = make(kind);
+        c.yaw = yaw;
+        c.z = -20 + SPECS[kind].length / 2 + SPECS[kind].width / 2 + 1;
+        c.vx = (-Math.sin(yaw) * v) / 3.6;
+        c.vz = (-Math.cos(yaw) * v) / 3.6;
+        run(c, 3, go(0, 0.6), kerb(0.45));
+        expect(c.y).toBeLessThan(0.05);
+        expect(c.z).toBeGreaterThan(-20);
+        if (v >= 20 && !yaw) expect(c.hit).toBeGreaterThan(v / 3.6 - 1.5);
+        // Backwards out of there, along the edge or away from it.
+        for (let i = 0; i < 600 && forward(c) > -0.5; i++) stepCar(c, go(0, -1), kerb(0.45));
+        const [x, z] = [c.x, c.z];
+        run(c, 3, go(0, -1), kerb(0.45));
+        expect(Math.hypot(c.x - x, c.z - z)).toBeGreaterThan(3);
+        expect(c.y).toBeLessThan(0.05);
+      }
+    // From above: it rolls off and drives on.
+    const c = makeCar(SPECS[kind], 0, 0.45, -28, Math.PI);
+    run(c, 7, go(0, 0.7), kerb(0.45));
+    expect(c.z).toBeGreaterThan(-12);
+    expect(c.y).toBeCloseTo(0, 1);
+  });
+
   it('never enters a wall, loses speed there and can drive away', () => {
     for (const steer of [-1, -0.3, 0, 0.4]) {
       const c = make();

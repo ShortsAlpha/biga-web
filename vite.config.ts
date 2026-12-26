@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import preact from '@preact/preset-vite';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite';
 
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const port = Number(process.env.WEB_PORT ?? 5190);
@@ -27,37 +28,89 @@ const version = (): Plugin => ({
 });
 
 /**
- * What the buildings' worker would have to work out on every visit, prepared once for this build (client/src/world/buildings/hazir.ts).
- * Without the file the game works it out itself, as while developing.
+ * Folders of client/public and what is worked out beforehand (world/tools/hazirla.mjs) are published under h/<print of the
+ * contents>/. Browsers keep them for good (client/public/_headers); after a change the address is another one, so nobody
+ * ever plays with old data. client/src/files.ts knows the addresses.
  */
-const houses = (): Plugin => ({
-  name: 'bina',
-  apply: 'build',
-  generateBundle() {
-    const file = join(tmpdir(), `biga-${process.pid}`, 'bina.bin');
-    try {
-      execFileSync(process.execPath, [path('client/src/world/tools/bina.mjs'), file], { stdio: ['ignore', 'inherit', 'inherit'] });
-      this.emitFile({ type: 'asset', fileName: 'zemin/bina.bin', source: readFileSync(file) });
-    } catch (e) {
-      this.warn(`bina.bin hazırlanamadı, tarayıcıda hesaplanacak: ${String(e)}`);
-    } finally {
-      rmSync(dirname(file), { recursive: true, force: true });
-    }
-  },
-});
+const FOLDERS = ['world', 'zemin', 'tex', 'ses', 'facades'] as const;
+const listed = (dir: string): string[] => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(dir, join(e.parentPath, e.name)).replaceAll('\\', '/')).sort();
+const print = (dir: string): string => {
+  const h = createHash('sha256');
+  for (const f of listed(dir)) h.update(f).update('\0').update(readFileSync(join(dir, f)));
+  return h.digest('hex').slice(0, 12);
+};
+interface Published { from: string; to: string; print: string }
+const published = (): { folders: Record<string, Published>; plugin: Plugin; done(): void } => {
+  // A copy, because the map may be worked on during the build: everything that is published belongs to the same moment.
+  const open = join(tmpdir(), `biga-${process.pid}`, 'public');
+  const done = () => rmSync(dirname(open), { recursive: true, force: true });
+  process.once('exit', done); // also when the build fails
+  // Tiles somebody is preparing at this moment (tools/bake.mjs) lie in a folder of their own until they are complete.
+  cpSync(path('client/public'), open, { recursive: true, filter: (from) => !/-yarim-\d+/.test(from) });
+  const ready = join(dirname(open), 'hazir');
+  const folders: Record<string, Published> = {};
+  const add = (name: string, from: string) => {
+    const p = print(from);
+    folders[name] = { from, to: `h/${p}/${name}/`, print: p };
+  };
+  for (const n of FOLDERS) if (existsSync(join(open, n))) add(n, join(open, n));
+  // Without these files the browser does the work itself, as while developing.
+  try {
+    execFileSync(process.execPath, [path('client/src/world/tools/hazirla.mjs'), ready, open], { stdio: ['ignore', 'inherit', 'inherit'] });
+  } catch (e) {
+    if ((e as { status?: number }).status === 3) throw new Error('zemin.bin haritadan eski: önce node client/src/world/tools/bake.mjs (npm run build bunu kendisi yapar)');
+    console.warn('Hazır dosyaların en az biri eksik:', String(e));
+  }
+  if (existsSync(ready)) add('hazir', ready);
+  return {
+    folders,
+    done,
+    plugin: {
+      name: 'yayin',
+      apply: 'build',
+      transformIndexHtml: { order: 'post', handler: (_html, ctx) => (ctx.filename.endsWith('index.html') ? hints(folders, ctx.bundle ?? {}) : []) },
+      writeBundle({ dir }) {
+        for (const f of readdirSync(open, { withFileTypes: true })) if (f.isFile()) cpSync(join(open, f.name), join(dir!, f.name));
+        for (const [name, f] of Object.entries(folders)) {
+          cpSync(f.from, join(dir!, f.to), { recursive: true });
+          if (print(join(dir!, f.to)) !== f.print) this.error(`${name} eksik kopyalandı; yeniden derle`);
+        }
+      },
+      closeBundle: done,
+    },
+  };
+};
+/** The page asks for the town's code and data at once, not only when the code that needs them runs. */
+const hints = (folders: Record<string, Published>, bundle: Record<string, { type: string; facadeModuleId?: string | null }>): HtmlTagDescriptor[] => {
+  const link = (attrs: Record<string, string | boolean>): HtmlTagDescriptor => ({ tag: 'link', attrs, injectTo: 'head' });
+  const data = (['world/world.json', 'world/terrain.bin', 'world/yards.json', 'zemin/zemin.bin'] as const).flatMap((f) => {
+    const [folder, file] = f.split('/') as [string, string];
+    return folders[folder] ? [link({ rel: 'preload', as: 'fetch', crossorigin: true, href: `/${folders[folder].to}${file}` })] : [];
+  });
+  const code = Object.entries(bundle).filter(([, c]) => c.type === 'chunk' && /client\/src\/world\/(\w+\/)?index\.ts$|vehicles\/parked\.ts$/.test((c.facadeModuleId ?? '').replaceAll('\\', '/'))).map(([href]) => link({ rel: 'modulepreload', crossorigin: true, href: `/${href}` }));
+  return [...data, ...code];
+};
 
-export default defineConfig(({ command }) => ({
-  root: path('client'),
-  plugins: [preact(), version(), houses()],
-  define: { __BUILD__: JSON.stringify(command === 'build' ? build : 'dev') },
-  resolve: { alias: { '@shared': path('shared') }, dedupe: ['three', 'preact'] },
-  worker: { format: 'es' },
-  optimizeDeps: { include: ['three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js', 'preact', 'preact/hooks', 'preact/jsx-runtime', 'preact/jsx-dev-runtime', '@preact/signals'] },
-  build: { outDir: path('dist/client'), emptyOutDir: true, chunkSizeWarningLimit: 1500, rolldownOptions: { input } },
-  server: {
-    host: '127.0.0.1',
-    port,
-    strictPort: true,
-    proxy: { '/api': { target: `http://127.0.0.1:${api}`, ws: true } },
-  },
-}));
+export default defineConfig(({ command }) => {
+  const files = command === 'build' ? published() : null;
+  return {
+    root: path('client'),
+    plugins: [preact(), version(), ...(files ? [files.plugin] : [])],
+    // The build puts them where they belong itself.
+    publicDir: files ? false : path('client/public'),
+    define: {
+      __BUILD__: JSON.stringify(command === 'build' ? build : 'dev'),
+      __FILES__: JSON.stringify(Object.fromEntries(Object.entries(files?.folders ?? {}).map(([n, f]) => [n, f.to]))),
+    },
+    resolve: { alias: { '@shared': path('shared') }, dedupe: ['three', 'preact'] },
+    worker: { format: 'es' },
+    optimizeDeps: { include: ['three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js', 'preact', 'preact/hooks', 'preact/jsx-runtime', 'preact/jsx-dev-runtime', '@preact/signals'] },
+    build: { outDir: path('dist/client'), emptyOutDir: true, chunkSizeWarningLimit: 1500, rolldownOptions: { input } },
+    server: {
+      host: '127.0.0.1',
+      port,
+      strictPort: true,
+      proxy: { '/api': { target: `http://127.0.0.1:${api}`, ws: true } },
+    },
+    };
+});

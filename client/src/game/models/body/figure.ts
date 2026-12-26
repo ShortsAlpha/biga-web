@@ -1,6 +1,7 @@
 import { clamp, smooth } from '../../math';
 import { Corners, need, type Pull, type Ring, type V3 } from './loft';
 import { AREA, BOTTOM, SPAN, STEP, TOP, warp } from './paint';
+import { SCARF, scarf } from './scarf';
 
 export const BONES = ['hips', 'torso', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'legR', 'shinR', 'footL', 'footR'] as const;
 export const B = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<(typeof BONES)[number], number>;
@@ -10,7 +11,9 @@ export const SLOT = { skin: 0, top: 1, bottom: 2, shoe: 3, hair: 4, dark: 5, eye
 export const CUT = { kisa: 0, yana: 1, kivircik: 2, seyrek: 3, uzun: 0, topuz: 1, at: 2 } as const;
 
 /** Proportions: 0 man, 1 woman; belly and breadth from -0.5 (thin) to 1.2; width of the clothes. */
-export interface Shape { fem: number; fat: number; cut: number }
+export interface Shape { fem: number; fat: number; cut: number; /** Another face than the common one. */ traits?: Traits; /** Something is worn over the hair, which lies flat below it. */ hat?: boolean }
+/** How a face differs from the common one, around 0; 1 is a lot. */
+export interface Traits { jaw?: number; cheek?: number; nose?: number; wide?: number; hump?: number; brow?: number; chin?: number; lip?: number; eye?: number }
 export type Level = 0 | 1 | 2;
 interface Detail { sides: number; rings: number; head: [number, number]; fine: boolean }
 const DETAIL: Record<Level, Detail> = {
@@ -214,7 +217,7 @@ export function figure(level: Level, s: Shape, only?: ConstructorParameters<type
   return c;
 }
 
-function byHeight(c: Corners, rings: Ring[], o: Parameters<Corners['tube']>[1], span: readonly [number, number]): void {
+export function byHeight(c: Corners, rings: Ring[], o: Parameters<Corners['tube']>[1], span: readonly [number, number]): void {
   const before = c.uv.length / 2;
   c.tube(rings, o);
   for (let i = before; i < c.uv.length / 2; i++) c.uv[i * 2 + 1] = o.area.y + o.area.h * clamp(1 - (c.pos[i * 3 + 1]! - span[0]) / (span[1] - span[0]), 0.004, 0.996);
@@ -234,24 +237,50 @@ const skull = (y: number, s: Shape): [number, number, number, number] => {
   const t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1);
   const k = t * t * (3 - 2 * t) * 0.35 + t * 0.65;
   const v = (n: 1 | 2 | 3 | 4) => a[n] + (b[n] - a[n]) * k;
-  const jaw = 1 - s.fem * 0.075 * smooth(1.63, 1.56, y) + s.fat * 0.07 * smooth(1.68, 1.58, y);
+  const q = s.traits;
+  const jaw = 1 - s.fem * 0.075 * smooth(1.63, 1.56, y) + s.fat * 0.07 * smooth(1.68, 1.58, y) + (q ? (q.jaw ?? 0) * 0.15 * smooth(1.635, 1.575, y) + (q.cheek ?? 0) * 0.08 * Math.exp(-(((y - 1.628) / 0.03) ** 2)) : 0);
   return [v(1) * jaw * (1 - s.fem * 0.02), v(2) * (1 - s.fem * 0.02), v(3), v(4)];
 };
 /** Nose, brow, eyes, cheeks, lips and chin, as a push outwards at x (sideways) and y (height). */
 function features(x: number, y: number, s: Shape): number {
   const ax = Math.abs(x);
   const nose = smooth(1.685, 1.631, y) * smooth(1.6135, 1.6225, y);
-  const width = 0.0062 + 0.0052 * smooth(1.655, 1.625, y);
-  const small = 1 - s.fem * 0.2;
+  const q = s.traits ?? {};
+  const width = (0.0062 + 0.0052 * smooth(1.655, 1.625, y)) * (1 + (q.wide ?? 0) * 0.45);
+  const small = (1 - s.fem * 0.2) * (1 + (q.nose ?? 0) * 0.45);
+  const lip = 1 + (q.lip ?? 0) * 0.4;
   return (
     nose * 0.0225 * small * Math.exp(-((x / width) ** 2)) + 0.0065 * bell(ax, y, 0.0115, 1.6245, 0.005, 0.0055) * small +
-    0.0045 * (1 - s.fem * 0.7) * bell(ax, y, 0.027, 1.687, 0.02, 0.0065) -
+    (q.hump ?? 0) * 0.0085 * Math.exp(-((x / 0.0068) ** 2)) * Math.exp(-(((y - 1.652) / 0.0135) ** 2)) +
+    0.0045 * (1 - s.fem * 0.7 + (q.brow ?? 0) * 0.9) * bell(ax, y, 0.027, 1.687, 0.02, 0.0065) -
     0.0118 * bell(ax, y, 0.0295, 1.6655, 0.0185, 0.0122) - 0.003 * bell(x, y, 0, 1.679, 0.011, 0.009) +
     0.0045 * bell(ax, y, 0.047, 1.643, 0.017, 0.013) - 0.0035 * (1 - s.fat) * bell(ax, y, 0.047, 1.603, 0.016, 0.016) +
-    (0.0058 + s.fem * 0.0014) * bell(x, y, 0, 1.6025, 0.0165, 0.0042) + (0.0062 + s.fem * 0.0014) * bell(x, y, 0, 1.592, 0.0145, 0.0044) - 0.0042 * bell(x, y, 0, 1.5975, 0.024, 0.0016) - 0.003 * bell(x, y, 0, 1.5825, 0.018, 0.0045) +
-    0.0065 * (1 - s.fem * 0.3) * bell(x, y, 0, 1.5665, 0.018, 0.0105) - 0.0014 * bell(x, y, 0, 1.612, 0.003, 0.0045)
+    (0.0058 + s.fem * 0.0014) * lip * bell(x, y, 0, 1.6025, 0.0165, 0.0042) + (0.0062 + s.fem * 0.0014) * lip * bell(x, y, 0, 1.592, 0.0145, 0.0044) - 0.0042 * bell(x, y, 0, 1.5975, 0.024, 0.0016) - 0.003 * bell(x, y, 0, 1.5825, 0.018, 0.0045) +
+    0.0065 * (1 - s.fem * 0.3 + (q.chin ?? 0) * 0.8) * bell(x, y, 0, 1.5665, 0.018, 0.0105) - 0.0014 * bell(x, y, 0, 1.612, 0.003, 0.0045)
   );
 }
+
+/** Turn around the head for column j of n; more corners at the front. 0 = nape, 0.5 = face. */
+export const headTurn = (level: Level) => (j: number, n: number): number => {
+  const u = j / n;
+  return u + (Math.sin(u * Math.PI * 2) * 0.62) / (Math.PI * 2) * (level ? 1 : 0.5);
+};
+/** Point on the head at a turn and a height, `out` metres off it; without `face` on the smooth skull under the hair. */
+export type Surface = ReturnType<typeof headSurface>;
+export const headSurface = (s: Shape) => (u: number, y: number, out = 0, face = true): V3 => {
+  const [rx, rf, rb, z] = skull(y, s);
+  const g = Math.PI / 2 + u * Math.PI * 2;
+  const [co, si] = [Math.cos(g), Math.sin(g)];
+  const x = co * rx;
+  const push = face && si < 0 ? features(x, y, s) * smooth(0, -0.45, si) : 0;
+  // The nose points forwards, everything else away from the middle.
+  const fwd = push > 0 && Math.abs(x) < 0.03 ? push : 0;
+  // Hair stands off sideways at the temples and upwards at the crown; sideways up there would tear a hole into its top.
+  const up = smooth(1.69, 1.768, y);
+  const k = push - fwd + out * Math.sqrt(1 - up * up);
+  const r = si < 0 ? rf : rb;
+  return [co * Math.max(0, rx + k), y + out * up, z + si * Math.max(0, r + k) - fwd];
+};
 
 function heads(c: Corners, level: Level, s: Shape, d: Detail): void {
   const w: Pull = { [B.head]: 1 };
@@ -261,25 +290,8 @@ function heads(c: Corners, level: Level, s: Shape, d: Detail): void {
     const t = i / rows;
     return 1.546 + (1.7745 - 1.546) * (t + Math.sin(t * Math.PI * 2) * 0.055);
   });
-  /** Turn around the head; more corners at the front. */
-  const turn = (j: number, n: number) => {
-    const u = j / n;
-    return u + (Math.sin(u * Math.PI * 2) * 0.62) / (Math.PI * 2) * (level ? 1 : 0.5);
-  };
-  const surface = (u: number, y: number, out = 0, face = true): V3 => {
-    const [rx, rf, rb, z] = skull(y, s);
-    const g = Math.PI / 2 + u * Math.PI * 2;
-    const [co, si] = [Math.cos(g), Math.sin(g)];
-    const x = co * rx;
-    const push = face && si < 0 ? features(x, y, s) * smooth(0, -0.45, si) : 0;
-    // The nose points forwards, everything else away from the middle.
-    const fwd = push > 0 && Math.abs(x) < 0.03 ? push : 0;
-    // Hair stands off sideways at the temples and upwards at the crown; sideways up there would tear a hole into its top.
-    const up = smooth(1.69, 1.768, y);
-    const k = push - fwd + out * Math.sqrt(1 - up * up);
-    const r = si < 0 ? rf : rb;
-    return [co * Math.max(0, rx + k), y + out * up, z + si * Math.max(0, r + k) - fwd];
-  };
+  const turn = headTurn(level);
+  const surface = headSurface(s);
   const face = heights.map((y) => Array.from({ length: cols + 1 }, (_, j) => surface(turn(j, cols), y)));
   heights.push(heights.at(-1)! + 0.0008);
   c.grid(crownOf(face, 0.0008), (i, j) => [AREA.face.x + AREA.face.w * warp(turn(j, cols)), AREA.face.y + AREA.face.h * (1 - (heights[i]! - SPAN.face[0]) / (SPAN.face[1] - SPAN.face[0]))], () => w, { slot: SLOT.skin, rough: 0.55, shift: STEP.face }, { wrap: true });
@@ -290,7 +302,7 @@ function heads(c: Corners, level: Level, s: Shape, d: Detail): void {
   hair(c, level, s, d, (rows, over) => crownOf(rows, over), surface, turn);
 }
 /** Closes a shell at the top with a last ring that is a single point. */
-function crownOf(rows: V3[][], over: number): V3[][] {
+export function crownOf(rows: V3[][], over: number): V3[][] {
   // All the way round: the last corner is the first one, whatever the locks do there.
   for (const r of rows) r[r.length - 1] = r[0]!;
   const last = rows.at(-1)!;
@@ -313,8 +325,10 @@ function eye(c: Corners, m: number, w: Pull, level: Level, s: Shape): void {
   // Opening: highest a little towards the nose, corners at ±65°.
   const lid = (upper: boolean, lon: number) => {
     const t = clamp(1 - (lon / 1.12) ** 2, 0, 1);
-    const tilt = lon * m * 0.07;
-    return upper ? 0.02 + 0.3 * t ** 0.75 * (1 + s.fem * 0.18) + tilt : 0.0 - 0.25 * t ** 0.9 + tilt;
+    // Rises a little outwards; heavy lids sink there.
+    const open = 1 + (s.traits?.eye ?? 0) * 0.3;
+    const tilt = lon * m * (0.07 + Math.min(0, s.traits?.eye ?? 0) * 0.09);
+    return upper ? 0.02 + 0.3 * t ** 0.75 * (1 + s.fem * 0.18) * open + tilt : 0.0 - 0.25 * t ** 0.9 * (0.6 + open * 0.4) + tilt;
   };
   for (const upper of [true, false]) {
     const rows = [0, 0.25, 0.6, 1].map((q) =>
@@ -324,7 +338,11 @@ function eye(c: Corners, m: number, w: Pull, level: Level, s: Shape): void {
         const to = upper ? 1.25 : -1.25;
         return at(lon, from + (to - from) * q, r * (q === 0 ? 1.03 : q < 0.5 ? 1.09 : q < 1 ? 1.06 : 0.86));
       }));
-    c.grid(rows, () => [AREA.skin.x + 40, AREA.skin.y + 40], () => w, { slot: SLOT.skin, rough: 0.55 }, { flip: !upper });
+    // Crease and line of the lashes are painted where they lie on the face.
+    c.grid(rows, (i, j) => {
+      const [x, y] = rows[i]![j]!;
+      return [AREA.face.x + AREA.face.w * warp(0.5 + Math.asin(clamp(x / 0.073, -1, 1)) / (Math.PI * 2)), AREA.face.y + AREA.face.h * (1 - (y - SPAN.face[0]) / (SPAN.face[1] - SPAN.face[0]))];
+    }, () => w, { slot: SLOT.skin, rough: 0.55, shift: STEP.face }, { flip: !upper });
     if (!upper) continue;
     // Lashes along the edge of the upper lid.
     const lash = [0, 1].map((q) => Array.from({ length: n + 1 }, (_, j) => {
@@ -368,7 +386,8 @@ function hair(c: Corners, level: Level, s: Shape, d: Detail, close: (rows: V3[][
         const rough = level === 2 ? (Math.sin(u * 190 + y * 260) + Math.sin(u * 83 - y * 410)) * 0.0007 : 0;
         // Fades in behind the hairline instead of standing on it like a brim.
         const grown = 0.35 + 0.65 * smooth(0, 0.034, y - line(u));
-        return surface(u, y, -0.022 + edge * (0.022 + thick(u, y) * grown + rough), false);
+        const flat = s.hat ? 1 - 0.8 * smooth(1.685, 1.72, y) : 1;
+        return surface(u, y, -0.022 + edge * (0.022 + (thick(u, y) * grown + rough) * flat), false);
       });
     });
     c.grid(close(p, 0.0012), (i, j) => [AREA.hair.x + 8 + (AREA.hair.w - 16) * (1 - Math.abs(((turn(j, cols) * 4) % 2) - 1)), AREA.hair.y + 6 + (AREA.hair.h - 12) * Math.max(0, 1 - i / rows)], () => w, { slot: SLOT.hair, rough: 0.8, ...part }, { wrap: true });
@@ -405,7 +424,8 @@ function hair(c: Corners, level: Level, s: Shape, d: Detail, close: (rows: V3[][
   // Combed back: the ears are free.
   const back = (u: number) => {
     const a = Math.abs(u - 0.5) * 2;
-    return a < 0.42 ? 1.7245 - a * a * 0.09 : a < 0.62 ? 1.7086 - smooth(0.42, 0.62, a) * 0.026 : 1.6826 - smooth(0.62, 0.82, a) * 0.085;
+    // Down to the temples, in front of the ears and over them.
+    return a < 0.26 ? 1.7215 - a * a * 0.12 : a < 0.43 ? 1.7134 - smooth(0.26, 0.43, a) * 0.05 : a < 0.6 ? 1.6634 + smooth(0.43, 0.52, a) * 0.02 : 1.6834 - smooth(0.6, 0.82, a) * 0.086;
   };
   shell({ style: 1, need: need(3, CUT.topuz, CUT.at) }, back, (_u, y) => 0.0055 + crown(y) * 0.007);
   const n = level === 2 ? 22 : level ? 12 : 6;
@@ -423,30 +443,7 @@ function hair(c: Corners, level: Level, s: Shape, d: Detail, close: (rows: V3[][
     fall({ style: 1, need: need(3, CUT.topuz) }, [R([0, 1.615, 0.11], 0.012, 0.012, 0.012, w), R([0, 1.625, 0.115], 0.032, 0.026, 0.028, w), R([0, 1.65, 0.118], 0.038, 0.032, 0.032, w), R([0, 1.676, 0.112], 0.03, 0.026, 0.026, w), R([0, 1.685, 0.105], 0.01, 0.01, 0.01, w)], 50);
   }
 
-  // Headscarf: close around the face, a fold at the forehead, over the shoulders and knotted under the chin.
-  const veil = { slot: SLOT.hair, style: 2, rough: 0.85 };
-  {
-    const cl = Math.max(10, d.head[0] - 8);
-    const face = (u: number) => {
-      const a = Math.abs(u - 0.5) * 2;
-      return a < 0.42 ? 1.7215 - (a / 0.42) ** 2 * 0.012 : 1.5;
-    };
-    const p = Array.from({ length: rows + 1 }, (_, i) => {
-      const y = 1.546 + (1.7745 - 1.546) * (i / rows);
-      return Array.from({ length: cl + 1 }, (_, j) => {
-        const u = turn(j, cl);
-        const edge = smooth(-0.008, 0.008, y - face(u)) * smooth(0.36, 0.46, Math.abs(u - 0.5) * 2 + (y > 1.7 ? 1 : 0));
-        return surface(u, y, -0.024 + edge * (0.0395 + Math.sin(u * 40 + y * 60) * 0.0014), false);
-      });
-    });
-    c.grid(close(p, 0.0012), (i, j) => [AREA.scarf.x + 8 + (AREA.scarf.w - 16) * (j / cl), AREA.scarf.y + 6 + AREA.scarf.h * 0.5 * Math.max(0, 1 - i / rows)], () => w, veil, { wrap: true });
-    const n2 = level === 2 ? 34 : level ? 18 : 8;
-    c.tube([
-      R([0, 1.362, 0.004], mix2(0.178, 0.16, s) , 0.134, 0.134, { [B.torso]: 1 }, 0.92), R([0, 1.375, 0.004], mix2(0.182, 0.164, s), 0.137, 0.136, { [B.torso]: 1 }, 0.92), R([0, 1.43, 0.008], 0.142, 0.112, 0.112, { [B.torso]: 1 }), R([0, 1.475, 0.008], 0.1, 0.09, 0.093, { [B.torso]: 0.8, [B.head]: 0.2 }),
-      R([0, 1.525, 0.0], 0.083, 0.081, 0.092, { [B.torso]: 0.25, [B.head]: 0.75 }), R([0, 1.565, -0.004], 0.081, 0.079, 0.098, w), R([0, 1.6, 0.012], 0.084, 0.045, 0.094, w), R([0, 1.64, 0.022], 0.084, 0.018, 0.09, w),
-    ], { ...veil, steps: level === 2 ? 20 : level ? 11 : 6, sides: n2, area: { ...AREA.scarf, y: AREA.scarf.y + 200, h: 312 }, push: (u, v) => (level ? Math.sin(u * 44 + v * 13) * 0.0032 * (1 - v * 0.8) + Math.sin(u * 19 - v * 22) * 0.003 * smooth(0.1, 0.5, v) : 0) });
-    if (level) c.tube([R([0, 1.4, -0.13], 0.012, 0.004, 0.006, { [B.torso]: 1 }), R([0, 1.46, -0.112], 0.022, 0.008, 0.01, { [B.torso]: 1 }), R([0, 1.5, -0.094], 0.013, 0.01, 0.01, { [B.torso]: 0.6, [B.head]: 0.4 }), R([0, 1.525, -0.084], 0.012, 0.01, 0.01, w)], { ...veil, steps: 7, sides: 8, area: AREA.scarf, caps: 1 });
-  }
+  for (const kind of [SCARF.ortu, SCARF.yemeni]) scarf(c, level, s, kind, surface);
 
   // Flat cap: a soft disc that leans over a stiff peak; short hair shows below.
   const capped = { style: 3, rough: 0.92 };
@@ -463,4 +460,3 @@ function hair(c: Corners, level: Level, s: Shape, d: Detail, close: (rows: V3[][
     for (const [y, flip] of [[0.003, true], [-0.003, false]] as const) c.grid(peak(y), (i, j) => [AREA.cap.x + j * 20, AREA.cap.y + 180 + i * 14], () => w, { slot: SLOT.hair, ...capped }, { flip });
   }
 }
-const mix2 = (man: number, woman: number, s: Shape) => man + (woman - man) * s.fem + s.fat * 0.01;

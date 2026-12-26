@@ -1,34 +1,38 @@
 import type { WorldData } from '@shared/world';
 import { KINDS, type Kind } from '@shared/protocol';
 import { along, clamp, inside, lengthOf, pick, random, yawOf } from './math';
-import { paint } from './traffic';
+import { paint, type Loop } from './traffic';
 import type { Border } from './border';
 import { shapeOf } from './car';
 import { FRIEND, FRIEND_WHITE, friendPlace } from './friend';
 import { LOT, VAN, VAN_WHITE, minibusHome } from './lines';
 import { SPECS } from './specs';
-import type { Ground, Slot } from './worldApi';
+import type { Ground, Slot, World } from './worldApi';
 
 export interface Home { id: string; kind: Kind; color: string; x: number; z: number; yaw: number }
 
 /**
  * The parked cars everybody may take. The list follows from the world and a seed, so the server only needs to know the ones
- * somebody has moved.
+ * somebody has moved. They stand on the asphalt at the edge of streets without traffic (`way.loops`: where that drives) or in free bays, never on a
+ * sidewalk; `way.fits` knows. A car whose own place is no good takes the nearest good one and keeps its id.
  */
-export async function buildFleet(data: WorldData, ground: Ground, border: Border, center: { x: number; z: number }, slots: Slot[] = [], tick: () => Promise<void> | undefined = () => undefined): Promise<Home[]> {
+export async function buildFleet(data: WorldData, ground: Ground, border: Border, center: { x: number; z: number }, slots: Slot[] = [], tick: () => Promise<void> | undefined = () => undefined, way: Partial<NonNullable<World['parking']>> & { loops?: Loop[] } = {}): Promise<Home[]> {
   const out: Home[] = [];
   /** Pieces of the cars placed so far: a bus is as long as three cars. */
   const taken = new Map<number, { x: number; z: number; r: number }[]>();
   const key = (x: number, z: number) => Math.floor(x / 12) * 65536 + Math.floor(z / 12);
   let n = 0;
   const lane = lanes(data);
+  const driven = swept(way.loops ?? []);
   const put = (kind: Kind, color: string, x: number, z: number, yaw: number, gap = 0.4, sure = false) => {
     const id = `p${n++}`;
     if (!border.contains(x, z, 6)) return false;
     const { at, r } = shapeOf(SPECS[kind]);
     const parts = at.map((f) => ({ x: x - Math.sin(yaw) * f, z: z - Math.cos(yaw) * f, r }));
     const y = ground.groundAt(x, z);
+    if (!sure && way.fits && !way.fits(x, z, yaw, SPECS[kind].width / 2, SPECS[kind].length / 2)) return false;
     if (!sure) for (const p of parts) {
+      if (driven(p.x, p.z, r + BESIDE)) return false;
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of taken.get(key(p.x + i * 12, p.z + j * 12)) ?? []) if (Math.hypot(o.x - p.x, o.z - p.z) < o.r + p.r + gap) return false;
       if (ground.collide(p.x, p.z, r + 0.05, y).hit) return false;
     }
@@ -37,9 +41,9 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     return true;
   };
 
-  const lots = data.areas.filter((a) => a.kind === 'parking').map((a) => a.p);
   // Village buses first: they need the most room. The world names their places; without them, side by side on their own yard.
   const small = KINDS.filter((k) => k !== 'otobus' && k !== 'belediye' && k !== VAN && k !== FRIEND);
+  const lots = data.areas.filter((a) => a.kind === 'parking').map((a) => a.p);
   // Players appear at the spawns and on the squares with a name.
   const squares = data.areas.filter((a) => a.kind === 'plaza' && a.name).map(({ p }) => {
     const n = p.length / 2;
@@ -70,23 +74,59 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     }
   }
 
+  /** Is the ground there as high as the street beside it? Not down a bank, nor in the bed of the river. */
+  const level = (x: number, z: number, p: { x: number; z: number }) => Math.abs(ground.groundAt(x, z) - ground.groundAt(p.x, p.z)) < 0.7;
+  /** At the right-hand edge of a street, on one side only: the other one stays free to drive. */
+  const p = { x: 0, z: 0, dx: 0, dz: 0 };
+  const edge = (i: number, d: number, kind: Kind): Place | null => {
+    const r = data.roads[i]!;
+    const { width } = SPECS[kind];
+    if (r.w < width + 2.9) return null;
+    const side = r.oneway || (i % 2 ? 1 : -1);
+    along(r.p, d, p);
+    const off = r.w / 2 - width / 2 - 0.12;
+    const [x, z] = [p.x - p.dz * off * side, p.z + p.dx * off * side];
+    return lane(x, z, i) || !level(x, z, p) ? null : { x, z, yaw: yawOf(p.dx * side, p.dz * side) };
+  };
+  // Every place that may do, by squares: edges of streets nobody drives through, and free bays.
+  const quiet = data.roads.map((r) => r.car && !r.bridge && !/motorway|trunk|primary|link|service|track/.test(r.cls));
+  const spots = new Map<number, { x: number; z: number; at: (kind: Kind) => Place | null }[]>();
+  const spot = (x: number, z: number, at: (kind: Kind) => Place | null) => {
+    const k = key(x / 4, z / 4);
+    (spots.get(k) ?? spots.set(k, []).get(k)!).push({ x, z, at });
+  };
+  for (const [i, r] of data.roads.entries()) {
+    if (!quiet[i]) continue;
+    await tick();
+    for (let d = 9, len = lengthOf(r.p); d < len - 9; d += 3.1) {
+      const q = edge(i, d, 'motor');
+      if (q && !driven(q.x, q.z, 1.2 + BESIDE)) spot(q.x, q.z, (kind) => edge(i, d, kind));
+    }
+  }
+  for (const g of way.gaps ?? []) spot(g.x, g.z, (kind) => (SPECS[kind].width / 2 + 0.05 < g.hw && SPECS[kind].length / 2 - 0.1 < g.hl ? g : null));
+  /** The nearest good place, not closer than `from`. */
+  const near = (kind: Kind, color: string, x: number, z: number, reach: number, from = 0, gap = 0.6) => {
+    const id = n;
+    const list: { d: number; at: (kind: Kind) => Place | null }[] = [];
+    const m = Math.ceil(reach / 48);
+    for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (const o of spots.get(key(x / 4 + i * 12, z / 4 + j * 12)) ?? []) {
+      const d = Math.hypot(o.x - x, o.z - z);
+      if (d >= from && d < reach) list.push({ d, at: o.at });
+    }
+    for (const o of list.sort((a, b) => a.d - b.d)) {
+      const q = o.at(kind);
+      n = id;
+      if (q && put(kind, color, q.x, q.z, q.yaw, gap)) return true;
+    }
+    n = id + 1;
+    return false;
+  };
+
   // One municipal minibus waits for its driver near Köprübaşı.
   {
     const at = minibusHome();
-    let placed = false;
-    for (const gap of [0.9, 0.2])
-      for (const r of nearRoads(data, at.x, at.z, 130)) {
-        const p = { x: 0, z: 0, dx: 0, dz: 0 };
-        for (let d = 9, l = lengthOf(r.p); d < l - 9 && !placed; d += 2)
-          for (const side of r.oneway ? [r.oneway] : [1, -1]) {
-            along(r.p, d, p);
-            const off = r.w / 2 + SPECS.belediye.width / 2 + 0.2;
-            const [x, z] = [p.x - p.dz * off * side, p.z + p.dx * off * side];
-            if (placed || Math.hypot(x - at.x, z - at.z) > 130 || lane(x, z, data.roads.indexOf(r))) continue;
-            n = reserved + BUSES - 1;
-            placed = put('belediye', '#f2f3f1', x, z, yawOf(p.dx * side, p.dz * side), gap);
-          }
-      }
+    n = reserved + BUSES - 1;
+    near('belediye', '#f2f3f1', at.x, at.z, 420);
   }
   // One delivery van of İkikapılı on the empty lot: where the world keeps a place, else wherever there is room.
   const kept = slots.find((s) => s.kind === VAN);
@@ -109,38 +149,37 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     put(FRIEND, FRIEND_WHITE, car.x, car.z, car.yaw, 0, true);
   }
 
-  /** Is the ground there as high as the street beside it? Not down a bank, nor in the bed of the river. */
-  const level = (x: number, z: number, p: { x: number; z: number }) => Math.abs(ground.groundAt(x, z) - ground.groundAt(p.x, p.z)) < 0.7;
-
-  // One of each kind close to every place where players appear, always at the edge of a street, the nearest ones first.
+  // One of each kind close to every place where players appear, the nearest ones first.
   for (const [i, s] of places.entries()) {
     await tick();
     const rnd = random(900 + i);
-    let k = 0;
-    const next = (x: number, z: number, yaw: number) => {
+    for (const [k] of small.entries()) {
       const kind = small[(k + i) % small.length]!;
       n = i * small.length + k;
-      if (lane(x, z, -1) || lots.some((a) => inside(a, x, z)) || !put(kind, paint(rnd, kind), x, z, yaw, 2.4)) return;
-      k++;
-    };
-    const p = { x: 0, z: 0, dx: 0, dz: 0 };
-    for (const reach of [45, 110, 190]) for (const r of nearRoads(data, s.x, s.z, reach + 25)) {
-      const len = lengthOf(r.p);
-      const off = Math.max(r.w / 2 + 1.6, 2.6);
-      for (let d = 8; d < len - 8 && k < small.length; d += 3.5) {
-        along(r.p, d, p);
-        const far = Math.hypot(p.x - s.x, p.z - s.z);
-        const [x, z] = [p.x - p.dz * off, p.z + p.dx * off];
-        if (far < reach && far > 4 && level(x, z, p)) next(x, z, yawOf(p.dx, p.dz));
-      }
+      near(kind, paint(rnd, kind), s.x, s.z, 260, 5, 1);
     }
   }
   n = reserved + BUSES;
 
+  /** Would a car have found room here in that old reckoning? */
+  const once = new Map<number, { x: number; z: number; r: number }[]>();
+  const counted = (kind: Kind, x: number, z: number, yaw: number) => {
+    if (!border.contains(x, z, 6)) return false;
+    const { at, r } = shapeOf(SPECS[kind]);
+    const y = ground.groundAt(x, z);
+    const parts = at.map((f) => ({ x: x - Math.sin(yaw) * f, z: z - Math.cos(yaw) * f, r }));
+    for (const q of parts) {
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of once.get(key(q.x + i * 12, q.z + j * 12)) ?? []) if (Math.hypot(o.x - q.x, o.z - q.z) < o.r + q.r + 0.4) return false;
+      if (ground.collide(q.x, q.z, r + 0.05, y).hit) return false;
+    }
+    for (const q of parts) (once.get(key(q.x, q.z)) ?? once.set(key(q.x, q.z), []).get(key(q.x, q.z))!).push(q);
+    return true;
+  };
+
   // The car parks themselves are filled by the world, with cars that only stand there.
 
-  // Along the streets, half on the pavement as in every small town, but never in the way of the traffic.
-  const p = { x: 0, z: 0, dx: 0, dz: 0 };
+  // Along the streets, never in the way of the traffic. One that finds no place is left out; no other takes its number.
+  let homeless = 0;
   for (const [i, r] of data.roads.entries()) {
     if (!r.car || r.bridge || /motorway|trunk|primary|link/.test(r.cls)) continue;
     await tick();
@@ -153,20 +192,57 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
       const side = rnd() < 0.5 || r.oneway ? 1 : -1;
       along(r.p, d, p);
       const far = Math.hypot(p.x - center.x, p.z - center.z);
-      if (go > (far < 450 ? 0.16 : far < 1100 ? 0.07 : 0.025) || out.length > 620) {
+      if (go > (far < 450 ? 0.16 : far < 1100 ? 0.07 : 0.025) || out.length + homeless > 620) {
         n++;
         continue;
       }
+      // Which places count was settled when cars still stood half on the sidewalk; it stays so, because the numbers of the cars follow from it.
       const off = clamp(r.w / 2 + 0.2, 2.6, 9);
-      const x = p.x - p.dz * off * side;
-      const z = p.z + p.dx * off * side;
-      if (lane(x, z, i) || !level(x, z, p) || lots.some((a) => inside(a, x, z))) n++;
-      else put(kind, color, x, z, yawOf(p.dx * side, p.dz * side));
+      const [x, z] = [p.x - p.dz * off * side, p.z + p.dx * off * side];
+      const id = n;
+      if (lane(x, z, i) || !level(x, z, p) || lots.some((a) => inside(a, x, z)) || !counted(kind, x, z, yawOf(p.dx * side, p.dz * side))) {
+        n++;
+        continue;
+      }
+      const q = quiet[i] ? edge(i, d, kind) : null;
+      if (q && put(kind, color, q.x, q.z, q.yaw)) continue;
+      n = id;
+      if (!near(kind, color, x, z, 300)) homeless++;
     }
   }
   return out;
 }
 
+interface Place { x: number; z: number; yaw: number }
+/** Half a bus and some air: so far from the line of the traffic nothing is parked. */
+const BESIDE = 1.35;
+/** Does traffic drive past closer than `m`? */
+function swept(loops: Loop[]): (x: number, z: number, m: number) => boolean {
+  const S = 4;
+  const grid = new Map<number, number[]>();
+  const seen = new Set<number>();
+  for (const l of loops) for (let i = 1; i < l.x.length; i++) {
+    const [ax, az, bx, bz] = [l.x[i - 1]!, l.z[i - 1]!, l.x[i]!, l.z[i]!];
+    const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+    for (let k = 0; k < steps; k++) {
+      const [x, z] = [ax + ((bx - ax) * k) / steps, az + ((bz - az) * k) / steps];
+      // Many take the same way: one point for each half metre is enough.
+      const at = Math.round(x * 2) * 65536 + Math.round(z * 2);
+      if (seen.has(at)) continue;
+      seen.add(at);
+      const c = Math.floor(x / S) * 65536 + Math.floor(z / S);
+      (grid.get(c) ?? grid.set(c, []).get(c)!).push(x, z);
+    }
+  }
+  return (x, z, m) => {
+    const n = Math.ceil(m / S);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+      const list = grid.get((Math.floor(x / S) + i) * 65536 + Math.floor(z / S) + j);
+      if (list) for (let k = 0; k < list.length; k += 2) if (Math.hypot(list[k]! - x, list[k + 1]! - z) < m) return true;
+    }
+    return false;
+  };
+}
 /** Room for ids of buses; their number may differ between worlds without moving the other ids. */
 const BUSES = 24;
 
@@ -196,21 +272,6 @@ function frame(p: number[]) {
 }
 
 const parked = (rnd: () => number) => pick(rnd, ['hatchback', 'hatchback', 'hatchback', 'sedan', 'sedan', 'sedan', 'suv', 'ticari', 'ticari', 'eski', 'eski', 'pikap', 'motor', 'traktor', 'minibus'] as const);
-
-function nearRoads(data: WorldData, x: number, z: number, reach: number) {
-  const p = { x: 0, z: 0, dx: 0, dz: 0 };
-  return data.roads
-    .filter((r) => r.car && !r.bridge && lengthOf(r.p) > 24)
-    .map((r) => {
-      let d = Infinity;
-      for (let s = 0, l = lengthOf(r.p); s < l; s += 8) if (along(r.p, s, p) || true) d = Math.min(d, Math.hypot(p.x - x, p.z - z));
-      return { r, d };
-    })
-    .filter((o) => o.d < reach)
-    .sort((a, b) => a.d - b.d)
-    .slice(0, 8)
-    .map((o) => o.r);
-}
 
 /** Is a place on the carriageway of a street other than `self`? */
 function lanes(data: WorldData): (x: number, z: number, self: number) => boolean {

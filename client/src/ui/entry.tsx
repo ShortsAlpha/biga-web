@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { NAME_MAX, bigaHour, type ErrorCode } from '@shared/protocol';
+import { NAME_MAX, bigaHour, cleanText, type ErrorCode } from '@shared/protocol';
 import type { Game } from '../game/game';
 import type { Actions } from './app';
+import { Character, portrait } from './character';
 import { River } from './ducks';
 import { Icon } from './icons';
 import { PLACES, anyPlace, foundPlace, lastPlace, type Place } from './places';
@@ -23,7 +24,11 @@ export function Entry({ game, actions }: { game: Game; actions: Actions }) {
   const [name, setName] = useState(m.name);
   const [color, setColor] = useState(m.color);
   const [woman, setWoman] = useState(m.woman);
+  const [look, setLook] = useState(m.look);
+  const [dressing, setDressing] = useState(false);
+  const face = look ? portrait() : '';
   const [sent, setSent] = useState(false);
+  const [noName, setNoName] = useState(false);
   const last = useMemo(lastPlace, []);
   const [pick, setPick] = useState<{ id: string; found?: Found }>({ id: last ? 'son' : 'carsi' });
   const wrong = ui.netError.value;
@@ -33,6 +38,7 @@ export function Entry({ game, actions }: { game: Game; actions: Actions }) {
   const [fed, setFed] = useState(false);
   useEffect(() => {
     if (wrong) setSent(false);
+    if (wrong === 'mesaj') setKnown(false);
   }, [wrong]);
   /** The same street as it looks in the town at this hour. */
   const picture = useMemo(() => {
@@ -40,6 +46,10 @@ export function Entry({ game, actions }: { game: Game; actions: Actions }) {
     return pictures[`./resim/${h < 6.3 || h > 20 ? 'gece' : h > 18.7 ? 'aksam' : 'gunduz'}.webp`];
   }, []);
   const busy = sent && !wrong;
+  /** Nobody answers: the door stays in sight, and another try may be asked for at once. */
+  const lost = busy && ready && ui.net.value === 'koptu';
+  // Before anybody has been let in, the room only finds fault with the name.
+  const badName = noName || wrong === 'mesaj';
   const start = (): Place | null => {
     if (pick.found) return foundPlace(pick.found);
     if (pick.id === 'son') return last;
@@ -48,31 +58,43 @@ export function Entry({ game, actions }: { game: Game; actions: Actions }) {
   };
 
   return (
-    <main class={`join${ready ? ' ready' : ''}`}>
+    <main class={`join${ready ? ' ready' : ''}${busy && ready && !lost ? ' going' : ''}`}>
       <div class="still" aria-hidden="true">{picture && <img src={picture} alt="" />}</div>
       <form
         class="gate sign"
         onSubmit={(e) => {
           e.preventDefault();
           ui.netError.value = null;
+          // Spaces and invisible signs alone are no name.
+          const none = !cleanText(name, NAME_MAX);
+          setNoName(none);
+          if (none) return setKnown(false);
           setSent(true);
-          actions.join({ name: name.trim(), color, woman }, start);
+          actions.join({ name: name.trim(), color, woman, ...(look ? { look } : {}) }, start);
         }}
       >
         <section class="who">
           <h1>Biga</h1>
           {known ? (
             <div class="again">
+              {face && <img class="face" src={face} alt="" width={96} height={96} />}
               <p>Hoş geldin <b>{name}</b></p>
+              <button type="button" class="soft" onClick={() => setDressing(true)}>{look ? 'Karakterini değiştir' : 'Karakterini yap'}</button>
               <button type="button" class="plain" onClick={() => setKnown(false)}><i style={{ background: color }} />Adımı, rengimi değiştir</button>
             </div>
           ) : (
             <>
-              <label>Adın<input value={name} onInput={(e) => setName(e.currentTarget.value)} required maxLength={NAME_MAX} autoComplete="nickname" name="ad" /></label>
-              <fieldset class="choice">
+              <label>Adın<input value={name} onInput={(e) => (setName(e.currentTarget.value), setNoName(false))} required maxLength={NAME_MAX} autoComplete="nickname" name="ad" aria-invalid={badName} aria-describedby={badName ? 'ad-olmaz' : undefined} /></label>
+              {badName && <p class="wrong" id="ad-olmaz" role="alert">Bu ad görünmüyor, başka bir ad yaz.</p>}
+              <fieldset class="choice figure">
                 <legend>Karakterin</legend>
-                <label><input type="radio" name="beden" checked={!woman} onChange={() => setWoman(false)} /><span>Erkek</span></label>
-                <label><input type="radio" name="beden" checked={woman} onChange={() => setWoman(true)} /><span>Kadın</span></label>
+                {look ? face && <img class="face" src={face} alt="" width={64} height={64} /> : (
+                  <>
+                    <label><input type="radio" name="beden" checked={!woman} onChange={() => setWoman(false)} /><span>Erkek</span></label>
+                    <label><input type="radio" name="beden" checked={woman} onChange={() => setWoman(true)} /><span>Kadın</span></label>
+                  </>
+                )}
+                <button type="button" class="soft" onClick={() => setDressing(true)}>{look ? 'Değiştir' : 'Kendin yap'}</button>
               </fieldset>
               <fieldset class="dots">
                 <legend>Rengin</legend>
@@ -92,12 +114,25 @@ export function Entry({ game, actions }: { game: Game; actions: Actions }) {
             {pick.found && <Plate on pick={() => {}}>{pick.found.name}</Plate>}
           </div>
           <Finder onPick={(found) => setPick({ id: 'ara', found })} />
-          {wrong && <p class="wrong" role="alert">{WHY[wrong]}</p>}
-          <button type="submit" class="go" disabled={busy}>{busy ? (ready ? 'Bağlanıyor' : 'Şehir hazır olunca gireceksin') : 'Şehre gir'}</button>
+          {wrong && wrong !== 'mesaj' && <p class="wrong" role="alert">{WHY[wrong]}</p>}
+          <button type="submit" class="go" disabled={busy && !lost}>{lost ? 'Bağlantı yok, yeniden deneniyor' : busy ? (ready ? 'Bağlanıyor' : 'Şehir hazır olunca gireceksin') : 'Şehre gir'}</button>
         </section>
       </form>
       {(!ready || fed) && <River share={ui.load.value} done={ready} text={ready ? 'Biga hazır' : ui.loadText.value || says(ui.load.value)} onFeed={() => setFed(true)} />}
       <Credits />
+      {dressing && (
+        <Character
+          close={() => setDressing(false)}
+          done={(l, w) => {
+            setLook(l);
+            setWoman(w);
+            ui.me.value = { ...ui.me.value, look: l, woman: w };
+            // Whoever comes back later finds the character, even if he does not enter now.
+            ui.save('biga-oyuncu', ui.me.value);
+            setDressing(false);
+          }}
+        />
+      )}
     </main>
   );
 }
@@ -106,7 +141,7 @@ export const Credits = () => <p class="credits">© OpenStreetMap katkıda buluna
 const Plate = ({ on, pick, children }: { on: boolean; pick: () => void; children: preact.ComponentChildren }) => <label class="plate"><input type="radio" name="yer" checked={on} onChange={pick} /><span>{children}</span></label>;
 
 /** A field that finds streets, shops and parks; arrows and Enter choose. */
-function Finder({ onPick }: { onPick: (f: Found) => void }) {
+export function Finder({ onPick }: { onPick: (f: Found) => void }) {
   const [text, setText] = useState('');
   const [on, setOn] = useState(0);
   const field = useRef<HTMLInputElement>(null);

@@ -1,7 +1,7 @@
 import type { WorldData } from '@shared/world';
 import { Border, heart, playArea } from './border';
 import { buildLines } from './lines';
-import { buildTraffic, trafficFor } from './traffic';
+import { buildTraffic, newPlan, trafficFor } from './traffic';
 
 /** Lays out all loops away from the main thread, while the town itself is still being built there. */
 export interface TrafficJob { url?: string; data?: WorldData; /** Posts at the stops of the minibuses; asks for their lines, once the first answer is there. */ signs?: { x: number; z: number }[] }
@@ -16,10 +16,12 @@ self.onmessage = async (e: MessageEvent<TrafficJob>) => {
     const data = e.data.data ?? ((await (await fetch(e.data.url!)).json()) as WorldData);
     const border = new Border(playArea(data));
     town = { data, allowed: (x, z) => border.contains(x, z, 3) };
-    const loops = await buildTraffic(data, trafficFor(data), heart(data), town.allowed, () => undefined);
+    // The published game brings all of it along (prepared.ts). While developing there are fewer cars, which takes a quarter of the time;
+    // they keep clear of the lines as those are without the posts at the stops, which are not known yet.
+    const plan = newPlan(data);
+    buildLines(data, town.allowed, [], plan);
+    const loops = await buildTraffic(data, Math.min(60, trafficFor(data)), heart(data), town.allowed, () => undefined, plan);
     self.postMessage({ loops });
-    // While the town is still loading: the ways from stop to stop, which is what takes long.
-    buildLines(data, town.allowed);
   } catch (error) {
     self.postMessage({ error: String(error) });
   }

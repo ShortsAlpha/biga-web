@@ -29,7 +29,7 @@ const port = Number(opt('port') ?? 5466); await new Promise((r) => server.listen
 let b;
 const close = async () => { await Promise.race([b?.close(), sleep(5000)]); server.close(); };
 try {
-  b = await browser({ width: 1920, height: 1080, profile: resolve(dir, '../profil') }); // waits for its place in the queue itself
+  b = await browser({ width: 1920, height: 1080, profile: opt('soguk') ? null : resolve(dir, '../profil') }); // waits for its place in the queue itself
   const t0 = Date.now(); setTimeout(async () => { console.error('süre doldu'); await close(); process.exit(1); }, 165_000);
   console.log('tarayıcı', new Date().toTimeString().slice(0, 8)); const game = !!opt('game'); if (game) console.log('oyunun kendisi');
   const p = await b.page(game ? `http://127.0.0.1:${port}/index.html?solo=1&nolock=1&olcum=1&kalite=${opt('quality') ?? 'yuksek'}` : `http://127.0.0.1:${port}/src/render/demo.html?quality=${opt('quality') ?? 'yuksek'}${opt('plain') ? '&plain=1' : ''}${opt('pairs') ? '&pairs=1' : ''}`);
@@ -37,10 +37,29 @@ try {
   let told = 0; const tell = () => { const e = [...new Set(p.errors)].filter((x) => !/GPU stall/.test(x)); for (; told < Math.min(e.length, 8); told++) console.log('KONSOL', e[told].slice(0, 1800)); };
   tell(); if (opt('view')) await p.run(game ? `__goruntu.setQuality('${opt('view')}')` : `__v.world.setQuality('${opt('view')}'); __v.view.setQuality('${opt('view')}')`); if (opt('eval')) console.log('eval', JSON.stringify(await p.run(opt('eval'))));
   if (game) { // through the entry form, as a player does it
-    await p.run(`(() => { const put = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; const i = [...document.querySelectorAll('#ui input')].filter((e) => !/radio|color|range|checkbox/.test(e.type)); for (const e of i) put(e, 'Deneme'); [...document.querySelectorAll('#ui button')].find((b) => /gir/i.test(b.textContent))?.click(); })()`);
+    await p.run(`(() => { const e = document.querySelector('input[name=ad]'); e.value = 'Deneme'; e.dispatchEvent(new Event('input', { bubbles: true })); e.form.querySelector('button:not([type=button])')?.click(); e.form.requestSubmit?.(); })()`);
     await sleep(2500);
   }
-  if (game) for (const name of want.length ? want : Object.keys(VIEWS)) {
+  // --sur=<x,z,saat;...>: into a car that stands at a kerb in the çarşı, set down on each street in turn, off, picture at speed
+  if (opt('sur')) {
+    await p.run('__biga.setHour(14); __biga.teleport(57, -12)'); await sleep(2500);
+    const car = await p.run(`(() => { const s = __biga.state(), c = s.fleet.filter((v) => !/otobus|traktor|motor|moto/.test(v.kind)).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; if (!c) return null; __biga.teleport(c.x - Math.cos(c.yaw) * 1.7, c.z + Math.sin(c.yaw) * 1.7, c.yaw); return c; })()`);
+    await sleep(900); await p.press('KeyF', 120); await sleep(1500); console.log('araç', JSON.stringify(car), await p.run('__biga.state().kind'));
+    for (const [k, at] of String(opt('sur')).split(';').entries()) {
+      const [x, z, h] = at.split(',').map(Number); await p.run(`__biga.setHour(${h}); __biga.teleport(${x}, ${z})`); await sleep(1500); await p.press('KeyR', 120); await sleep(3500);
+      await p.shot(join(dir, `sur${k}-dur.png`)); await p.down('KeyW'); let v = 0; for (let i = 0; i < 40 && v < 13; i++) { await sleep(100); v = await p.run('__biga.state().speed'); }
+      await p.shot(join(dir, `sur${k}.png`)); console.log('sürüş', k, JSON.stringify(await p.run('(() => { const s = __biga.state(); return { v: s.speed, arac: s.kind, cadde: s.street, fps: __biga.stats().fps, olcek: __biga.stats().scale }; })()'))); await p.up('KeyW'); await p.press('Space', 1200); await sleep(300); tell();
+    }
+  }
+  // --trafik=<saat,saat>: a car of the traffic with its headlights on, from the kerb in front of it
+  if (opt('trafik')) for (const h of String(opt('trafik')).split(',').map(Number)) {
+    await p.run(`__biga.setHour(${h}); __biga.teleport(100, 62)`); await sleep(3500);
+    const seen = await p.run(`(async () => { for (let i = 0; i < 80; i++) { const a = __biga.state(), t0 = performance.now(); await new Promise((r) => setTimeout(r, 250)); const b = __biga.state(), dt = (performance.now() - t0) / 1000;
+      const c = b.traffic.map((q) => { const o = a.traffic.find((w) => w.id === q.id); return o && { x: q.x, z: q.z, vx: (q.x - o.x) / dt, vz: (q.z - o.z) / dt, d: Math.hypot(q.x - b.x, q.z - b.z) }; }).filter((q) => q && Math.hypot(q.vx, q.vz) > 2 && q.d < 90).sort((q, w) => q.d - w.d)[0];
+      if (!c) continue; const v = Math.hypot(c.vx, c.vz), fx = c.vx / v, fz = c.vz / v, px = c.x + fx * (v * 1.1 + 17) - fz * 6.5, pz = c.z + fz * (v * 1.1 + 17) + fx * 6.5, tx = c.x + fx * (v * 1.1 + 4), tz = c.z + fz * (v * 1.1 + 4); __biga.teleport(px, pz, Math.atan2(-(tx - px), -(tz - pz))); return { v, d: c.d }; } return null; })()`);
+    for (let i = 0; i < 5; i++) { await sleep(i ? 60 : 350); await p.shot(join(dir, `trafik-${h}-${i}.png`)); } console.log('trafik', h, JSON.stringify(seen));
+  }
+  if (game) for (const name of want[0] === '-' ? [] : want.length ? want : Object.keys(VIEWS)) {
     const [x, z, yaw, , h] = VIEWS[name].at; await p.run(`__biga.setHour(${h}); __biga.teleport(${x}, ${z}, ${(yaw * Math.PI) / 180})`); await sleep(5000);
     await p.run('__goruntu.timer.on=true; __goruntu.timer.clear()'); await sleep(2500); console.log(name, JSON.stringify(await p.run('({ ...__biga.stats(), gpu: __goruntu.timer.report() })'))); await p.run('__goruntu.timer.on=false');
     await p.shot(join(dir, `oyun-${opt('quality') ?? 'yuksek'}-${name}.png`)); tell();
@@ -54,6 +73,7 @@ try {
     if (opt('ao')) { await p.run('__v.view.tune.show=0'); await sleep(200); }
     if (!opt('noshot')) await p.shot(join(dir, `${name}.png`)); tell();
   }
+  if (game) console.log('geç kalan programlar', JSON.stringify(await p.run('__biga.stats().late')), 'gösterge', JSON.stringify(await p.run('__biga.stats().took')));
   tell(); console.log('sürdü', Date.now() - t0);
 } catch (e) { console.error(e); } finally { await close(); }
 process.exit(0);

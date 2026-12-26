@@ -8,6 +8,7 @@ import type { Quality } from '../types';
 import { Batch } from './batch';
 import { cableMesh } from './cables';
 import { greenhouse, LARGE, poleFar, poleKit, prop, pylonKit, shell, SOLID } from './props';
+import { files } from '../../files';
 import { SKIN, skins, unitBox, wallDepth, wallMaterial } from './skins';
 
 /** What stands between the houses: garden walls and gates, pools, beds, workshop yards, power lines. Data: tools/yards/build.mjs. */
@@ -23,7 +24,7 @@ const PLASTER = [0xe9e4d8, 0xd9cdb4, 0xe6d3b0, 0xcfd4cf, 0xe3c3a6, 0xd8b7a4, 0xf
 const CELL = 60, BIG = 180, dim = (c: Rgb, f: number): Rgb => [c[0] * f, c[1] * f, c[2] * f];
 const pause = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 
-const fetchYards = () => fetch(import.meta.env.BASE_URL + 'world/yards.json');
+const fetchYards = () => fetch(files('world') + 'yards.json');
 let early: Promise<Response> | null = null;
 /** Asks for the file while the town's own data is still on its way. */
 export function startYards(): void { early = fetchYards(); early.catch(() => {}); }

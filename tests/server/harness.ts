@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { PROTOCOL, type ClientMsg, type Kind, type Pose, type ServerMsg } from '@shared/protocol';
 
 export const PORT = await new Promise<number>((done, failed) => {
@@ -21,10 +21,14 @@ export class Server {
   private readonly dir = mkdtempSync(join(tmpdir(), 'biga-'));
   private child: ChildProcess | null = null;
   log = '';
-  /** `extra` are more settings; `build` pretends that the page was built under this name. */
-  constructor(extra = '', build = '') {
+  /** `extra` are more settings; `build` pretends that the page was built under this name; `site`: published files. */
+  constructor(extra = '', build = '', site: Record<string, string> = {}) {
     mkdirSync(join(this.dir, 'site'));
     if (build) writeFileSync(join(this.dir, 'site', 'surum.json'), JSON.stringify({ build }));
+    for (const [name, text] of Object.entries(site)) {
+      mkdirSync(dirname(join(this.dir, 'site', name)), { recursive: true });
+      writeFileSync(join(this.dir, 'site', name), text);
+    }
     writeFileSync(join(this.dir, 'env'), `ROOM_CODE='${CODE}'\n${extra}`);
   }
   async start(): Promise<void> {

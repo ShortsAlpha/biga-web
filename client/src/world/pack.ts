@@ -30,8 +30,8 @@ export function swell(t: TileFile): Flat { const pos = new Float32Array(t.p.leng
 /** Short fingerprint of a text. */
 export function print(s: string, h = 2166136261) { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 /** Files whose content decides the result; a change in any of them makes the prepared file stale. */
-export const SOURCES = ['chunk', 'geo', 'kit', 'layers', 'layout', 'places', 'polygons', 'structures', 'surface'];
+export const SOURCES = ['chunk', 'entrances', 'geo', 'kavsak', 'kerbs', 'kit', 'layers', 'layout', 'places', 'polygons', 'structures', 'surface'];
 /** Which data the prepared file belongs to. */
 export const dataKey = (json: string, heights: number) => `${print(json)}|${json.length}|${heights}`;
 /** Heights are kept in centimetres; every thread then works with the same rounded values. */
-export const thaw = (b: Baked): Shape => ({ grid: { ...b.grid, a: Float32Array.from(b.grid.a, (v) => v / 100) }, decks: b.decks, flats: b.flats });
+export const thaw = (b: Baked): Shape => ({ grid: { ...b.grid, a: Float32Array.from(b.grid.a, (v) => v / 100) }, decks: b.decks, flats: b.flats, ramps: b.ramps });

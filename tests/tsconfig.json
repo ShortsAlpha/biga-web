@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "types": ["node", "vite/client"], "lib": ["ES2023", "DOM", "DOM.Iterable"] },
-  "include": [".", "../vite.config.ts", "../vitest.config.ts", "../vitest.server.config.ts"]
+  "include": [".", "../client/src/world/earcut.d.ts", "../vite.config.ts", "../vitest.config.ts", "../vitest.server.config.ts"]
 }

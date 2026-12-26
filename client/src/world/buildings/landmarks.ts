@@ -1,7 +1,6 @@
 // Elle modellenen simge yapılar. Liste dosyanın sonunda; registry.ts bunu LANDMARKS2 ile birleştirir.
 // Ctx ve ring/xz/edgesOf/board yardımcıları landmarks2.ts tarafından da kullanılır.
 import type { Place } from '@shared/world';
-import { building } from './facade';
 import { Frame, flatPoly, lathe, type Out, type Surf, type V3 } from './geo';
 import { alem, archWin, col, column, dome, drum, minaret, LEAD } from './kit';
 import { MODE } from './layers';
@@ -11,7 +10,6 @@ import { eaves, slopedRoof, tris } from './roof';
 import { ringArea, roofShape } from './skeleton';
 import { planShop } from './shopPlan';
 import { shop } from './shops';
-import { signFor } from './signs';
 import { FONT, putText } from './text';
 
 export interface Ctx { o: Out; P: Prep; lod: number; places: Place[]; hAt: (x: number, z: number) => number; solidRing: (p: number[]) => void; onRoad: (x: number, z: number) => boolean }
@@ -321,58 +319,6 @@ function pazar(c: Ctx): void {
   });
 }
 
-// ---------------------------------------------------------------- Kıbrıs Şehitleri başındaki iş merkezi (gezi notları)
-// Ön kütle: bej taş çerçeveler arasında yere kadar yeşil ayna cam, içeri çekik girişin iki yanında yuvarlak cam kule,
-// tepede dijital saatli blok, önde basamak ve tuğla saksı. Arka büyük kısım alçak, sıradan, beyaz düz çatılı binadır.
-function isMerkezi(c: Ctx): void {
-  const { o, P, lod, places } = c, g = o.solid, E = edgesOf(P), y = P.y0, fh = 3.15, gf = 4.1, NF = 6, HT = gf + fh * (NF - 1);
-  const north = E.filter((f) => f.tx < -0.8 && f.len > 8).sort((a, b) => a.oz + a.tz * a.len * 0.5 - (b.oz + b.tz * b.len * 0.5))[0]!, ni = E.indexOf(north), W = north.len, D = 15;
-  const gl = (v: number): Surf => ({ layer: 'CURTAIN', variant: v, col: [96, 158, 128] }), st: Surf = { layer: 'MARBLE', col: [222, 200, 164] }, sd: Surf = { layer: 'MARBLE', col: [200, 178, 142] };
-  // arka bina: gerçek taban, 3 kat; ön kütlenin kapladığı kenarlar düz bırakılır
-  const cover = new Set<number>(); E.forEach((f, i) => { const m = f.p(f.len / 2, 0, 0), dx = m[0] - north.ox, dz = m[2] - north.oz, u = dx * north.tx + dz * north.tz, d = -dx * north.tz + dz * north.tx; if (u > -0.5 && u < W + 0.5 && d > -D * 0.6) cover.add(i); });
-  building(o, { ...P, b: { ...P.b, f: 3, h: 9.9, roof: 'flat', rc: '#ecebe6', wc: '#dccbb0', look: 'plaster', kind: 'apt' } as Prep['b'] }, lod, places, undefined, cover);
-  const bot = Math.min(...P.ground) - 0.8, box4 = [north.p(0, 0, 0), north.p(W, 0, 0), north.p(W, 0, -D), north.p(0, 0, -D)], R = 2.35, uL = R * 0.92, uR = W - R * 0.92, rec = 2.3;
-  for (let i = 0; i < 4; i++) {
-    const a = box4[i]!, b = box4[(i + 1) % 4]!, f = Frame.edge(a[0], a[2], b[0], b[2]), L = f.len, front = i === 0, back = i === 2;
-    const strip = (u0: number, u1: number, d: number) => { if (u1 - u0 < 0.2) return; for (let k = 0; k < NF; k++) { const a0 = k ? y + gf + (k - 1) * fh : y + 0.15, a1 = y + gf + k * fh; f.rect(g, u0, u1, a0 + 0.02, a1 - 0.42, d, gl(k * 7 + i)); f.box(g, u0, u1, a1 - 0.42, a1 + 0.02, d, d + 0.12, st, 'lr'); } };
-    if (back) { f.rect(g, 0, L, y + 9.9, y + HT, 0, { layer: 'PLASTER_OLD', col: [214, 198, 168] }); continue; }
-    if (front) { // içeri çekik giriş yüzü ve kulelerin dışındaki dar kenarlar
-      strip(uL + R * 0.7, uR - R * 0.7, -rec);
-    } else {
-      const slots = (P.b.shops ?? []).length > 0, n = Math.max(2, Math.round(L / 3.6)), w = L / n; void slots;
-      for (let k = 0; k < n; k++) { strip(k * w + 0.28, (k + 1) * w - 0.28, -0.1); }
-      for (let k = 0; k <= n; k++) f.box(g, Math.max(0, k * w - 0.28), Math.min(L, k * w + 0.28), bot, y + HT, -0.1, 0.1, st, 'tu');
-      f.rect(g, 0, L, bot, y + 0.17, 0.02, sd);
-    }
-    f.box(g, -0.15, L + 0.15, y + HT, y + HT + 0.9, -0.2, 0.22, st, 'B');
-  }
-  const T = tris(xz(...box4)); flatPoly(g, T.pts, T.t, y + HT + 0.05, { layer: 'FLAT', col: [206, 202, 194] });
-  // kuleler: zeminden çatının bir kat üstüne kesintisiz cam
-  const seg = lod === 2 ? 10 : lod ? 18 : 32;
-  for (const u of [uL, uR]) {
-    const p = north.p(u, 0, -R * 0.72), x = p[0], z = p[2], top = y + HT + fh * 0.75;
-    lathe(g, x, z, [[R + 0.16, bot], [R + 0.16, y + 0.5], [R, y + 0.55]], seg, sd, { ureps: 6 });
-    for (let k = 0; k <= NF; k++) { const a = k ? y + gf + (k - 1) * fh : y + 0.55, b = k === NF ? top : y + gf + k * fh; lathe(g, x, z, [[R, a], [R, b - 0.4]], seg, gl(k * 3 + (u === uL ? 0 : 40)), { ureps: 4 }); lathe(g, x, z, [[R, b - 0.42], [R + 0.1, b - 0.38], [R + 0.1, b - 0.02], [R, b]], seg, st, { ureps: 6 }); }
-    lathe(g, x, z, [[R + 0.05, top], [R + 0.28, top + 0.08], [R + 0.28, top + 0.45], [R * 0.6, top + 1.1], [0.05, top + 1.45]], seg, { layer: 'LEAD', col: [126, 150, 138] });
-    c.solidRing(ring(x, z, R + 0.16, 12));
-  }
-  // giriş: basamak, saçak, kapı
-  const m = W / 2, gw = uR - uL - R * 1.4, gy = c.hAt(north.p(m, 0, 1.4)[0], north.p(m, 0, 1.4)[2]), hs = Math.max(0.1, y + 0.15 - gy);
-  for (let k = 0; k < 3; k++) north.box(g, m - gw / 2 - 0.3 - k * 0.3, m + gw / 2 + 0.3 + k * 0.3, gy - 0.5, gy + hs * (1 - k / 3), -rec, 0.35 + k * 0.36, { layer: 'MARBLE', col: [208 - k * 8, 200 - k * 8, 186 - k * 8] });
-  if (lod === 2) return;
-  north.box(g, m - gw / 2, m + gw / 2, y + 3.15, y + 3.6, -rec, 0.5, st); putText(o.text, north, 'BİGA TİCARET MERKEZİ', m, y + 3.27, 0.22, gw * 0.94, 0.53, { font: FONT.kalin, col: [28, 84, 60], lit: 0.01 });
-  for (let k = 0; k < 2; k++) north.pic(g, m - 0.95 + k * 0.95, m + k * 0.95, y + 0.15, y + 2.6, -rec + 0.05, { layer: 'S_OFFICE', mode: MODE.SHOP, col: [60, 62, 62], lit: 0.05, fac: [0.07, 0.04, 0.08, 0.2] });
-  // tepedeki saat bloğu
-  const yc = y + HT + 0.9; north.box(g, m - 2.1, m + 2.1, y + HT, yc + 2.6, -3.6, -0.6, st, 'Bu'); north.box(g, m - 1.75, m + 1.75, yc + 0.7, yc + 2.2, -0.6, -0.5, col([22, 24, 26])); north.pic(g, m - 1.45, m + 1.45, yc + 1.0, yc + 1.9, -0.49, { layer: 'WHITE', mode: MODE.CLOCK, col: [255, 60, 36] });
-  for (const u of [m - gw / 2 - 1.5, m + gw / 2 + 1.5]) { // tuğla saksılar
-    const q = north.p(u, 0, 1.55), yy = c.hAt(q[0], q[2]); north.box(g, u - 0.95, u + 0.95, yy - 0.4, yy + 0.55, 1.15, 1.95, { layer: 'BRICK', col: [184, 104, 78] }, 'B'); north.box(g, u - 1.0, u + 1.0, yy + 0.55, yy + 0.62, 1.1, 2.0, st, 'B'); const rr = new Rng(77 + Math.round(u)); for (let k = 0; k < 16; k++) { const a = u + rr.range(-0.8, 0.8), d = rr.range(1.25, 1.85); north.box(g, a - 0.09, a + 0.09, yy + 0.6, yy + 0.75 + rr.next() * 0.25, d - 0.09, d + 0.09, col([60 + rr.int(40), 110 + rr.int(50), 50]), 'uB'); }
-    c.solidRing(xz(north.p(u - 1, 0, 1.1), north.p(u - 1, 0, 2), north.p(u + 1, 0, 2), north.p(u + 1, 0, 1.1)));
-  }
-  // yan kanattaki dükkânlar (kuzeye bakan ikinci basamak ve cadde yüzündeki veri dükkânları arka binada çizilir)
-  const sl = (P.b.shops ?? []).filter((s) => s.edge === ni && s.place >= 0).slice(0, 2);
-  sl.forEach((s, k) => { const spec = signFor(places[s.place]!, new Rng(k + 5)), u = k ? uR : uL, q = north.p(u, 0, -R * 0.72), f = Frame.at(q[0], q[2], north.tx, north.tz); f.box(g, -1.5, 1.5, y + gf - 1.1, y + gf - 0.42, R - 0.9, R + 0.14, { layer: 'WHITE', mode: MODE.SIGN, col: spec.bg, lit: 0.2 }); putText(o.text, f, spec.text, 0, y + gf - 0.88, 0.26, 2.7, R + 0.16, { font: spec.font, col: spec.fg, lit: 0.2 }); });
-}
-
 // ---------------------------------------------------------------- 1873 tarihli Eşelekli evi: iki kat, yeşil doğrama ve saçak
 function eselekli(c: Ctx): void {
   const { o, P, lod } = c, g = o.solid, y = P.y0, bot = Math.min(...P.ground) - 0.6, y1 = y + 3.5, yT = y + 6.9, E = edgesOf(P), green: RGB = [38, 98, 68], wall: Surf = { layer: 'PLASTER_OLD', col: [240, 232, 212] }, gs = col(green);
@@ -425,6 +371,5 @@ export const LANDMARKS: Record<string, (c: Ctx) => void> = {
   w1323975883: kaymakamlik,
   w1323975031: avm,
   w114125782: pazar,
-  w1323975170: isMerkezi,
   w1323975566: eselekli,
 };

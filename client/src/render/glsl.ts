@@ -73,7 +73,22 @@ void main(){ float s=0.,w=0.; for(int y=0;y<6;y++) for(int x=0;x<10;x++){ vec2 u
   float n=s/w, p=texelFetch(tOld,ivec2(0),0).r; o=vec4(uRate>=1.||isnan(p)||isinf(p)?n:mix(p,n,uRate)); }`;
 
 /** Everything together: occlusion, glow, exposure, look, grain below what the screen can show. */
-export const FINAL = /* glsl */ `${HEAD} uniform sampler2D tMap,tAo,tGlow,tEye; uniform highp sampler2D tZ,tDepth; uniform vec2 uClip; uniform vec4 uSet; uniform vec3 uWb; uniform vec4 uEye; uniform float uSeed; uniform int uShow; out vec4 o; ${DECODE} ${LOOK_GLSL}
+export const FINAL = /* glsl */ `${HEAD} uniform sampler2D tMap,tAo,tGlow,tEye; uniform highp sampler2D tZ,tDepth; uniform vec2 uClip; uniform vec4 uSet; uniform vec3 uWb; uniform vec4 uEye; uniform float uSeed; uniform int uShow; uniform vec4 uMood; uniform vec4 uRay; uniform mat4 uMove; out vec4 o; ${DECODE} ${LOOK_GLSL}
+// Mood over the finished picture: measured colours, blacks that are not black, cream in the light. Strong colours (shop signs) stay what they are.
+// sky: 1 for the open sky by day, which keeps more of its blue and white clouds; so the light on the ground need not be bluer.
+vec3 mood(vec3 c,float sky){
+  float g=dot(c,vec3(.2126,.7152,.0722)), hi=max(c.r,max(c.g,c.b)), s=(hi-min(c.r,min(c.g,c.b)))/max(hi,1e-3), calm=1.-smoothstep(.5,.85,s);
+  calm*=1.-.7*sky; c=mix(vec3(g),c,1.-.24*calm*(1.-.8*uSet.w));
+  c*=mix(vec3(1.),mix(vec3(1.012,1.,.975),vec3(1.05,1.,.9),uMood.x),smoothstep(.08,.6,g)*(.35+.65*calm)*(1.-.6*sky));
+  vec3 lift=mix(vec3(.0062,.0082,.0105),vec3(.0085,.0065,.0145),uMood.y); lift=mix(lift,vec3(.0022,.0036,.0098),uSet.w); return lift+c*(1.-lift)*(1.-.035*smoothstep(.5,1.,g));
+}
+// Very light streaks at speed, in the outer part of the picture only: the own car in the middle and the road ahead stay sharp
+vec3 rush(vec3 c){
+  vec2 r=(vUv-vec2(.5,.45))*vec2(1.,.8); float k=uMood.w*smoothstep(.16,.46,length(r)); if(k<.02) return c;
+  float d=texelFetch(tDepth,ivec2(gl_FragCoord.xy),0).r, z=uClip.x*uClip.y/(uClip.y-d*(uClip.y-uClip.x)); k*=smoothstep(1.6,3.2,z);
+  vec4 q=uMove*vec4((vUv*2.-1.)*uRay.xy*z,-z,1.); if(q.w<=0.) return c; vec2 v=(vUv-(q.xy/q.w*.5+.5))*k; float l=length(v); if(l<4e-4) return c; v*=min(1.,.008/l);
+  vec3 s=c; for(int i=1;i<7;i++) s+=unpack(textureLod(tMap,vUv+v*(float(i)/6.-.5),0.).rgb); return s/7.;
+}
 float occ(){
   float d=texelFetch(tDepth,ivec2(gl_FragCoord.xy),0).r; if(d>=1.) return 1.; float z=uClip.x*uClip.y/(uClip.y-d*(uClip.y-uClip.x));
   ivec2 top=textureSize(tZ,0)-1; vec2 q=(gl_FragCoord.xy-.5)*.5; ivec2 b=ivec2(floor(q)); vec2 f=q-vec2(b); float s=0.,w=0.;
@@ -82,7 +97,7 @@ void main(){
   if(uShow==3){ o=vec4(texelFetch(tMap,ivec2(gl_FragCoord.xy),0).rgb,1.); return; } // raw parts, for tuning the look outside the browser
   if(uShow==4){ vec3 g=texture(tGlow,vUv).rgb; g/=1.+g; o=vec4(mix(g*12.92,1.055*pow(max(g,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,g)),1.); return; }
   if(uShow==5){ o=vec4(vec3((texelFetch(tEye,ivec2(0),0).r+9.)/12.),1.); return; }
-  vec3 c=unpack(texelFetch(tMap,ivec2(gl_FragCoord.xy),0).rgb); float a=1.;
+  vec3 c=unpack(texelFetch(tMap,ivec2(gl_FragCoord.xy),0).rgb); if(uMood.w>0.) c=rush(c); float a=1.;
   #ifdef WITH_AO
     a=occ(); a=mix(1.,a,uSet.x); float l=dot(c,vec3(.2126,.7152,.0722));
     // Occlusion takes away sky light, not sun or lamp light: bright surfaces keep most of theirs
@@ -91,7 +106,7 @@ void main(){
   c=mix(c,texture(tGlow,vUv).rgb,uSet.y);
   float eye=exp2(clamp((uEye.x-texelFetch(tEye,ivec2(0),0).r)*uEye.w,uEye.y,uEye.z)); c*=eye;
   vec2 v=vUv-.5; c*=1.-dot(v,v)*.22;
-  c=bigaLook(c,uWb,uSet.w);
+  c=bigaLook(c,uWb,uSet.w); if(uMood.z>0.) c=mood(c,texelFetch(tDepth,ivec2(gl_FragCoord.xy),0).r>=1.?uMood.z-1.:0.);
   if(uShow==1) c=vec3(a*a); if(uShow==2) c=vec3(eye*.5);
   c=mix(c*12.92,1.055*pow(max(c,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,c));
   float g=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed,vec2(.06711056,.00583715)))); o=vec4(c+(g-.5)/255.,1.);

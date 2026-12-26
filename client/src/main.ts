@@ -1,8 +1,10 @@
 import { effect } from '@preact/signals';
 import { Game } from './game/game';
 import { createStub, stubData } from './game/stub';
+import { files, filesFrom } from './files';
 import type { TrafficPlan } from './game/game';
 import type { Lines } from './game/lines';
+import { readTraffic } from './game/prepared';
 import type { Loop } from './game/traffic';
 import type { TrafficJob } from './game/traffic.worker';
 import type { CreateWorld } from './game/worldApi';
@@ -10,6 +12,7 @@ import type { Who } from './net/net';
 import { mount, type Place } from './ui/app';
 import { PLACES, lastPlace } from './ui/places';
 import * as ui from './ui/state';
+import { timed } from './world/olcum';
 
 const query = new URLSearchParams(location.search);
 /** The real town; the glob is empty as long as the file does not exist, and the build works either way. */
@@ -27,6 +30,8 @@ ui.friend.value = ui.solo.value = query.has('solo');
 let wanted: Who | null = null;
 /** Where the player wants to begin; asked for only when the town is there. Null: one of the squares. */
 let start_: () => Place | null = () => null;
+/** Name of the place one is on the way to. */
+let going = '';
 function join(): void {
   if (!wanted || !ui.ready.value) return;
   const w = wanted;
@@ -34,17 +39,16 @@ function join(): void {
   game.prepare();
   const at = start_();
   if (at) game.teleport(at.x, at.z, at.yaw);
-  // The drop into the street waits for the street.
-  void game.arrive().then(() => {
-    if (ui.solo.value) enter();
-    else game.net.join(w);
-  });
+  // Over the town to the chosen place while the room is asked, then down into the street.
+  game.dropIn((going = at?.name ?? ''));
+  if (ui.solo.value) enter();
+  else game.net.join(w);
 }
 
 /** The mouse is captured only now that the town is really there; if that takes too long after the click, the next click does it. */
 function enter(): void {
   const m = ui.me.peek();
-  game.enter(m.name, m.color, m.woman);
+  game.enter(m.name, m.color, m.woman, m.look);
   game.input.lock();
 }
 
@@ -61,22 +65,27 @@ mount(document.querySelector<HTMLElement>('#ui')!, game, {
 });
 
 effect(() => {
-  game.input.busy = ui.panel.value !== 'yok' || ui.phase.value !== 'oyun';
+  game.input.busy = ui.panel.value !== 'yok' || ui.phase.value !== 'oyun' || ui.air.value;
 });
 effect(() => {
-  if (ui.net.value === 'acik' && ui.phase.peek() === 'giris') enter();
+  if (ui.net.value === 'acik' && ui.phase.peek() === 'giris') {
+    // Back in reach after a while without an answer.
+    if (!game.bird.on) game.dropIn(going);
+    enter();
+  }
   if (ui.net.value === 'kapali' && ui.phase.peek() === 'oyun' && ui.netError.value) {
     // Thrown out for good, for instance by a second tab: back to the door with the reason.
     game.input.unlock();
     ui.panel.value = 'yok';
     ui.phase.value = 'giris';
   }
-  if (ui.netError.value && ui.phase.peek() === 'giris') game.input.unlock();
+  if ((ui.netError.value || ui.net.value === 'koptu') && ui.phase.peek() === 'giris') (game.input.unlock(), game.stayOut());
 });
 effect(() => {
   const s = ui.settings.value;
   game.sound.volume(s.volume);
   game.mouse = s.mouse;
+  game.streaks = s.blur;
 });
 let quality = ui.settings.value.quality;
 effect(() => {
@@ -106,7 +115,10 @@ declare global {
 window.__biga = hook;
 
 /** The traffic is laid out beside the loading of the town; the minibus lines follow when the posts at their stops are known. */
-function traffic(job: TrafficJob): TrafficPlan {
+async function plan(job: TrafficJob): Promise<TrafficPlan> {
+  // A published build brings the finished traffic along.
+  const ready = import.meta.env.PROD && !job.data ? await timed('trafik dosyası', readTraffic(`${files('hazir')}trafik.bin`)) : null;
+  if (ready) return { loops: Promise.resolve(ready.loops), lines: () => Promise.resolve(ready.lines) };
   const w = new Worker(new URL('./game/traffic.worker.ts', import.meta.url), { type: 'module' });
   const answer = <T extends object>(m: TrafficJob) =>
     new Promise<T>((done, fail) => {
@@ -117,7 +129,7 @@ function traffic(job: TrafficJob): TrafficPlan {
   const loops = answer<{ loops: Loop[] }>(job).then((r) => r.loops);
   // Waited for later; until then a failure must not count as unhandled.
   loops.catch(() => {});
-  return { loops, lines: (signs) => loops.then(() => answer<Lines>({ signs })).finally(() => w.terminate()) };
+  return { own: import.meta.env.PROD && !job.data, loops, lines: (signs) => loops.then(() => answer<Lines>({ signs })).finally(() => w.terminate()) };
 }
 
 /** For the entry screen; it never goes back. */
@@ -129,14 +141,15 @@ function report(share: number, text?: string): void {
 async function start(): Promise<void> {
   const source = real['./world/index.ts'];
   const stub = query.has('stub') || !source;
-  const cars = traffic(stub ? { data: stubData() } : { url: `${location.origin}${import.meta.env.BASE_URL}world/world.json` });
+  const cars = plan(stub ? { data: stubData() } : { url: `${filesFrom('world')}world.json` });
+  cars.catch(() => {});
   const making = stub ? Promise.resolve(createStub) : source().then((m) => m.createWorld);
   // The form is painted first, then the work begins.
   await Promise.race([new Promise((r) => requestAnimationFrame(() => setTimeout(r))), new Promise((r) => setTimeout(r, 200))]);
   game.cast();
   const create = await making;
   const world = await create({ scene: game.scene, renderer: game.renderer, quality: ui.settings.value.quality, link: false, onData: (d) => (ui.town.value = d), onProgress: (p, text) => report(p * 0.7, text) });
-  await game.load(world, cars, (p, text) => report(0.7 + p * 0.29, text), lastPlace() ?? PLACES[0] ?? null);
+  await game.load(world, await cars, (p, text) => report(0.7 + p * 0.29, text), lastPlace() ?? PLACES[0] ?? null);
   report(1, 'Biga hazır');
   hook.ready = true;
   join();

@@ -4,7 +4,7 @@ import type { Quality } from '../types';
 import { grassMaterials, makeGrass, type Green } from './cim';
 import { openSheets, orderSmall } from './doku';
 import { bakeMaterial, farDepth, farMaterial, makeUniforms, meshDepth, meshMaterial } from './malzeme';
-import { Forest, type Placed } from './orman';
+import { Forest, startGrowing, type Placed } from './orman';
 
 /** Trees and greenery. Positions and kinds come from the ground code; everything about their looks lives in this folder. */
 export type TreeKind = 'cinar' | 'fistikcami' | 'cam' | 'sedir' | 'ladin' | 'servi' | 'palmiye' | 'akcaagac' | 'ihlamur' | 'kavak' | 'sogut' | 'akasya' | 'zeytin' | 'meyve' | 'fidan';
@@ -18,6 +18,8 @@ export async function createTrees(o: { renderer: THREE.WebGLRenderer; quality: Q
   return { group: f.group, update: (dt, camera, _night, wind) => f.update(dt, camera, wind), setQuality: (q) => f.setQuality(q), dispose: () => f.dispose() };
 }
 
+/** Begins to grow the meshes of these kinds while the rest of the town is still loading. */
+export function startTrees(o: { quality: Quality; trees: string[]; greens: string[] }): void { startGrowing('agac', o.quality, o.trees); startGrowing('cali', o.quality, o.greens); }
 /** The programs that prepare sheets and tree pictures. */
 export const orderTreeTools = (renderer: THREE.WebGLRenderer): Promise<void> => orderSmall(renderer, [bakeMaterial(makeUniforms({ leaf: null as never, slope: null as never }))]);
 /** One mesh per shader of trees and greenery, for translating them while the town's data is still on its way. Never drawn. */
