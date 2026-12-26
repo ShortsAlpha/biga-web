@@ -74,3 +74,5 @@ export const EAST_BANK = { at: [[30, 4.8], [52, 4.6], [61, 3.9], [70, 2.9], [79,
 /** Stop of the Biga Birlik buses before their office: free kerb, painted blue and white, grey and dark red tiles. */
 export const STOP: number[] = [281.1, 62.9, 287.7, 62.7, 294.3, 62.0, 301.3, 61.3, 300.9, 57.6, 294.0, 58.3, 287.5, 59.0, 281.1, 59.2];
 export const onStop = (x: number, z: number, m = 0) => x > 282 - m && x < 304 + m && z > 56 - m && z < 66 + m;
+/** Öndeki otobüsün (burnu batıda) önünde de on beş metre kadar kaldırım kenarı boş: geri gitmeden yola çıksın. */
+export const beforeStop = (x: number, z: number) => x > 266 && x < 282 && z > 56 && z < 66;

@@ -17,7 +17,7 @@ export const COACH_IDS = { temsa: ['p900001', 'p900002', 'p900006'], striped: ['
 export interface Coach { id: string; kind: (typeof COACHES)[number]; x: number; z: number; yaw: number }
 
 /** Before the office: middles of the two along the street, in driving direction; its door lies between them. */
-const OFFICE = [287.2, 296.75];
+const OFFICE = [286.6, 298]; // aralarında üç buçuk metre: arkadaki öndekinin yanından çıkabilsin
 /** Platform side of the terminal, dark glass towards the south-west: one end, the unit vector along it, the one away from it. */
 const PLATFORM = { x: -1423.6, z: -1738.8, ux: 0.7095, uz: 0.7047, nx: -0.7047, nz: 0.7095 };
 /** Metres along it, clear of the entrance in its middle and of the hut at its end; noses this far from the glass, with a sidewalk's width between. */
@@ -40,10 +40,15 @@ export function standing(data: WorldData): Coach[] {
   }
   return out;
 }
-/** For the village bus lot: where to look, and who comes. */
-export const LOT_COACHES: { x: number; z: number; list: readonly { id: string; kind: Coach['kind'] }[] } = {
-  x: 158, z: -193, list: [{ id: COACH_IDS.striped[2], kind: 'otokar' }, { id: COACH_IDS.temsa[2], kind: 'temsa' }, { id: COACH_IDS.plain[2], kind: 'otokar' }],
-};
+/**
+ * Köy otobüslerinin alanı: kim gelir, hangi noktaya en yakın boş yere durur. İkisi yan yana durmaz, yalnız çıkışı geniş yerler seçildi:
+ * oradaki sokaklar dar, karşı kenarda da arabalar duruyor.
+ */
+export const LOT_COACHES: readonly { id: string; kind: Coach['kind']; x: number; z: number }[] = [
+  { id: COACH_IDS.plain[2], kind: 'otokar', x: 158.9, z: -198.5 }, { id: COACH_IDS.striped[2], kind: 'otokar', x: 171.3, z: -240.6 }, { id: COACH_IDS.temsa[2], kind: 'temsa', x: 125.3, z: -255.9 },
+];
+/** İlkinin yanında boş kalan yerler: sokağa onların üstünden döner. */
+export const LOT_FREE: readonly { x: number; z: number }[] = [{ x: 160.65, z: -195.45 }, { x: 162.4, z: -192.4 }];
 
 /** At the right-hand kerb of the carriageway that leads west there. */
 function kerb(data: WorldData, x: number, off: number): { x: number; z: number; yaw: number } | null {

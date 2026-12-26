@@ -2,7 +2,7 @@ import type { WorldData } from '@shared/world';
 import { KINDS, type Kind } from '@shared/protocol';
 import { along, clamp, inside, lengthOf, pick, random, yawOf } from './math';
 import { paint, type Loop } from './traffic';
-import { COACH_WHITE, LOT_COACHES, isCoach, standing } from './birlik';
+import { COACH_WHITE, LOT_COACHES, LOT_FREE, isCoach, standing } from './birlik';
 import type { Border } from './border';
 import { shapeOf } from './car';
 import { FRIEND, FRIEND_WHITE, friendPlace } from './friend';
@@ -75,12 +75,15 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     }
   }
 
+  /** Alandaki midibüsün çıkarken üstünden döndüğü yerler: oraya araç bırakılmaz. */
+  const toTurn = (g: { x: number; z: number }) => LOT_FREE.some((q) => Math.hypot(g.x - q.x, g.z - q.z) < 1);
   // The midibuses of Biga Birlik; they have numbers of their own, so that all others keep theirs.
   for (const c of standing(data)) put(c.kind, COACH_WHITE, c.x, c.z, c.yaw, 0, true, c.id);
-  {
-    // In the village bus lot: the long bays that are free, closest first.
-    const bays = [...(way.gaps ?? [])].filter((g) => g.hl > 3.5 && Math.hypot(g.x - LOT_COACHES.x, g.z - LOT_COACHES.z) < 70).sort((a, b) => Math.hypot(a.x - LOT_COACHES.x, a.z - LOT_COACHES.z) - Math.hypot(b.x - LOT_COACHES.x, b.z - LOT_COACHES.z));
-    for (const c of LOT_COACHES.list) for (let g = bays.shift(); g && !put(c.kind, COACH_WHITE, g.x, g.z, g.yaw, 0.2, false, c.id); g = bays.shift());
+  for (const c of LOT_COACHES) {
+    // Köy otobüslerinin alanında: kendi noktasına en yakın boş uzun yer.
+    const from = (g: { x: number; z: number }) => Math.hypot(g.x - c.x, g.z - c.z);
+    const bays = (way.gaps ?? []).filter((g) => g.hl > 3.5 && from(g) < 70 && !toTurn(g)).sort((a, b) => from(a) - from(b));
+    for (const g of bays) if (put(c.kind, COACH_WHITE, g.x, g.z, g.yaw, 0.2, false, c.id)) break;
   }
   const coaches = out.filter((c) => isCoach(c.kind)).length;
 
@@ -113,7 +116,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
       if (q && !driven(q.x, q.z, 1.2 + BESIDE)) spot(q.x, q.z, (kind) => edge(i, d, kind));
     }
   }
-  for (const g of way.gaps ?? []) spot(g.x, g.z, (kind) => (SPECS[kind].width / 2 + 0.05 < g.hw && SPECS[kind].length / 2 - 0.1 < g.hl ? g : null));
+  for (const g of way.gaps ?? []) if (!toTurn(g)) spot(g.x, g.z, (kind) => (SPECS[kind].width / 2 + 0.05 < g.hw && SPECS[kind].length / 2 - 0.1 < g.hl ? g : null));
   /** The nearest good place, not closer than `from`. */
   const near = (kind: Kind, color: string, x: number, z: number, reach: number, from = 0, gap = 0.6) => {
     const id = n;

@@ -2,7 +2,7 @@ import type { Road } from '@shared/world';
 import { bbox, clamp, Grid, hash2, inPoly, lineAt, lineLen, polyDist, rng, segDist } from './geo';
 import { BENCHES_ALONG, HEDGES, LAMPS_ALONG, OPEN, ROWS, TOPIARY } from './dogankent';
 import { junctionAt, JUNCTIONS, measure, PLANTED } from './kavsak';
-import { CORNER, CORNER_CEDARS, FLEX, inHead, KERBSIDE, KIOSK, MOSQUE_CEDAR, MOSQUE_PALMS, onStop, QUAY_CARS, QUAY_WALL, onCrossing, WALLED_FROM } from './kibris';
+import { beforeStop, CORNER, CORNER_CEDARS, FLEX, inHead, KERBSIDE, KIOSK, MOSQUE_CEDAR, MOSQUE_PALMS, onStop, QUAY_CARS, QUAY_WALL, onCrossing, WALLED_FROM } from './kibris';
 import { KERB } from './kerbs';
 import { bare, flood, FLOOD_BOX, inGrounds, MASTS, MAST_H, PLANTING } from './stadyum';
 import { BUS_LOT, BUS_STOPS, DRESSED_MEDIANS, DUR_SIGNS, EXTRA_LIGHTS, FENCED, GRAVEL_LOTS, KEEP_CLEAR, KEEP_OUT, GROVES, LANDMARKS, PLACED, PLACED_TREES, PATCHES, railOf, ROUNDABOUTS, SQUARE_LAWNS, TAXIS, TREE_ROWS, WIDE_STREETS } from './places';
@@ -155,7 +155,8 @@ export function buildLayout(s: Surface): Layout {
   for (const r of d.roads) if (r.oneway && !r.bridge && !r.round && r.w >= KERBSIDE && inHead(...(lineAt(r.p, lineLen(r.p) / 2).slice(0, 2) as [number, number]), r.name)) for (let t = 7, L = lineLen(r.p); t < L - 7; t += 5.9) { // nose to tail along the kerb of the avenue, right of the traffic
     const [x0, z0, dx, dz] = lineAt(r.p, t), o = r.w / 2 - 1.12, x = x0 - dz * o, z = z0 + dx * o, yaw = Math.atan2(-dx, -dz), ends = [-3, 0, 3].map((f) => [x + dx * f, z + dz * f] as const);
     if (R() > 0.72 || x < 192 || onStop(x, z, 3) || !inPlay(x, z) || ends.some(([a, b]) => s.crossings.junctionNear(a, b, 4) || onCrossing(a, b) || onCrossing(a + dx * 2.5, b + dz * 2.5) || s.near(a, b).c > -0.6 || s.passage(a - dz * 1.6, b + dx * 1.6, 0.4))) continue;
-    const u = R(); add(u < 0.42 ? 'sedan' : u < 0.76 ? 'hatch' : u < 0.9 ? 'suv' : 'kamyonet', x, z, yaw + (R() - 0.5) * 0.04, 1, CAR_PAINT[Math.floor(R() * CAR_PAINT.length)]!); put(x, z, 1.7);
+    const u = R(), turn = yaw + (R() - 0.5) * 0.04, tint = CAR_PAINT[Math.floor(R() * CAR_PAINT.length)]!; put(x, z, 1.7); if (beforeStop(x, z)) continue; // kurası çekilir, yeri de tutulur: sonra konan her şey eski yerinde kalır
+    add(u < 0.42 ? 'sedan' : u < 0.76 ? 'hatch' : u < 0.9 ? 'suv' : 'kamyonet', x, z, turn, 1, tint);
   }
   for (const q of GRAVEL_LOTS) { // left anyhow on a gravel plot
     const b = bbox(q.ring); if (q.van) { put(q.van.x, q.van.z, 2.4); sg.add(q.van.x, q.van.z, q.van.x, q.van.z, stalls.push(q.van.x, q.van.z, q.van.yaw, 1.5, 3.4) / 5 - 1); }
