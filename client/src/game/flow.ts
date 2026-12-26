@@ -1,16 +1,22 @@
-import { clamp } from './math';
+import { clamp, wrap } from './math';
 import { SPECS } from './specs';
 import { goLeft, goWait, type Junction } from './signals';
 import type { LoopGate } from './timetable';
-import { place, type Loop, type Spot } from './traffic';
+import { fastest, place, type Loop, type Spot } from './traffic';
 
 /** Something in the way: a player on foot, a vehicle of a player, another car. */
-export interface Blocker { x: number; z: number; r: number; vx: number; vz: number; /** Stands for good: may be passed. */ still: boolean; /** Traffic itself: one queues behind it. */ car?: boolean }
+export interface Blocker { x: number; z: number; r: number; vx: number; vz: number; /** Stands for good: may be passed. */ still: boolean; /** Traffic itself: one queues behind it. */ car?: boolean; /** Its number in the traffic. */ who?: number }
 
 /** m/s²: how drivers pull away, how they brake, and what they can do when something jumps in front of them. */
 export const PULL = 1.5;
 export const EASE = 2.5;
 export const HARD = 7.5;
+/** m/s²: no car ever gathers speed faster than this, whatever its timetable, another player or a stutter asks for. */
+export const PULL_MAX = 2.5;
+/** m/s it may move aside at. */
+const ASIDE = 1.5;
+/** Seconds in which a car that has only just come into sight may still be put where it belongs. */
+const FRESH = 1.5;
 /** Metres left to whatever one stops behind. */
 const GAP = 1.6;
 const HALF = 0.95;
@@ -34,10 +40,22 @@ export class Flow {
   /** Seconds it stays stopped after a knock. */
   stun = 0;
   braking = false;
+  /** The car of the traffic it waits for, -1 for anything else. */
+  by = -1;
+  /** Squeezes past that one until then, or drives on as if it were not there. */
+  before = { who: -1, until: 0, through: false };
   /** Held up by a player, not by a light or the queue before it. */
   odd = false;
   /** Server time up to which it has driven, s. */
   private last = NaN;
+  /** Seconds that it is still to fall behind, bit by bit: somebody else saw it held up. */
+  owe = 0;
+  /** What was last shown: when, the time of the timetable, m/s, metres aside and m/s sideways. */
+  private was = NaN;
+  private shown = NaN;
+  pace = 0;
+  private aside = 0;
+  private drift = 0;
   private readonly here: Spot = { x: 0, z: 0, yaw: 0, v: 0, bridge: false };
   private readonly probe: Spot = { x: 0, z: 0, yaw: 0, v: 0, bridge: false };
 
@@ -57,11 +75,64 @@ export class Flow {
     this.last = now;
   }
   reset(): void {
-    this.lag = this.side = this.wait = this.stun = 0;
+    this.lag = this.side = this.wait = this.stun = this.owe = 0;
+    this.by = -1;
     this.u = NaN;
     this.rate = 1;
     this.braking = false;
     this.last = NaN;
+  }
+
+  /** Out of sight: may be anywhere next time. */
+  unseen(): void {
+    this.was = NaN;
+  }
+  /** m/s it really does, as it was last shown. */
+  moves(p: Spot): number {
+    return Number.isNaN(this.was) ? p.v * this.rate : this.pace;
+  }
+  /** Nobody has seen lately where it was. */
+  fresh(now: number): boolean {
+    return !(now - this.was < FRESH);
+  }
+  /**
+   * The last word on every car in sight, whoever has moved it: from one picture to the next it goes forwards, no faster than its
+   * street allows, and gathers and loses speed as a car can. What it is not allowed becomes delay.
+   */
+  tame(now: number, l: Loop): void {
+    const dt = now - this.was;
+    if (dt === 0) return;
+    const fresh = this.fresh(now);
+    this.was = now;
+    const want = now - this.lag;
+    const from = this.shown;
+    this.shown = want;
+    const s1 = second(l, want);
+    const v1 = speed(l, s1);
+    if (fresh) {
+      this.pace = v1 * this.rate;
+      this.aside = this.side;
+      this.drift = 0;
+      return;
+    }
+    // Sideways it starts softly as well.
+    const over = Math.min(ASIDE, Math.abs(this.drift) + PULL_MAX * dt);
+    this.drift = clamp((this.side - this.aside) / dt, -over, over);
+    this.side = this.aside += this.drift * dt;
+    const s0 = second(l, from);
+    const w = (want < from ? -apart(l, want, from) : apart(l, from, want)) / dt;
+    const low = Math.max(0, this.pace - HARD * dt);
+    const most = Math.min(fastest(l.kind) * 1.1, Math.max(speed(l, s0), v1, this.u || 0) * 1.12 + 0.3);
+    const high = Math.max(low, Math.min(most, this.pace + PULL_MAX * dt));
+    // After a stutter `w` is the middle of it, and the speed at its end counts.
+    const end = dt > 0.1 && w >= low && w <= high ? 2 * w - this.pace : w;
+    this.pace = clamp(end, low, high);
+    // Rounding, and a road that bends a little between two samples.
+    if (w >= low - 0.25 && w <= high + 0.25) return;
+    this.shown = from + along(l, from, this.pace * dt);
+    this.lag = Math.max(0, now - this.shown);
+    this.rate = clamp(this.pace / Math.max(0.5, speed(l, second(l, this.shown))), 0, 1);
+    this.u = this.pace;
   }
 
   /**
@@ -101,6 +172,7 @@ export class Flow {
     let still = false;
     /** Something of a player's is in the way, not a light or the queue before it. */
     let odd = false;
+    this.by = -1;
     /** The light would let it go on although its timetable has it stand here. */
     let free = false;
     const s = second(l, t - this.lag);
@@ -127,6 +199,7 @@ export class Flow {
       hard = q.hard;
       still = q.still;
       odd = q.odd && q.speed <= safe;
+      if (q.speed < 0.5 && q.speed <= safe) this.by = q.who;
       safe = Math.min(safe, q.speed);
     }
     const wish = Math.min(v0, safe, this.side < -0.2 ? 4.5 : Infinity);
@@ -137,7 +210,7 @@ export class Flow {
     if (safe < 0.3 && this.u < 0.3) this.wait += h;
     else if (safe > 3) this.wait = Math.max(0, this.wait - h * 0.5);
     // A car left in the lane is passed after a while, a person is given more time; back into the lane only behind it.
-    const out = this.side < -0.05 ? this.beside(blockers) : this.wait > (still ? 2.5 : 8) && open && odd;
+    const out = this.side < -0.05 ? this.beside(blockers) : this.wait > (still ? 2.5 : 8) && open && odd && this.straight(l, t - this.lag);
     this.side += clamp((out ? -2.9 : 0) - this.side, -1.2 * h, 1.2 * h);
 
     this.odd = odd;
@@ -154,14 +227,14 @@ export class Flow {
   }
 
   /** The highest speed at which there is still room to stop, and whether calm braking is no longer enough. */
-  private look(t: number, l: Loop, blockers: readonly Blocker[]): { speed: number; hard: boolean; still: boolean; odd: boolean } {
+  private look(t: number, l: Loop, blockers: readonly Blocker[]): { speed: number; hard: boolean; still: boolean; odd: boolean; who: number } {
     const half = SPECS[l.kind].length / 2;
     const reach = half + 7 + this.u + (this.u * this.u) / (2 * EASE);
     const { x: hx, z: hz } = this.here;
     const [hs, hc] = [Math.sin(this.here.yaw), Math.cos(this.here.yaw)];
     // Beside the rear or behind: driving on does not hurt them.
     const close = blockers.filter((b) => Math.hypot(b.x - hx, b.z - hz) < reach + b.r + 3 && -(b.x - hx) * hs - (b.z - hz) * hc > 0.3);
-    const r = { speed: Infinity, hard: false, still: false, odd: false };
+    const r = { speed: Infinity, hard: false, still: false, odd: false, who: -1 };
     if (!close.length) return r;
     const found = new Set<Blocker>();
     const p = this.probe;
@@ -186,11 +259,17 @@ export class Flow {
         let speed = gap <= 0 ? 0 : Math.sqrt(vb * vb + 2 * EASE * 0.7 * gap);
         // One second of distance to whoever drives in front.
         if (vb > 1) speed = Math.min(speed, Math.max(0, vb + (gap - vb) * 0.7));
-        if (speed < r.speed) (r.speed = speed), (r.still = b.still), (r.odd = !b.car);
+        if (speed < r.speed) (r.speed = speed), (r.still = b.still), (r.odd = !b.car), (r.who = b.who ?? -1);
         if (this.u > vb && (this.u * this.u - vb * vb) / (2 * Math.max(0.2, gap)) > EASE * 1.3 && (this.u > 1.5 || gap <= 0)) r.hard = true;
       }
     }
     return r;
+  }
+
+  /** Nobody pulls out before a bend: beside its lane a car would be flung round it. */
+  private straight(l: Loop, at: number): boolean {
+    for (const d of [8, 16, 24]) if (Math.abs(wrap(place(l, at + along(l, at, d), this.probe).yaw - this.here.yaw)) > 0.5) return false;
+    return true;
   }
 
   /** Is something that stands in the lane still next to the car or right ahead? */
@@ -235,6 +314,34 @@ function into(l: Loop, i: number, s: number): number {
   const u = clamp((s - l.t[i]!) / T, 0, 1);
   return (piece(l, i) * ((v0 * u + ((v1 - v0) * u * u) / 2) * 2)) / (v0 + v1);
 }
+/** Speed of the timetable at a second of the loop. */
+function speed(l: Loop, s: number): number {
+  const i = sample(l, s);
+  const T = l.t[i + 1]! - l.t[i]!;
+  return T < 1e-6 ? l.v[i + 1]! : l.v[i]! + (l.v[i + 1]! - l.v[i]!) * clamp((s - l.t[i]!) / T, 0, 1);
+}
+/** Metres driven between two moments of the timetable; the end of the loop may lie between them. */
+function apart(l: Loop, from: number, to: number): number {
+  if (to - from >= l.period) return Infinity;
+  const [a, b] = [second(l, from), second(l, to)];
+  return a <= b ? metres(l, a, b) : metres(l, a, l.period) + metres(l, 0, b);
+}
+/** Seconds of the timetable until it is `d` metres further on than at moment `at`; a wait that begins there is not used up. */
+function along(l: Loop, at: number, d: number): number {
+  if (d < 1e-6) return 0;
+  const s = second(l, at);
+  const n = l.t.length - 1;
+  let i = sample(l, s);
+  let left = d + into(l, i, s);
+  let laps = 0;
+  for (let k = 0; k < 2 * n; k++) {
+    const long = piece(l, i);
+    if (left <= long) break;
+    left -= long;
+    if (++i === n) (i = 0), laps++;
+  }
+  return Math.max(0, laps * l.period + reachedAt(l, i, left) - s);
+}
 /** Metres between two seconds of a loop. */
 function metres(l: Loop, from: number, to: number): number {
   const [a, b] = [sample(l, from), sample(l, to)];
@@ -255,6 +362,10 @@ function further(l: Loop, s: number, d: number, g: LoopGate): number {
     if (long < 1e-4 && l.t[i + 1]! <= g.a + 0.01) return l.t[i]!;
   }
   if (i >= l.t.length - 1) return l.period;
+  return reachedAt(l, i, left);
+}
+/** Second at which it is `left` metres beyond sample `i`. */
+function reachedAt(l: Loop, i: number, left: number): number {
   const [v0, v1] = [l.v[i]!, l.v[i + 1]!];
   const T = l.t[i + 1]! - l.t[i]!;
   const f = piece(l, i) > 1e-4 ? left / piece(l, i) : 0;
@@ -270,10 +381,10 @@ export interface Eye { id: number; x: number; z: number }
 /** What the others are told about a car that is held up: number, seconds behind, share of its speed (%), cm beside the lane. */
 export type Held = [car: number, lag: number, rate: number, side: number];
 
-/** Cars this close to a player look where they drive. */
-export const AWARE = 190;
 /** Cars are drawn up to here. */
 export const DRAWN = 330;
+/** Cars this close to a player look where they drive: all that he can see. */
+export const AWARE = DRAWN;
 /** Further away from everybody than this a car may take up its timetable again: nobody sees it leap. */
 export const UNSEEN = DRAWN + 15;
 
@@ -288,21 +399,38 @@ export class Street {
   private readonly told = new Map<number, Told>();
   private readonly own = new Set<number>();
   private spoke = 0;
+  private turn = 0;
+  /** Where the own player was last, and when he came there out of the blue: then everything around him is new to him. */
+  private stood: { x: number; z: number; at: number } | null = null;
+  private landed = -Infinity;
+  private readonly soon: Spot = { x: 0, z: 0, yaw: 0, v: 0, bridge: false };
   constructor(readonly cars: readonly Mover[], private readonly lights: readonly Junction[] = []) {}
 
   /** `me` is 0 while nobody plays here. `skip`: cars that are not out, or that a player has taken. */
   step(now: number, dt: number, me: number, eyes: readonly Eye[], blockers: readonly Blocker[], skip: (i: number) => boolean): void {
     this.own.clear();
     const near: number[] = [];
+    const eye = eyes.find((e) => e.id === me);
+    const was = this.stood;
+    if (!was !== !eye || (was && eye && (Math.hypot(was.x - eye.x, was.z - eye.z) > 40 || !(now - was.at < FRESH)))) this.landed = now;
+    this.stood = eye ? { x: eye.x, z: eye.z, at: now } : null;
+    const arriving = now - this.landed < FRESH;
     for (let i = 0; i < this.cars.length; i++) {
       const c = this.cars[i]!;
       if (skip(i)) {
         c.flow.reset();
+        c.flow.unseen();
         continue;
       }
-      place(c.loop, c.flow.reached(now), c.spot);
+      this.put(c, c.flow.reached(now));
       let best = Infinity;
-      for (const e of eyes) best = Math.min(best, Math.hypot(e.x - c.spot.x, e.z - c.spot.z));
+      let mine = Infinity;
+      for (const e of eyes) {
+        const d = Math.hypot(e.x - c.spot.x, e.z - c.spot.z);
+        best = Math.min(best, d);
+        if (e.id === me || !me) mine = Math.min(mine, d);
+      }
+      if (arriving || mine > DRAWN) c.flow.unseen();
       const told = this.told.get(i);
       if (told && now - told.at > 2) this.told.delete(i);
       if (c.flow.lag > LATE_MAX) c.flow.lag = LATE_MAX;
@@ -317,7 +445,15 @@ export class Street {
         continue;
       }
       // Late already when it came to me; the one who saw it before has told me.
-      if (heard && !(c.flow.lag > 0.05) && heard.lag > 0.05) (c.flow.lag = heard.lag), (c.flow.side = heard.side);
+      if (heard && !(c.flow.lag > 0.05) && heard.lag > 0.05) {
+        if (c.flow.fresh(now)) (c.flow.lag = heard.lag), (c.flow.side = heard.side);
+        else c.flow.owe = heard.lag - c.flow.lag;
+      }
+      if (c.flow.owe > 0) {
+        const part = Math.min(c.flow.owe, 0.4 * clamp(dt, 0, 1));
+        c.flow.owe -= part;
+        c.flow.lag += part;
+      }
       // Mine, or nobody else speaks of it.
       this.own.add(i);
       if (best <= AWARE) near.push(i);
@@ -325,16 +461,21 @@ export class Street {
     }
     for (const i of near) {
       const c = this.cars[i]!;
-      c.flow.update(now, c.loop, this.ahead(i, near, blockers), this.open(c), this.lights);
+      c.flow.update(now, c.loop, this.ahead(now, i, near, blockers), this.open(c), this.lights);
     }
     for (let i = 0; i < this.cars.length; i++) {
       const c = this.cars[i]!;
       if (skip(i)) continue;
-      place(c.loop, now - c.flow.lag, c.spot);
-      if (!c.flow.side) continue;
-      c.spot.x += Math.cos(c.spot.yaw) * c.flow.side;
-      c.spot.z -= Math.sin(c.spot.yaw) * c.flow.side;
+      c.flow.tame(now, c.loop);
+      this.put(c, now - c.flow.lag);
     }
+  }
+
+  /** Where it is by its timetable, and as far beside its lane as it has pulled out. */
+  private put(c: Mover, at: number): void {
+    place(c.loop, at, c.spot);
+    c.spot.x += Math.cos(c.spot.yaw) * c.flow.side;
+    c.spot.z -= Math.sin(c.spot.yaw) * c.flow.side;
   }
 
   private nearer(a: number, b: number, at: Spot, eyes: readonly Eye[]): boolean {
@@ -346,17 +487,16 @@ export class Street {
     return p < q - 0.5 || (p < q + 0.5 && a < b);
   }
 
-  /** What another player's computer says about a car is taken over; the difference is closed without a leap where it is small. */
+  /** What another player's computer says about a car is taken over; the difference is closed while it drives, by a leap only as long as nobody has seen it. */
   private follow(c: Mover, t: Told, now: number, dt: number): void {
     const f = c.flow;
-    const want = t.lag + clamp(now - t.at, 0, 2) * (1 - t.rate);
-    // As held up as over there, so that it stands when it stands there; what is left is made up while it drives, never backwards.
-    const held = (1 - t.rate) * dt;
-    const off = want - f.lag - held;
-    // In a queue the seconds change without a metre: then it can be taken over at once.
-    const p = place(c.loop, now - Math.max(0, want), { ...c.spot });
-    const apart = Math.hypot(p.x - c.spot.x, p.z - c.spot.z);
-    f.lag = apart > 12 || (apart < 0.4 && Math.abs(off) > 0.3) ? Math.max(0, want) : f.lag + held + clamp(off, -0.1 * dt, t.rate * dt);
+    const want = Math.max(0, t.lag + clamp(now - t.at, 0, 2) * (1 - t.rate));
+    // Compared in metres, not in seconds: whoever goes over a light with others skips a wait, and is a minute less late at the same place.
+    const at = f.reached(now);
+    const ahead = f.fresh(now) || now - want >= at ? 0 : apart(c.loop, now - want, at);
+    // In front of where it should be it drives slowly until that has come up; behind, `tame` lets it catch up a little.
+    f.lag = ahead < 0.05 ? want : Math.max(0, now - at - along(c.loop, at, c.spot.v * t.rate * 0.4 * Math.max(0, dt)));
+    f.owe = 0;
     f.side += (t.side - f.side) * Math.min(1, dt * 3);
     f.rate = t.rate;
     f.u = c.spot.v * t.rate;
@@ -365,7 +505,7 @@ export class Street {
   }
 
   /** The cars that count for car `i`, and everything the players have put on the street. */
-  private ahead(i: number, near: readonly number[], blockers: readonly Blocker[]): Blocker[] {
+  private ahead(now: number, i: number, near: readonly number[], blockers: readonly Blocker[]): Blocker[] {
     const c = this.cars[i]!;
     const { x, z, yaw } = c.spot;
     const [fx, fz] = [-Math.sin(yaw), -Math.cos(yaw)];
@@ -382,15 +522,60 @@ export class Street {
       if (!late && !otherLate) continue;
       const along = dx * fx + dz * fz;
       const same = Math.cos(o.spot.yaw - yaw);
-      if (along < 0.5 || same < -0.5) continue;
-      // Crossing: the one who is on time goes first, then the lower number; nobody waits for ever.
-      if (same < 0.5 && (!late || (otherLate && i < j) || along > 15 || c.flow.wait > 4)) continue;
-      const v = Number.isNaN(o.flow.u) ? o.spot.v : o.flow.u;
+      if (late && along > -9 && same > -0.5) this.merging(now, i, j, along, same, dx * fz - dz * fx, list);
+      // Oncoming ones have their own lane, unless one is just passing something.
+      if (along < 0.5 || (same < -0.5 && o.flow.side > -0.8 && c.flow.side > -0.8)) continue;
+      const v = o.flow.moves(o.spot);
+      // Crossing: the one who is on time goes first, then the lower number. Whoever stands in the way already is waited for by all.
+      if (Math.abs(same) < 0.5 && (along > 15 || (v > 0.5 && (!late || (otherLate && i < j))))) continue;
+      const go = this.goes(now, i, j);
+      if (go === 'through') continue;
       const [ox, oz] = [-Math.sin(o.spot.yaw), -Math.cos(o.spot.yaw)];
       const back = SPECS[o.loop.kind].length / 2 - HALF;
-      for (const f of [-back, back]) list.push({ x: o.spot.x + ox * f, z: o.spot.z + oz * f, r: HALF, vx: ox * v, vz: oz * v, still: false, car: true });
+      for (const f of [-back, back]) list.push({ x: o.spot.x + ox * f, z: o.spot.z + oz * f, r: go ? HALF - 0.45 : HALF, vx: ox * v, vz: oz * v, still: false, car: true, who: j });
     }
     return list;
+  }
+
+  /**
+   * Cars that wait for each other in a ring would stand there for ever: they squeeze past each other, and where there is no room even for
+   * that, the one with the lowest number drives on after a while.
+   */
+  private goes(now: number, i: number, j: number): 'past' | 'through' | null {
+    const f = this.cars[i]!.flow;
+    if (f.before.who === j && now < f.before.until && (f.before.through || f.wait < 10)) return f.before.through ? 'through' : 'past';
+    if (f.wait < 1.5 || f.by !== j) return null;
+    let k = j;
+    let low = i;
+    for (let n = 0; n < 8 && k !== i && k >= 0; n++) (low = Math.min(low, k)), (k = this.cars[k]!.flow.by);
+    if (k !== i) return null;
+    f.before = { who: j, until: now + 8, through: f.wait >= 10 && low === i };
+    return f.before.through ? 'through' : 'past';
+  }
+
+  /**
+   * Car `j` beside or before car `i`, which is late, may be about to come into its lane: `i` sees it where it will be in a moment. A car
+   * on time goes first, then the one in front, then the lower number.
+   */
+  private merging(now: number, i: number, j: number, along: number, same: number, across: number, list: Blocker[]): void {
+    const [c, o] = [this.cars[i]!, this.cars[j]!];
+    // Behind or before it in the same lane.
+    if (Math.abs(across) < 1.3 && same > 0.85) return;
+    const first = o.flow.lag <= 0.2 ? true : same > 0.7 && Math.abs(along) > 2 ? along > 0 : j < i;
+    const v = o.flow.moves(o.spot);
+    if (!first || v < 0.5) return;
+    const at = now - o.flow.lag;
+    const rate = clamp(v / Math.max(0.5, o.spot.v), 0, 1);
+    const half = SPECS[o.loop.kind].length / 2 - HALF;
+    const p = this.soon;
+    // From the side it is let past; beside each other one falls in behind it.
+    const w = same > 0.85 ? v : 0;
+    for (const s of [0.7, 1.4, 2.1, 2.8, 3.5]) {
+      place(o.loop, at + s * rate, p);
+      const [sin, cos] = [Math.sin(p.yaw), Math.cos(p.yaw)];
+      for (const f of [-half, half]) list.push({ x: p.x - sin * f, z: p.z - cos * f, r: HALF, vx: -sin * w, vz: -cos * w, still: false, car: true, who: j });
+    }
+    void c;
   }
 
   /** Is the other half of the street free for passing? */
@@ -398,9 +583,10 @@ export class Street {
     if (c.flow.wait < 2) return true;
     const [fx, fz] = [-Math.sin(c.spot.yaw), -Math.cos(c.spot.yaw)];
     return !this.cars.some((o) => {
-      if (o === c || Math.abs(o.spot.x - c.spot.x) > 45 || Math.abs(o.spot.z - c.spot.z) > 45 || Math.cos(o.spot.yaw - c.spot.yaw) > -0.5) return false;
+      if (o === c || Math.abs(o.spot.x - c.spot.x) > 95 || Math.abs(o.spot.z - c.spot.z) > 95 || Math.cos(o.spot.yaw - c.spot.yaw) > -0.5) return false;
       const along = (o.spot.x - c.spot.x) * fx + (o.spot.z - c.spot.z) * fz;
-      return along > -4 && along < 40 && Math.abs((o.spot.x - c.spot.x) * fz - (o.spot.z - c.spot.z) * fx) < 7;
+      // It takes about seven seconds to get past and back.
+      return along > -4 && along < 25 + o.flow.moves(o.spot) * 7 && Math.abs((o.spot.x - c.spot.x) * fz - (o.spot.z - c.spot.z) * fx) < 7;
     });
   }
 
@@ -413,7 +599,11 @@ export class Street {
       const f = this.cars[i]!.flow;
       if (f.lag > 0.05 || f.side) list.push([i, Math.round(f.lag * 100) / 100, Math.round(f.rate * 100), Math.round(f.side * 100)]);
     }
-    return list.length ? list.slice(0, HELD_MAX) : null;
+    if (list.length <= HELD_MAX) return list.length ? list : null;
+    // More than one message holds: by turns, so that each is told before the others forget it.
+    const from = this.turn % list.length;
+    this.turn = from + HELD_MAX;
+    return [...list, ...list].slice(from, from + HELD_MAX);
   }
   /** Only what the teller can see from where he is counts, and no more delay than a car can really have. Of two tellers the nearer one is right. */
   hear(at: number, list: readonly Held[], teller: Eye | null): void {

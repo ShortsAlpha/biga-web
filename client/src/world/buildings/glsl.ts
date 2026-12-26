@@ -169,7 +169,7 @@ export const FRAG_MAP = /* glsl */ `
     vec2 q = vec2(fract(uvt.x), uvt.y); t = sub4(q, variant, layer, dx, dy); col = tint * t.rgb; diffuseColor.a = t.a; gloss = 0.2;
   }
   #ifdef CUT
-  { float mip = log2(max(length(dx), length(dy)) * 256.0 + 1.0); diffuseColor.a *= 1.0 + max(mip - 1.0, 0.0) * 0.35; }
+  { float mip = log2(max(length(dx), length(dy)) * 256.0 + 1.0); if (layer == NET_LAYER && mip > 1.6) diffuseColor.a = step(fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), t.a * 1.15); else diffuseColor.a *= 1.0 + max(mip - 1.0, 0.0) * 0.35; } // uzaktaki file taneli, yarı saydam
   #endif
   if (dot(rel, rel) > 1e-5) gNw = bend(N, rel);
   gEmis = vec3(0.0);

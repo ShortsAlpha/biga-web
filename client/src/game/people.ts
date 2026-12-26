@@ -26,11 +26,13 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
     along(r.p, len / 2, mid);
     if (!border.contains(mid.x, mid.z, 15)) return;
     const near = zone(mid.x, mid.z);
-    const w = len * (near === 'carsi' ? 22 : near === 'merkez' ? 1 : 0.12) * (r.car ? 1 : 1.8) * (Math.hypot(mid.x - center.x, mid.z - center.z) < 350 ? 1.6 : 1);
+    // An asphalted walk is there for going for a walk.
+    const w = len * (!r.car && r.surface === 'asphalt' ? 7 : near === 'carsi' ? 22 : near === 'merkez' ? 1 : 0.12) * (r.car ? 1 : 1.8) * (Math.hypot(mid.x - center.x, mid.z - center.z) < 350 ? 1.6 : 1);
     if (r.car) {
       // Without a pavement along the very edge, not on the street.
       const off = r.sidewalk > 0 ? r.w / 2 + r.sidewalk * 0.5 : r.w / 2 + 0.55;
-      sides.push({ road, off, weight: w }, { road, off: -off, weight: w });
+      const bare = r.w / 2 + 0.55;
+      sides.push({ road, off: r.side === -1 ? bare : off, weight: w }, { road, off: -(r.side === 1 ? bare : off), weight: w });
     } else sides.push({ road, off: r.w * 0.22, weight: w }, { road, off: -r.w * 0.22, weight: w });
   });
   const sums: number[] = [];

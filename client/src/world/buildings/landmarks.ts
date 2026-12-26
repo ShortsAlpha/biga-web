@@ -12,7 +12,8 @@ import { planShop } from './shopPlan';
 import { shop } from './shops';
 import { FONT, putText } from './text';
 
-export interface Ctx { o: Out; P: Prep; lod: number; places: Place[]; hAt: (x: number, z: number) => number; solidRing: (p: number[]) => void; onRoad: (x: number, z: number) => boolean }
+export interface Ctx { o: Out; P: Prep; lod: number; places: Place[]; hAt: (x: number, z: number) => number; solidRing: (p: number[]) => void; onRoad: (x: number, z: number) => boolean; /** Yalnız tools/dikim.mjs verir: bitkiler ve bahçe zeminleri buraya yazılır, model çizmez. */ dik?: Dikim }
+export interface Dikim { on(id: string, f: Frame, W: number, yoksa: number): number; agac(kind: string, x: number, z: number, h: number, r: number, kirec: boolean): void; cali(kind: string, x: number, z: number, r: number, h: number, yaw: number): void; zemin(tip: string, p: number[]): void }
 export const TAU = Math.PI * 2;
 const HONEY: RGB = [244, 212, 172];
 export const IRON: RGB = [34, 33, 32];

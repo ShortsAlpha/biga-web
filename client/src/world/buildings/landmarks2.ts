@@ -352,29 +352,6 @@ const BORDO: RGB = [122, 26, 42];
 const edahan = townHotel({ floors: 6, fh: 2.95, gf: 4, wall: { layer: 'ASHLAR', col: [236, 218, 184] }, ground: { layer: 'ASHLAR', col: [226, 204, 166] }, awn: BORDO, name: 'EDAHAN OTEL', blade: 'EDAHAN OTEL', bay: 2.9, arch: [206, 180, 136], gold: [228, 186, 84], flags: 3, side: 'MOTOLUX' }, 0.88, -0.48);
 const camlik = townHotel({ floors: 5, fh: 2.95, gf: 3.8, wall: { layer: 'PLASTER', col: [250, 249, 244] }, ground: { layer: 'ASHLAR', col: [230, 210, 174] }, awn: BORDO, name: 'BİGA ÇAMLIK OTEL', blade: 'OTEL', bay: 2.6, arch: [206, 180, 136], gold: [228, 186, 84] }, 0.88, -0.48);
 
-// ---------------------------------------------------------------- İlyas Bayram Stadyumu: tek yanlı kapalı tribün, karşısında alçak soyunma binası
-function tribun(c: Ctx): void {
-  const { o, lod } = c, g = o.solid, f = Frame.edge(1047.6, -431.2, 1084.8, -486.8), L = f.len, y = c.P.y0, rows = lod === 2 ? 4 : 10, D = 7.6, step = D / rows, rise = 3.6 / rows, seat: RGB[] = [[34, 58, 122], [240, 240, 238]]; // dış yön sahaya bakar; basamaklar geriye yükselir
-  const wl: Surf = { layer: 'PLASTER', col: [236, 234, 228] }; f.box(g, 0, L, y - 1, y + 1.3, -0.25, 0.04, { layer: 'PLASTER', col: [236, 234, 228] }, 'uB');
-  for (let r = 0; r < rows; r++) { const d = -r * step, h = y + 1.1 + (r + 1) * rise; f.box(g, 0, L, y - 1, h, d - step, d, { layer: 'FLAT', col: [196, 194, 188] }, 'uB'); if (lod < 2) { const n = lod ? 9 : 27, s = L / n; for (let k = 0; k < n; k++) if (lod || k % 9 !== 4) f.box(g, k * s + 0.12, (k + 1) * s - 0.12, h, h + 0.32, d - step + 0.08, d - step + 0.42, col(seat[(lod ? k : Math.floor(k / 9) + (r > 4 ? 1 : 0)) % 2]!), 'uB'); } }
-  const T = y + 8.6; f.box(g, 0, L, y - 1, T - 0.4, -D - 0.3, -D, wl, 'u'); const back = Frame.at(f.p(L / 2, 0, -D - 0.3)[0], f.p(L / 2, 0, -D - 0.3)[2], -f.tx, -f.tz); back.rect(g, -L / 2, L / 2, y - 1, T - 0.4, 0.01, wl); for (const [a, b] of [[0, 0.25], [L - 0.25, L]] as const) f.box(g, a, b, y - 1, T - 0.4, -D, -3.5, wl, 'uB');
-  // germe örtü: açıklık başına kabarık iki yüzlü membran, altında uzay kafes, açık mavi-gri kolonlar
-  const P4 = f.p.bind(f), mem: Surf = { layer: 'MEMBRANE', col: [250, 246, 234] }, bays = 7, bw = (L + 1) / bays, nu = lod === 2 ? 2 : lod ? 4 : 8, nv = lod === 2 ? 1 : 3, stl = col([232, 234, 232]), d0 = 2.2, d1 = -D - 1.4;
-  const h = (u: number, v: number) => T - 0.5 + 1.9 * Math.sin(Math.PI * u) * (0.55 + 0.45 * v) + v * 1.5; for (let b = 0; b < bays; b++) for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const Q = (iu: number, iv: number): V3 => P4(-0.5 + (b + iu / nu) * bw, h(iu / nu, iv / nv), d1 + ((d0 - d1) * iv) / nv), A = Q(i, j + 1), B = Q(i + 1, j + 1), C = Q(i + 1, j), E = Q(i, j); g.quad(A, B, C, E, mem); g.quad(B, A, E, C, { ...mem, ao: 0.96 }); }
-  const rod = (a: V3, b: V3, w = 0.05) => { const dy = Math.abs(a[1] - b[1]) > 0.02; for (const s of [1, -1]) { const q = (p: V3, e: number): V3 => (dy ? [p[0] + f.tx * e * s, p[1], p[2] + f.tz * e * s] : [p[0], p[1] + e, p[2]]); if (dy) g.quad(q(a, -w), q(b, -w), q(b, w), q(a, w), stl); else if (s > 0) g.quad(q(a, -w), q(b, -w), q(b, w), q(a, w), stl); else g.quad(q(b, -w), q(a, -w), q(a, w), q(b, w), stl); } };
-  for (let b = 0; b <= bays; b++) { const u = -0.5 + b * bw, uu = Math.max(0.2, Math.min(L - 0.2, u)); for (const d of [-D + 0.4, -3.2]) { const p = P4(uu, 0, d); lathe(g, p[0], p[2], [[0.17, y], [0.17, T - 0.7]], lod ? 6 : 10, col([164, 188, 206])); } if (lod === 2) continue; const m = lod ? 4 : 8; for (let i = 0; i < m; i++) { const a = d1 + ((d0 - d1) * i) / m, e = d1 + ((d0 - d1) * (i + 1)) / m, t0 = T - 0.55 + (1.5 * i) / m, t1 = T - 0.55 + (1.5 * (i + 1)) / m; f.box(g, uu - 0.05, uu + 0.05, t0 - 0.9, t0 - 0.8, a, e, stl, 'B'); const A = P4(uu, t0 - 0.85, a), B = P4(uu, t1, e), C = P4(uu, t0, a), G = P4(uu, t1 - 0.85, e); if (i % 2) { g.quad(P4(uu, A[1] - 0.05, a), P4(uu, B[1] - 0.05, e), P4(uu, B[1] + 0.05, e), P4(uu, A[1] + 0.05, a), stl); g.quad(P4(uu, B[1] - 0.05, e), P4(uu, A[1] - 0.05, a), P4(uu, A[1] + 0.05, a), P4(uu, B[1] + 0.05, e), stl); } else { g.quad(P4(uu, C[1] - 0.05, a), P4(uu, G[1] - 0.05, e), P4(uu, G[1] + 0.05, e), P4(uu, C[1] + 0.05, a), stl); g.quad(P4(uu, G[1] - 0.05, e), P4(uu, C[1] - 0.05, a), P4(uu, C[1] + 0.05, a), P4(uu, G[1] + 0.05, e), stl); } } }
-  if (lod < 2) { rod(P4(-0.5, T + 0.75, d0), P4(L + 0.5, T + 0.75, d0), 0.1); for (let k = 0; k < 14; k++) { const a = (k * L) / 14, e = ((k + 1) * L) / 14; rod(P4(a, T + (k % 2 ? 0.75 : -0.1), d0 - 0.05), P4(e, T + (k % 2 ? -0.1 : 0.75), d0 - 0.05)); } rod(P4(-0.5, T - 0.1, d0), P4(L + 0.5, T - 0.1, d0), 0.06); }
-  grid(c, back, -L / 2 + 0.5, L / 2 - 0.5, y + 3.6, 3.2, 1, { bay: 5, w: 3, h: 1.1, sill: 1.3, win: 'WIN_ANTH', wall: wl, glass: [92, 120, 146], seed: 3 }); sign(c, back, 'İLYAS BAYRAM STADYUMU', 0, y + 3.6, 0.7, L * 0.5, 0.05, [30, 60, 130]);
-  if (lod < 2) for (let i = 0; i < 3; i++) entrance(c, back, -L / 3 + (i * L) / 3, y, 3, 2.5, 0.02, [120, 124, 128], [226, 228, 228], 1.2, false);
-  // caddeye karşı iki sıra lacivert-beyaz sponsor panosu
-  const ads = ['KURTOĞLU', 'PETEK AKARYAKIT', 'KORKMAZ', 'BİGAM', 'BİGA OTOMOTİV', 'ÇAKIROĞULLARI', 'DOSTLAR TARIM', 'METİN', 'PROFİM'], bp = back.p(0, 0, 9), bf = Frame.at(bp[0], bp[2], -f.tx, -f.tz), n = 9, aw = 6, NV: RGB = [26, 44, 104];
-  for (let i = 0; i < n; i++) { const a = -(n * aw) / 2 + i * aw, p = bf.p(a + aw / 2, 0, 0); if (c.onRoad(p[0], p[2])) continue; const yy = c.hAt(p[0], p[2]); for (const e of [a + 0.1, a + aw - 0.1]) bf.box(g, e - 0.06, e + 0.06, yy - 0.4, yy + 4.7, -0.1, 0.02, col([150, 156, 160]), 'uB'); for (let r = 0; r < 2; r++) { const nv = (i + r) % 2 === 0; bf.box(g, a + 0.15, a + aw - 0.15, yy + 0.9 + r * 1.9, yy + 2.65 + r * 1.9, 0, 0.06, col(nv ? NV : [246, 246, 246]), 'B'); if (lod < 2) { const crest = (i + r * 4) % 3 === 2; putText(o.text, bf, crest ? 'BİGA SPOR' : ads[(i + r * 5) % 9]!, a + aw / 2, yy + 1.5 + r * 1.9, crest ? 0.62 : 0.5, aw - 0.9, 0.08, { font: FONT.kalin, col: nv ? [255, 255, 255] : NV }); } } c.solidRing(xz(bf.p(a, 0, -0.12), bf.p(a, 0, 0.08), bf.p(a + aw, 0, 0.08), bf.p(a + aw, 0, -0.12))); }
-  c.solidRing(xz(P4(0, 0, -D - 0.3), P4(0, 0, 0), P4(L, 0, 0), P4(L, 0, -D - 0.3)));
-  // dört projektör direği
-  for (const [x, z] of [[1052, -412], [1110, -379], [1122, -523], [1181, -487]] as const) { const h = c.hAt(x, z), a = Math.atan2(1116 - x, -450 - z), e = Frame.at(x, z, Math.cos(a), -Math.sin(a)); lathe(g, x, z, [[0.3, h - 0.5], [0.13, h + 24]], lod ? 6 : 10, col([176, 180, 182])); e.box(g, -1.8, 1.8, h + 22.6, h + 25, -0.15, 0.1, col([150, 154, 156]), 'B'); if (!lod) for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) e.rect(g, -1.6 + i * 0.85, -0.95 + i * 0.85, h + 22.8 + j * 1.1, h + 23.7 + j * 1.1, 0.13, board([250, 250, 236])); c.solidRing(circle(x, z, 0.5, 6)); }
-}
-function soyunma(c: Ctx): void { const { P } = c, y = P.y0, w: Surf = { layer: 'PLASTER', col: [240, 236, 226] }; edgesOf(P).forEach((f, e) => { f.rect(c.o.solid, 0, f.len, botOf(P), y + 0.3, 0, w); grid(c, f, 0, f.len, y + 0.3, 3.2, 1, { bay: 3.2, w: 1.5, h: 1.1, sill: 1.4, win: 'WIN_PVC', wall: w, seed: e }); }); pitched(c, P.p, y + 3.5, 0.6, 0.3, { layer: 'TILE', col: hex(P.b.rc) }, w); }
-
 // ---------------------------------------------------------------- Atatürk Kültür Merkezi: ortada yeşil ayna camlı silindir, bej panelli kanatlar, yamalı renkli köşe kuleleri
 /** Yazıyı silindir yüzeyine harf harf dizer; mid = yazının ortasındaki açı. */
 export function arcText(c: Ctx, x: number, z: number, R: number, mid: number, y: number, cap: number, s: string, cc: RGB): void {
@@ -468,20 +445,6 @@ function ataturkLisesi(c: Ctx): void {
   const f = E[F]!, m = f.len / 2; entrance(c, f, m, y + 0.2, 4, 2.7, 0.05, [40, 44, 50], [36, 96, 186], 2.6); sign(c, f, 'BİGA ATATÜRK ANADOLU LİSESİ', m, y + H + 0.1, 0.7, Math.min(24, f.len - 2), 0.05, [24, 24, 26]);
   const L = f.len; for (const [a, b] of [[0.4, 3.4], [L - 3.4, L - 0.4]] as const) { for (let i = 1; i <= 4; i++) f.box(g, a, b, y + i * fh - 0.2, y + i * fh - 0.1, 0.1, 1.9, col([70, 72, 76]), 'B'); if (lod === 2) { f.rect(g, a, b, y, y + H, 0.12, col([90, 90, 88])); continue; } for (let i = 0; i < 4; i++) { const yy = y + i * fh; f.pic(c.o.cut, a, b, yy, yy + fh, 1.9, { layer: 'GRILLE', mode: MODE.SUBREP, variant: 3, col: IRON }, 2); for (const u of [a, b]) { const p = f.p(u, 0, 0.1), q = f.p(u, 0, 1.9); Frame.edge(p[0], p[2], q[0], q[2]).pic(c.o.cut, 0, 1.8, yy, yy + fh, 0, { layer: 'GRILLE', mode: MODE.SUBREP, variant: 3, col: IRON }, 1); } const u0 = i % 2 ? b : a, u1 = i % 2 ? a : b; if (i < 4) { const A = f.p(Math.min(u0, u1), yy + (u0 < u1 ? 0 : fh - 0.15), 1.7), B = f.p(Math.max(u0, u1), yy + (u0 < u1 ? fh - 0.15 : 0), 1.7), C = f.p(Math.max(u0, u1), B[1], 0.9), D = f.p(Math.min(u0, u1), A[1], 0.9); g.quad(A, B, C, D, col([96, 98, 102])); g.quad(B, A, D, C, col([96, 98, 102], 0.7)); } } c.solidRing(xz(f.p(a, 0, 0), f.p(a, 0, 1.9), f.p(b, 0, 1.9), f.p(b, 0, 0))); }
 }
-/** Yeni çarşı blokları (veride e22, e23, e24): gri panel, pas rengi yatay bantlar, camlı teras korkuluğu; ebebek, Migros, DeFacto. */
-const carsiBlogu = (name: string, bg: RGB, fg: RGB, totem: boolean) => (c: Ctx): void => {
-  const { P, lod, o } = c, g = o.solid, y = P.y0, E = edgesOf(P), front = P.b.front[0] ?? 0, gr: Surf = { layer: 'PANEL', col: [150, 154, 158] }, rust: Surf = { layer: 'PANEL', col: [158, 82, 48] }, fl = Math.max(2, P.b.f), fh = (P.b.h - 0.9) / fl, H = fl * fh;
-  E.forEach((f, e) => {
-    const M = f.len, on = e === front; f.rect(g, 0, M, botOf(P), y + 0.1, 0, { ...gr, ao: 0.7 }); f.rect(g, 0, M, y + 0.1, y + H, 0, gr); for (let h = 1; h <= fl; h++) f.box(g, -0.1, M + 0.1, y + h * fh - 0.75, y + h * fh, 0, 0.35, rust);
-    if (e !== (front + 2) % P.n) { const n = Math.max(2, Math.round(M / (on ? 4.4 : 7))), s = M / n; for (let h = 0; h < fl; h++) for (let k = 0; k < n; k++) { const b = y + h * fh + (h ? 0.5 : 0.1), t = y + (h + 1) * fh - 0.8; if (on && !h && lod < 2) { if (!k) vitrin(c, f, 0.2, M - 0.2, b, t, 0.04, name === 'MİGROS' ? 'S_MARKET2' : 'S_CLOTHES2', [44, 48, 52], n, 0.06, M | 0); } else if (on || k % 2 === 0) f.rect(g, k * s + 0.2, (k + 1) * s - 0.2, b, t, 0.04, { layer: 'CURTAIN', col: [96, 108, 118], variant: k + h }); } }
-    if (on) { const m = M / 2, yy = y + fh - 0.9; f.box(g, m - 5.5, m + 5.5, yy, yy + 1.5, 0.3, 0.55, board(bg)); const B = brandOf(name.toLocaleLowerCase('tr-TR')); if (lod < 2 && B) brandRow(o, f, B, m, yy + 0.75, 1.5, 10, 0.58, fg, bg, lod); }
-    if (lod < 2) f.box(g, 0, M, y + H, y + H + 1.05, -0.12, -0.06, { layer: 'WHITE', mode: MODE.SIGN, variant: 1, col: [150, 176, 186] }, 'B');
-  });
-  const T = tris(P.p); flatPoly(g, T.pts, T.t, y + H, { layer: 'FLAT', col: [186, 184, 178] }); if (!totem || lod === 2) return;
-  const F = E[front]!, p = F.p(F.len - 4, 0, Math.min(6, P.room[front]! - 1)); if (P.room[front]! < 2 || c.onRoad(p[0], p[2])) return; const yy = c.hAt(p[0], p[2]), t = Frame.at(p[0], p[2], -F.tz, F.tx), b = Frame.at(p[0], p[2], F.tz, -F.tx);
-  t.box(g, -0.25, 0.25, yy - 0.3, yy + 6, -0.12, 0.12, col([90, 94, 98]), 'B'); t.box(g, -1.5, 1.5, yy + 6, yy + 8, -0.2, 0.2, board(bg), 'B'); for (const e of [t, b]) putText(o.text, e, name, 0, yy + 6.7, 0.62, 2.7, 0.23, { font: FONT.kalin, col: fg, lit: 0.01 }); c.solidRing(circle(p[0], p[2], 0.35, 6));
-};
-
 // ---------------------------------------------------------------- Yaya üst geçidi, trafo merkezi, güney Çan'daki çeşmeli meydan
 /** İki nokta arasında çelik çubuk: birbirine dik iki şerit (uzakta tek), iki yüzlü. */
 export function bar(c: Ctx, a: V3, b: V3, w: number, s: Surf): void {
@@ -810,7 +773,6 @@ export const LANDMARKS2: Record<string, (c: Ctx) => void> = {
   w1323975862: inonuBlok,
   w1323976200: edahan,
   w1323975960: camlik,
-  m1eeda47134: tribun,
   w1558304165: kulturMerkezi,
   m37632eb75b: shell,
   m4c93180943: shellMarket,
@@ -819,9 +781,6 @@ export const LANDMARKS2: Record<string, (c: Ctx) => void> = {
   w1420850976: acil,
   w573340491: royalHastanesi,
   w1420705750: ataturkLisesi, // + hastane önündeki yaya üst geçidi
-  e22: carsiBlogu('ebebek', [28, 142, 214], [255, 255, 255], false),
-  e23: carsiBlogu('MİGROS', [255, 122, 0], [255, 255, 255], true),
-  e24: carsiBlogu('DeFacto', [250, 250, 248], [24, 24, 28], true),
   mc0dcbf376f: trafoMerkezi,
   w1323973263: canCesmesi, // yanındaki meydanda çeşme
   w1558304163: otogar,
@@ -846,5 +805,4 @@ export const LANDMARKS2: Record<string, (c: Ctx) => void> = {
   e16: balikcilar,
   m6b4b7b9bf7: d200Gecidi,
   w1202747366: petrolOfisi,
-  m03f2e67a27: soyunma,
 };

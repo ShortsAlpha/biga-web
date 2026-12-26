@@ -70,11 +70,11 @@ export function groundMaterial(t: GroundTextures, o: { paint?: boolean; far?: { 
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VERT_HEAD}${o.far ? 'uniform sampler2D uMask; attribute vec2 tile;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vLay=lay.x; vUse=lay.yzw; vRun=run; vWn=normal; vWp=(modelMatrix*vec4(transformed,1.0)).xyz;${o.far ? ' if(tile.x>=0.0&&texelFetch(uMask,ivec2(tile+.5),0).r>.5) transformed=vec3(0.0,-9999.0,0.0);' : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_HEAD}${LAMP_GLSL}`).replace('#include <map_fragment>', o.far ? FRAG_FAR : FRAG)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nfloat gLamp=1.;\n${FRAG_HEAD}${LAMP_GLSL}`).replace('#include <map_fragment>', o.far ? FRAG_FAR : FRAG)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;')
       .replace('#include <normal_fragment_maps>', 'if(dot(gSlope.xy,gSlope.xy)>1e-5){ vec3 wn=normalize(vWn),px=gPx,py=gPy; float det=gDx.x*gDy.y-gDy.x*gDx.y; if(abs(det)>1e-11){ vec3 T=(px*gDy.y-py*gDx.y)/det,B=(py*gDx.x-px*gDy.x)/det; T/=max(1.,length(T)); B/=max(1.,length(B)); normal=normalize((viewMatrix*vec4(normalize(wn+T*gSlope.x+B*gSlope.y),0.)).xyz); } }')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAo; reflectedLight.indirectSpecular*=gAo*gAo; reflectedLight.directDiffuse*=mix(1.,gAo,.35);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*lampLight(vWp,.8);');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*lampLight(vWp,.8*gLamp);');
   };
   m.customProgramCacheKey = () => 'zemin' + (o.far ? 'uzak' : ''); return m;
 }

@@ -137,6 +137,8 @@ export function schedule(t: Track, phase: number, period: number, book: Book, ya
   const entries: { list: Booking[]; b: Booking }[] = [];
   const gates: { gate: Gate; stop: number; from: number }[] = [];
   let low = 0;
+  /** Halts are drawn out with everything else where the round has no lights. */
+  let slack = 1;
   for (const gate of t.gates) {
     const j = book.junctions[gate.j]!;
     const g0 = gate.at;
@@ -227,7 +229,7 @@ export function schedule(t: Track, phase: number, period: number, book: Book, ya
     const bridge = own ? new Uint8Array(m) : NONE;
     let k = 0;
     for (let i = 0; i <= to; i++) {
-      const stay = i < n ? (t.halts.get(i) ?? 0) + (holds.get(i) ?? 0) : 0;
+      const stay = i < n ? (t.halts.get(i) ?? 0) * slack + (holds.get(i) ?? 0) : 0;
       for (let twice = stay ? 2 : 1; twice--; k++) {
         (st[k] = stay && !twice ? T[i]! + stay : T[i]!), (sx[k] = t.x[i]!), (sz[k] = t.z[i]!), (sv[k] = V[i]!);
         if (own) bridge[k] = t.bridge[i]!;
@@ -252,6 +254,7 @@ export function schedule(t: Track, phase: number, period: number, book: Book, ya
     if (!t.gates.length) {
       const q = T[n]! / period;
       for (let i = 0; i <= n; i++) (V[i] = V[i]! * q), (T[i] = T[i]! / q);
+      slack = 1 / q;
     } else {
       if (b - a < 20) return null;
       const keep = V.slice();
@@ -279,6 +282,8 @@ export function schedule(t: Track, phase: number, period: number, book: Book, ya
       q(quick);
     }
   }
+  // What the last piece has to take up is rounding, nothing more.
+  if (Math.abs(T[n]! - period) > 0.05) return null;
   // The end is the beginning again.
   if (Math.abs(V[0]! - V[n]!) > 0.08) return null;
   // Two lights close together may ask for more than brakes can do.

@@ -2,9 +2,13 @@
 import { camii, LANDMARKS, type Ctx } from './landmarks';
 import { LANDMARKS2 } from './landmarks2';
 import { MEYDAN } from './meydan';
-import { SITES } from './sites';
+import { DOGANKENT } from './dogankent';
+import { EVLER } from './evler';
+import { CARSI } from './carsi';
+import { VILLALAR } from './villalar';
+import { STADYUM } from './stadyum';
 import type { Prep } from './prep';
 
 export function landmarkFor(P: Prep): ((c: Ctx) => void) | null {
-  return LANDMARKS[P.b.id] ?? LANDMARKS2[P.b.id] ?? MEYDAN[P.b.id] ?? SITES[P.b.id] ?? (P.b.kind === 'mosque' ? camii : null);
+  return CARSI[P.b.id] ?? VILLALAR[P.b.id] ?? STADYUM[P.b.id] ?? LANDMARKS[P.b.id] ?? LANDMARKS2[P.b.id] ?? MEYDAN[P.b.id] ?? DOGANKENT[P.b.id] ?? EVLER[P.b.id] ?? (P.b.kind === 'mosque' ? camii : null);
 }

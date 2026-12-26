@@ -1,7 +1,9 @@
 import type { Road } from '@shared/world';
 import { bbox, clamp, Grid, hash2, inPoly, lineAt, lineLen, polyDist, rng, segDist } from './geo';
+import { BENCHES_ALONG, HEDGES, LAMPS_ALONG, OPEN, ROWS, TOPIARY } from './dogankent';
 import { junctionAt, JUNCTIONS, measure, PLANTED } from './kavsak';
 import { KERB } from './kerbs';
+import { bare, flood, FLOOD_BOX, inGrounds, MASTS, MAST_H, PLANTING } from './stadyum';
 import { BUS_LOT, BUS_STOPS, DRESSED_MEDIANS, DUR_SIGNS, EXTRA_LIGHTS, FENCED, GRAVEL_LOTS, KEEP_CLEAR, KEEP_OUT, GROVES, LANDMARKS, PLACED, PLACED_TREES, PATCHES, railOf, SQUARE_LAWNS, TAXIS, TREE_ROWS, WIDE_STREETS } from './places';
 import { Mesh } from './chunk';
 import { L, type MeshData } from './layers';
@@ -53,7 +55,7 @@ export function buildLayout(s: Surface): Layout {
   // Placed things keep their distance
   const pg = new Grid(8), pp: number[] = [];
   let byHand = false; const kept = bbox(KEEP_CLEAR);
-  const crowded = (x: number, z: number, r: number) => { if (!byHand && x > kept[0] && x < kept[2] && z > kept[1] && z < kept[3] && inPoly(x, z, KEEP_CLEAR)) return true; for (const i of pg.near(x - r - 3, z - r - 3, x + r + 3, z + r + 3)) if (Math.hypot(pp[i * 3]! - x, pp[i * 3 + 1]! - z) < r + pp[i * 3 + 2]!) return true; return false; };
+  const crowded = (x: number, z: number, r: number) => { if (!byHand && x > kept[0] && x < kept[2] && z > kept[1] && z < kept[3] && inPoly(x, z, KEEP_CLEAR)) return true; if (!byHand && (inGrounds(x, z) || bare(x, z))) return true; for (const i of pg.near(x - r - 3, z - r - 3, x + r + 3, z + r + 3)) if (Math.hypot(pp[i * 3]! - x, pp[i * 3 + 1]! - z) < r + pp[i * 3 + 2]!) return true; return false; };
   const put = (x: number, z: number, r: number) => { pg.add(x - r, z - r, x + r, z + r, pp.push(x, z, r) / 3 - 1); };
   const inBay = (x: number, z: number) => s.bays.some((b) => inPoly(x, z, b));
   const free = (x: number, z: number, r: number, road = 0.3, clearWall = r) => {
@@ -69,6 +71,7 @@ export function buildLayout(s: Surface): Layout {
   for (const q of KEEP_OUT) put(q.x, q.z, q.r);
   for (const [sp, x, z, h, r] of PLANTED) { plant(sp, x, z, { h, r, own: true }); put(x, z, 0.5); } for (const j of JUNCTIONS) put(j.x, j.z, j.r + 1); // the traced junction has its own plants, and signals.ts fills its island
   for (const q of PLACED_TREES) { plant(q.kind, q.x, q.z, { h: q.h, r: q.r, kirec: q.kirec ?? false }); put(q.x, q.z, 0.8); }
+  for (const q of PLANTING) { plant(q.kind, q.x, q.z, { h: q.h, r: q.r, own: true }); put(q.x, q.z, 0.6); } // round the stadium
   for (const q of PLACED) { const y = s.groundAt(q.x, q.z, s.h(q.x, q.z) + 0.5) + s.lift(q.x, q.z); add(q.kind, q.x, q.z, q.yaw ?? 0, 1, q.tint ?? 0xffffff, y + (q.dy ?? 0)); put(q.x, q.z, 0.4); if (q.kind === 'cift') lights.push(q.x - Math.sin(q.yaw ?? 0) * 0.9, y + 6.4, q.z - Math.cos(q.yaw ?? 0) * 0.9); }
   const durs: { x: number; z: number }[] = []; for (const q of DUR_SIGNS) { // on the right of the street that ends there, facing whoever arrives
     let best = 14, at: { x: number; z: number; yaw: number } | null = null;
@@ -78,6 +81,7 @@ export function buildLayout(s: Surface): Layout {
     }
     if (at) { add('dur', at.x, at.z, at.yaw); put(at.x, at.z, 0.4); durs.push(at); }
   }
+  for (const [x, z] of MASTS) lights.push(x, s.groundAt(x, z) + MAST_H + 1.6, z);
   for (const q of EXTRA_LIGHTS) lights.push(q.x, s.groundAt(q.x, q.z) + q.h, q.z);
   // --- hand-made places before anything generated
   for (const m of LANDMARKS) {
@@ -88,12 +92,12 @@ export function buildLayout(s: Surface): Layout {
   for (const m of s.medians) if (m.road && DRESSED_MEDIANS.includes(m.road.name ?? '')) { // low black fence, lamps with arms, palms and clipped cypresses in turn
     let lamp1 = 26, n = 0; for (let i = 0; i < m.w.length - 1; i++) {
       const x = m.p[i * 2]!, z = m.p[i * 2 + 1]!, dx = m.p[i * 2 + 2]! - x, dz = m.p[i * 2 + 3]! - z, l = Math.hypot(dx, dz) || 1, zn = s.zoneAt(x, z); lamp1 += 4; if (!inPlay(x, z) || !zn || m.w[i]! < 0.9 || s.near(x, z).c < 0.4 || underDeck(x, z, 1.5)) continue;
-      if (m.w[i]! > 1.3) for (const g of [-1, 1]) for (const t of [0.2, 0.57, 0.94]) { const o = g * (m.w[i]! / 2 - 0.24), px = x + dx * t - (dz / l) * o, pz = z + dz * t + (dx / l) * o; if (s.near(px, pz).c > 0.12) add('parmaklik', px, pz, Math.atan2(-dz, dx)); }
+      if (m.w[i]! > 1.3 && x < 1150) for (const g of [-1, 1]) for (const t of [0.2, 0.57, 0.94]) { const o = g * (m.w[i]! / 2 - 0.24), px = x + dx * t - (dz / l) * o, pz = z + dz * t + (dx / l) * o; if (s.near(px, pz).c > 0.12) add('parmaklik', px, pz, Math.atan2(-dz, dx)); }
       if (crowded(x, z, 0.5)) continue; if (lamp1 >= 36) { add('dortlu', x, z, Math.atan2(-dx, -dz)); put(x, z, 0.5); lamp1 = 0; const yaw = Math.atan2(-dx, -dz), y = s.groundAt(x, z); for (const g of [-2.2, 2.2]) lights.push(x + Math.cos(yaw) * g, y + 10, z - Math.sin(yaw) * g); continue; }
       if (i % 2) continue; const w = n++ % 4; if (w === 0) plant('palmiye', x, z, { h: 3.4 + R() * 2, r: 1.5 }); else add(w === 2 ? 'katmer' : R() < 0.5 ? 'sarmal' : 'top', x, z, R() * 6, 0.95 + R() * 0.25); put(x, z, 0.7);
     }
   }
-  for (const m of s.medians) { let t = 5; for (let i = 0; i < m.w.length; i++) { t += 4; const x = m.p[i * 2]!, z = m.p[i * 2 + 1]!; if (t < (m.cut ? 5 : 9) || m.w[i]! < 1.1 || s.near(x, z).c < 0.45 || crowded(x, z, 0.5) || underDeck(x, z, 1) || !inPlay(x, z)) continue; const zn = s.zoneAt(x, z); if (!zn) continue; if (m.cut) add(R() < 0.55 ? 'sarmal' : 'top', x, z, R() * 6, 0.9 + R() * 0.25); else if (zn === 2 || m.road?.cls === 'primary') plant('palmiye', x, z, { h: 2.4 + R() * 1.4, r: 1.1 + R() * 0.4 }); else plant('fidan', x, z); put(x, z, 0.5); t = 0; } }
+  for (const m of s.medians) { let t = 5; for (let i = 0; i < m.w.length; i++) { t += 4; const x = m.p[i * 2]!, z = m.p[i * 2 + 1]!; if (t < (m.cut ? 5 : 9) || m.w[i]! < 1.1 || s.near(x, z).c < 0.45 || crowded(x, z, 0.5) || underDeck(x, z, 1) || !inPlay(x, z)) continue; const zn = s.zoneAt(x, z); if (!zn) continue; if (m.cut) add(R() < 0.55 ? 'sarmal' : 'top', x, z, R() * 6, 0.9 + R() * 0.25); else if (s.quarter(x, z)) plant(z < -1200 && z > -1292 ? 'fistikcami' : hash2(z, x) < 0.6 ? 'akasya' : 'akcaagac', x, z, z < -1200 && z > -1292 ? { h: 8 + R() * 3, r: 2.6 + R() * 0.8, kirec: true } : { h: 4 + R() * 2.5, r: 1.6 + R() * 0.7, kirec: true }); else if (zn === 2 || m.road?.cls === 'primary') plant('palmiye', x, z, { h: 2.4 + R() * 1.4, r: 1.1 + R() * 0.4 }); else plant('fidan', x, z); put(x, z, 0.5); t = 0; } }
 
   for (const m of s.medians) if (m.cut) for (const g of [-1, 1]) for (let i = 0; i < m.w.length - 1; i++) { const ax = m.p[i * 2]!, az = m.p[i * 2 + 1]!, dx = m.p[i * 2 + 2]! - ax, dz = m.p[i * 2 + 3]! - az, l = Math.hypot(dx, dz) || 1, o = g * (m.w[i]! / 2 - 0.22); for (const t of [0.25, 0.75]) { const x = ax + dx * t - (dz / l) * o, z = az + dz * t + (dx / l) * o; if (s.near(x, z).c > 0.05) add('parmaklik', x, z, Math.atan2(-dz, dx)); } }
   // --- fenced parks: low wall, red and white posts; open where paths and streets go in
@@ -145,7 +149,7 @@ export function buildLayout(s: Surface): Layout {
     for (let i = 0, n = 0; i < 160 && n < q.cars; i++) { const x = b[0] + R() * (b[2] - b[0]), z = b[1] + R() * (b[3] - b[1]), yaw = (R() < 0.6 ? 0.1 : 1.6) + (R() - 0.5) * 0.7, m = stalls.length, l = bays.length; stall(x, z, yaw, q.ring, 1); if (stalls.length > m) n++; bays.length = l; }
   }
   for (const a of areas) {
-    if (a.kind !== 'parking' || !inPlay(a.p[0]!, a.p[1]!)) continue; const z0 = s.zoneAt((a.bb[0] + a.bb[2]) / 2, (a.bb[1] + a.bb[3]) / 2), fill = z0 === 2 ? 0.58 : z0 === 1 ? 0.38 : 0.22, n = a.p.length; // busy in the centre, but never full
+    if (a.kind !== 'parking' || !inPlay(a.p[0]!, a.p[1]!)) continue; const z0 = s.zoneAt((a.bb[0] + a.bb[2]) / 2, (a.bb[1] + a.bb[3]) / 2), fill = s.quarter((a.bb[0] + a.bb[2]) / 2, (a.bb[1] + a.bb[3]) / 2) ? 0.62 : z0 === 2 ? 0.58 : z0 === 1 ? 0.38 : 0.22, n = a.p.length; // busy in the centre, but never full
     if (inPoly(BUS_LOT.x, BUS_LOT.z, a.p)) { // village buses in long rows, with lanterns and trees between them
       driveSlots(a.p);
       const e = longest(a.p), dx = e[0], dz = e[1], yaw = Math.atan2(-dx, -dz) + Math.PI / 2, cx = BUS_LOT.x, cz = BUS_LOT.z;
@@ -223,6 +227,15 @@ export function buildLayout(s: Surface): Layout {
     for (const [x, z] of [[342.5, 133.6], [344.5, 133.6], [346.5, 133.6]] as const) if (free(x, z, 0.2)) add('bayrak', x, z, 0.6);
   }
 
+  // --- Doğankent and the walk along the road to Çan: rows of trees, the clipped hedge, lamps and benches (dogankent.ts)
+  for (const q of HEDGES) for (let t = 0.75, L = lineLen(q); t < L; t += 1.45) { const [x, z, dx, dz] = lineAt(q, t); if (s.near(x, z).c > 1 && !crowded(x, z, 0.1)) add('cit', x, z, Math.atan2(-dz, dx)); }
+  for (const q of ROWS) for (let t = q.step / 2, L = lineLen(q.p), i = 0; t < L; t += q.step, i++) {
+    const [x0, z0, dx, dz] = lineAt(q.p, t), j = (hash2(i, q.step) - 0.5) * q.step * 0.35, x = x0 + dx * j, z = z0 + dz * j; if (s.near(x, z).c < 0.45 || crowded(x, z, 0.6) || s.passage(x, z, 0.4) || wall(x, z, 2) < 1.2 || pathAt(x, z, 1.9)) continue;
+    let u = hash2(x, z), sp = q.mix[0]![1]; for (const [w, k] of q.mix) { if (u < w) { sp = k; break; } u -= w; } const big = hash2(z, x); plant(sp, x, z, { h: q.h[0] + (q.h[1] - q.h[0]) * big, r: q.r * (0.8 + 0.4 * big), kirec: !!q.lime }); put(x, z, 0.9);
+  }
+  for (const [k, x, z, size] of TOPIARY) if (s.near(x, z).c > 0.5 && !crowded(x, z, 0.3)) { if (k === 'top') add(k, x, z, hash2(x, z) * 6, size); put(x, z, 0.7); }
+  for (const [what, list] of [['direk', LAMPS_ALONG], ['bank', BENCHES_ALONG]] as const) for (const q of list) for (let t = q.step / 2, L = lineLen(q.p); t < L; t += q.step) { const [x0, z0, dx, dz] = lineAt(q.p, t), x = x0 - dz * q.off, z = z0 + dx * q.off, yaw = Math.atan2(dz * q.off, -dx * q.off); if (s.near(x, z).c < 0.6 || crowded(x, z, 0.3)) continue; if (what === 'direk') lamp('kivrik', x, z, yaw); else { add('bank', x, z, yaw); put(x, z, 0.9); } }
+
   // --- trees: the surveyed ones, moved off anything they would stand in
   const speciesAt = (x: number, z: number): Species => {
     const n = hash2(Math.floor(x / 45), Math.floor(z / 45)), h = hash2(x, z), zn = s.zoneAt(x, z), a = areaAt(x, z, /^(park|cemetery|forest|grass|farmland)$/), of = (...q: [number, Species][]) => { let t = h; for (const [w, k] of q) { if (t < w) return k; t -= w; } return q[0]![1]; };
@@ -239,10 +252,11 @@ export function buildLayout(s: Surface): Layout {
     const sp = speciesAt(x, z);
     for (let i = 0; i < 13; i++) { const r = i ? (i < 7 ? 1.3 : 2.6) : 0, a = i * 1.047, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!free(px, pz, gap, 0.45, 0.9)) continue; const n = s.near(px, pz), room = wall(px, pz, 7) + 0.6, g = GROWN[sp], big = hash2(pz, px), r0 = g[2] + (g[3] - g[2]) * big, k = clamp(room / r0, 0.45, 1); plant(sp, px, pz, { h: (g[0] + (g[1] - g[0]) * big) * (0.45 + 0.55 * k), r: r0 * k, kirec: s.zoneAt(px, pz) === 2 && n.s < 6 && sp !== 'palmiye' }); put(px, pz, gap); return; } // crowns stay clear of walls
   };
-  for (let i = 0; i < d.trees.length; i += 2) tree(d.trees[i]!, d.trees[i + 1]!, 0.7);
+  const open = OPEN.map((p) => ({ p, b: bbox(p) })), kept0 = (x: number, z: number) => open.some(({ p, b }) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, p));
+  for (let i = 0; i < d.trees.length; i += 2) if (!kept0(d.trees[i]!, d.trees[i + 1]!)) tree(d.trees[i]!, d.trees[i + 1]!, 0.7);
   for (const a of areas) { // fill green areas that were surveyed only as outlines
     const per = a.kind === 'forest' ? 60 : a.kind === 'cemetery' ? 110 : a.kind === 'park' ? 230 : 0; if (!per) continue;
-    const n = Math.min(900, Math.round(((a.bb[2] - a.bb[0]) * (a.bb[3] - a.bb[1])) / per)); for (let i = 0; i < n; i++) { const x = a.bb[0] + R() * (a.bb[2] - a.bb[0]), z = a.bb[1] + R() * (a.bb[3] - a.bb[1]); if (inPoly(x, z, a.p) && !areaAt(x, z, /^(pitch|parking|plaza)$/)) tree(x, z, 2); }
+    const n = Math.min(900, Math.round(((a.bb[2] - a.bb[0]) * (a.bb[3] - a.bb[1])) / per)); for (let i = 0; i < n; i++) { const x = a.bb[0] + R() * (a.bb[2] - a.bb[0]), z = a.bb[1] + R() * (a.bb[3] - a.bb[1]); if (inPoly(x, z, a.p) && !areaAt(x, z, /^(pitch|parking|plaza)$/) && !kept0(x, z)) tree(x, z, 2); }
   }
 
   // --- reeds and scrub along soft water edges
@@ -252,7 +266,7 @@ export function buildLayout(s: Surface): Layout {
   }
 
   // --- rows of planes and maples along the road to Çan
-  for (const r of d.roads) if (r.cls === 'trunk' && !r.bridge && TREE_ROWS.includes(r.name ?? '')) for (let t = 4, L = lineLen(r.p); t < L; t += 9) { const [x, z, dx, dz] = lineAt(r.p, t), g = r.oneway === -1 ? -1 : 1, o = g * (r.w / 2 + 3.4), px = x - dz * o, pz = z + dx * o; if (inPlay(px, pz) && free(px, pz, 0.7, 1.2, 1.5)) { plant(R() < 0.72 ? 'cinar' : 'akcaagac', px, pz, { big: 0.25 + R() * 0.6 }); put(px, pz, 1.2); } }
+  for (const r of d.roads) if (r.cls === 'trunk' && !r.bridge && TREE_ROWS.includes(r.name ?? '')) for (let t = 4, L = lineLen(r.p); t < L; t += 9) { const [x, z, dx, dz] = lineAt(r.p, t), g = r.oneway === -1 ? -1 : 1, o = g * (r.w / 2 + 3.4), px = x - dz * o, pz = z + dx * o; if (inPlay(px, pz) && !kept0(px, pz) && free(px, pz, 0.7, 1.2, 1.5)) { plant(R() < 0.72 ? 'cinar' : 'akcaagac', px, pz, { big: 0.25 + R() * 0.6 }); put(px, pz, 1.2); } }
 
   // --- furniture on sidewalks
   const walkSide = (r: Road, t: number, g: number, off: number) => { const [x, z, dx, dz] = lineAt(r.p, t), o = g * (r.w / 2 + off); return { x: x - dz * o, z: z + dx * o, yaw: Math.atan2(dz * g, -dx * g) }; }; // yaw: looks away from the street
@@ -282,7 +296,7 @@ export function buildLayout(s: Surface): Layout {
     }
   }
   // --- benches and bins along park paths, flags at public buildings
-  for (const r of d.roads) if (!r.car && !r.bridge && /^(footway|pedestrian|path)$/.test(r.cls) && inPlay(r.p[0]!, r.p[1]!)) for (let t = 8, L = lineLen(r.p); t < L - 4; t += 19) {
+  for (const r of d.roads) if (!r.car && !r.bridge && r.surface !== 'asphalt' && /^(footway|pedestrian|path)$/.test(r.cls) && inPlay(r.p[0]!, r.p[1]!)) for (let t = 8, L = lineLen(r.p); t < L - 4; t += 19) {
     const g = R() < 0.5 ? 1 : -1, p = walkSide(r, t, g, 0.75); if (!areaAt(p.x, p.z, /^(park|plaza|grass)$/) || !free(p.x, p.z, 0.8, 0.4)) continue; const k: Kind = R() < 0.72 ? 'bank' : 'cop'; add(k, p.x, p.z, p.yaw + Math.PI); put(p.x, p.z, 0.9);
     const q = walkSide(r, t + 6, -g, 0.6); if (t % 38 < 19 && free(q.x, q.z, 0.3, 0.4)) lamp('lamba', q.x, q.z, 0);
   }
@@ -302,6 +316,7 @@ export function buildLayout(s: Surface): Layout {
     const tall = lights[i + 1]! - s.groundAt(lights[i]!, lights[i + 2]!, lights[i + 1]!), rad = tall > 9 ? 30 : tall > 7 ? 26 : 15, core = tall > 9 ? 13 : tall > 7 ? 10 : 7, gain = tall > 9 ? 0.6 : tall > 7 ? 0.85 : 1; const cx = (lights[i]! - g.minX) / cell - 0.5, cz = (lights[i + 2]! - g.minZ) / cell - 0.5, k = rad / cell;
     for (let q = Math.max(0, Math.ceil(cz - k)); q <= Math.min(h - 1, cz + k); q++) for (let p = Math.max(0, Math.ceil(cx - k)); p <= Math.min(w - 1, cx + k); p++) { const e = (Math.hypot(p - cx, q - cz) * cell) / rad; if (e < 1) acc[q * w + p]! += (gain * (1 - e * e) ** 2) / (1 + ((e * rad) / core) ** 2) ** 1.5; }
   }
+  { const [x0, z0, x1, z1] = FLOOD_BOX; for (let q = Math.max(0, Math.ceil((z0 - g.minZ) / cell)); q < Math.min(h, (z1 - g.minZ) / cell); q++) for (let p = Math.max(0, Math.ceil((x0 - g.minX) / cell)); p < Math.min(w, (x1 - g.minX) / cell); p++) acc[q * w + p]! += flood(g.minX + (p + 0.5) * cell, g.minZ + (q + 0.5) * cell); } // floodlights on the pitch
   const data = new Uint8Array(w * h); for (let i = 0; i < data.length; i++) data[i] = Math.min(255, acc[i]! * 255);
   const lines = new Mesh(); // each stall line in three pieces so that it follows the ground
   for (let i = 0; i < bays.length; i += 4) {

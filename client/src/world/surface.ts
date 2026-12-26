@@ -1,7 +1,9 @@
 import type { Road, WorldData } from '@shared/world';
 import { bbox, clamp, Grid, inPoly, lerp, lineAt, lineLen, polyDist, resample, segDist, smooth } from './geo';
+import { COBBLED, GREENS, inQuarter, TWO_BANDS } from './dogankent';
 import { junctionAt, JUNCTIONS, kerbAt, measure } from './kavsak';
 import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, MEDIAN_TOWN, PLAZA_RUN, RAMP, rampAt, ROUND } from './kerbs';
+import { standLift } from './stadyum';
 import { ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
 
 /** Where the ground is. One description of terrain, kerbs, river channel and bridge decks, used by the mesh worker, by physics and by placement. */
@@ -327,15 +329,15 @@ export class Surface {
 
   private buildChannels() {
     // River pieces that continue one another are one channel, so that level and width change smoothly
-    const pieces = this.data.water.filter((w) => lineLen(w.p) >= 8).map((w) => ({ p: w.p.slice(), river: w.w > 8, prof: (w as { profile?: Profile }).profile})), chains: { p: number[]; river: boolean; parts: { len: number; prof?: Profile }[] }[] = [];
+    const pieces = this.data.water.filter((w) => lineLen(w.p) >= 8).map((w) => ({ p: w.p.slice(), river: w.w > 8, ditch: w.w > 6 && w.w <= 8, prof: (w as { profile?: Profile }).profile})), chains: { p: number[]; river: boolean; ditch: boolean; parts: { len: number; prof?: Profile }[] }[] = [];
     for (const w of pieces) {
       const len = lineLen(w.p), last = chains.find((c) => c.river && w.river && Math.hypot(c.p[c.p.length - 2]! - w.p[0]!, c.p[c.p.length - 1]! - w.p[1]!) < 1.5);
-      if (last) { last.p.push(...w.p.slice(2)); last.parts.push({ len, prof: w.prof }); } else chains.push({ p: w.p, river: w.river, parts: [{ len, prof: w.prof }] });
+      if (last) { last.p.push(...w.p.slice(2)); last.parts.push({ len, prof: w.prof }); } else chains.push({ p: w.p, river: w.river, ditch: w.ditch, parts: [{ len, prof: w.prof }] });
     }
     for (const w of chains) {
       const river = w.river, step = river ? 5 : 4, p = resample(w.p, step), nx = normals(p), N = p.length / 2, L = lineLen(p), all = w.parts.reduce((a, b) => a + b.len, 0);
       const prof = Array.from({ length: N }, (_, i): Profile => { let s = (i / (N - 1)) * all; for (const q of w.parts) { if (s <= q.len + 0.01) return q.prof ?? riverProfile(p[i * 2]!, p[i * 2 + 1]!); s -= q.len; } return 'natural'; });
-      const V = prof.map((k) => (river ? SECTION[k] : BROOK)), num = (f: (v: Section, i: number) => number) => blur(V.map(f), 3), wet = num((v) => v.wet), off = blur(V.map((v, i) => v.sway * Math.sin(i * 0.31) * Math.sin(i * 0.13 + 1)), 1);
+      const V = prof.map((k) => (river ? SECTION[k] : w.ditch ? DITCH : BROOK)), num = (f: (v: Section, i: number) => number) => blur(V.map(f), 3), wet = num((v) => v.wet), off = blur(V.map((v, i) => v.sway * Math.sin(i * 0.31) * Math.sin(i * 0.13 + 1)), 1);
       const outer = num((v) => v.half); let top: number[] = []; for (let i = 0; i < N; i++) top.push(Math.min(...[-1, 0, 1].map((g) => this.h(p[i * 2]! + nx[i * 2]! * outer[i]! * g, p[i * 2 + 1]! + nx[i * 2 + 1]! * outer[i]! * g))));
       top = blur(top.map((_, i) => Math.min(...top.slice(Math.max(0, i - 5), i + 6))), 5); const down = top[N - 1]! < top[0]!; let m = Infinity; // water only runs downhill
       for (let q = 0; q < N; q++) { const i = down ? q : N - 1 - q; m = Math.min(m, top[i]!); top[i] = m; }
@@ -400,9 +402,17 @@ export class Surface {
     return q;
   }
   private junction(x: number, z: number) { for (const e of this.splitEnds) if ((x - e.x) ** 2 + (z - e.z) ** 2 < e.r * e.r) return true; return false; }
+  /** Width of the sidewalk on this side of a piece of road; some have one on one side only. */
+  private walkOf(k: number, x: number, z: number): number {
+    const o = k * 7, s = this.seg, w = s[o + 5]!, g = w ? this.data.roads[s[o + 6]!]!.side : 0; if (!g) return w; const dx = s[o + 2]! - s[o]!, dz = s[o + 3]! - s[o + 1]!; return (-(x - s[o]!) * dz + (z - s[o + 1]!) * dx) * g > 0 ? w : 0;
+  }
+  /** Paving of small pinkish blocks, see dogankent.ts. */
+  quarter(x: number, z: number) { return inQuarter(x, z); }
+  /** What the blocks of a street here look like, for the shader: 170 cobbles in fans, 145 two red bands, 130 one. */
+  blocks(x: number, z: number) { const r = this.roadAt(x, z).r, n = r < 0 ? '' : this.data.roads[r]!.name ?? ''; return COBBLED.includes(n) && x < 1458 ? 170 : TWO_BANDS.includes(n) ? 145 : 130; }
   near(x: number, z: number): Near {
     let c = 1e3, s = 1e3, pl = 1e3, sum = 0, all = 0;
-    for (const k of this.segs.at(x, z)) { const d = this.dist(k, x, z), w = this.seg[k * 7 + 5]!; if (d < c) c = d; if (w) { if (d - w < s) s = d - w; const q = 0.3 + Math.max(0, d), v = 1 / (q * q * q); sum += v; all += v * (this.high[k] ?? KERB); } }
+    for (const k of this.segs.at(x, z)) { const d = this.dist(k, x, z), w = this.walkOf(k, x, z); if (d < c) c = d; if (w) { if (d - w < s) s = d - w; const q = 0.3 + Math.max(0, d), v = 1 / (q * q * q); sum += v; all += v * (this.high[k] ?? KERB); } }
     if (c < 0 && this.cuts.size) { const q = this.inCut(x, z); if (q > 0) (c = q), (s = Math.min(s, -q)); } // side streets end at the strip
     for (let i = 0; i < this.plazas.length; i++) { const b = this.plazaBB[i]!; if (x > b[0] - 8 && x < b[2] + 8 && z > b[1] - 8 && z < b[3] + 8) pl = Math.min(pl, polyDist(x, z, this.plazas[i]!)); }
     for (const q of ROUNDABOUTS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.R + 8) { c = d < q.r + 2 ? q.r - d : Math.min(c, d - q.R); if (d < q.r) s = Math.min(s, -1); } }
@@ -413,15 +423,15 @@ export class Surface {
   walkAt(x: number, z: number) {
     let c = 1e3, s = 1e3, run = 0, main = false, bold = false, blue = false; const q = this.seg;
     for (const k of this.segs.at(x, z)) {
-      const o = k * 7; if (!q[o + 5]) continue; const d = this.dist(k, x, z); s = Math.min(s, d - q[o + 5]!); if (d >= c) continue; c = d;
-      const dx = q[o + 2]! - q[o]!, dz = q[o + 3]! - q[o + 1]!, l = Math.hypot(dx, dz) || 1; const r = this.data.roads[q[o + 6]!]!; main = YELLOW_KERBS.includes(r.name ?? '') && this.zoneAt(x, z) > 0 && !(x > GREY_KERBS[0] && x < GREY_KERBS[2] && z > GREY_KERBS[1] && z < GREY_KERBS[3]); bold = r.name === 'İstiklal Caddesi'; run = this.from[k]! + clamp(((x - q[o]!) * dx + (z - q[o + 1]!) * dz) / l, 0, l);
+      const o = k * 7, wide = this.walkOf(k, x, z); if (!wide) continue; const d = this.dist(k, x, z); s = Math.min(s, d - wide); if (d >= c) continue; c = d;
+      const dx = q[o + 2]! - q[o]!, dz = q[o + 3]! - q[o + 1]!, l = Math.hypot(dx, dz) || 1; const r = this.data.roads[q[o + 6]!]!; main = YELLOW_KERBS.includes(r.name ?? '') && (this.zoneAt(x, z) > 0 || this.quarter(x, z)) && !(x > GREY_KERBS[0] && x < GREY_KERBS[2] && z > GREY_KERBS[1] && z < GREY_KERBS[3]); bold = r.name === 'İstiklal Caddesi'; run = this.from[k]! + clamp(((x - q[o]!) * dx + (z - q[o + 1]!) * dz) / l, 0, l);
     }
     const j = junctionAt(x, z); if (j) { const m = measure(j, x, z); if (m.out > -0.5 && m.out < j.walk + 0.5 && m.out < c + 0.5) { c = m.out; s = m.out - j.walk; } const e = kerbAt(j, x, z); if (e) { run = e.run; main = e.tone > 128; blue = e.tone > 0 && e.tone < 128; } }
     return { c, s, run, main, bold, blue };
   }
   /** Shopping streets with their banded sidewalks, bollards and curled lamps. */
   coreAt(x: number, z: number) { if (this.zoneAt(x, z) !== 2) return false; if (x > CORE.minX && x < CORE.maxX && z > CORE.minZ && z < CORE.maxZ) return true; const r = this.roadAt(x, z); return r.r >= 0 && r.c < 5 && CORE_STREETS.includes(this.data.roads[r.r]!.name ?? '') && x < 740 && z > -720; }
-  redStrip(x: number, z: number) { return RED_STRIP.some((q) => Math.hypot(q.x - x, q.z - z) < q.r); }
+  redStrip(x: number, z: number) { return this.quarter(x, z) || RED_STRIP.some((q) => Math.hypot(q.x - x, q.z - z) < q.r); }
   /** Position on the nearest street: metres along it and to its right. */
   along(x: number, z: number) {
     let c = 1e3, run = 0, lat = 0, half = 0; const q = this.seg;
@@ -442,7 +452,7 @@ export class Surface {
   medianH(x: number, z: number, tol = 0): number {
     const j = junctionAt(x, z); if (j) { const m = measure(j, x, z); if (m.isle < tol) return ISLE[j.isles[m.k]!.kerb]; }
     for (const q of ROUNDABOUTS) if (Math.hypot(x - q.x, z - q.z) < q.r + tol) return ROUND;
-    let top = 0; const q = this.strip;
+    let top = 0; const q = this.strip; if (x > 1390 && x < 1712 && z < -865 && z > -1345) for (const g of GREENS) if (inPoly(x, z, g.p) || (tol > 0 && Math.abs(polyDist(x, z, g.p)) < tol)) return g.h;
     for (const k of this.strips.at(x, z)) { const o = k * 8, ax = q[o]!, az = q[o + 1]!, dx = q[o + 2]! - ax, dz = q[o + 3]! - az, l = Math.hypot(dx, dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / l; if (t < -0.03 - tol || t > l + 0.03 + tol) continue; const u = clamp(t / l, 0, 1); if (Math.abs((x - ax) * dz - (z - az) * dx) / l > lerp(q[o + 4]!, q[o + 5]!, u) + tol) continue; top = Math.max(top, lerp(q[o + 6]!, q[o + 7]!, u)); }
     return top;
   }
@@ -491,7 +501,7 @@ export class Surface {
   }
 
   /** How far a laid floor stands above the ground (platforms, steps); drawn by chunk.ts, walked on by everybody. */
-  lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return 0; for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
+  lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return standLift(x, z); for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
 
   roadNameAt(x: number, z: number): string | null {
     let b = 1e3, name: string | null = null; const s = this.named;
@@ -507,6 +517,8 @@ const SECTION: Record<Profile, Section> = {
   natural: { half: 13.5, wet: 4.4, west: 7, east: 7, berm: 1.7, level: 2.1, sway: 1 }, earth: { half: 14.5, wet: 2.3, west: 9, east: 9, berm: 2.1, level: 2.35, sway: 1.2 },
   canal: { half: 12, wet: 2.8, west: 0, east: 5.2, berm: 2.2, level: 2.5, sway: 0 }, walled: { half: 12, wet: 2.5, west: 0, east: 0, berm: 2.05, level: 2.45, sway: 0.7 }, reed: { half: 12, wet: 1.7, west: 0, east: 0, berm: 2.2, level: 2.5, sway: 4 },
 };
+/** The drainage canal north of Doğankent: straight earth banks, green water from side to side. */
+const DITCH: Section = { half: 5.4, wet: 3.7, west: 1.5, east: 1.5, berm: 1.05, level: 1.45, sway: 0 };
 const BROOK: Section = { half: 2.6, wet: 0.9, west: 1.2, east: 1.2, berm: 0.75, level: 0.95, sway: 0 };
 const zoneKey = (x: number, z: number) => Math.floor(x / 60) * 100003 + Math.floor(z / 60);
 const pad = (ax: number, az: number, bx: number, bz: number, r: number): [number, number, number, number] => [Math.min(ax, bx) - r, Math.min(az, bz) - r, Math.max(ax, bx) + r, Math.max(az, bz) + r];

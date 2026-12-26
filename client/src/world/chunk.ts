@@ -2,8 +2,11 @@ import type { Road } from '@shared/world';
 import earcut from 'three/src/extras/lib/earcut.js';
 import { clamp, Grid, hash2, inPoly, lineAt, lineLen, smooth } from './geo';
 import { L, type MeshData } from './layers';
+import { DIKIM_CIM, DIKIM_ZEMIN } from './dikim';
+import { EARTH, EDGES, FLOORS, GREENS, KERB_LINES } from './dogankent';
 import { JUNCTIONS, marks, measure } from './kavsak';
 import { FLOOR, GRAVEL_LOTS, PATCHES, PAVINGS, PLAZAS, RIM, ROUNDABOUTS, SQUARE_LAWNS } from './places';
+import { LINES } from './stadyum';
 import { gridCut, grow, op, toPaths, widen, type Paths } from './polygons';
 import { CAST, type Crossings, ISLE, MEDIAN_TOWN, PLAZA_RUN, rampShapes } from './kerbs';
 import { CELL, CHUNK, liftOf, type Median, type Surface } from './surface';
@@ -73,13 +76,15 @@ export class ChunkBuilder {
     let taken = C; const take = (p: Paths) => { const o = op('minus', p, taken); taken = op('union', taken, o); return o; };
     const lawns = squareNear ? op('minus', ring(SQUARE_LAWNS), C) : [];
     const sq = take(square), bays = take(ring(s.bays.filter(near))), bayWalk = take(ring(s.bayWalks.filter(near))), plaza = take(plazaAll), lowered = taken, strips: number[][] = [];
-    for (const q of s.medians) strips.push(...pieces(q, ox, oz, q.cut ? 0 : 0.3)); for (const j of big) strips.push(...j.isles.map((q) => q.p));
-    const median = take(isles.length ? op('union', ring(strips), isles) : ring(strips)), apron = big.length ? clip(grow(ring(big.map((j) => j.area)), JUNCTIONS[0]!.walk)) : []; let banket = clip(widen(roads.filter((r) => /^trunk/.test(r.cls)).map((r) => ({ p: line(r), half: r.w / 2 + (r.cls === 'trunk' ? 1.9 : 0.9) })))); if (apron.length) banket = op('minus', banket, apron); const shoulder = take(banket);
-    let walks = wide((r) => r.sidewalk > 0, (r) => r.w / 2 + r.sidewalk); if (apron.length) walks = op('union', walks, apron); const walk = take(walks);
-    const lawn = take(lawns);
+    for (const q of s.medians) strips.push(...pieces(q, ox, oz, q.cut ? 0 : 0.3)); for (const j of big) strips.push(...j.isles.map((q) => q.p)); for (const q of GREENS) if (near(q.p)) strips.push(q.p);
+    const median = take(isles.length ? op('union', ring(strips), isles) : ring(strips)), apron = big.length ? clip(grow(ring(big.map((j) => j.area)), JUNCTIONS[0]!.walk)) : []; let banket = clip(widen(roads.filter((r) => /^trunk/.test(r.cls) && !r.sidewalk).map((r) => ({ p: line(r), half: r.w / 2 + (r.cls === 'trunk' ? 1.9 : 0.9) })))); if (apron.length) banket = op('minus', banket, apron); const shoulder = take(banket);
+    let walks = wide((r) => r.sidewalk > 0 && !r.side, (r) => r.w / 2 + r.sidewalk); { const one = roads.filter((r) => r.car && r.sidewalk > 0 && r.side); if (one.length) walks = op('union', walks, ring(one.flatMap(halfWalk))); } if (apron.length) walks = op('union', walks, apron); const walk = take(walks);
     let canal: Paths = []; for (const c of s.channels) { const N = c.p.length / 2; for (let i = 0; i < N - 1; i++) { const x = c.p[i * 2]!, z = c.p[i * 2 + 1]!; if (x > ox - 20 && x < ox + CHUNK + 20 && z > oz - 20 && z < oz + CHUNK + 20) canal = canal.concat(toPaths([s.channelRing(c, i, i + 1)], ox, oz)); } }
-    const water = canal.length ? take(clip(grow(op('union', canal), 0.002))) : []; void water; // left open: its walls are a mesh of their own
-    const floors = PATCHES.filter((q) => near(q.p)).map((q) => ({ c: q.c, p: take(ring([q.p])) }));
+    const wetland = canal.length ? clip(grow(op('union', canal), 0.002)) : [], dry = (p: Paths) => (wetland.length && p.length ? op('minus', p, wetland) : p); // gardens end at the water
+    const gardens = dry(ring(DIKIM_CIM.filter(near))), lawn = take(gardens.length ? op('union', lawns, gardens) : lawns);
+    const water = wetland.length ? take(wetland) : []; void water; // left open: its walls are a mesh of their own
+    const tar = take(clip(widen(roads.filter((r) => !r.car && r.surface === 'asphalt').map((r) => ({ p: line(r), half: r.w / 2 }))))), brink = tar.length ? take(ring(EDGES)) : []; // asphalted walks with their painted edge
+    const floors = [...PATCHES, ...FLOORS, ...DIKIM_ZEMIN].filter((q) => near(q.p)).map((q) => ({ c: q.c, p: take(ring([q.p])) }));
     const gravel = take(ring(GRAVEL_LOTS.map((q) => q.ring).filter(near)));
     const slope = near(RIM) ? op('minus', ring([RIM]), ring([FLOOR])) : [], lots = ring(areas.filter((a) => a.kind === 'parking').map((a) => a.p)), park = take(slope.length ? op('minus', lots, slope) : lots); // the bank above the car parks is green
     const foot = take(clip(widen(roads.filter((r) => !r.car && r.surface !== 'dirt').map((r) => ({ p: line(r), half: Math.max(0.7, r.w / 2) })))));
@@ -87,21 +92,22 @@ export class ChunkBuilder {
     const pitch = take(ring(areas.filter((a) => a.kind === 'pitch').map((a) => a.p)));
     const rest = op('minus', frame, taken);
 
-    const brim = walk.length || median.length ? grow(lowered, 0.16) : [], stone = op('and', median, brim), verge = op('minus', median, stone);
+    const brim = walk.length || median.length ? grow(lowered, 0.16) : [], stone = op('and', median, KERB_LINES.some(near) ? op('union', brim, ring(KERB_LINES.filter(near))) : brim), verge = op('minus', median, stone);
     // The sidewalk in pieces, each with straight slopes: what is lowered for crossings and gates (kerbs.ts), what comes down to a square, and the rest
     const dips = walk.length ? s.rampsNear(ox - 6, oz - 6, ox + CHUNK + 6, oz + CHUNK + 6).map((k) => rampShapes(s.ramps, k)) : [], down = [0, 1, 2].map((q) => ring(dips.map((d) => d[q]!).filter(near))), squares = op('union', plazaAll, square), by = squares.length && walk.length ? clip(grow(squares, PLAZA_RUN)) : [];
     const slabs: { p: Paths; tilt: boolean }[] = []; { let left = walk; for (const q of [...down, by]) if (q.length) { const p = op('and', left, q); if (p.length) { slabs.push({ p, tilt: true }); left = op('minus', left, q); } } slabs.push({ p: left, tilt: false }); }
     const green = areas.filter((a) => /^(park|grass|cemetery|forest|farmland)$/.test(a.kind)).map((a) => a.p);
     const flat = () => 0, up = (x: number, z: number) => s.top(x, z), mid = (x: number, z: number) => s.medianH(x, z, 0.06) || s.medianH(x, z, 0.5) || MEDIAN_TOWN, soft = (x: number, z: number) => { const n = s.near(x, z); return n.s < 0 ? s.top(x, z, n) : s.rise(x, z, n); };
-    const lay = (p: Paths, layer: number, off: (x: number, z: number) => number, tone = 0, tilt = false) => {
+    const lay = (p: Paths, layer: number, off: (x: number, z: number) => number, tone = 0, tilt = false, use?: (x: number, z: number) => readonly [number, number]) => {
       const seen = new Map<number, number>();
       const vert = (X: number, Y: number) => {
         const k = X * 262144 + Y; let v = seen.get(k); if (v !== undefined) return v;
         const x = ox + X / 1000, z = oz + Y / 1000, n = this.normal(x, z); if (tilt) { const e = 0.12; n[0] += (off(x - e, z) - off(x + e, z)) / (2 * e); n[2] += (off(x, z - e) - off(x, z + e)) / (2 * e); const l = Math.hypot(...n); n[0] /= l; n[1] /= l; n[2] /= l; }
         let a = tone, b = 0, run = 0; if (layer === L.terrain) { const u = this.urban(x, z, green); if (u < 0) a = 100; else b = u * 255; } if (layer === L.sidewalk || layer === L.kerb) { const q = s.walkAt(x, z); run = q.run; if (layer === L.kerb) b = q.main ? 255 : q.blue ? 90 : 0; else { a = clamp(q.c, 0, 7.9) * 32; b = clamp(-q.s, 0, 7.9) * 32; } }
         if (layer === L.asphalt || layer === L.paving) { const q = s.along(x, z); run = q.run; a = clamp(q.lat + 8, 0, 15.9) * 16; b = clamp(q.half, 0, 15.9) * 16; }
-        let edge = 0; if (layer === L.kerb) { const d = s.near(x, z), e = 0.05; if (Math.min(d.c, d.pl) < 0.03) { const gx = Math.min(s.near(x + e, z).c, s.near(x + e, z).pl) - Math.min(s.near(x - e, z).c, s.near(x - e, z).pl), gz = Math.min(s.near(x, z + e).c, s.near(x, z + e).pl) - Math.min(s.near(x, z - e).c, s.near(x, z - e).pl), l = Math.hypot(gx, gz) || 1; n[0] -= (gx / l) * 0.85; n[2] -= (gz / l) * 0.85; const m = Math.hypot(...n); n[0] /= m; n[1] /= m; n[2] /= m; edge = 0.012; } } // worn, rounded edge
-        v = m.v(X / 1000, s.h(x, z) + off(x, z) - edge, Y / 1000, n[0], n[1], n[2], layer, a, b, layer === L.asphalt && big.some((j) => measure(j, x, z).out < 0.5) ? 50 : (layer === L.sidewalk ? s.coreAt(x, z) : s.zoneAt(x, z) === 2) ? (layer === L.sidewalk && s.walkAt(x, z).bold ? 200 : 255) : layer === L.paving && s.redStrip(x, z) ? 100 : 0, run); seen.set(k, v); return v;
+        if (use) [b, run] = use(x, z);
+        let edge = 0; if (layer === L.kerb && !use) { const d = s.near(x, z), e = 0.05; if (Math.min(d.c, d.pl) < 0.03) { const gx = Math.min(s.near(x + e, z).c, s.near(x + e, z).pl) - Math.min(s.near(x - e, z).c, s.near(x - e, z).pl), gz = Math.min(s.near(x, z + e).c, s.near(x, z + e).pl) - Math.min(s.near(x, z - e).c, s.near(x, z - e).pl), l = Math.hypot(gx, gz) || 1; n[0] -= (gx / l) * 0.85; n[2] -= (gz / l) * 0.85; const m = Math.hypot(...n); n[0] /= m; n[1] /= m; n[2] /= m; edge = 0.012; } } // worn, rounded edge
+        v = m.v(X / 1000, s.h(x, z) + off(x, z) - edge, Y / 1000, n[0], n[1], n[2], layer, a, b, layer === L.asphalt && big.some((j) => measure(j, x, z).out < 0.5) ? 50 : layer === L.sidewalk && s.quarter(x, z) ? 100 : (layer === L.sidewalk ? s.coreAt(x, z) : s.zoneAt(x, z) === 2) ? (layer === L.sidewalk && s.walkAt(x, z).bold ? 200 : 255) : layer === L.paving && s.redStrip(x, z) ? (s.quarter(x, z) ? s.blocks(x, z) : 100) : 0, run); seen.set(k, v); return v;
       };
       const S = CELL * 1000;
       gridCut(p, M, CELL, (i0, j0, i1, j1) => {
@@ -122,7 +128,7 @@ export class ChunkBuilder {
         const P = (t: number) => { const x = ax + dx * t, z = az + dz * t; return { x, z, y: s.h(x, z), top: s.h(x, z) + soft(x, z) + liftOf(q, x, z) }; }, a = P(j / k), b = P((j + 1) / k), mx = (a.x + b.x) / 2 - ox, mz = (a.z + b.z) / 2 - oz; if (mx < 0 || mx >= CHUNK || mz < 0 || mz >= CHUNK) continue;
         for (const g of [1, -1]) m.quad([[a.x - ox, a.y - 0.05, a.z - oz], [b.x - ox, b.y - 0.05, b.z - oz], [b.x - ox, b.top, b.z - oz], [a.x - ox, a.top, a.z - oz]], [(-dz / len) * g, 0, (dx / len) * g], L.concrete); } } // the floors around Kapalı Çarşı
     lay(floorOf(paving, flat, true), L.paving, flat); lay(dirt, L.dirt, flat); lay(sq, L.square, flat); lay(plaza, L.paving, flat); lay(bays, L.parking, flat); lay(bayWalk, L.path, flat); lay(shoulder, L.shoulder, soft);
-    for (const q of slabs) { const k = op('and', q.p, brim); lay(k, L.kerb, up, 0, q.tilt); lay(floorOf(op('minus', q.p, k), up, false, true), L.sidewalk, up, 0, q.tilt); } { const cast = ring([...big.flatMap((j) => j.isles.filter((q) => ISLE[q.kerb] > CAST).map((q) => q.p)), ...s.medians.flatMap((q) => pieces(q, ox, oz, 0.3, CAST))]), on = cast.length ? op('and', stone, cast) : []; lay(on, L.concrete, mid, 40); lay(on.length ? op('minus', stone, cast) : stone, L.kerb, mid); } lay(verge, L.grass, mid); lay(lawn, L.grass, soft); for (const q of floors) lay(q.p, L.rubber, soft, q.c); lay(gravel, L.dirt, soft, 200); lay(park, L.parking, soft); lay(floorOf(foot, soft), L.path, soft); lay(trail, L.dirt, soft); lay(pitch, L.grass, soft); lay(floorOf(rest, soft), L.terrain, soft);
+    for (const q of slabs) { const k = op('and', q.p, brim); lay(k, L.kerb, up, 0, q.tilt); lay(floorOf(op('minus', q.p, k), up, false, true), L.sidewalk, up, 0, q.tilt); } { const cast = ring([...big.flatMap((j) => j.isles.filter((q) => ISLE[q.kerb] > CAST).map((q) => q.p)), ...s.medians.flatMap((q) => pieces(q, ox, oz, 0.3, CAST))]), on = cast.length ? op('and', stone, cast) : []; lay(on, L.concrete, mid, 40); lay(on.length ? op('minus', stone, cast) : stone, L.kerb, mid); } { const bare = EARTH.some(near) ? op('and', verge, ring(EARTH.filter(near))) : []; if (bare.length) lay(bare, L.rubber, mid, 24); lay(bare.length ? op('minus', verge, bare) : verge, L.grass, mid); } lay(lawn, L.grass, soft); for (const q of floors) lay(q.p, L.rubber, soft, q.c); lay(gravel, L.dirt, soft, 200); lay(park, L.parking, soft); lay(floorOf(foot, soft), L.path, soft); lay(trail, L.dirt, soft); lay(tar, L.rubber, soft, 20); if (brink.length) this.brink(brink, tar, roads, lay, soft, m, ox, oz); lay(pitch, L.grass, soft); lay(floorOf(rest, soft), L.terrain, soft);
 
     // Kerb faces: outline of a sidewalk where lower ground touches it, and all round a median
     for (const [own, high, all] of [...slabs.map((q) => [q.p, up, false] as const), [median, mid, true] as const]) for (const r of own) for (let k = 0; k < r.length; k++) {
@@ -133,6 +139,13 @@ export class ChunkBuilder {
       for (let q = 1; q <= n; q++) { const x = ax + (dx * q) / n, z = az + (dz * q) / n, e = [x, s.h(ox + x, oz + z), z], t1 = high(ox + x, oz + z); const w = s.walkAt(ox + (p[0]! + x) / 2, oz + (p[2]! + z) / 2), w0 = s.walkAt(ox + p[0]!, oz + p[2]!).run, w1 = s.walkAt(ox + x, oz + z).run; m.quad([[p[0]!, p[1]! - 0.06, p[2]!], [e[0]!, e[1]! - 0.06, e[2]!], [e[0]!, e[1]! + t1 - 0.011, e[2]!], [p[0]!, p[1]! + t0 - 0.011, p[2]!]], N, all && t0 + t1 > CAST * 2 ? L.concrete : L.kerb, 60, w.main ? 255 : w.blue ? 90 : 0, [w0, w1, w1, w0]); { const k = m.nrm.length - 8; for (const o of [0, 4]) { m.nrm[k + o] = N[0] * 84; m.nrm[k + o + 1] = 95; m.nrm[k + o + 2] = N[2] * 84; } } p = e; t0 = t1; }
     }
     return { ground: m.done(), paint: this.paint(ox, oz, roads) };
+  }
+
+  /** Low kerb along an asphalted walk, painted in turn: top and both faces. */
+  private brink(p: Paths, tar: Paths, roads: Road[], lay: (p: Paths, layer: number, off: (x: number, z: number) => number, tone?: number, tilt?: boolean, use?: (x: number, z: number) => readonly [number, number]) => void, soft: (x: number, z: number) => number, m: Mesh, ox: number, oz: number) {
+    const UP = 0.05, s = this.s, ways = roads.filter((r) => !r.car && r.surface === 'asphalt'), run = (x: number, z: number) => { let best = 1e9, at = 0; for (const r of ways) for (let i = 2, L = 0; i < r.p.length; i += 2) { const ax = r.p[i - 2]!, az = r.p[i - 1]!, dx = r.p[i]! - ax, dz = r.p[i + 1]! - az, l = Math.hypot(dx, dz) || 1, t = clamp(((x - ax) * dx + (z - az) * dz) / l, 0, l), d = Math.hypot(x - ax - (dx * t) / l, z - az - (dz * t) / l); if (d < best) { best = d; at = L + t; } L += l; } return at + 1; };
+    lay(p, L.kerb, (x, z) => soft(x, z) + UP, 0, false, (x, z) => [30, run(x, z)]); void tar;
+    for (const r of p) for (let k = 0; k < r.length; k++) { const a = r[k]!, b = r[(k + 1) % r.length]!, ax = a.X / 1000, az = a.Y / 1000, bx = b.X / 1000, bz = b.Y / 1000, l = Math.hypot(bx - ax, bz - az); if (l < 0.02 || (a.X === b.X && (a.X === 0 || a.X === CHUNK * 1000)) || (a.Y === b.Y && (a.Y === 0 || a.Y === CHUNK * 1000))) continue; const y = (x: number, z: number) => s.h(ox + x, oz + z) + soft(ox + x, oz + z), y0 = y(ax, az), y1 = y(bx, bz), r0 = run(ox + ax, oz + az), r1 = run(ox + bx, oz + bz); m.quad([[ax, y0 - 0.05, az], [bx, y1 - 0.05, bz], [bx, y1 + UP, bz], [ax, y0 + UP, az]], [(bz - az) / l, 0, -(bx - ax) / l], L.kerb, 60, 30, [r0, r1, r1, r0]); }
   }
 
   private paint(ox: number, oz: number, roads: Road[]): MeshData {
@@ -158,6 +171,7 @@ export class ChunkBuilder {
       const [x, z, dx, dz] = lineAt(r.p, t), g = k % 2 ? 1 : -1; if (k % 3 === 1) { const o = (hash2(x, z) - 0.5) * r.w * 0.5, px = x - dz * o, pz = z + dx * o; if (s.near(px, pz).c < -0.5) iron(px, pz, dx, dz, 0.66, 0.66, 250); }
       else if (r.sidewalk > 0) { const o = g * (r.w / 2 - 0.24), px = x - dz * o, pz = z + dx * o, n = s.near(px, pz); if (n.c < -0.2 && n.c > -0.3 && n.pl > 0) iron(px, pz, dx, dz, 0.62, 0.38, 220); }
     }
+    if (ox < 1300 && ox + CHUNK > 900 && oz < -330 && oz + CHUNK > -570) for (const [ax, az, bx, bz, w] of LINES) { const l = Math.hypot(bx - ax, bz - az); strip(ax, az, (bx - ax) / l, (bz - az) / l, l, w); } // pitch, track and courts of the stadium
     for (const q of ROUNDABOUTS) for (let i = 0; i < 72; i++) { if (i % 3 === 2) continue; const a = (i / 72) * 6.28319, b = ((i + 1) / 72) * 6.28319, R = q.r + 3.4, x = q.x + Math.cos(a) * R, z = q.z + Math.sin(a) * R, ex = q.x + Math.cos(b) * R - x, ez = q.z + Math.sin(b) * R - z, l = Math.hypot(ex, ez); strip(x, z, ex / l, ez / l, l, 0.22); }
     for (const r of roads) {
       if (!r.car || r.surface !== 'asphalt' || r.w < 5.4 || /^(service|track|living_street)$/.test(r.cls)) continue;
@@ -189,6 +203,11 @@ function pieces(q: Median, ox: number, oz: number, extra: number, above = 0) {
   const out: number[][] = [];
   for (let i = 0; i < q.w.length - 1; i++) { if ((q.h[i]! + q.h[i + 1]!) / 2 <= above) continue; const ax = q.p[i * 2]!, az = q.p[i * 2 + 1]!, bx = q.p[i * 2 + 2]!, bz = q.p[i * 2 + 3]!; if (ax < ox - 10 || ax > ox + CHUNK + 10 || az < oz - 10 || az > oz + CHUNK + 10) continue; const l = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / l, uz = (bz - az) / l, a = q.w[i]! / 2 + extra, b = q.w[i + 1]! / 2 + extra, e = 0.03; out.push([ax - ux * e - uz * a, az - uz * e + ux * a, bx + ux * e - uz * b, bz + uz * e + ux * b, bx + ux * e + uz * b, bz + uz * e - ux * b, ax - ux * e + uz * a, az - uz * e - ux * a]); }
   return out;
+}
+/** Sidewalk of a street that has one on one side only. */
+function halfWalk(r: Road): number[][] {
+  const o: number[][] = [], g = r.side!, e = r.w / 2 + r.sidewalk; for (let i = 2; i < r.p.length; i += 2) { const ax = r.p[i - 2]!, az = r.p[i - 1]!, bx = r.p[i]!, bz = r.p[i + 1]!, l = Math.hypot(bx - ax, bz - az); if (l < 0.05) continue; const nx = (-(bz - az) / l) * g * e, nz = ((bx - ax) / l) * g * e; o.push([ax, az, bx, bz, bx + nx, bz + nz, ax + nx, az + nz]); const j = i + 2; if (j < r.p.length) { const cx = r.p[j]! - bx, cz = r.p[j + 1]! - bz, k = Math.hypot(cx, cz) || 1, mx = (-cz / k) * g * e, mz = (cx / k) * g * e; o.push([bx, bz, bx + nx, bz + nz, bx + (nx + mx) / 2 * 1.02, bz + (nz + mz) / 2 * 1.02, bx + mx, bz + mz]); } }
+  return o;
 }
 const toLine = (p: number[], ox: number, oz: number) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push({ X: Math.round((p[i]! - ox) * 1000), Y: Math.round((p[i + 1]! - oz) * 1000) }); return o; };
 function box(p: number[], m: number): [number, number, number, number] { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]!); c = Math.max(c, p[i]!); b = Math.min(b, p[i + 1]!); d = Math.max(d, p[i + 1]!); } return [a - m, b - m, c + m, d + m]; }

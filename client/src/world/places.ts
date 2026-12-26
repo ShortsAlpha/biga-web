@@ -1,4 +1,5 @@
 /** Hand-made places of the ground: the only file here with fixed coordinates (docs/sozlesme.md, "Genişleme"). */
+import { FLOORS } from './stadyum';
 
 /* The car parks along the river lie on the old flood plain, some metres under the streets; steps lead down to them and every
    bridge spans them (OSM bridge lengths, satellite). The height data blurs that step away, so it is put back here. */
@@ -16,7 +17,7 @@ export const CORE_STREETS = ['İstiklal Caddesi', 'İnönü Caddesi', 'Kıbrıs 
 /** Side streets inside the town are block paving (docs/gezi/*.md); these are the exceptions. */
 export const ASPHALT_STREETS = ['Çan Caddesi', 'Muammer Aksoy Caddesi', 'Açıkgöz Caddesi', '501. Sokak', 'Gölmeşe Sokak'];
 /** Kerbs painted yellow and white. */
-export const YELLOW_KERBS = ['İstiklal Caddesi', 'Kıbrıs Şehitleri Caddesi', 'Köprü Sokak', 'İnönü Caddesi', 'Kevser Özengil Caddesi', 'Aşir Atlı Paşa Caddesi', 'Barış Manço Caddesi', '451. Sokak'];
+export const YELLOW_KERBS = ['İstiklal Caddesi', 'Kıbrıs Şehitleri Caddesi', 'Köprü Sokak', 'İnönü Caddesi', 'Kevser Özengil Caddesi', 'Aşir Atlı Paşa Caddesi', 'Barış Manço Caddesi', '451. Sokak', 'Çan - Biga Yolu'];
 /** Streets seen in Street View to have grey block paving: 2 = in the çarşı only, 1 = in the whole centre. */
 export const PAVED_STREETS: Record<string, 1 | 2> = { 'İstiklal Caddesi': 1, 'Kıbrıs Şehitleri Caddesi': 2, 'Köprü Sokak': 2, 'İnönü Caddesi': 1, 'Uğur Mumcu Caddesi': 1, 'Kevser Özengil Caddesi': 1, 'Aşir Atlı Paşa Caddesi': 1, 'Cengiz Topel Caddesi': 1, 'Bayram Sokak': 1, 'Okul Sokak': 1, 'Yıldız Sokak': 1 };
 /** Quarters whose side streets are grey blocks with a brick-red strip down the middle (docs/gezi/sirintepe-mahalle.md). */
@@ -36,7 +37,8 @@ export const FENCED = ['Biga Şehir Parkı'];
 /** Part of a car park where the village buses wait: everything south of `z` in the parking area around the point. */
 export const BUS_LOT = { x: 165, z: -190, north: -262 };
 /** Coloured rubber and sports floors: 0 = blue with yellow islands, 1 = brick red, 2 = pale stone, 3 = rose stone, 4 = yellow court. */
-export const PATCHES: { c: 0 | 1 | 2 | 3 | 4; p: number[] }[] = [
+export const PATCHES: { c: number; p: number[] }[] = [
+  ...FLOORS, // stadium: 5..11, see stadyum.ts
   ...starPark(),
   { c: 0, p: [178, -318, 181, -334, 195, -342, 204, -330, 203, -304, 184, -302] }, { c: 0, p: circle(232, -306, 14) }, { c: 1, p: [268, -254, 274, -282, 288, -277, 282, -249] }, { c: 1, p: [284, -249, 289, -276, 302, -271, 295, -243] }, { c: 0, p: circle(141, 151, 7) }, { c: 0, p: circle(185, 272, 10) },
 ];
@@ -121,6 +123,7 @@ export const DUR_SIGNS: { x: number; z: number; road?: string }[] = [{ x: -86.4,
 export const EXTRA_LIGHTS = [{ x: 42, z: 13.2, h: 3 }, { x: 48, z: 13.9, h: 3 }, { x: 54, z: 14.5, h: 3 }, { x: 6, z: 45.8, h: 7.2 }, { x: 20, z: 47.1, h: 7.2 }, { x: 34, z: 48.4, h: 7.2 }, { x: 48, z: 49.7, h: 7.2 }, { x: 46, z: 74, h: 6 }, { x: 48, z: 88, h: 6 }, { x: 30, z: 60.6, h: 3 }, { x: 40, z: 90, h: 3 }]; // and the corner by Halkbank
 /** Trees seen around known places: share and species inside a circle. Pines around public buildings, planes on the squares, cypress and round shrubs elsewhere. */
 export const GROVES: { x: number; z: number; r: number; mix: [number, 'cinar' | 'fistikcami' | 'cam' | 'sedir' | 'ladin' | 'servi' | 'palmiye' | 'akcaagac' | 'ihlamur'][] }[] = [
+  { x: 978, z: -392, r: 50, mix: [[1, 'fistikcami']] }, { x: 1140, z: -556, r: 16, mix: [[1, 'cinar']] },
   { x: 330, z: 85, r: 45, mix: [[0.8, 'fistikcami'], [0.2, 'sedir']] }, { x: 290, z: 20, r: 95, mix: [[0.55, 'fistikcami'], [0.25, 'palmiye'], [0.2, 'sedir']] }, { x: 250, z: -85, r: 45, mix: [[0.5, 'ladin'], [0.5, 'fistikcami']] }, { x: 430, z: -90, r: 110, mix: [[0.6, 'fistikcami'], [0.4, 'sedir']] },
   { x: 1890, z: -1330, r: 170, mix: [[0.7, 'fistikcami'], [0.3, 'sedir']] }, { x: -170, z: -105, r: 42, mix: [[0.6, 'cinar'], [0.2, 'palmiye'], [0.2, 'cam']] }, { x: -30, z: 66, r: 30, mix: [[1, 'cinar']] }, { x: 88, z: -120, r: 45, mix: [[0.4, 'cinar'], [0.35, 'sedir'], [0.25, 'fistikcami']] },
   { x: 88, z: -20, r: 60, mix: [[0.45, 'fistikcami'], [0.35, 'cinar'], [0.2, 'sedir']] }, { x: 150, z: 190, r: 120, mix: [[0.75, 'cinar'], [0.15, 'ihlamur'], [0.1, 'fistikcami']] }, { x: -35, z: 385, r: 35, mix: [[1, 'cinar']] },

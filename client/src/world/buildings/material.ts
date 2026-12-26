@@ -13,7 +13,7 @@ export interface Shared {
 export type Kind = 'near' | 'far' | 'cut' | 'text';
 
 export function makeMaterial(kind: Kind, q: Quality, sh: Shared, bind: PbrBind | null): THREE.Material {
-  const pbr = !!bind && kind !== 'text', defs: Record<string, string | number> = { CURTAIN_LAYER: `${LAYER.CURTAIN}.0`, PLASTER_LAYER: LAYER.PLASTER, PLASTER_OLD_LAYER: LAYER.PLASTER_OLD, DECAL2_LAYER: `${LAYER.DECAL2}.0`, WIN_FIRST: `${LAYER.WIN_PVC}.0`, WIN_LAST: `${LAYER.WIN_ARCH}.0`, ROOMS: `${ROOM_COUNT}.0`, SURFACES: SURFACE_COUNT, LAYER_M: `float[${SURFACE_COUNT}](${LAYER_NAMES.slice(0, SURFACE_COUNT).map((n) => (SIZE[n] ?? 1).toFixed(3)).join(', ')})` };
+  const pbr = !!bind && kind !== 'text', defs: Record<string, string | number> = { CURTAIN_LAYER: `${LAYER.CURTAIN}.0`, NET_LAYER: `${LAYER.NET}.0`, PLASTER_LAYER: LAYER.PLASTER, PLASTER_OLD_LAYER: LAYER.PLASTER_OLD, DECAL2_LAYER: `${LAYER.DECAL2}.0`, WIN_FIRST: `${LAYER.WIN_PVC}.0`, WIN_LAST: `${LAYER.WIN_ARCH}.0`, ROOMS: `${ROOM_COUNT}.0`, SURFACES: SURFACE_COUNT, LAYER_M: `float[${SURFACE_COUNT}](${LAYER_NAMES.slice(0, SURFACE_COUNT).map((n) => (SIZE[n] ?? 1).toFixed(3)).join(', ')})` };
   if (kind === 'far') defs.FAR = ''; if (kind === 'cut') defs.CUT = ''; if (kind === 'text') defs.TEXT = ''; if (pbr) defs.HAS_PBR = ''; if (q === 'dusuk') defs.PBR_LITE = '';
   const o = { side: kind === 'cut' ? THREE.DoubleSide : THREE.FrontSide } as const;
   const m = q !== 'dusuk' && kind !== 'text' ? new THREE.MeshStandardMaterial({ ...o, roughness: 1, metalness: 0 }) : new THREE.MeshLambertMaterial(o);

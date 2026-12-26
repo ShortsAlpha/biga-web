@@ -7,6 +7,7 @@ import { Junctions, type Signals } from './signals';
 import { Collision, type Hit } from './collision';
 import { bbox, Grid, hash2, inPoly, segDist } from './geo';
 import { GRAVEL_LOTS, ROAD_SIGNS } from './places';
+import { bare, BARRIERS, inGrounds, OPEN_STANDS } from './stadyum';
 import { farGeometry, groundMaterial, meshGeometry, noiseTexture, orderPainters, satellite, squareTexture, stainMesh } from './ground';
 import { Instances } from './instances';
 import { CARS, SPECIES, STRIDE, TREE_STRIDE, type Kind, type Layout, type Species } from './layout';
@@ -17,6 +18,8 @@ import { pbrAfter, pbrWorkers } from './pbr';
 import { took, timed, work } from './olcum';
 import { groundSet } from './materials';
 import { buildTrees, flagModel, kitGeometry, lampHalos, latticeMaterial, letterSigns, propMaterial, propModels, roadSigns, type PlacedSign } from './models';
+import { DIKIM_AGAC, DIKIM_CALI, DIKIM_CIM, DIKIM_ZEMIN } from './dikim';
+import { FLOORS } from './dogankent';
 import { parkingOf, type Parking } from './parking';
 import { dataKey, print, SOURCES, swell, thaw, unpack, type TileFile } from './pack';
 import { Pool } from './pool';
@@ -191,14 +194,16 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const items: TreeItem[] = []; for (let k = 0, t = layout.trees; k < t.length; k += TREE_STRIDE) items.push({ kind: SPECIES[t[k]!]!, x: t[k + 1]!, y: t[k + 2]!, z: t[k + 3]!, h: t[k + 4]!, r: t[k + 5]!, kirec: t[k + 6]! > 0, seed: t[k + 7]! });
   if (yards) { // garden trees join the others
     keep(yards); root.add(yards.group); 
-    for (let k = 0; k + 2 < yards.trees.length; k += 3) { const x = yards.trees[k]!, z = yards.trees[k + 1]!, r = yards.trees[k + 2]!; if (surface.near(x, z).c < 0.4) continue; const v = hash2(x, z), kind = r > 3.1 ? (v < 0.5 ? 'cinar' : 'ihlamur') : GARDEN[Math.floor(v * GARDEN.length)]!; items.push({ kind, x, y: heightAt(x, z), z, h: kind === 'servi' ? r * 6 : r * (1.9 + v * 0.5), r: kind === 'servi' ? r * 0.55 : r, seed: Math.floor(v * 65536) }); }
+    for (let k = 0; k + 2 < yards.trees.length; k += 3) { const x = yards.trees[k]!, z = yards.trees[k + 1]!, r = yards.trees[k + 2]!; if (surface.near(x, z).c < 0.4 || inGrounds(x, z) || bare(x, z)) continue; const v = hash2(x, z), kind = r > 3.1 ? (v < 0.5 ? 'cinar' : 'ihlamur') : GARDEN[Math.floor(v * GARDEN.length)]!; items.push({ kind, x, y: heightAt(x, z), z, h: kind === 'servi' ? r * 6 : r * (1.9 + v * 0.5), r: kind === 'servi' ? r * 0.55 : r, seed: Math.floor(v * 65536) }); }
   }
+  for (const [k, x, z, h, r, kirec] of DIKIM_AGAC) items.push({ kind: k as Species, x, y: heightAt(x, z), z, h, r, kirec: kirec > 0, seed: Math.floor(hash2(x, z) * 65536) }); // gardens of the houses modelled by hand
   const layers: Layer[] = [], forest = await grove; let own = true;
   for (const t of items) solid.post(t.x, t.z, forest?.trunkRadius?.(t) ?? 0.07 + t.h * (t.kind === 'servi' ? 0.012 : 0.018), t.y - 1, t.y + 3);
   const planting = forest?.createTrees ? forest.createTrees({ renderer, quality, items }).then((t) => { layers.push(t); own = false; }).catch((e: unknown) => console.error('Ağaçlar kurulamadı, basit ağaçlar çiziliyor', e)) : null;
   let clipped = false; const shrubs: GreenItem[] = []; for (const [k, kind] of Object.entries(CLIPPED) as [Kind, GreenItem['kind']][]) { const v = layout.items[k]; if (v) for (let q = 0; q < v.length; q += STRIDE) shrubs.push({ kind, x: v[q]!, y: v[q + 1]!, z: v[q + 2]!, yaw: v[q + 3]!, seed: Math.floor(hash2(v[q]!, v[q + 2]!) * 65536) }); }
   { const v = layout.items.saksi; if (v) for (let q = 0; q < v.length; q += STRIDE) shrubs.push({ kind: 'cicek', x: v[q]!, y: v[q + 1]! + 0.5, z: v[q + 2]!, yaw: v[q + 3]!, r: 0.4, h: 0.3, seed: q }); }
   for (const [i, q] of SHRUBS.entries()) shrubs.push({ kind: q.kind, x: q.x, y: surface.groundAt(q.x, q.z), z: q.z, r: q.r, h: q.h, seed: i * 7 + 3 });
+  for (const [i, [k, x, z, r, h, yaw]] of DIKIM_CALI.entries()) shrubs.push({ kind: k as GreenItem['kind'], x, y: heightAt(x, z), z, r, h, yaw, seed: i * 13 + 5 });
   const sowing = forest?.createGreens ? pictures.then((main) => greenMap(renderer, main, surface, data)).then((greenAt) => forest.createGreens!({ renderer, quality, heightAt, greenAt, items: shrubs })).then((t) => { layers.push(t); clipped = true; }).catch((e: unknown) => console.error('Çim kurulamadı', e)) : null;
   // Nothing else waits for them; they join when they are grown
   const plants = timed('ağaç ve ot', Promise.all([planting, sowing])).then(() => { for (const q of layers) { keep(q); root.add(q.group); } link('bitkiler', Promise.resolve(root)); });
@@ -236,7 +241,8 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const t1 = performance.now(), houses = keep(await building); took('bina bekleme', t1); root.add(houses.group); step(0.9);
   const rooms = await rooming; if (rooms) { keep(rooms); root.add(rooms.group); for (const s of rooms.solids) if (s.walk) solid.poly(s.p, s.y0, s.y1); }
   let turn = 0; const breathe = async () => { if (++turn % 4000 === 0) await pause(); }; // no long blocks while tens of thousands of solids are filed
-  for (const b of data.buildings) { if (rooms?.open.has(b.id)) continue; const y = heightAt(b.p[0]!, b.p[1]!); solid.poly(b.p, y - 4, y + b.h + 0.6); if (turn % 4000 === 3999) await breathe(); else turn++; } for (const c of houses.colliders) { const y = heightAt(c.p[0]!, c.p[1]!); solid.poly(c.p, y - 1, y + 30); }
+  for (const q of BARRIERS) { const ya = surface.groundAt(q.a[0], q.a[1]), yb = surface.groundAt(q.b[0], q.b[1]); solid.wall(q.a[0], q.a[1], q.b[0], q.b[1], Math.min(ya, yb) + q.y0 - 0.5, Math.max(ya, yb) + q.y1); }
+  for (const b of data.buildings) { if (rooms?.open.has(b.id) || OPEN_STANDS.includes(b.id)) continue; const y = heightAt(b.p[0]!, b.p[1]!); solid.poly(b.p, y - 4, y + b.h + 0.6); if (turn % 4000 === 3999) await breathe(); else turn++; } for (const c of houses.colliders) { const y = heightAt(c.p[0]!, c.p[1]!); solid.poly(c.p, y - 1, y + 30); }
   if (yards) for (const c of yards.colliders) { const y = heightAt(c.p[0]!, c.p[1]!); solid.poly(c.p, y - 1, y + (c.h ?? 2)); if (turn % 4000 === 3999) await breathe(); else turn++; }
   await first; await timed('ağaç bekleme', plants);
   { // what could not be grown is drawn simply
@@ -306,8 +312,8 @@ async function greenMap(renderer: THREE.WebGLRenderer, sat: { rt: THREE.WebGLRen
   return (x: number, z: number): 'cim' | 'ot' | 'saz' | 'cali' | null => {
     for (const k of walks.at(x, z)) if (segDist(x, z, walk[k * 5]!, walk[k * 5 + 1]!, walk[k * 5 + 2]!, walk[k * 5 + 3]!) < walk[k * 5 + 4]!) return null; // nothing grows on footpaths
     const n = s.near(x, z); if (n.s < 0.05 || n.c < 0.25 || n.pl < 0.1) return null; const c = s.inChannel(x, z); if (c) { const k = c.c.prof[c.i]!; return k === 'canal' || k === 'walled' || s.inWater(x, z, 0.1) ? null : k === 'reed' ? (hash2(x, z) < 0.4 ? 'saz' : 'ot') : 'ot'; }
-    let soft = false; for (const a of areas) if (x > a.b[0] && x < a.b[2] && z > a.b[1] && z < a.b[3] && inPoly(x, z, a.p)) { if (hard.has(a.k)) return null; if (a.k === 'pitch') return null; if (lawn.has(a.k)) soft = true; }
-    if (s.wallAt(x, z, 0.4) < 0.4 || s.decksAt(x, z).some((d) => s.onDeck(d, x, z, 0.3))) return null; if (soft) return 'cim';
+    if (bare(x, z)) return null; let soft = false; for (const a of areas) if (x > a.b[0] && x < a.b[2] && z > a.b[1] && z < a.b[3] && inPoly(x, z, a.p)) { if (hard.has(a.k)) return null; if (a.k === 'pitch') return null; if (lawn.has(a.k)) soft = true; } if (x > 1240 && x < 1712 && z < -840 && z > -1540 && (FLOORS.some((q) => q.c !== 26 && inPoly(x, z, q.p)) || DIKIM_ZEMIN.some((q) => inPoly(x, z, q.p)))) return null; const garden = x > 1240 && x < 1712 && z < -840 && z > -1540 && DIKIM_CIM.some((p) => inPoly(x, z, p));
+    if (s.wallAt(x, z, 0.4) < 0.4 || s.decksAt(x, z).some((d) => s.onDeck(d, x, z, 0.3))) return null; if (soft || garden) return 'cim';
     const u = (x - sat.box.x) * sat.box.z, v = (z - sat.box.y) * sat.box.w, o = (Math.min(N - 1, Math.max(0, Math.floor(v * N))) * N + Math.min(N - 1, Math.max(0, Math.floor(u * N)))) * 4, r = px[o]!, g = px[o + 1]!, b = px[o + 2]!, green = (g - Math.max(r, b)) / (g + 4); if (green < 0.02) return null;
     if (s.zoneAt(x, z) > 0 && (n.s < 8 || n.pl < 9 || s.density(x, z) > 0.28 || s.wallAt(x, z, 11) < 11)) return null; return green > 0.2 && hash2(x * 0.31, z * 0.31) > 0.985 ? 'cali' : 'ot';
   };

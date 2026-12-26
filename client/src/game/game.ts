@@ -31,7 +31,7 @@ import { lift } from './models/vehicles/sway';
 import { asTown, placeCounts, readSeats, type Left } from './seats';
 import { SPECS } from './specs';
 import { Ride, River, Talk, whoIs, type Place3, type Topic } from './talk';
-import { outNow, type Loop, type Spot } from './traffic';
+import { mend, outNow, type Loop, type Spot } from './traffic';
 import { Lamps } from './lamps';
 import { signalsOf } from './signals';
 import { DRAWN, Flow, Street, atLight, type Blocker, type Eye, type Held } from './flow';
@@ -262,7 +262,7 @@ export class Game {
     step('park');
     step('trafik');
     onProgress(0.15, 'Biga’lılar sokağa çıkıyor');
-    this.taxis = [...lines.loops, ...loops].map((loop) => ({ loop, flow: new Flow(), spot: { x: 0, z: 0, yaw: 0, v: 0, bridge: false }, y: 0, pitch: 0, spin: 0, steer: 0, yaw: 0, near: false, honk: 0, door: 0 }));
+    this.taxis = [...lines.loops, ...loops].map(mend).map((loop) => ({ loop, flow: new Flow(), spot: { x: 0, z: 0, yaw: 0, v: 0, bridge: false }, y: 0, pitch: 0, spin: 0, steer: 0, yaw: 0, near: false, honk: 0, door: 0 }));
     const lights = signalsOf(world.data);
     this.street = new Street(this.taxis, lights);
     this.signals = world.signals ? new Lamps(world.signals, lights) : null;

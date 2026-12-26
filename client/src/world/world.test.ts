@@ -107,7 +107,7 @@ describe.runIf(existsSync(dir + 'world.json'))('Biga', () => {
     const g = s.grid, b = new ChunkBuilder(s), far: string[] = []; let n = 0;
     for (const [x, z] of [[60, -60], [1336, -752], [560, -70]] as const) {
       const ox = g.minX + Math.floor((x - g.minX) / CHUNK) * CHUNK, oz = g.minZ + Math.floor((z - g.minZ) / CHUNK) * CHUNK, m = b.build(ox, oz).ground;
-      for (let i = 0; i < m.idx.length; i += 3) { const v = [0, 1, 2].map((k) => m.idx[i + k]! * 3), lay = m.lay[(v[0]! / 3) * 4]!; if (!([L.sidewalk, L.grass, L.paving, L.asphalt] as number[]).includes(lay)) continue; const P = (k: number) => (m.pos[v[0]! + k]! + m.pos[v[1]! + k]! + m.pos[v[2]! + k]!) / 3, X = ox + P(0), Z = oz + P(2), Y = P(1), q = s.near(X, Z); if (Math.abs(q.c) < 0.26 || Math.abs(q.pl) < 0.26) continue; n++; const e = Y - s.groundAt(X, Z, Y + 0.3); if (Math.abs(e) > 0.03) far.push(`${lay} ${X.toFixed(1)},${Z.toFixed(1)}: ${e.toFixed(2)}`); }
+      for (let i = 0; i < m.idx.length; i += 3) { const v = [0, 1, 2].map((k) => m.idx[i + k]! * 3), lay = m.lay[(v[0]! / 3) * 4]!; if (!([L.sidewalk, L.grass, L.paving, L.asphalt] as number[]).includes(lay)) continue; const P = (k: number) => (m.pos[v[0]! + k]! + m.pos[v[1]! + k]! + m.pos[v[2]! + k]!) / 3, X = ox + P(0), Z = oz + P(2), Y = P(1), q = s.near(X, Z); if (Math.abs(q.c) < 0.26 || Math.abs(q.pl) < 0.26 || (lay === L.grass && !s.medianH(X, Z))) continue; /* garden lawns slope down like the bare ground */ n++; const e = Y - s.groundAt(X, Z, Y + 0.3); if (Math.abs(e) > 0.03) far.push(`${lay} ${X.toFixed(1)},${Z.toFixed(1)}: ${e.toFixed(2)}`); }
     }
     expect(n).toBeGreaterThan(10000); expect(far.length, far.slice(0, 5).join(' | ')).toBeLessThan(10);
   });

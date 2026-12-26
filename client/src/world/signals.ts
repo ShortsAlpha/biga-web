@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HASTANE, JUNCTIONS, measure } from './kavsak';
+import { TOPIARY } from './dogankent';
 import { Kit, made, rgb, type Rgb, type V3 } from './kit';
 import { signalsOf } from '../game/signals';
 import { kitGeometry } from './models';
@@ -101,6 +102,7 @@ export class Junctions implements Signals {
     const at = (deg: number, R: number): [number, number] => [J.x + Math.cos((deg * Math.PI) / 180) * R, J.z + Math.sin((deg * Math.PI) / 180) * R];
     for (const [a, R, h] of [[100, 6.8, 2.5], [128, 7.4, 2.2], [20, 7.2, 2.4], [-52, 7.2, 2.3], [-100, 6.9, 2.4], [-160, 7.3, 2.5]] as const) twist(...at(a, R), h);
     for (const [a, R, h] of [[62, 7.2, 2], [150, 6.4, 1.9], [-15, 7, 2], [-78, 7.6, 1.9], [-130, 7.2, 2]] as const) tiers(...at(a, R), h);
+    for (const [t, x, z, h] of TOPIARY) if (t === 'sarmal') twist(x, z, h * 1.9); else if (t === 'katmer') tiers(x, z, h * 1.8); // the corner park beside the junction
     let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const YELLOW = made(0xf0c01e, 'leaf'), ORANGE = made(0xe8691a, 'leaf'), CRIMSON = made(0xc8211d, 'leaf'), PALE = made(0xf3efe4, 'leaf'), HERB = made(0x4c6b2c, 'leaf');
     const flower = (x: number, z: number, c: Rgb) => { const y = Y(x, z), h = 0.13 + rnd() * 0.13, r = 0.06 + rnd() * 0.045, a = rnd() * 6.28, tx = (rnd() - 0.5) * 0.08, tz = (rnd() - 0.5) * 0.08, q = (i: number): V3 => [x + Math.cos(a + i * 1.571) * r, y + h + (i % 2 ? tx : tz), z + Math.sin(a + i * 1.571) * r]; k.quad(q(3), q(2), q(1), q(0), c); const b = 0.09, u = Math.cos(a) * b, v = Math.sin(a) * b; k.quad([x - u, y, z - v], [x + u, y, z + v], [x + u * 0.8, y + h, z + v * 0.8], [x - u * 0.8, y + h, z - v * 0.8], HERB); k.quad([x + u, y, z + v], [x - u, y, z - v], [x - u * 0.8, y + h, z - v * 0.8], [x + u * 0.8, y + h, z + v * 0.8], HERB); };

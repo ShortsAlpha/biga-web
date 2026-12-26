@@ -692,6 +692,41 @@ export function place(l: Loop, seconds: number, out: Spot, at = -1): Spot {
   return out;
 }
 
+/**
+ * A timetable that asks for more than a car can do gets the time it needs. That never happens to what is worked out here; it is for a
+ * file that no longer fits the program, and as everybody has the same file, everybody mends it alike.
+ */
+export function mend(l: Loop): Loop {
+  const most = fastest(l.kind) * 1.05;
+  const n = l.t.length - 1;
+  const far = (i: number) => Math.hypot(l.x[i + 1]! - l.x[i]!, l.z[i + 1]! - l.z[i]!);
+  const fair = (i: number) => {
+    const [T, d] = [l.t[i + 1]! - l.t[i]!, far(i)];
+    return T >= 0 && l.v[i]! <= most && Math.abs(l.v[i + 1]! ** 2 - l.v[i]! ** 2) <= 2 * 2.4 * d + 1 && (d < 0.02 || d <= T * ((l.v[i]! + l.v[i + 1]!) / 2 + 0.5));
+  };
+  let good = true;
+  for (let i = 0; i < n && good; i++) good = fair(i);
+  if (good) return l;
+  const v = l.v.map((q) => (q <= most ? q : most));
+  v[0] = v[n] = Math.min(v[0]!, v[n]!);
+  for (let k = 0; k < 2; k++) {
+    for (let i = 0; i < n; i++) v[i + 1] = Math.min(v[i + 1]!, Math.sqrt(v[i]! ** 2 + 2 * PULL_AWAY * far(i)));
+    v[0] = Math.min(v[0]!, v[n]!);
+    for (let i = n; i-- > 0; ) v[i] = Math.min(v[i]!, Math.sqrt(v[i + 1]! ** 2 + 2 * BRAKE * far(i)));
+    v[n] = v[0]!;
+  }
+  const t = l.t.slice();
+  let at = 0;
+  for (let i = 0; i < n; i++) {
+    const d = far(i);
+    // Where it stands, it stands as long as before.
+    at += d < 0.02 ? Math.max(0, l.t[i + 1]! - l.t[i]!) : d / Math.max(0.25, (v[i]! + v[i + 1]!) / 2);
+    t[i + 1] = at;
+  }
+  const { gates: _, ...rest } = l;
+  return { ...rest, v, t, period: t[n]! };
+}
+
 /** One car for so many metres of street, more would be a jam in the middle and more work for everybody. */
 export const trafficFor = (data: WorldData) => clamp(Math.round(data.graph.edges.reduce((s, e) => s + e.len, 0) / 750), 10, 230);
 
