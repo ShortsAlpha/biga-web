@@ -7,6 +7,7 @@ import { SQUARE, square } from './quarter';
 import { sidestep, walls, type Step, type Threat } from './sidestep';
 import { kerb } from './traffic';
 import type { World } from './worldApi';
+import { TEL } from '../telefon/butce';
 
 /** Somebody one can see, for talking. */
 export interface Seen { id: object; x: number; y: number; z: number; look: Look; /** Just jumped out of the way of a car. */ fled: boolean; d: number }
@@ -14,7 +15,8 @@ export interface Seen { id: object; x: number; y: number; z: number; look: Look;
 /** Shows the passers-by around the camera and lets them step out of the way. Where they walk is decided in people.ts. */
 export class Crowd {
   readonly group = new THREE.Group();
-  private readonly near = new CrowdMesh(26, true);
+  /** On the lightest phones the riders of the motorcycles are the only ones; the simple figure does for them. */
+  private readonly near = new CrowdMesh(26, !TEL.on || TEL.insan);
   private readonly far = new CrowdMesh(130, false);
   /** How far somebody has stepped aside; only while he is close to a car or a player. */
   private readonly aside = new Map<object, { step: Step; yaw: number; /** Where he is about to stand. */ x: number; z: number }>();

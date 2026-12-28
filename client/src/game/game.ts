@@ -26,7 +26,7 @@ import { Footing, Marks, Smoke } from './effects';
 import { buildFleet, type Home } from './fleet';
 import { Input } from './input';
 import type { Lines } from './lines';
-import { clamp, ease, inside, lerp, lerpAngle, random, slicer, smooth, wrap, yawOf } from './math';
+import { clamp, ease, inside, lerp, lerpAngle, random, besides, slicer, smooth, wrap, yawOf } from './math';
 import { KAHVE_MASA } from '../world/places';
 import { SIT_DROP, randomLook, type Look } from './models/human';
 import { createAnimals, type Animals } from './hayvan';
@@ -36,6 +36,7 @@ import { share } from './npc/hours';
 import { buildPeople } from './people';
 import { TOWN } from './models/shell';
 import { lift } from './models/vehicles/sway';
+import { letter } from './models/vehicles/signs';
 import { asTown, placeCounts, readSeats, type Left } from './seats';
 import { SPECS } from './specs';
 import { Ride, River, Talk, whoIs, type Place3, type Topic } from './talk';
@@ -91,6 +92,8 @@ const ANIMALS = new URLSearchParams(location.search).get('hayvan') !== '0';
 const PATIENCE = 4000;
 /** Pictures taken around the start square before the door opens. */
 const LOOKS = 24;
+/** Phones: so far around the start, metres, everything is there before one may enter. */
+const SIGHT = 130;
 const empty = (kind: Kind): number[] => Array<number>(SPECS[kind].seats.length).fill(0);
 
 /** What the traffic worker delivers. */
@@ -260,7 +263,7 @@ export class Game {
   }
 
   /** Everything that follows from the world; runs behind the entry screen in small slices. */
-  async load(world: World, plan: TrafficPlan, onProgress: (p: number, text?: string) => void = () => {}, start: { x: number; z: number; yaw?: number | undefined } | null = null): Promise<void> {
+  async load(world: World, traffic: () => Promise<TrafficPlan>, onProgress: (p: number, text?: string) => void = () => {}, start: { x: number; z: number; yaw?: number | undefined } | null = null): Promise<void> {
     const t0 = performance.now();
     let from = t0;
     const step = (name: string) => {
@@ -276,25 +279,55 @@ export class Game {
     this.quality(ui.settings.value.quality);
     this.last = performance.now();
     this.renderer.setAnimationLoop(() => this.frame());
-    onProgress(0, 'Arabalar yola çıkıyor');
-    // Nobody plays yet, so the pieces may be longer than a frame.
-    const tick = slicer(24);
-    const signs = (world.fittings ?? []).filter((f) => f.kind === 'minibus');
-    const [loops, lines] = await Promise.all([plan.loops, plan.lines(signs.map(({ x, z }) => ({ x, z })))]);
-    ui.lines2.value = lines.lines;
-    this.ownCars = !!plan.own;
-    adim('+park');
-    // Cars are left where no traffic comes by.
-    for (const h of await buildFleet(world.data, world, this.border, this.center, world.slots, tick, { ...world.parking, loops: [...lines.loops, ...loops] })) this.vehs.set(h.id, { ...START, ...h, seats: empty(h.kind), home: h });
-    step('park');
-    step('trafik');
-    onProgress(0.15, 'Biga’lılar sokağa çıkıyor');
-    this.taxis = [...lines.loops, ...loops].map(mend).map((loop) => ({ loop, flow: new Flow(), spot: { x: 0, z: 0, yaw: 0, v: 0, bridge: false }, y: 0, pitch: 0, spin: 0, steer: 0, yaw: 0, near: false, honk: 0, door: 0 }));
-    adim('+yayalar');
-    const lights = signalsOf(world.data);
-    this.street = new Street(this.taxis, lights);
-    this.signals = world.signals ? new Lamps(world.signals, lights) : null;
-    this.crowd = new Crowd(await buildPeople(world.data, world, this.border, this.center, tick), world);
+    // Phones: behind the player's back, when he is in the street already.
+    const later = this.streetFirst;
+    const populate = async (): Promise<void> => {
+      onProgress(0, 'Arabalar yola çıkıyor');
+      // Nobody plays yet, so the pieces may be longer than a frame.
+      const tick = later ? besides() : slicer(24);
+      const plan = await traffic();
+      await letter(tick);
+      const signs = (world.fittings ?? []).filter((f) => f.kind === 'minibus');
+      const [loops, lines] = await Promise.all([plan.loops, plan.lines(signs.map(({ x, z }) => ({ x, z })))]);
+      ui.lines2.value = lines.lines;
+      this.ownCars = !!plan.own;
+      adim('+park');
+      // Cars are left where no traffic comes by.
+      for (const h of await buildFleet(world.data, world, this.border, this.center, world.slots, tick, { ...world.parking, loops: [...lines.loops, ...loops] })) this.vehs.set(h.id, { ...START, ...h, seats: empty(h.kind), home: h });
+      step('park');
+      step('trafik');
+      onProgress(0.15, 'Biga’lılar sokağa çıkıyor');
+      const mended: Loop[] = [];
+      for (const l of [...lines.loops, ...loops]) {
+        mended.push(mend(l));
+        await tick();
+      }
+      this.taxis = mended.map((loop) => ({ loop, flow: new Flow(), spot: { x: 0, z: 0, yaw: 0, v: 0, bridge: false }, y: 0, pitch: 0, spin: 0, steer: 0, yaw: 0, near: false, honk: 0, door: 0 }));
+      adim('+yayalar');
+      const lights = signalsOf(world.data);
+      this.street = new Street(this.taxis, lights);
+      this.signals = world.signals ? new Lamps(world.signals, lights) : null;
+      this.crowd = new Crowd(await buildPeople(world.data, world, this.border, this.center, tick), world);
+      adim('+insanlar');
+      if (TEL.insan) this.npcs = createNpcs({ streets: true, data: world.data, groundAt: world.groundAt, collide: world.collide, ...(world.kerb ? { kerb: world.kerb } : {}), others: (x, z) => this.crowd?.beside(x, z) ?? [], quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
+      if (this.npcs) this.scene.add(this.npcs.group);
+      this.crowd.others = (x, z) => this.npcs?.near(x, z, 5) ?? [];
+      this.crowd.riders = (add) => {
+        for (const t of this.taxis) {
+          if (!t.near || !SPECS[t.loop.kind].rider) continue;
+          const [, up, back] = SPECS[t.loop.kind].seats[0]!;
+          const l = (t.rider ??= randomLook(random(Number(t.loop.id.slice(1)) * 7919 + 5)));
+          add(t.spot.x + Math.sin(t.yaw) * back, t.y + up - SIT_DROP * l.size - t.pitch * back, t.spot.z + Math.cos(t.yaw) * back, t.yaw, l);
+        }
+      };
+      adim('+hayvanlar');
+      if (ANIMALS && TEL.hayvan) this.animals = this.zoo();
+      step('yaya');
+      this.scene.add(this.crowd.group);
+      this.quality(ui.settings.value.quality);
+      step('hepsi');
+    };
+    if (!later) await populate();
     this.river = new River(world.data);
     this.chairs = [...(world.seats ?? [])];
     // Two people fit on a bench.
@@ -314,30 +347,103 @@ export class Game {
     }
     this.sound.town(world.data, world.slots);
     this.sound.time(() => this.net.now());
-    adim('+insanlar');
-    if (TEL.insan) this.npcs = createNpcs({ streets: true, data: world.data, groundAt: world.groundAt, collide: world.collide, ...(world.kerb ? { kerb: world.kerb } : {}), others: (x, z) => this.crowd?.beside(x, z) ?? [], quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
-    if (this.npcs) this.scene.add(this.npcs.group);
-    this.crowd.others = (x, z) => this.npcs?.near(x, z, 5) ?? [];
-    this.crowd.riders = (add) => {
-      for (const t of this.taxis) {
-        if (!t.near || !SPECS[t.loop.kind].rider) continue;
-        const [, up, back] = SPECS[t.loop.kind].seats[0]!;
-        const l = (t.rider ??= randomLook(random(Number(t.loop.id.slice(1)) * 7919 + 5)));
-        add(t.spot.x + Math.sin(t.yaw) * back, t.y + up - SIT_DROP * l.size - t.pitch * back, t.spot.z + Math.cos(t.yaw) * back, t.yaw, l);
-      }
-    };
-    adim('+hayvanlar');
-    if (ANIMALS && TEL.hayvan) this.animals = this.zoo();
-    step('yaya');
-    this.scene.add(this.crowd.group);
-    this.quality(ui.settings.value.quality);
-    step('hepsi');
+    if (later) {
+      this.quality(ui.settings.value.quality);
+      const far = await this.front(onProgress, start);
+      step('ilk sokak');
+      ui.ready.value = true;
+      void this.follow(populate, far).catch((e: unknown) => {
+        adim(`arkadan gelen kaldı: ${String(e).slice(0, 100)}`);
+        console.error('Arabalar ve insanlar gelemedi', e);
+      }).finally(() => ((this.programs.patience = PATIENCE), (this.programs.sealed = true)));
+      return;
+    }
     await this.rehearse(onProgress, start);
     step('prova');
     this.programs.patience = PATIENCE;
     this.programs.sealed = true;
     pbrWorkers(2);
     ui.ready.value = true;
+  }
+
+  /** Phones, alone in the town: into the street as soon as it stands; what is further away and everybody else comes while one walks. */
+  get streetFirst(): boolean {
+    return TEL.on && !ui.friend.peek();
+  }
+  /** The street one starts in: its programs, its pieces, its houses. Returns what is not needed for it, the nearest first. */
+  private async front(onProgress: (p: number, text?: string) => void, start: { x: number; z: number; yaw?: number | undefined } | null): Promise<THREE.Object3D[]> {
+    onProgress(0.2, 'Başlangıç sokağı hazırlanıyor');
+    if (start) {
+      this.prepared = true;
+      this.teleport(start.x, start.z, start.yaw);
+    } else this.prepare();
+    const { x, z } = this.me, ball = new THREE.Sphere();
+    const near: THREE.Object3D[] = [], far: { o: THREE.Object3D; d: number }[] = [];
+    this.scene.updateMatrixWorld();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh & { isPoints?: boolean; isSprite?: boolean };
+      if (!(m.isMesh || m.isPoints || m.isSprite) || o.layers.mask !== 1) return;
+      o.layers.mask = 2;
+      // Copies choose for themselves what is near; for all else its size and place decide.
+      let d = 0;
+      if (m.isMesh && m.frustumCulled && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && m.geometry.boundingSphere) {
+        ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
+        d = Math.max(0, Math.hypot(ball.center.x - x, ball.center.z - z) - ball.radius);
+      }
+      if (d < SIGHT) near.push(o);
+      else far.push({ o, d });
+    });
+    // The own figure is drawn by the program of the one that waits in the wings.
+    const self: THREE.Object3D[] = [];
+    this.scene.getObjectByName('prova')?.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && self.push(o));
+    const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent));
+    const first = [...near.filter(shown), ...self];
+    adim('+programlar');
+    await this.view.warm((p) => onProgress(0.25 + p * 0.5), first);
+    adim('-programlar');
+    await this.unwrap(near);
+    this.showing = 0;
+    const late = performance.now() + 4000;
+    while (this.showing !== null && !document.hidden && (this.showing < 8 || (performance.now() < late && this.world.here?.() === false))) {
+      onProgress(0.8 + 0.2 * Math.min(1, this.showing / 8));
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    this.showing = null;
+    adim('-ilk kareler');
+    return far.sort((a, b) => a.d - b.d).map((q) => q.o);
+  }
+  /** While he walks: the pieces further away with every picture a few, the other programs one by one, then traffic, cars and people. */
+  private async follow(populate: () => Promise<void>, far: THREE.Object3D[]): Promise<void> {
+    const picture = () => new Promise<void>((r) => {
+      const end = setTimeout(r, 200);
+      requestAnimationFrame(() => (clearTimeout(end), r()));
+    });
+    const uncover = async () => {
+      // Drawn only once he is in the street; before that they would all go to the graphics card with the first picture.
+      while (!this.playing) await new Promise((r) => setTimeout(r, 100));
+      adim(`+uzak parçalar ${far.length}`);
+      while (far.length) {
+        for (const o of far.splice(0, 3)) o.layers.mask = 1;
+        await picture();
+        await picture();
+      }
+      adim('-uzak parçalar');
+    };
+    const pieces = uncover();
+    // His first steps belong to him.
+    await new Promise((r) => setTimeout(r, 1200));
+    adim('+öteki programlar');
+    await this.view.warm();
+    adim('-öteki programlar');
+    await populate();
+    // Something may have been parked where he stands.
+    if (this.playing && !this.ride && !this.chair) {
+      const { v, d } = this.closest();
+      if (v && d < 0.4) this.teleport(this.me.x, this.me.z, this.me.yaw);
+    }
+    pbrWorkers(2);
+    await pieces;
+    adim('her şey geldi');
   }
 
   /**
@@ -371,9 +477,9 @@ export class Game {
    * Phones: the first picture would send the whole town to the graphics card at one stroke, some hundred megabytes that lie in the page
    * a second time meanwhile. So it is uncovered a few pieces at a time, and after each the card is waited for.
    */
-  private async unwrap(): Promise<void> {
-    const covered: THREE.Object3D[] = [];
-    this.scene.traverse((o) => {
+  private async unwrap(some_?: THREE.Object3D[]): Promise<void> {
+    const covered: THREE.Object3D[] = some_ ?? [];
+    if (!some_) this.scene.traverse((o) => {
       const m = o as THREE.Mesh & { isPoints?: boolean; isSprite?: boolean };
       if ((m.isMesh || m.isPoints || m.isSprite) && o.layers.mask === 1) (o.layers.mask = 2), covered.push(o);
     });
@@ -492,12 +598,24 @@ export class Game {
     const hits = ray.intersectObjects(this.scene.children.filter((o) => !own.has(o)), true).filter((h) => h.object.visible);
     return { feet, seen: hits[0]?.point.y ?? null, what: hits[0]?.object.name || hits[0]?.object.parent?.name || '' };
   }
+  private expected: { who: string; avatar: Avatar } | null = null;
+  /** Phones: he has knocked; his figure is made while the town is still on its way, not when the door opens. */
+  expect(name: string, color: string, woman: boolean, look?: string): void {
+    const who = String([name, color, woman, look]);
+    if (this.playing || this.expected?.who === who) return;
+    this.expected?.avatar.dispose();
+    this.expected = { who, avatar: new Avatar(name, color, woman, look, (m) => this.world?.rooms?.litInside(m)) };
+  }
   /** From the entry screen into the town. */
   enter(name: string, color: string, woman: boolean, look?: string): void {
     this.playing = true;
     if (ui.solo.value) this.myId = 1;
     this.avatar?.dispose();
-    this.avatar = new Avatar(name, color, woman, look, (m) => this.world.rooms?.litInside(m));
+    const ready = this.expected?.who === String([name, color, woman, look]) ? this.expected.avatar : null;
+    if (!ready) this.expected?.avatar.dispose();
+    else if (this.world.rooms) this.world.rooms.litInside(ready.material);
+    this.expected = null;
+    this.avatar = ready ?? new Avatar(name, color, woman, look, (m) => this.world.rooms?.litInside(m));
     this.scene.add(this.avatar.group);
     this.view.skip([this.avatar.group]);
     ui.phase.value = 'oyun';

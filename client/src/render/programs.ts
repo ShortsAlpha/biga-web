@@ -145,6 +145,6 @@ export class Programs {
       while (left[0] && (!this.list.includes(left[0]) || this.finished(left[0]))) left.shift(); if (!left.length) break;
       if (performance.now() > end) { console.warn('Gölgelendiriciler zamanında bitmedi:', left.length); return; } say?.(1 - left.length / mine.length); await pause(30);
     }
-    let t = performance.now(); for (const p of mine) if (this.list.includes(p)) { p.getUniforms(); p.getAttributes(); if (TEL.nefes && !this.seen.has(p)) { this.seen.add(p); await pause(TEL.nefes); t = performance.now(); } else if (performance.now() - t > 10) { await pause(); t = performance.now(); } }
+    let t = performance.now(); for (const p of mine) if (this.list.includes(p)) { p.getUniforms(); p.getAttributes(); if (TEL.nefes && !this.seen.has(p)) { this.seen.add(p); await pause(TEL.nefes / 4); t = performance.now(); } else if (performance.now() - t > 10) { await pause(); t = performance.now(); } }
   }
 }

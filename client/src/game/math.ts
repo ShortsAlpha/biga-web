@@ -60,6 +60,22 @@ export function inside(p: ArrayLike<number>, x: number, z: number): boolean {
   }
   return odd;
 }
+/** The same for work beside the game: one piece, then the next picture first. A page nobody sees draws none and must not wait for one. */
+export function besides(ms = 10): () => Promise<void> | undefined {
+  let since = performance.now();
+  return () => {
+    if (performance.now() - since < ms) return undefined;
+    return new Promise((done) => {
+      const go = () => {
+        clearTimeout(late);
+        since = performance.now();
+        done();
+      };
+      const late = setTimeout(go, 150);
+      requestAnimationFrame(() => setTimeout(go));
+    });
+  };
+}
 /** Lets the browser breathe: long preparations run in slices. */
 export function slicer(ms = 8): () => Promise<void> | undefined {
   let since = performance.now();

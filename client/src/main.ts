@@ -4,7 +4,7 @@ import { createStub, stubData } from './game/stub';
 import { files, filesFrom } from './files';
 import type { TrafficPlan } from './game/game';
 import type { Lines } from './game/lines';
-import { readTraffic } from './game/prepared';
+import { readTraffic, type Traffic } from './game/prepared';
 import type { Loop } from './game/traffic';
 import type { TrafficJob } from './game/traffic.worker';
 import type { CreateWorld } from './game/worldApi';
@@ -128,6 +128,8 @@ mount(document.querySelector<HTMLElement>('#ui')!, game, {
     // Inside the click: browsers allow sound only there.
     game.sound.start();
     wanted = who;
+    // The button answers first.
+    if (TEL.on && !ui.ready.peek()) setTimeout(() => game.expect(who.name, who.color, who.woman, who.look), 120);
     join();
   },
 });
@@ -188,10 +190,26 @@ declare global {
 }
 window.__biga = hook;
 
+async function aside(file: string): Promise<Traffic | null> {
+  const w = new Worker(new URL('./game/traffic.worker.ts', import.meta.url), { type: 'module' });
+  try {
+    return await new Promise<Traffic | null>((done, fail) => {
+      w.onmessage = (e: MessageEvent<{ ready?: Traffic | null; error?: string }>) => (e.data.error ? fail(new Error(e.data.error)) : done(e.data.ready ?? null));
+      w.onerror = (e) => fail(new Error(e.message));
+      w.postMessage({ file } satisfies TrafficJob);
+    });
+  } catch {
+    return readTraffic(file);
+  } finally {
+    w.terminate();
+  }
+}
 /** The traffic is laid out beside the loading of the town; the minibus lines follow when the posts at their stops are known. */
 async function plan(job: TrafficJob): Promise<TrafficPlan> {
   // A published build brings the finished traffic along.
-  const ready = import.meta.env.PROD && !job.data ? await timed('trafik dosyası', readTraffic(`${files('hazir')}trafik.bin`)) : null;
+  const file = `${files('hazir')}trafik.bin`;
+  // Somebody walks already when phones ask for it: there it is unpacked beside the game.
+  const ready = import.meta.env.PROD && !job.data ? await timed('trafik dosyası', game.streetFirst ? aside(new URL(file, location.href).href) : readTraffic(file)) : null;
   if (ready) return { loops: Promise.resolve(ready.loops), lines: () => Promise.resolve(ready.lines) };
   const w = new Worker(new URL('./game/traffic.worker.ts', import.meta.url), { type: 'module' });
   const answer = <T extends object>(m: TrafficJob) =>
@@ -224,16 +242,21 @@ async function start(): Promise<void> {
   }
   const source = real['./world/index.ts'];
   const stub = query.has('stub') || !source;
-  const cars = plan(stub ? { data: stubData() } : { url: `${filesFrom('world')}world.json` });
-  cars.catch(() => {});
+  const job: TrafficJob = stub ? { data: stubData() } : { url: `${filesFrom('world')}world.json` };
+  // Phones let one into the street first; the traffic comes afterwards and does not stand in the way of the ground until then.
+  const cars = game.streetFirst ? null : plan(job);
+  cars?.catch(() => {});
   const making = stub ? Promise.resolve(createStub) : part(source).then((m) => m.createWorld);
   // The form is painted first, then the work begins.
   await Promise.race([new Promise((r) => requestAnimationFrame(() => setTimeout(r))), new Promise((r) => setTimeout(r, 200))]);
-  game.cast();
+  if (!TEL.on) game.cast();
   const create = await making;
   const from = lastPlace() ?? PLACES[0]!;
-  const world = await create({ start: from, scene: game.scene, renderer: game.renderer, quality: ui.settings.value.quality, link: false, onData: (d) => (ui.town.value = d), onProgress: (p, text) => report(p * 0.7, text) });
-  await game.load(world, await cars, (p, text) => report(0.7 + p * 0.29, text), from);
+  const town = create({ start: from, scene: game.scene, renderer: game.renderer, quality: ui.settings.value.quality, link: false, onData: (d) => (ui.town.value = d), onProgress: (p, text) => report(p * 0.7, text) });
+  // Phones: the figures are made while the first files are on their way.
+  if (TEL.on) game.cast();
+  const world = await town;
+  await game.load(world, () => cars ?? plan(job), (p, text) => report(0.7 + p * 0.29, text), from);
   adim('hazır');
   report(1, 'Biga hazır');
   hook.ready = true;

@@ -65,6 +65,20 @@ export async function must(url: string, init: RequestInit = {}): Promise<Respons
   if (renewOnce()) return forGood();
   throw new Missing(url);
 }
+/** The same, with what is in it: on a poor line a file can break off in the middle, and then it is asked for again. */
+export async function whole<T>(url: string, read: (r: Response) => Promise<T>, init: RequestInit = {}, waits: readonly number[] = WAITS): Promise<T> {
+  for (let k = 0; ; k++) {
+    const r = await must(k ? other(url, k) : url, k ? { ...init, cache: 'reload' } : init);
+    try {
+      return await read(r);
+    } catch {
+      if (k >= waits.length) break;
+      await pause(waits[k]!);
+    }
+  }
+  if (renewOnce()) return forGood();
+  throw new Missing(url);
+}
 export class Missing extends Error {
   constructor(what: string) {
     super(`Dosya inemedi: ${what.split('/').pop()}`);

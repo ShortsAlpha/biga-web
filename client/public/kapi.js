@@ -25,8 +25,18 @@
     if (sinif) e.className = sinif;
     return e;
   }
+  /* Instagram gibi uygulamaların kendi penceresi çoğu zaman üç boyutlu çizemez; aynı telefonun tarayıcısı çizer. */
+  var UA = navigator.userAgent || '', ICERIDE = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|BytedanceWebview|WhatsApp|; wv\)/.test(UA), ANDROID = /Android/.test(UA);
+  function disarida(ic) {
+    ic.appendChild(el('p', ANDROID ? 'Şu an bir uygulamanın içindesin. Chrome’da çoğu zaman açılır: düğmeye dokun ya da sağ üstteki üç noktadan “Tarayıcıda aç”ı seç.' : 'Şu an bir uygulamanın içindesin. Safari’de çoğu zaman açılır: sağ üstteki üç noktaya dokun, “Harici tarayıcıda aç”ı seç.'));
+    if (!ANDROID) return;
+    var c = el('button', 'Chrome’da aç');
+    c.type = 'button';
+    c.onclick = function () { location.href = 'intent://' + location.host + '/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(adres()) + ';end'; };
+    ic.appendChild(c);
+  }
   function adres() { return location.protocol + '//' + location.host + '/'; }
-  function kopyala(dugme, kutu) { panoya(adres(), dugme, kutu, 'Kopyalandı, şimdi bilgisayara gönder'); }
+  function kopyala(dugme, kutu) { panoya(adres(), dugme, kutu, ICERIDE ? 'Kopyalandı, tarayıcına yapıştır' : 'Kopyalandı, şimdi bilgisayara gönder'); }
   function panoya(t, dugme, kutu, son) {
     function oldu() { dugme.firstChild.nodeValue = son; }
     function elle() {
@@ -92,11 +102,13 @@
     kok.id = 'kapi';
     ic.appendChild(el('h1', 'Biga'));
     ic.appendChild(el('p', NEDEN[neden] || NEDEN.webgl, 'n'));
-    var dosya = neden === 'dosya';
-    if (!dosya) ic.appendChild(el('p', 'Biga’nın sokakları, dükkânları ve arabaları tarayıcıda gezilen bir oyun oldu. En iyisi bilgisayarda: bağlantıyı kopyala, orada aç.'));
+    var dosya = neden === 'dosya', dis = ICERIDE && (neden === 'webgl' || neden === 'eski' || neden === 'kopuk');
+    if (dis) disarida(ic);
+    else if (!dosya) ic.appendChild(el('p', 'Biga’nın sokakları, dükkânları ve arabaları tarayıcıda gezilen bir oyun oldu. En iyisi bilgisayarda: bağlantıyı kopyala, orada aç.'));
     var k = el('button', 'Bağlantıyı kopyala');
     k.type = 'button';
     k.onclick = function () { kopyala(k, ic); };
+    if (dis) k.className = 'iki';
     if (!dosya) ic.appendChild(k);
     if (navigator.share && !dosya) {
       var g = el('button', 'Bağlantıyı gönder', 'iki');

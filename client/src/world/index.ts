@@ -15,7 +15,7 @@ import { Instances } from './instances';
 import { CARS, SPECIES, STRIDE, TREE_STRIDE, type Kind, type Layout, type Species } from './layout';
 import type { MeshData } from './layers';
 import { files } from '../files';
-import { must, part as fetchPart, take } from '../yukle';
+import { part as fetchPart, take, whole } from '../yukle';
 import { TEL } from '../telefon/butce';
 import { agBirak, hepsiniBirak, resimBirak } from '../telefon/bellek';
 import { programsOf } from '../render/programs';
@@ -127,7 +127,8 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const grown = foundTrees && fetchPart(foundTrees); grown?.catch(() => {});
   const programs = programsOf(renderer), eyeCam = new THREE.PerspectiveCamera(60, 1.7, 0.2, 5000); eyeCam.updateMatrixWorld(); const air = programs.order(() => sky.update(eyeCam, 14)); sky.renew();
   const small = timed('gölgelendirici: küçükler', Promise.race([Promise.allSettled([air, orderPainters(renderer), grown?.then((m) => m.orderTreeTools?.(renderer)).catch(() => {})]), new Promise((r) => { setTimeout(r, 3000); })])); // first in the driver's queue: pictures and trees wait for them
-  const link = (name: string, seeds: Promise<THREE.Object3D | null | undefined>, first = false) => void timed(`gölgelendirici: ${name}`, small.then(() => seeds).then((q) => (q ? programs.warm(scene, eyeCam, q, undefined, first) : undefined))).catch((e: unknown) => console.warn('Gölgelendirici önceden derlenemedi:', name, e));
+  // Phones make their programs one at a time: here only the large ones that every street needs, the others follow in the game (game.ts `front`, `follow`)
+  const link = (name: string, seeds: Promise<THREE.Object3D | null | undefined>, first = false) => void (!first && TEL.on ? Promise.resolve() : timed(`gölgelendirici: ${name}`, small.then(() => seeds).then((q) => (q ? programs.warm(scene, eyeCam, q, undefined, first) : undefined)))).catch((e: unknown) => console.warn('Gölgelendirici önceden derlenemedi:', name, e));
   link('oyun', Promise.resolve(scene)); let opened: (p: unknown) => void = () => {}; pbrAfter(new Promise((r) => { opened = r; })); let based = () => {}; const base = new Promise<void>((r) => { based = r; });
   const quarry = found['./buildings/index.ts'] && fetchPart(found['./buildings/index.ts']), masons = quarry?.then((m) => m.startBuildings?.({ renderer, quality })).catch((e: unknown) => { console.warn('Binalara erken başlanamadı', e); return undefined; }); if (masons) link('bina', masons.then((m) => m?.seeds), true);
   const matter = timed('zemin dokuları', groundSet(renderer, quality, () => base.then(() => Promise.all(TILES.map((_, k) => crew().run<Tiles>({ t: 'tile', k }, () => -2)))))), far: { mask: THREE.Texture | null } = { mask: null }, sat: Record<'low' | 'high', Awaited<ReturnType<typeof satellite>>> = { low: null, high: null }, nowhere = new THREE.Vector4(0, 0, 1, 1);
@@ -142,9 +143,9 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   // --- data, workers and the shape of the ground
   const ready = timed('zemin.bin', prepared()), yarder = TEL.bahce ? foundYards && fetchPart(foundYards) : undefined, roomer = TEL.ic ? foundRooms && fetchPart(foundRooms) : undefined, grove = grown?.catch((e: unknown) => { console.error('Ağaç modülü yüklenemedi', e); return null; }) ?? Promise.resolve(null), garage = (foundParked && fetchPart(foundParked).catch(() => null)) ?? Promise.resolve(null); // asked for early, used later
   // Growing takes longest and needs only the kinds: it begins with the first file
-  void Promise.all([ready, grove]).then(([b, m]) => { if (!b) return; const kinds = new Set<Species>([...GARDEN, 'cinar']), t = b.layout.trees; for (let k = 0; k < t.length; k += TREE_STRIDE) kinds.add(SPECIES[t[k]!]!); m?.startTrees?.({ quality, trees: [...kinds], greens: [...(Object.entries(CLIPPED) as [Kind, GreenItem['kind']][]).filter(([k]) => b.layout.items[k]?.length).map(([, q]) => q), ...(b.layout.items.saksi?.length ? ['cicek' as const] : [])] }); });
-  link('ağaç', grove.then((m) => m?.seedTrees?.({ renderer, quality }))); for (const p of [quarry, yarder, roomer]) p?.catch(() => {}); void yarder?.then((m) => m.startYards?.());
-  const json = await timed('world.json', must(BASE + 'world.json').then((r) => r.text())), data = work('world.json çözme', () => JSON.parse(json) as WorldData); o.onData?.(data); step(0.1, 'Tepeler ve çay yatağı kuruluyor');
+  void Promise.all([ready, grove]).then(([b, m]) => { if (!b) return; const kinds = new Set<Species>([...GARDEN, 'cinar']), t = b.layout.trees; for (let k = 0; k < t.length; k += TREE_STRIDE) kinds.add(SPECIES[t[k]!]!); m?.startTrees?.({ quality, trees: [...kinds], greens: [...(Object.entries(CLIPPED) as [Kind, GreenItem['kind']][]).filter(([k]) => b.layout.items[k]?.length).map(([, q]) => q), ...(b.layout.items.saksi?.length ? ['cicek' as const] : [])] }); }).catch(() => {});
+  link('ağaç', grove.then((m) => m?.seedTrees?.({ renderer, quality })), TEL.on); for (const p of [quarry, yarder, roomer]) p?.catch(() => {}); void yarder?.then((m) => m.startYards?.());
+  const json = await timed('world.json', whole(BASE + 'world.json', (r) => r.text())), data = work('world.json çözme', () => JSON.parse(json) as WorldData); o.onData?.(data); step(0.1, 'Tepeler ve çay yatağı kuruluyor');
   const points = data.terrain.cols * data.terrain.rows, done = await ready.then((b) => (b && b.key === dataKey(json, points) ? b : null)); step(0.15); // the raw heights are in the prepared file already; only without it they are fetched
   const raw = done ? new Int16Array(0) : new Int16Array((await fetch(BASE + data.terrain.file).then(need).then((r) => r.arrayBuffer())) as ArrayBuffer); if (!done) console.info('Hazır zemin dosyası yok ya da eski; zemin tarayıcıda kuruluyor (node client/src/world/tools/bake.mjs)');
   // Workers are only needed for what is not ready in a file
@@ -319,10 +320,11 @@ function nearestFirst(n: number) {
 /** The file made by tools/bake.mjs, or null when it is missing, broken or (while developing) older than the code. */
 async function prepared(): Promise<Baked | null> {
   try {
-    const r = await (TEL.on ? must : take)(files('zemin') + 'zemin.bin'); /* a phone cannot work the ground out itself */ if (!r.ok || !r.body) return null; const b = unpack<Baked>(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), TEL.on);
+    const open = (r: Response) => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), url = files('zemin') + 'zemin.bin'; let raw: ArrayBuffer;
+    if (TEL.on) raw = await whole(url, open); /* a phone cannot work the ground out itself */ else { const r = await take(url); if (!r.ok || !r.body) return null; raw = await open(r); } const b = unpack<Baked>(raw, TEL.on);
     if (import.meta.env.DEV) { const all = import.meta.glob<string>('./*.ts', { query: '?raw', import: 'default' }); let h: number | undefined; for (const t of await Promise.all(SOURCES.map((f) => all[`./${f}.ts`]!()))) h = print(t.replace(/\r\n/g, '\n'), h); if (h !== b.src) return null; }
     return b;
-  } catch { return null; }
+  } catch (e) { if (TEL.on) throw e; return null; }
 }
 
 /** Tells where grass, weeds, reeds and scrub may grow: from the satellite picture, the green areas and everything that is paved. */

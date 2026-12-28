@@ -28,7 +28,8 @@ export interface View {
   /** The light streaks at speed (`yuksek`, `orta`); on unless the player switches them off. */
   motion(on: boolean): void;
   /** Links every program the scene needs, hidden things and shadows too, without stopping the page; kept when all are ready. */
-  warm(say?: (share: number) => void): Promise<void>;
+  /** `only`: nothing but these. */
+  warm(say?: (share: number) => void, only?: THREE.Object3D[]): Promise<void>;
   /** For measuring and for the test page. */
   timer: GpuTimer;
   tune: { ao: number; glow: number; show: number; env: boolean; probe: boolean; old: boolean; sky: number; hemi: number; mood: boolean; /** The photo mode is open: where nothing measures the picture (`dusuk`), dusk and night are exposed longer, as a camera would do. */ photo: boolean };
@@ -126,7 +127,7 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
 
   const self: View = {
     timer, tune,
-    warm(say) { scan(); return programs.warm(scene, camera, scene, say, true); },
+    warm(say, only) { scan(); return programs.warm(scene, camera, only ? ({ traverse: (f: (o: THREE.Object3D) => void) => only.forEach(f) } as unknown as THREE.Object3D) : scene, say, true); },
     render(dt, s) {
       timer.collect(); if (frame++ % 120 === 0) scan();
       night = s.night; const L = LEVEL[quality], exp = Math.abs(renderer.toneMappingExposure) || 1, auto = renderer.autoClear;

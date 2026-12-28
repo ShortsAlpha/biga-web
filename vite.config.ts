@@ -89,7 +89,7 @@ const hints = (folders: Record<string, Published>, bundle: Record<string, { type
   const link = (attrs: Record<string, string | boolean>): HtmlTagDescriptor => ({ tag: 'link', attrs, injectTo: 'head' });
   const data = (['world/world.json', 'world/yards.json', 'zemin/zemin.bin'] as const).flatMap((f) => {
     const [folder, file] = f.split('/') as [string, string];
-    return folders[folder] ? [link({ rel: 'preload', as: 'fetch', crossorigin: true, href: `/${folders[folder].to}${file}` })] : [];
+    return folders[folder] ? [link({ rel: 'preload', as: 'fetch', crossorigin: true, href: `/${folders[folder].to}${file}`, ...(folder === 'world' && file === 'yards.json' ? { media: '(hover: hover)' } : {}) })] /* the lightest phones have no garden walls */ : [];
   });
   const code = Object.entries(bundle).filter(([, c]) => c.type === 'chunk' && /client\/src\/world\/(\w+\/)?index\.ts$|vehicles\/parked\.ts$/.test((c.facadeModuleId ?? '').replaceAll('\\', '/'))).map(([href]) => link({ rel: 'modulepreload', crossorigin: true, href: `/${href}` }));
   return [...data, ...code];

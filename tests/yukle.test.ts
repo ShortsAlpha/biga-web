@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Missing, addressOf, again, arrived, guardWorkers, must, part, renewOnce, take } from '../client/src/yukle';
+import { Missing, addressOf, again, arrived, guardWorkers, must, part, renewOnce, take, whole } from '../client/src/yukle';
 
 const quick = [1, 1];
 const store = new Map<string, string>();
@@ -114,4 +114,28 @@ describe('a worker whose script stays away', () => {
   });
   it('but not for a mistake inside it', () => expect(fail('/assets/x.js', 'x is not defined')).toBe(0));
   it.each(['https://ads.example/w.js', '/cdn-cgi/challenge-platform/w.js', 'blob:https://biga.example.com/1234', 'chrome-extension://abc/w.js', 'http://['])('and not when somebody else has started it: %s', (url) => expect(fail(url)).toBe(0));
+});
+
+describe('yarıda kesilen dosya', () => {
+  /** `n` kez gövdenin ortasında kopar, sonra tamam. */
+  const breaks = (n: number) => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (u: string) => {
+      asked.push(u);
+      return new Response(asked.length <= n ? new ReadableStream({ start(c) { c.enqueue(new Uint8Array([1, 2])); c.error(new TypeError('network error')); } }) : 'tamam');
+    });
+    return asked;
+  };
+  it('yeniden istenir', async () => {
+    const asked = breaks(2);
+    expect(await whole('/h/zemin.bin', (r) => r.text(), {}, quick)).toBe('tamam');
+    expect(asked.length).toBe(3);
+    expect(asked[1]).toMatch(/^\/h\/zemin\.bin\?y=/);
+  });
+  it('üçüncüde de koparsa açık bir hata verir, kendiliğinden bir kez yenilenmişse bir daha yenilenmez', async () => {
+    breaks(9);
+    store.set('biga-dosya', String(Date.now()));
+    await expect(whole('/h/zemin.bin', (r) => r.text(), {}, quick)).rejects.toBeInstanceOf(Missing);
+    expect(reload).not.toHaveBeenCalled();
+  });
 });
