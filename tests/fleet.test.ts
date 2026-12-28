@@ -7,6 +7,7 @@ import { shapeOf } from '../client/src/game/car';
 import { buildFleet, type Home } from '../client/src/game/fleet';
 import { minibusHome } from '../client/src/game/lines';
 import { lookOf } from '../client/src/game/models/vehicles/signs';
+import { fields } from '../client/src/game/quarter';
 import { SPECS } from '../client/src/game/specs';
 import { PERIOD, place, type Spot } from '../client/src/game/traffic';
 import { laidOut } from './laidout';
@@ -52,6 +53,12 @@ describe.skipIf(!existsSync(dir + 'world.json'))('vehicles left standing in the 
     expect(fleet.filter((c) => c.kind === 'otobus').length).toBeGreaterThanOrEqual(6);
     for (const k of ['belediye', 'ikikapili', 'golf8']) expect(fleet.filter((c) => c.kind === k)).toHaveLength(1);
     for (const a of town.spawns) expect(fleet.filter((c) => Math.hypot(c.x - a.x, c.z - a.z) < 270).length, a.label).toBeGreaterThanOrEqual(3);
+  });
+  it('a tractor only stands among the workshops or on open land, none in the town or beside a main road', () => {
+    const field = fields(town);
+    const tractors = fleet.filter((c) => c.kind === 'traktor');
+    console.log('traktör:', tractors.map(name).join(', ') || 'yok');
+    expect(tractors.filter((c) => !field(c.x, c.z)).map(name)).toEqual([]);
   });
   it('they stand on the street or in a car park with their whole footprint, not on sidewalks, medians, crossings, junctions or before gates', () => {
     const platform = new Set(standing(town).filter((c) => c.x < -1000).map((c) => c.id));

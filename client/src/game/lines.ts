@@ -39,18 +39,25 @@ const VANS: { count: number; round: (string | { x: number; z: number })[] }[] = 
 const where = (k: PlaceKey) => ({ x: (PLACES[k][2] - 27.2428) * 85111, z: -(PLACES[k][1] - 40.227) * 111039 });
 /** Where the parked one stands that players may take: at the head of the long stop at the beginning of İnönü Caddesi. */
 export const minibusHome = () => ({ x: 77.3, z: 4, yaw: -0.03 });
-/** The long stop there, on the right going north; the lines stand behind each other. */
-const LONG_STOP = { street: 'İnönü Caddesi', wide: 10, x: 78.4, z: [19, 27, 27] };
+/** The long stop there, on the right going north; the lines stand behind each other, the first far enough behind the parked one to be back in the lane beside it. */
+const LONG_STOP = { street: 'İnönü Caddesi', wide: 10, x: 78.4, z: [22, 30, 30] };
 
 /** The lines are worked out twice, first without the posts at the stops; the second time nearly everything is known already. */
 const nets = new WeakMap<WorldData, Net>();
 const routes = new WeakMap<Net, Map<number, number[] | null>>();
-function way(net: Net, a: number, b: number): number[] | null {
+/** Turns that are too tight for a bus or the town's minibus, by the names of the streets: from, into. Çan Caddesi is four metres wide there. */
+export const TOO_TIGHT: readonly (readonly [string, string])[] = [['Park Sokak', 'Çan Caddesi']];
+type Never = (from: Way, to: Way) => boolean;
+const tight = (data: WorldData): Never => {
+  const name = (w: Way) => data.roads[w.edge.road]!.name;
+  return (from, to) => TOO_TIGHT.some(([a, b]) => name(from) === a && name(to) === b);
+};
+function way(net: Net, a: number, b: number, never?: Never): number[] | null {
   let known = routes.get(net);
   if (!known) routes.set(net, (known = new Map()));
-  const k = a * net.ways.length + b;
+  const k = (a * net.ways.length + b) * 2 + (never ? 1 : 0);
   let r = known.get(k);
-  if (r === undefined) known.set(k, (r = cheapest(net, a, b)));
+  if (r === undefined) known.set(k, (r = cheapest(net, a, b, never)));
   return r;
 }
 
@@ -129,7 +136,7 @@ export function buildLines(data: WorldData, allowed: (x: number, z: number) => b
     const own = { x: LONG_STOP.x, z: LONG_STOP.z[li]! };
     // A map from before the street was widened has no room for it.
     const long = net.ways.some((w) => w.w >= LONG_STOP.wide && data.roads[w.edge.road]!.name === LONG_STOP.street && nearest(w.p, own.x, own.z).d < 9);
-    const route = around(net, keys.map((k) => (k === 'kopru' && long ? halts(net, data, own, [own], LONG_STOP.street) : halts(net, data, where(k), signs))), l.via && { ...l.via, ways: named(net, data, l.via.street) });
+    const route = around(net, keys.map((k) => (k === 'kopru' && long ? halts(net, data, own, [own], LONG_STOP.street) : halts(net, data, where(k), signs))), l.via && { ...l.via, ways: named(net, data, l.via.street) }, tight(data));
     if (!route) return;
     const ways = route.ways.map((i) => net.ways[i]!);
     const stops = route.stops.map(({ at, halt }, i) => {
@@ -222,7 +229,7 @@ function halts(net: Net, data: WorldData, at: { x: number; z: number }, signs: r
 const named = (net: Net, data: WorldData, street: string) => net.ways.map((_, i) => i).filter((i) => data.roads[net.ways[i]!.edge.road]!.name === street && net.next[net.ways[i]!.from]!.includes(i));
 
 /** Drives from stop to stop and back to the first, choosing at each the side that costs least. */
-function around(net: Net, list: Halt[][], via?: { after: number; ways: number[] }): { ways: number[]; stops: { at: number; halt: Halt }[] } | null {
+function around(net: Net, list: Halt[][], via?: { after: number; ways: number[] }, never?: Never): { ways: number[]; stops: { at: number; halt: Halt }[] } | null {
   if (list.some((l) => !l.length)) return null;
   const length = (r: number[]) => r.reduce((s, i) => s + net.ways[i]!.edge.len, 0);
   const link = (a: number, b: number, k: number): number[] | null => {
@@ -230,12 +237,12 @@ function around(net: Net, list: Halt[][], via?: { after: number; ways: number[] 
       // Enters the street where it is reached most easily and leaves it at its other end.
       let best: number[] | null = null;
       for (const w of [via.ways[0]!, via.ways[via.ways.length >> 1]!, via.ways.at(-1)!]) {
-        const [p, q] = [way(net, a, w), way(net, w, b)];
+        const [p, q] = [way(net, a, w, never), way(net, w, b, never)];
         if (p && q && (!best || length(p) + length(q) < length(best))) best = [...p, w, ...q];
       }
       return best;
     }
-    return way(net, a, b);
+    return way(net, a, b, never);
   };
   let best: { ways: number[]; stops: { at: number; halt: Halt }[]; cost: number } | null = null;
   for (const start of list[0]!.slice(0, 3)) {

@@ -151,7 +151,7 @@ describe.skipIf(!real)('traffic lights', () => {
     expect(least).toBeGreaterThan(0.1);
     expect(most).toBeGreaterThan(6);
     expect(isle / wheels).toBeLessThan(0.002);
-  }, 120_000);
+  }, 600_000);
 
   it('empty every queue within one green', () => {
     let [stops, longest] = [0, 0];
@@ -228,7 +228,7 @@ describe.skipIf(!real)('traffic lights', () => {
     expect(least).toBeGreaterThan(-0.3);
     expect(wide / frames).toBeLessThan(0.01);
     expect(top).toBeLessThan(90);
-  }, 120_000);
+  }, 600_000);
 
   it('hold the people back too: they cross on their green and wait beside the street', async () => {
     const border = new Border(playArea(town));

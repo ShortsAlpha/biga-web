@@ -187,18 +187,23 @@ export class Flow {
     /** The light would let it go on although its timetable has it stand here. */
     let free = false;
     const s = second(l, t - this.lag);
-    const g = l.gates && this.lag > LATE ? nextGate(l.gates, s) : null;
+    let g = l.gates && this.lag > LATE ? nextGate(l.gates, s) : null;
+    // A queue may have stopped it with the bumper before the line, though by the timetable it is past it: the light still counts.
+    const [last, short] = l.gates && this.lag > LATE ? this.atLine(l, l.gates, s, lights) : [null, 0];
+    if (last) g = last;
     const j = g ? lights[g.j] : undefined;
     if (g && j) {
-      const go = goWait(j, g.g, t) === 0 && goLeft(j, g.g, t) > 0.6;
+      const left = goWait(j, g.g, t) ? 0 : goLeft(j, g.g, t);
+      // Enough green for a car at speed is not enough for one that creeps along in a queue: it has to be over the line before the red.
+      const go = left > 0.6 && (left > 9 || ((last ? short : metres(l, s, g.c)) + OVER) / Math.max(1, this.u) < left + AMBER);
       if (go) {
-        free = s >= g.b - 0.01 && s <= g.e && g.e > g.b;
+        free = !last && s >= g.b - 0.01 && s <= g.e && g.e > g.b;
         if (free) v0 = Math.max(v0, g.v);
-      } else if (s >= g.a - 0.05 && s < g.go) {
+      } else if (!last && s >= g.a - 0.05 && s < g.go) {
         // In the queue: until the light changes, whatever the timetable says.
         if (s + h >= g.go) safe = 0;
       } else {
-        const d = metres(l, s, g.c);
+        const d = last ? short : metres(l, s, g.c);
         if ((this.u * this.u) / (2 * 3.4) <= d + 0.4) {
           safe = d < 0.5 ? 0 : Math.sqrt(2 * EASE * 0.7 * (d - 0.3));
           // Having decided to stop it brakes as hard as that takes; braking less it would have to change its mind right before the line.
@@ -241,6 +246,21 @@ export class Flow {
     // At a stop of the timetable itself time simply goes by.
     this.rate = v0 > 0.4 ? clamp(this.u / v0, 0, 1) : safe < 0.3 ? 0 : 1;
     this.lag += h * (1 - this.rate);
+  }
+
+  /** The light it has just passed by its timetable while its bumper is still before the line, and how far. */
+  private atLine(l: Loop, gates: readonly LoopGate[], s: number, lights: readonly Junction[]): [LoopGate, number] | [null, 0] {
+    const g = gates.findLast((q) => q.c <= s - 0.02);
+    // Whoever is still rolling over it at some speed has long decided to go; braking now would only leave him on the line.
+    if (!g || s - g.c > 3 || this.u > CREEP) return [null, 0];
+    const [fx, fz] = [-Math.sin(this.here.yaw), -Math.cos(this.here.yaw)];
+    const half = SPECS[l.kind].length / 2;
+    const [x, z] = [this.here.x + fx * half, this.here.z + fz * half];
+    for (const q of lights[g.j]?.lines ?? []) {
+      const d = (q.x - x) * q.dx + (q.z - z) * q.dz;
+      if (q.group === g.g && d > 0 && d < 3.5 && Math.abs((x - q.x) * -q.dz + (z - q.z) * q.dx) < q.w / 2 && fx * q.dx + fz * q.dz > 0.5) return [g, d];
+    }
+    return [null, 0];
   }
 
   /** The highest speed at which there is still room to stop, and whether calm braking is no longer enough. */
@@ -328,6 +348,13 @@ export class Flow {
 }
 
 const LATE = 0.15;
+/** Metres from where the bumper stands at a light to the far side of the line, and seconds between the last moment at which one may go (`goLeft`) and the red. */
+const OVER = 2;
+const AMBER = 1.8;
+/** Seconds after which another one, who stands further away, is believed about a car. */
+const SILENT = 0.75;
+/** m/s: slower than this a car moves up in a queue. */
+const CREEP = 1.5;
 const second = (l: Loop, at: number) => (((at + l.phase) % l.period) + l.period) % l.period;
 /** The light whose line is still ahead. */
 function nextGate(gates: readonly LoopGate[], s: number): LoopGate | null {
@@ -764,7 +791,8 @@ export class Street {
       const d = Math.hypot(p.x - teller.x, p.z - teller.z);
       if (d > UNSEEN + 40) continue;
       const old = this.told.get(i);
-      if (old && old.by !== teller.id && at - old.at < 1.2 && old.d <= d) continue;
+      // Who decides says so every half second; silent for longer he has left it to the other one.
+      if (old && old.by !== teller.id && at - old.at < SILENT && old.d <= d) continue;
       let fast = 0;
       if (old && old.by === teller.id && at > old.at + 0.1 && old.lag - lag > 0.02) {
         const v = apart(c.loop, old.at - old.lag, at - lag) / (at - old.at);

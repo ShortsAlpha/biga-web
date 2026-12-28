@@ -12,7 +12,7 @@ const N: readonly [number, number] = [-0.305, 0.952], K: readonly [number, numbe
 export const LIT: LitPlace[] = [
   {
     id: 'kasaplar', name: 'İstiklal Caddesi, Kasaplar Sokak', x: 14.7, z: -27.9,
-    lines: [{ x: 19, z: -41.4, dx: N[0], dz: N[1], w: 4.6, group: 0 }, { x: 27.1, z: -22.2, dx: K[0], dz: K[1], w: 2.8, group: 1 }],
+    lines: [{ x: 19, z: -41.4, dx: N[0], dz: N[1], w: 4.6, group: 0 }, { x: 26.7, z: -20.9, dx: K[0], dz: K[1], w: 5.6, group: 1 }],
     walks: [
       { x: 18.2, z: -38.9, dx: 0.952, dz: 0.305, len: 4.6, group: 0 }, // Arçelik to Altınzade, before the posts
       { x: 24.2, z: -21.7, dx: 0.309, dz: -0.951, len: 5.6, group: 1 }, // Filli Boya to Balkan Büfe

@@ -28,7 +28,7 @@ export const posts = (() => {
 
 /** The traffic of the real town as the build lays it out. It takes a minute, so it is kept until the code or the map changes. */
 export async function laidOut(): Promise<{ loops: Loop[]; lines: Lines }> {
-  const code = ['traffic', 'timetable', 'signals', 'lines', 'specs', 'friend', 'math', 'quarter', 'border'].map((n) => readFileSync(`client/src/game/${n}.ts`, 'utf8')).join() + readFileSync('client/src/world/kavsak.ts', 'utf8');
+  const code = ['traffic', 'timetable', 'signals', 'lines', 'specs', 'friend', 'math', 'quarter', 'border'].map((n) => readFileSync(`client/src/game/${n}.ts`, 'utf8')).join() + readFileSync('client/src/world/kavsak.ts', 'utf8') + readFileSync('client/src/world/isiklar.ts', 'utf8');
   const file = `${CACHE}/trafik-${createHash('md5').update(json).update(code).update(JSON.stringify(posts)).digest('hex')}.bin`;
   const lock = `${file}.kilit`;
   mkdirSync(CACHE, { recursive: true });

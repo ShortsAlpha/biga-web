@@ -44,10 +44,10 @@ export interface Spot { x: number; z: number; yaw: number; v: number; bridge: bo
 export interface Way { edge: Edge; from: number; to: number; p: number[]; w: number; cls: string; /** m/s one drives here where nothing slows one down. */ pace: number; out: number; back: number }
 
 const BIG = /^(motorway|trunk|primary|secondary|tertiary)/;
-/** Where everybody passes by day, whatever the map calls the street. */
-const MAIN = /^(Kıbrıs Şehitleri|İnönü|İstiklal|Çan) Caddesi$/;
+/** Where everybody passes by day, whatever the map calls the street; the two small ones belong to the round the owner drew (FLOW in world/carsi.ts). */
+const MAIN = /^((Kıbrıs Şehitleri|İnönü|İstiklal|Çan) Caddesi|(Kasaplar|Hasan Özden) Sokak)$/;
 /** In turn, so that a short street gets as many as a long one; '' is the roundabout by the mall. */
-const TURNS = ['İnönü', '', 'Kıbrıs Şehitleri', 'İnönü', 'İstiklal', '', 'Çan', 'İnönü'];
+const TURNS = ['İnönü Caddesi', '', 'Kıbrıs Şehitleri Caddesi', 'İnönü Caddesi', 'İstiklal Caddesi', '', 'Çan Caddesi', 'İnönü Caddesi', 'Hasan Özden Sokak'];
 
 /** Speed limits of a small town, km/h, by the class of the street. */
 const LIMIT: Record<string, number> = { motorway: 82, trunk: 80, motorway_link: 45, trunk_link: 45, primary: 47, primary_link: 35, secondary: 42, secondary_link: 35, tertiary: 40, tertiary_link: 30, unclassified: 36, residential: 28 };
@@ -151,8 +151,8 @@ const cost = (w: Way) => w.edge.len / w.pace + 1.5;
 const turn = (a: Way, b: Way) => Math.abs(wrap(b.out - a.back));
 const uTurn = (a: Way, b: Way) => a.edge === b.edge && a.from !== b.from;
 export type Net = ReturnType<typeof network>;
-/** Cheapest list of ways between the end of `a` and the start of `b`, without both; null if there is none. */
-export function cheapest({ ways, next }: Net, a: number, b: number): number[] | null {
+/** Cheapest list of ways between the end of `a` and the start of `b`, without both; null if there is none. `never`: turns this vehicle cannot take. */
+export function cheapest({ ways, next }: Net, a: number, b: number, never: (from: Way, to: Way) => boolean = () => false): number[] | null {
   const goal = ways[b]!;
   const dist = new Map<number, number>([[a, 0]]);
   const via = new Map<number, number>();
@@ -162,13 +162,14 @@ export function cheapest({ ways, next }: Net, a: number, b: number): number[] | 
     const [d, i] = heap.pop();
     if (d > dist.get(i)! + 1e-9) continue;
     const w = ways[i]!;
-    if (w.to === goal.from && !uTurn(w, goal)) {
+    if (w.to === goal.from && !uTurn(w, goal) && !never(w, goal)) {
       const out: number[] = [];
       for (let k = i; k !== a; k = via.get(k)!) out.unshift(k);
       return out;
     }
     for (const j of next[w.to]!) {
       const o = ways[j]!;
+      if (never(w, o)) continue;
       const nd = d + cost(o) + turn(w, o) + (uTurn(w, o) ? 60 : 0);
       if (nd < (dist.get(j) ?? Infinity)) {
         dist.set(j, nd);
@@ -221,7 +222,7 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
     const w = ways[i]!;
     return !data.roads[w.edge.road]!.round && !!data.roads[ways[next[w.to]![0]!]!.edge.road]!.round && Math.hypot(w.p.at(-2)! - big.x, w.p.at(-1)! - big.z) < 40;
   });
-  const main = TURNS.map((t) => usable.filter((i) => (t ? data.roads[ways[i]!.edge.road]!.name === `${t} Caddesi` : data.roads[ways[i]!.edge.road]!.round) && far(ways[i]!.from) < 450));
+  const main = TURNS.map((t) => usable.filter((i) => (t ? data.roads[ways[i]!.edge.road]!.name === t : data.roads[ways[i]!.edge.road]!.round) && far(ways[i]!.from) < 450));
   const loops: Loop[] = [];
   // Whoever finds no place at any moment is left out, and the next one tries.
   for (let n = 0; loops.length < count && n < count * 1.5; n++) {
@@ -329,10 +330,10 @@ export function settle(plan: Plan, s: { loop: Loop; entries: Entries }): void {
   plan.roads.add(s.loop);
 }
 
-/** Kinds in the traffic, in turn, so that every handful of cars has a taxi, a van or a scooter among them. */
+/** Kinds in the traffic, in turn, so that every handful of cars has a taxi, a van or a scooter among them. No tractors: nobody drives one through Biga. */
 const MIX = [
   'hatchback', 'sedan', 'motor', 'ticari', 'suv', 'taksi', 'sedan', 'eski', 'hatchback', 'minibus', 'ticari', 'sedan', 'motor', 'hatchback', 'pikap', 'suv',
-  'taksi', 'sedan', 'ticari', 'hatchback', 'eski', 'motor', 'suv', 'hatchback', 'taksi', 'sedan', 'minibus', 'ticari', 'hatchback', 'sedan', 'traktor',
+  'taksi', 'sedan', 'ticari', 'hatchback', 'eski', 'motor', 'suv', 'hatchback', 'taksi', 'sedan', 'minibus', 'ticari', 'hatchback', 'sedan',
 ] as const satisfies readonly Kind[];
 
 /** White leads, then greys and black; red and blue are seen at every corner too. */
