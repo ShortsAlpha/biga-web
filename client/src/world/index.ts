@@ -22,7 +22,8 @@ import { programsOf } from '../render/programs';
 import { pbrAfter, pbrWorkers } from './pbr';
 import { took, timed, work } from './olcum';
 import { groundSet } from './materials';
-import { buildTrees, flagModel, kitGeometry, lampHalos, latticeMaterial, letterSigns, propMaterial, propModels, roadSigns, type PlacedSign } from './models';
+import { buildTrees, flagModel, kitGeometry, lampHalos, latticeMaterial, letterSigns, propMaterial, propModels, roadSigns, smallGeometry, type PlacedSign } from './models';
+import type { PartFile } from './yer';
 import { DIKIM_AGAC, DIKIM_CALI, DIKIM_CIM, DIKIM_ZEMIN } from './dikim';
 import { FLOORS } from './dogankent'; import { inHead, onZigzag, YARDS } from './kibris';
 import { kerbLine } from './kerbline';
@@ -156,7 +157,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
 
   based();
   const jobs = done ? { layout: Promise.resolve(done.layout), frame: Promise.resolve(done.frame) } : { layout: crew().run<Layout>({ t: 'layout' }, () => -9), frame: crew().run<{ parts: Structure[]; walls: Wall[]; piers: Pier[] }>({ t: 'structures' }, () => -8) };
-  const tex = TEL.on ? TEL.uydu : quality === 'dusuk' ? 2048 : 4096, pictures = timed('uydu', Promise.all((['low', 'high'] as const).map(async (k) => { const p = await satellite(renderer, data, BASE, k, tex); if (p) { sat[k] = p; keep(p.rt); } }))).then(() => { const main = sat.low ?? sat.high; if (!main) throw new Error('Uydu görüntüsü yok'); return main; }); pictures.catch(() => {});
+  const tex = TEL.on ? TEL.uydu : quality === 'dusuk' ? 2048 : 4096, picture = async (k: 'low' | 'high') => { const p = await satellite(renderer, data, BASE, k, tex); if (p) { sat[k] = p; keep(p.rt); } }, pictures = timed('uydu', TEL.on ? picture('low').then(() => (sat.low ? undefined : picture('high'))) /* the finer one follows when somebody walks already */ : Promise.all([picture('low'), picture('high')]).then(() => undefined)).then(() => { const main = sat.low ?? sat.high; if (!main) throw new Error('Uydu görüntüsü yok'); return main; }); pictures.catch(() => {});
   const building = quarry ? quarry.then(async (m) => m.createBuildings({ early: await masons, data, renderer, quality, heightAt, onProgress: (p) => step(0.4 + p * 0.45) })).catch((e: unknown) => { console.error('Binalar kurulamadı, düz kutular çiziliyor', e); return plainBuildings(data, heightAt); }) : plainBuildings(data, heightAt); void timed('binalar', building);
   const rooming = roomer ? timed<Interiors | null>('iç mekân', roomer.then((m) => m.createInteriors({ data, renderer, quality, heightAt }))).catch((e: unknown) => { console.error('İç mekânlar kurulamadı', e); return null; }) : Promise.resolve(null);
   const yarding = yarder ? yarder.then((m) => m.createYards({ renderer, data, quality, heightAt })).catch((e: unknown) => { console.error('Bahçeler kurulamadı', e); return null; }) : Promise.resolve(null); void timed('bahçeler', yarding);
@@ -177,12 +178,30 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
     if (done?.tiles) try { const r = await line(near, () => take(`${files('zemin')}k/${done.tiles}/${x}_${z}.bin`, { priority: 'high' })); if (r.ok && r.body && !/html/.test(r.headers.get('content-type') ?? '')) { const t = unpack<{ ground: TileFile; paint: TileFile }>(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return { ground: swell(t.ground), paint: swell(t.paint) }; } } catch { /* built below */ }
     return crew().run<{ ground: MeshData; paint: MeshData }>({ t: 'chunk', x, z }, near);
   };
+  /** Railings and fences: only drawn from close by. */
+  const fine: { x: number; z: number; r: number; mesh: THREE.Mesh }[] = [];
+  /** A bridge or a stretch of river: its banks, lines, railings. Returns its meshes. */
+  const raise = (p: { x: number; z: number; r: number }, s: PartFile | Structure): THREE.Mesh[] => {
+    const l: THREE.Mesh[] = [], add = (q: THREE.Mesh, cast: boolean) => { q.position.set(p.x, 0, p.z); q.matrixAutoUpdate = false; q.updateMatrix(); q.castShadow = cast; q.receiveShadow = true; q.name = 'yapi'; root.add(q); rests(q, cast ? 70 : 0); agBirak(q.geometry); l.push(q); };
+    add(new THREE.Mesh(meshGeometry(s.ground), ground), true); if (s.paint?.idx.length) add(new THREE.Mesh(meshGeometry(s.paint), paint), false); if (s.kit?.pos.length) { const q = new THREE.Mesh('co' in s.kit ? smallGeometry(s.kit) : kitGeometry(s.kit), props); add(q, true); fine.push({ x: p.x, z: p.z, r: p.r, mesh: q }); }
+    if (s.panels) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(s.panels.pos, 3)); q.setAttribute('uv', new THREE.BufferAttribute(s.panels.uv, 2)); q.computeVertexNormals(); add(new THREE.Mesh(q, lattice()), true); }
+    dirty = true; return l;
+  };
+  let bars: THREE.Material | null = null; const lattice = () => (bars ??= keep(latticeMaterial()));
+  /** Phones: the prepared file names the structures only; each comes with the first tile it touches and goes with the last one (yer.ts). */
+  const apart = done?.apart ? done.frame.parts : null, stand = new Map<number, { tiles: Set<number>; there: Promise<void>; meshes: THREE.Mesh[] | null }>();
+  const touching = (k: number) => { const x = g.minX + (k % nx) * CHUNK, z = g.minZ + Math.floor(k / nx) * CHUNK; return (apart ?? []).flatMap((p, i) => (Math.hypot(Math.max(x - p.x, 0, p.x - x - CHUNK), Math.max(z - p.z, 0, p.z - z - CHUNK)) < p.r ? [i] : [])); };
+  const structures = (k: number): Promise<unknown> => Promise.all(touching(k).map((i) => {
+    let s = stand.get(i); if (s) { s.tiles.add(k); return s.there; } const p = apart![i]!, mine = { tiles: new Set([k]), meshes: null as THREE.Mesh[] | null, there: Promise.resolve() }; stand.set(i, mine);
+    mine.there = whole(`${files('hazir')}yer/${i}.bin`, (r) => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then((b) => { if (!gone && stand.get(i) === mine) mine.meshes = raise(p, unpack<PartFile>(b)); }, (e: unknown) => { stand.delete(i); console.error('Köprü ya da çay kıyısı gelemedi', i, e); }); return mine.there;
+  }));
+  const leave = (k: number) => { if (apart) for (const [i, s] of stand) if (s.tiles.delete(k) && !s.tiles.size) { stand.delete(i); for (const m of s.meshes ?? []) { root.remove(m); m.geometry.dispose(); for (const l of [large, fine] as { mesh: THREE.Mesh }[][]) { const at = l.findIndex((q) => q.mesh === m); if (at >= 0) l.splice(at, 1); } } } };
   const wantTiles = (reach: number = TEL.karo || LEVEL[quality].tiles) => {
     const R = reach, started: Promise<unknown>[] = [];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const k = j * nx + i, d = gap(i, j), have = live.get(k); if (have) { if (d > R + CHUNK && have.state === 'ready') { for (const q of [have.ground, have.paint]) if (q) { root.remove(q); q.geometry.dispose(); } live.delete(k); maskData[k] = 0; mask.needsUpdate = true; } continue; } if (d > R) continue;
+      const k = j * nx + i, d = gap(i, j), have = live.get(k); if (have) { if (d > R + CHUNK && have.state === 'ready') { for (const q of [have.ground, have.paint]) if (q) { root.remove(q); q.geometry.dispose(); } live.delete(k); leave(k); maskData[k] = 0; mask.needsUpdate = true; } continue; } if (d > R) continue;
       const tile: Tile = { state: 'wait' }; live.set(k, tile); const x = g.minX + i * CHUNK, z = g.minZ + j * CHUNK;
-      coming++; started.push(tileData(x, z, () => gap(i, j)).finally(() => { coming--; }).then((r) => { if (gone) return; tile.state = 'ready'; const parts = squares(r.ground, CHUNK); tile.ground = mesh(r.ground, skin, x, z); tile.ground.name = 'zemin'; tile.squares = { mesh: tile.ground, ...parts }; dirty = true; tile.ground.geometry.addGroup(0, r.ground.idx.length, 0); root.add(tile.ground); if (r.paint.idx.length) { tile.paint = mesh(r.paint, paint, x, z); tile.paint.name = 'boya'; root.add(tile.paint); } maskData[k] = 255; mask.needsUpdate = true; }).catch((e: unknown) => { if (!gone) console.error('Zemin karosu kurulamadı', x, z, e); }));
+      coming++; started.push(Promise.all([tileData(x, z, () => gap(i, j)), structures(k)]).finally(() => { coming--; }).then(([r]) => { if (gone) return; tile.state = 'ready'; const parts = squares(r.ground, CHUNK); tile.ground = mesh(r.ground, skin, x, z); tile.ground.name = 'zemin'; tile.squares = { mesh: tile.ground, ...parts }; dirty = true; tile.ground.geometry.addGroup(0, r.ground.idx.length, 0); root.add(tile.ground); if (r.paint.idx.length) { tile.paint = mesh(r.paint, paint, x, z); tile.paint.name = 'boya'; root.add(tile.paint); } maskData[k] = 255; mask.needsUpdate = true; }).catch((e: unknown) => { if (!gone) console.error('Zemin karosu kurulamadı', x, z, e); }));
     } return started;
   };
   // If the graphics card refuses the ground shader the world stays usable in plain colours
@@ -198,12 +217,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const lean = (x: number, z: number) => { const e = 1.6; return new THREE.Vector3(surface.h(x - e, z) - surface.h(x + e, z), 2 * e, surface.h(x, z - e) - surface.h(x, z + e)).normalize(); }; // parked cars stand with the slope
   const solid = new Collision(surface), many: Instances[] = [];
   const frame = await jobs.frame; step(0.78);
-  const fine: { x: number; z: number; r: number; mesh: THREE.Mesh }[] = []; // railings and fences: only drawn from close by
-  for (const p of frame.parts) {
-    const add = (q: THREE.Mesh, cast: boolean) => { q.position.set(p.x, 0, p.z); q.matrixAutoUpdate = false; q.updateMatrix(); q.castShadow = cast; q.receiveShadow = true; q.name = 'yapi'; root.add(q); trash.push(q.geometry); rests(q, cast ? 70 : 0); agBirak(q.geometry); };
-    add(new THREE.Mesh(meshGeometry(p.ground), ground), true); if (p.paint?.idx.length) add(new THREE.Mesh(meshGeometry(p.paint), paint), false); if (p.kit.pos.length) { const q = new THREE.Mesh(kitGeometry(p.kit), props); add(q, true); fine.push({ x: p.x, z: p.z, r: p.r, mesh: q }); }
-    if (p.panels) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p.panels.pos, 3)); q.setAttribute('uv', new THREE.BufferAttribute(p.panels.uv, 2)); q.computeVertexNormals(); add(new THREE.Mesh(q, keep(latticeMaterial())), true); }
-  }
+  if (!apart) for (const p of frame.parts) for (const q of raise(p, p)) trash.push(q.geometry);
   const stream = keep(new Water(frame.parts, { water: data.water, decks: surface.decks, piers: frame.piers, surface: water, props })); root.add(stream.group); hepsiniBirak(stream.group);
   for (const w of frame.walls) solid.wall(w.ax, w.az, w.bx, w.bz, w.y0, w.y1); for (const p of frame.piers) solid.post(p.x, p.z, p.r, p.y0, p.y1);
   await pause(); const layout = await jobs.layout; step(0.4, 'Ağaçlar dikiliyor');
@@ -302,12 +316,12 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
       houses.update(dt, camera, sky.night, hour); rooms?.update(dt, camera, sky.night, hour); yards?.update(dt, camera, sky.night, horizon); signals.update(); const wind = 0.45 + 0.35 * Math.sin(U.uTime.value * 0.11) * Math.sin(U.uTime.value * 0.037 + 1); for (const l of layers) l.update(dt, camera, sky.night, wind, horizon);
     },
     setQuality,
-    dispose() { gone = true; renderer.debug.onShaderError = say; for (const t of live.values()) for (const q of [t.ground, t.paint]) q?.geometry.dispose(); for (const t of trash) t.dispose(); scene.remove(root); },
+    dispose() { gone = true; renderer.debug.onShaderError = say; for (const t of live.values()) for (const q of [t.ground, t.paint]) q?.geometry.dispose(); for (const t of stand.values()) for (const q of t.meshes ?? []) q.geometry.dispose(); for (const t of trash) t.dispose(); scene.remove(root); },
   };
   // Shaders are built in the background now, so that the first frame does not freeze the page
   await timed('uydu bekleme', pictures); await air; work('ilk güncelleme', () => world.update(0, eyeCam, 14)); if (o.link !== false) await timed('gölgelendirici: son', programs.warm(scene, eyeCam)); step(0.98);
   // One hidden picture uploads textures and buffers and builds the shadow shaders while the loading screen is still up
-  if (o.link !== false && !renderer.getRenderTarget()) work('gizli kare', () => { renderer.render(scene, eyeCam); renderer.getContext().finish(); }); wantTiles(); step(1);
+  if (o.link !== false && !renderer.getRenderTarget()) work('gizli kare', () => { renderer.render(scene, eyeCam); renderer.getContext().finish(); }); wantTiles(); step(1); if (TEL.on && !sat.high) setTimeout(() => void picture('high').catch(() => {}), 9000);
   return world;
 }
 
@@ -320,8 +334,10 @@ function nearestFirst(n: number) {
 /** The file made by tools/bake.mjs, or null when it is missing, broken or (while developing) older than the code. */
 async function prepared(): Promise<Baked | null> {
   try {
-    const open = (r: Response) => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), url = files('zemin') + 'zemin.bin'; let raw: ArrayBuffer;
-    if (TEL.on) raw = await whole(url, open); /* a phone cannot work the ground out itself */ else { const r = await take(url); if (!r.ok || !r.body) return null; raw = await open(r); } const b = unpack<Baked>(raw, TEL.on);
+    const open = (r: Response) => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), url = files('zemin') + 'zemin.bin'; let raw: ArrayBuffer | null = null, apart = false;
+    // Phones: the small file of the build (yer.ts); without it the large one, a phone cannot work the ground out itself
+    if (TEL.on) { if (import.meta.env.PROD) { raw = await take(`${files('hazir')}yer/bas.bin`).then((r) => (r.ok && r.body ? open(r) : null)).catch(() => null); apart = !!raw; } raw ??= await whole(url, open); } else { const r = await take(url); if (!r.ok || !r.body) return null; raw = await open(r); }
+    const b = unpack<Baked>(raw, TEL.on); if (apart) b.apart = true;
     if (import.meta.env.DEV) { const all = import.meta.glob<string>('./*.ts', { query: '?raw', import: 'default' }); let h: number | undefined; for (const t of await Promise.all(SOURCES.map((f) => all[`./${f}.ts`]!()))) h = print(t.replace(/\r\n/g, '\n'), h); if (h !== b.src) return null; }
     return b;
   } catch (e) { if (TEL.on) throw e; return null; }

@@ -3,9 +3,15 @@ import { rng } from './geo';
 import { Kit, made, rgb, type KitData, type Rgb, type V3 } from './kit';
 import type { Kind } from './layout';
 import type { RoadSign } from './places';
+import type { KitSmall } from './yer';
 import { lampLit, U } from './shared';
 
 /** Shapes of street furniture, cars and trees. Heading 0 looks north (-z); white vertices take the copy's own colour. */
+/** What `shrink` (yer.ts) has made of a kit. */
+export function smallGeometry(k: KitSmall): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(), no = new THREE.InterleavedBuffer(k.no, 4), co = new THREE.InterleavedBuffer(k.co, 4); g.setAttribute('position', new THREE.BufferAttribute(k.pos, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(no, 3, 0, true));
+  g.setAttribute('color', new THREE.InterleavedBufferAttribute(co, 3, 0, true)); g.setAttribute('mt', new THREE.InterleavedBufferAttribute(co, 1, 3, false)); g.setIndex(new THREE.BufferAttribute(k.idx, 1)); g.computeBoundingSphere(); return g;
+}
 export const kitGeometry = (k: KitData) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(k.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(k.nrm, 3)); g.setAttribute('color', new THREE.BufferAttribute(k.col, 3)); g.setAttribute('mt', new THREE.BufferAttribute(k.mt, 1)); g.computeBoundingSphere(); return g; };
 const PAINT: Rgb = [1, 1, 1], IRON = made(0x232527, 'iron'), STEEL = made(0x969ca0, 'steel'), WOOD = made(0x8f6440, 'wood'), GLASS = made(0x161d22, 'glass'), RUBBER = made(0x1b1c1e, 'plastic'), CHROME = made(0xb8bcc0, 'steel'), LAMP: Rgb = [0.93, 0.9, 0.8];
 

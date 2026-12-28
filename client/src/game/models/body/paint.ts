@@ -444,14 +444,10 @@ export interface Paint { map: THREE.Texture; normal: THREE.Texture }
 let done: Paint | null = null;
 /** For looking at the picture itself while working on it. */
 export const canvases: HTMLCanvasElement[] = [];
-/** Made on first use; takes about a tenth of a second. */
-export function paint(): Paint {
-  if (done) return done;
+/** Takes about a tenth of a second on a computer, seconds on a phone. */
+function draw(): { col: CanvasRenderingContext2D; hgt: CanvasRenderingContext2D } {
   const make = () => {
-    const c = document.createElement('canvas');
-    c.width = WIDE;
-    c.height = HIGH;
-    const g = c.getContext('2d', { willReadFrequently: true })!;
+    const g = sheet(WIDE, HIGH);
     g.fillStyle = 'rgb(128,128,128)';
     g.fillRect(0, 0, WIDE, HIGH);
     return g;
@@ -463,15 +459,58 @@ export function paint(): Paint {
   legs(b);
   faces(b);
   rest(b);
+  return { col, hgt };
+}
+/** Phones: a quarter of the memory. */
+export function halves(): { map: Uint8Array<ArrayBuffer>; normal: Uint8Array<ArrayBuffer> } {
+  const { col, hgt } = draw(), read = (g: CanvasRenderingContext2D) => g.getImageData(0, 0, WIDE, HIGH).data;
+  const out = { map: yarisi(read(col), WIDE, HIGH), normal: yarisi(slopes(read(hgt)), WIDE, HIGH) };
+  for (const g of [col, hgt]) g.canvas.width = g.canvas.height = 1;
+  return out;
+}
+/** Phones: plain cloth at once, the pictures as soon as a worker has drawn them; nobody waits for them. */
+function later(): Paint {
+  const dot = (...c: number[]) => new THREE.DataTexture(new Uint8Array(c), 1, 1, THREE.RGBAFormat);
+  const [map, normal] = [dot(128, 128, 128, 255), dot(128, 128, 255, 255)];
+  const put = (p: { map: Uint8Array<ArrayBuffer>; normal: Uint8Array<ArrayBuffer> }) => {
+    for (const [t, data] of [[map, p.map], [normal, p.normal]] as const) {
+      // Another size needs another place on the graphics card.
+      t.dispose();
+      t.image = { data, width: WIDE / 2, height: HIGH / 2 };
+      resimBirak(t).needsUpdate = true;
+    }
+  };
+  let w: Worker | null = null;
+  const here = () => {
+    w?.terminate();
+    w = null;
+    setTimeout(() => put(halves()));
+  };
+  try {
+    w = new Worker(new URL('./paint.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<{ map: Uint8Array<ArrayBuffer>; normal: Uint8Array<ArrayBuffer>; error?: string }>) => {
+      if (e.data.error) return here();
+      w?.terminate();
+      put(e.data);
+    };
+    w.onerror = here;
+    w.postMessage(0);
+  } catch {
+    here();
+  }
+  return { map, normal };
+}
+/** Made on first use. */
+export function paint(): Paint {
+  if (done) return done;
+  if (TEL.on) return (done = dress(later()));
+  const { col, hgt } = draw();
   const steep = slopes(hgt.getImageData(0, 0, WIDE, HIGH).data);
-  let [map, normal]: [THREE.Texture, THREE.Texture] = [new THREE.CanvasTexture(col.canvas), new THREE.DataTexture(steep as Uint8Array<ArrayBuffer>, WIDE, HIGH, THREE.RGBAFormat)];
-  if (TEL.on) {
-    // Phones: a quarter of the memory, and no copy left behind.
-    const small = (d: Uint8Array | Uint8ClampedArray) => resimBirak(new THREE.DataTexture(yarisi(d, WIDE, HIGH), WIDE / 2, HIGH / 2, THREE.RGBAFormat));
-    [map, normal] = [small(col.getImageData(0, 0, WIDE, HIGH).data), small(steep)];
-    for (const c of [col.canvas, hgt.canvas]) c.width = c.height = 1;
-  } else canvases.push(col.canvas, hgt.canvas);
-  for (const t of [map, normal]) {
+  canvases.push(col.canvas, hgt.canvas);
+  return (done = dress({ map: new THREE.CanvasTexture(col.canvas), normal: new THREE.DataTexture(steep as Uint8Array<ArrayBuffer>, WIDE, HIGH, THREE.RGBAFormat) }));
+}
+function dress(p: Paint): Paint {
+  for (const t of [p.map, p.normal]) {
     t.flipY = false;
     t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -479,7 +518,7 @@ export function paint(): Paint {
     t.anisotropy = 4;
     t.needsUpdate = true;
   }
-  return (done = { map, normal });
+  return p;
 }
 /** Height into directions, x to the right, y up in the picture. */
 export function slopes(h: Uint8ClampedArray, w = WIDE, hgt = HIGH): Uint8Array {

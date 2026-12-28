@@ -1030,7 +1030,8 @@
   "_kaldirilan": "Sahibinin isteğiyle oyundan çıkan işletmeler; ad değil izi yazılır (tools/lib/kaldirilan.mjs). x, z, r içinde bu adı hiçbir kaynak geri getiremez, yerine `yerine` yazılır.",
   "kaldirilan": [
     {"iz": "f7ae3e744bf2e3ab48cf", "x": -347, "z": -541, "r": 300, "yerine": "AYDINLATMA"},
-    {"iz": "b538c987b3b06f861b91", "x": -347, "z": -541, "r": 300, "yerine": "UNLU MAMÜLLER"}
+    {"iz": "b538c987b3b06f861b91", "x": -347, "z": -541, "r": 300, "yerine": "UNLU MAMÜLLER"},
+    {"iz": "0e397deefc6c047a9826", "x": -281, "z": -606, "r": 300, "yerine": "MAĞAZA"}
   ],
   "dropPlaces": [
     "^saglik lokali$", "^ekmek arasi$",

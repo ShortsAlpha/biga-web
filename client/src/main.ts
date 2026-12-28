@@ -134,6 +134,11 @@ mount(document.querySelector<HTMLElement>('#ui')!, game, {
   },
 });
 
+// The sign of the page itself has done its duty (client/index.html); who has already touched its button need not do it again.
+const sign = document.getElementById('ilk');
+sign?.remove();
+if (sign?.dataset.istendi && !ui.friend.peek()) document.querySelector<HTMLButtonElement>('.gate .go')?.click();
+
 effect(() => {
   game.input.busy = ui.panel.value !== 'yok' || ui.phase.value !== 'oyun' || ui.air.value || ui.perde.value;
 });
