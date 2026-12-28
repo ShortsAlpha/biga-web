@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Bucket, CHAT_MAX, EDGE, NAME_MAX, askedFor, cleanText, parseClient } from '@shared/protocol';
 
 const parse = (m: unknown) => parseClient(JSON.stringify(m));
-const hello = { t: 'hello', v: 1, key: 'x', name: 'Şule', color: '#aabbcc', woman: true, sid: 'abcdefgh-1', b: 'dev' };
+const hello = { t: 'hello', v: 1, name: 'Şule', color: '#aabbcc', woman: true, sid: 'abcdefgh-1', b: 'dev' };
 const d = [1, 2, 3, 0, 0, 0, 10, -4, 0.2];
 
 it('EDGE lies around the whole town, but not far beyond', () => {

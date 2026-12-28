@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TEL } from '../../../telefon/butce';
 import { LAMP_GLSL, U } from '../../../world/shared';
 import { cardOf, drawMarks, markAt } from './marks';
 import type { SignAt } from './model';
@@ -56,9 +57,12 @@ function plateOf(g: CanvasRenderingContext2D, text: string, x: number, y: number
 
 function draw(): HTMLCanvasElement {
   const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
+  // On phones half as large; whoever draws goes on counting in full pixels.
+  const k = TEL.atlas;
+  c.width = W * k;
+  c.height = H * k;
   const g = c.getContext('2d')!;
+  g.scale(k, k);
   const fit = (text: string, x: number, y: number, w: number, font: (px: number) => string, px: number) => {
     g.font = font(px);
     const k = Math.min(1, w / g.measureText(text).width);

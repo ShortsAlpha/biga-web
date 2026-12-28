@@ -11,8 +11,8 @@ const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const port = Number(process.env.WEB_PORT ?? 5190);
 const api = Number(process.env.API_PORT ?? 8795);
 
-/** world.html is the renderer's own test page; the game builds without it. */
-const input = Object.fromEntries(['index', 'world'].map((n) => [n, path(`client/${n}.html`)]).filter(([, f]) => existsSync(f!)));
+/** world.html is the renderer's own test page; the game builds without it. admin.html is the owner's page. */
+const input = Object.fromEntries(['index', 'world', 'admin'].map((n) => [n, path(`client/${n}.html`)]).filter(([, f]) => existsSync(f!)));
 
 /**
  * Pages and worker have to come from the same build: traffic, parked cars and people are computed in every browser, and a tab
@@ -83,7 +83,7 @@ const published = (): { folders: Record<string, Published>; plugin: Plugin; done
 /** The page asks for the town's code and data at once, not only when the code that needs them runs. */
 const hints = (folders: Record<string, Published>, bundle: Record<string, { type: string; facadeModuleId?: string | null }>): HtmlTagDescriptor[] => {
   const link = (attrs: Record<string, string | boolean>): HtmlTagDescriptor => ({ tag: 'link', attrs, injectTo: 'head' });
-  const data = (['world/world.json', 'world/terrain.bin', 'world/yards.json', 'zemin/zemin.bin'] as const).flatMap((f) => {
+  const data = (['world/world.json', 'world/yards.json', 'zemin/zemin.bin'] as const).flatMap((f) => {
     const [folder, file] = f.split('/') as [string, string];
     return folders[folder] ? [link({ rel: 'preload', as: 'fetch', crossorigin: true, href: `/${folders[folder].to}${file}` })] : [];
   });

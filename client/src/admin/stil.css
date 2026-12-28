@@ -1,0 +1,123 @@
+/* The town's road signs again: blue enamel for what counts, amber for what wants to be done. Everything else keeps quiet. */
+:root {
+  --zemin: #eef1f4;
+  --kagit: #fff;
+  --yazi: #14181d;
+  --soluk: #55606c;
+  --cizgi: #d3dae1;
+  --mavi: #0b4da2;
+  --mavi-yazi: #0b4da2;
+  --dolgu: #d5e2f3;
+  --sari: #ffb020;
+  --acil: #a3271e;
+  color-scheme: light dark;
+  font: 16px/1.45 'Overpass Variable', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --zemin: #14181d; --kagit: #1d232a; --yazi: #edf1f5; --soluk: #a5b0bc; --cizgi: #343d47; --mavi-yazi: #9cc3f5; --dolgu: #21426c; --acil: #ff9d92; }
+}
+* { box-sizing: border-box; }
+html { background: var(--zemin); color: var(--yazi); -webkit-text-size-adjust: 100%; }
+html.bos { background: #fff; color-scheme: light; }
+body { margin: 0; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button, .isler a { min-height: 44px; padding: 9px 16px 7px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--kagit); font-weight: 650; cursor: pointer; }
+button:hover, .isler a:hover { border-color: var(--soluk); }
+button:disabled { opacity: 0.55; cursor: default; }
+button.asil { border-color: var(--sari); background: var(--sari); color: #241700; }
+button.sade { min-height: 44px; padding: 6px 2px; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid var(--sari); outline-offset: 2px; }
+.gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.soz, .giris { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px 16px; }
+
+header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px 20px; padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); background: var(--mavi); color: #fff; }
+header h1 { font: 850 30px/1 'Big Shoulders Variable', sans-serif; text-transform: uppercase; }
+header nav { display: flex; gap: 4px; margin-right: auto; }
+header nav button { border-color: transparent; background: none; }
+header nav button:hover { border-color: rgb(255 255 255 / 0.5); }
+header nav [aria-current] { background: #fff; color: var(--mavi); }
+.kac { display: inline-block; min-width: 1.7em; margin-left: 8px; padding: 2px 6px 0; border-radius: 99px; background: var(--sari); color: #241700; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+main { max-width: 1120px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+main h2 { margin: 36px 0 14px; font-size: 21px; line-height: 1.2; }
+
+.uyari { margin-bottom: 20px; padding: 18px; border-radius: 10px; border: 2px solid var(--acil); background: var(--kagit); }
+.uyari h2 { margin: 0 0 10px; color: var(--acil); }
+.uyari li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 7px 0; border-top: 1px solid var(--cizgi); }
+.uyari bdi { font-weight: 650; overflow-wrap: anywhere; }
+.uyari li span, .uyari p { color: var(--soluk); }
+.uyari p { margin: 8px 0 12px; }
+.sorun { margin-bottom: 14px; color: var(--acil); font-weight: 600; }
+
+.secim, .sekmeler { display: flex; gap: 6px; margin-bottom: 16px; }
+.sekmeler { overflow-x: auto; margin-inline: -16px; padding: 3px 16px; scrollbar-width: none; }
+.sekmeler button { flex: none; }
+[aria-pressed='true'] { border-color: var(--mavi); background: var(--mavi); color: #fff; }
+.sekmeler .kac { background: var(--dolgu); color: var(--yazi); }
+.sekmeler .acil .kac { background: var(--sari); color: #241700; }
+
+.levha { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; padding: 24px 26px; border-radius: 16px; background: var(--mavi); color: #fff; box-shadow: inset 0 0 0 4px var(--mavi), inset 0 0 0 6px #fff; }
+.levha dt { font-size: 15px; font-weight: 600; }
+.levha dd { margin-top: 4px; font: 800 52px/0.95 'Big Shoulders Variable', sans-serif; font-variant-numeric: tabular-nums; }
+.levha small { display: block; margin-top: 6px; color: #cfdef2; font: 15px/1.3 'Overpass Variable', sans-serif; overflow-wrap: anywhere; }
+.bekliyor { opacity: 0.5; }
+
+.seri { margin: 24px 0 8px; }
+.seri figcaption { margin-bottom: 10px; color: var(--soluk); }
+.seri ol { display: grid; gap: 2px; height: 130px; border-bottom: 1px solid var(--soluk); }
+.seri li { position: relative; display: flex; align-items: end; }
+.seri i { width: 100%; background: var(--mavi-yazi); border-radius: 3px 3px 0 0; }
+.seri p { display: flex; justify-content: space-between; margin-top: 5px; color: var(--soluk); font-size: 14px; }
+
+.kume { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 30px 34px; margin-top: 26px; }
+h2 + .kume { margin-top: 0; }
+.dagilim h3 { margin-bottom: 6px; font-size: 16px; }
+.dagilim table { width: 100%; border-collapse: collapse; }
+.dagilim th { position: relative; width: 100%; padding: 6px 8px 4px; font-weight: 450; text-align: left; overflow-wrap: anywhere; }
+.dagilim th i { position: absolute; inset: 2px auto 2px 0; background: var(--dolgu); border-radius: 4px; }
+.dagilim th span { position: relative; }
+.dagilim td { padding-left: 12px; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.kucuk { color: var(--soluk); font-size: 15px; }
+.kume + .kucuk { margin-top: 18px; }
+.kucuk b { color: var(--yazi); }
+.bos-soz { padding: 8px 0; color: var(--soluk); }
+.hatalar li { display: grid; grid-template-columns: 3.2em 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--cizgi); }
+.hatalar code { display: block; font: 14px/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.hatalar span { color: var(--soluk); font-size: 14px; }
+
+.suz { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.suz input, .suz select, .toplu input { min-height: 44px; padding: 9px 12px 7px; border: 1px solid var(--soluk); border-radius: 8px; background: var(--kagit); }
+.suz input { flex: 1 1 220px; min-width: 0; }
+.notlar { display: grid; gap: 12px; }
+.notlar > li { padding: 16px 18px; border-radius: 10px; background: var(--kagit); }
+.notlar > .kaldir { box-shadow: inset 0 0 0 2px var(--sari); }
+.notlar h3 { font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
+.konu { color: var(--soluk); font-weight: 600; }
+.notlar blockquote { margin: 10px 0; font-size: 17px; overflow-wrap: anywhere; }
+.notlar blockquote::before { content: '“'; }
+.notlar blockquote::after { content: '”'; }
+.isler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.isler a { color: var(--mavi-yazi); text-decoration: none; }
+.emin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
+.oylar { margin-top: 8px; }
+.oylar li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--cizgi); }
+.oylar bdi { overflow-wrap: anywhere; }
+.toplu { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; }
+.toplu input { width: 5em; margin: 0 4px; }
+.genis { width: 100%; margin-top: 12px; }
+.genis ~ .kucuk, .notlar ~ .kucuk { margin-top: 16px; }
+.geri { position: fixed; inset: auto 0 0; z-index: 3; display: grid; justify-content: center; padding: 0 12px calc(14px + env(safe-area-inset-bottom)); pointer-events: none; }
+.geri p { display: flex; align-items: center; gap: 18px; padding: 8px 8px 8px 18px; border-radius: 10px; background: #14181d; color: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25), 0 8px 26px rgb(0 0 0 / 0.35); pointer-events: auto; }
+.geri button { border-color: transparent; background: #fff; color: #14181d; }
+
+@media (max-width: 720px) {
+  .levha { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 20px 22px; }
+  .levha dd { font-size: 44px; }
+  .isler button:not(.sade), .isler a { flex: 1 1 40%; text-align: center; }
+  header h1 { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bekliyor { transition: opacity 0.2s 0.15s; }
+}

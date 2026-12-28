@@ -24,15 +24,40 @@
         }, true);
       })();
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Şimdilik arama motorlarına kapalı; bağlantı önizlemesi yine çalışır. -->
     <meta name="robots" content="noindex" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="theme-color" content="#0b4da2" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b4da2'/%3E%3Cpath d='M10 7h7.5a4.6 4.6 0 0 1 2.6 8.4A5 5 0 0 1 18 25h-8zm4 3.6v3.6h2.6a1.8 1.8 0 0 0 0-3.6zm0 7v3.8h3.2a1.9 1.9 0 0 0 0-3.8z' fill='%23fff'/%3E%3C/svg%3E" />
-    <title>Biga</title>
+    <link rel="apple-touch-icon" href="/simge-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Biga" />
+    <title>Biga, oyun oldu</title>
+    <meta name="description" content="Biga’nın sokaklarında yürü, araba sür, kendi sokağını ve dükkânını bul, resmini arkadaşına at. Telefonda da açılır, indirme yok. Hayran yapımı, resmî değil." />
+    <!-- Bağlantı atılınca görünen kart. Resim 1200x630; adresler tam yazılır, yoksa Instagram ve WhatsApp bulamaz. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Biga" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:url" content="https://biga.magalar.com/" />
+    <meta property="og:title" content="Biga’yı oyuna çevirdik" />
+    <meta property="og:description" content="Kendi sokağını bul, çarşıda tur at, resmini arkadaşına at. Telefonda da açılır." />
+    <meta property="og:image" content="https://biga.magalar.com/onizleme.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Oyundan Biga sokağı" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Biga’yı oyuna çevirdik" />
+    <meta name="twitter:description" content="Kendi sokağını bul, çarşıda tur at, resmini arkadaşına at. Telefonda da açılır." />
+    <meta name="twitter:image" content="https://biga.magalar.com/onizleme.jpg" />
   </head>
   <body>
     <canvas id="oyun" tabindex="-1"></canvas>
     <div id="ui"></div>
+    <noscript>Biga tarayıcıda çalışan bir oyun; açılması için JavaScript gerekiyor.</noscript>
+    <!-- Kaldırmayan cihaza düzgün bir sayfa gösterir (ajan A). -->
+    <script src="/kapi.js"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

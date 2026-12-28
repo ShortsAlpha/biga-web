@@ -1,23 +1,23 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
-  Bucket, CLOSE, FIXES_MAX, MAX_PLAYERS, PROTOCOL, NAME_MAX, SEAT_HELD_MS, SPEED_MAX, VEHICLES_MAX, askedFor, bigaHour, parseClient,
+  Bucket, CLOSE, FIXES_MAX, MSG_ABSURD, PROTOCOL, NAME_MAX, SEAT_HELD_MS, SPEED_MAX, VEHICLES_MAX, askedFor, bigaHour, parseClient,
   type ChatLine, type ClientMsg, type ErrorCode, type Fix, type Kind, type PlayerInfo, type Pose, type ServerMsg, type VehicleInfo,
 } from '../shared/protocol';
 import { decode } from '../shared/look';
 import { SPECS } from '../client/src/game/specs';
+import { LINE } from '../shared/davet';
+import { LOCAL, network, plain, setting } from './ag';
 import type { Env } from './index';
 import { PHOTOS, PLATE } from './ozel/fotolar';
 
 const seatsOf = (kind: Kind) => SPECS[kind]?.seats.length ?? 4;
 
 /** Kept on the socket, so that a room that was asleep still knows who is here. */
-interface Saved { info: PlayerInfo; sid: string; v: string; /** Opens the personal pictures for as long as this line is up; empty for a guest. */ key: string; /** Came with the invitation link. */ friend?: boolean; /** Household, see `network`. */ net?: string; /** Put out by the room; the socket may linger for a while. */ dead?: boolean }
+interface Saved { info: PlayerInfo; sid: string; v: string; /** Opens the personal pictures for as long as this line is up. */ key: string; /** Put out by the room; the socket may linger for a while. */ dead?: boolean }
 interface Conn {
   info: PlayerInfo;
   sid: string;
   key: string;
-  friend?: boolean;
-  net?: string;
   /** Vehicle the player sits in, '' on foot. */
   v: string;
   /** The car was moving at its last state. */
@@ -37,9 +37,7 @@ interface Conn {
   /** Every other browser sews the new clothes. */
   look: Bucket;
 }
-interface Vehicle extends VehicleInfo { used: number; /** Sessions on its seats: only they get back in after a restart without standing beside it. */ sids?: string[]; /** Last driven by a friend; guests do not push it out of the list. */ kept?: boolean }
-/** What all guests of one household may do together; coming back with a new name does not refill it. */
-interface Household { joins: Bucket; chat: Bucket; cars: Bucket }
+interface Vehicle extends VehicleInfo { used: number; /** Sessions on its seats: only they get back in after a restart without standing beside it. */ sids?: string[]; }
 
 /** A background tab may only get one timer a minute; whoever is silent for longer than this is gone. */
 const SILENT_MS = 100_000;
@@ -50,19 +48,15 @@ const SAVE_MS = 20_000;
 const WRITE_MS = 2_000;
 /** An empty car that nobody has used for this long is back where the town has it, once somebody enters the empty room. */
 const STALE_MS = 30 * 60_000;
-/** Guests from one address at a time. Mobile networks put many people behind one, so not too few. */
-const GUESTS = 6;
 /** Lines from one address that have not said who they are. */
 const SILENT = 4;
-/** Guests may turn the room's clock this often, all of them together. */
-const HOUR_MS = 60_000;
 /** One entry of the storage per note, so that a new one does not write all the others again. */
 const FIX = 'fix:';
 /** How far from a car one may be to get in, and how far from it one can end up getting out. */
 const REACH = 14;
 
 /**
- * The one city. It only wakes for messages, so Cloudflare can put it to sleep while nobody plays, and it passes states on as they
+ * The one city, for the owner and his friends: worker/index.ts lets nobody else through. It only wakes for messages, so Cloudflare can put it to sleep while nobody plays, and it passes states on as they
  * come in. Its one timer runs for two seconds at most, while something still has to be written.
  */
 export class CityRoom extends DurableObject<Env> {
@@ -70,10 +64,6 @@ export class CityRoom extends DurableObject<Env> {
   private readonly waiting = new Map<WebSocket, number>();
   private vehicles = new Map<string, Vehicle>();
   private chat: ChatLine[] = [];
-  private readonly houses = new Map<string, Household>();
-  private turned = 0;
-  /** Wrong keys per address. Forgotten with the memory, which is enough to make guessing slow. */
-  private readonly wrong = new Map<string, Bucket>();
   private storedAt = 0;
   /** What has changed since it was last written. */
   private readonly dirty = new Set<'vehicles' | 'chat'>();
@@ -92,8 +82,8 @@ export class CityRoom extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
-      const [vehicles, chat, shift, turned, fixes, build] = await Promise.all([
-        ctx.storage.get<Vehicle[]>('vehicles'), ctx.storage.get<ChatLine[]>('chat'), ctx.storage.get<number>('shift'), ctx.storage.get<number>('turned'), ctx.storage.list<Fix>({ prefix: FIX }),
+      const [vehicles, chat, shift, fixes, build] = await Promise.all([
+        ctx.storage.get<Vehicle[]>('vehicles'), ctx.storage.get<ChatLine[]>('chat'), ctx.storage.get<number>('shift'), ctx.storage.list<Fix>({ prefix: FIX }),
         env.ASSETS.fetch('https://assets.local/surum.json').then((r) => (r.ok ? r.json<{ build?: string }>() : null)).catch(() => null),
       ]);
       this.build = build?.build ?? '';
@@ -101,7 +91,6 @@ export class CityRoom extends DurableObject<Env> {
       for (const f of [...fixes.values()].sort((a, b) => a.c - b.c)) this.fixes.set(f.id, f);
       this.chat = chat ?? [];
       this.shift = shift ?? 0;
-      this.turned = turned ?? 0;
       const now = Date.now();
       for (const ws of ctx.getWebSockets()) {
         const s = ws.deserializeAttachment() as Saved | null;
@@ -136,19 +125,26 @@ export class CityRoom extends DurableObject<Env> {
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, [net]);
     this.waiting.set(server, now);
-    return new Response(null, { status: 101, webSocket: client });
+    return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': LINE } });
   }
 
   private photo(name: string, key: string): Response {
-    if (key.length < 20 || ![...this.conns.values()].some((c) => c.friend && c.key === key)) return new Response('Yasak', { status: 403 });
+    if (key.length < 20 || ![...this.conns.values()].some((c) => c.key === key)) return new Response('Yasak', { status: 403 });
     const text = Object.hasOwn(PHOTOS, name) ? PHOTOS[name] : undefined;
     if (!text) return new Response('Yok', { status: 404 });
     return new Response(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
   }
 
+  /** For the owner's page; worker/admin.ts checks who asks. */
+  kimler(): { ad: string; uzakta: boolean }[] {
+    return [...this.conns.values()].map((c) => ({ ad: c.info.name, uzakta: c.info.away }));
+  }
+
   override webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): void {
     const now = Date.now();
     const c = this.conns.get(ws);
+    // Nobody sends that by mistake, and it is not even looked at.
+    if ((typeof raw === 'string' ? raw.length : raw.byteLength) > MSG_ABSURD) return c ? this.drop(ws, 'mesaj') : this.refuse(ws, 'mesaj');
     const m = parseClient(raw);
     if (!c) {
       if (m?.t === 'hello') this.hello(ws, m, now);
@@ -196,12 +192,6 @@ export class CityRoom extends DurableObject<Env> {
 
   private hello(ws: WebSocket, m: Extract<ClientMsg, { t: 'hello' }>, now: number): void {
     if (m.v !== PROTOCOL || (this.build && m.b !== 'dev' && m.b !== this.build)) return this.refuse(ws, 'surum');
-    const net = this.ctx.getTags(ws)[0] ?? LOCAL;
-    const friend = this.invited(m.key, net, now);
-    const most = setting(this.env.GUESTS, GUESTS);
-    // 0 shuts the door for guests altogether.
-    if (!friend && !most) return this.refuse(ws, 'dolu');
-    if (!friend && !this.house(net).joins.take(now)) return this.refuse(ws, 'bekle');
     if (!this.conns.size) {
       if (now - this.emptied > 60_000) this.setShift(0);
       this.tidy(now);
@@ -217,23 +207,17 @@ export class CityRoom extends DurableObject<Env> {
       this.bye(other, 'baska');
     }
     if (!id) {
-      if (!friend) {
-        let guests = 0;
-        for (const c of this.conns.values()) if (!c.friend && c.net === net) guests++;
-        if (this.conns.size >= MAX_PLAYERS || guests >= most) return this.refuse(ws, 'dolu');
-      }
       const used = new Set([...this.conns.values()].map((c) => c.info.id));
       for (id = 1; used.has(id); id++);
     }
     this.waiting.delete(ws);
     const info: PlayerInfo = { id, name: this.nameFor(m.name), color: m.color, woman: m.look ? decode(m.look)?.figur === 1 : m.woman, ...(m.look ? { look: m.look } : {}), away: false, p: m.p ?? old?.info.p ?? [0, 0, 0, 0], a: 0 };
-    const c = this.conn({ info, sid: m.sid, v: old?.v ?? '', key: friend ? crypto.randomUUID() : '', friend, net }, now);
+    const c = this.conn({ info, sid: m.sid, v: old?.v ?? '', key: crypto.randomUUID() }, now);
     this.conns.set(ws, c);
     const seat = this.resume(c, m.p, now);
     this.remember(ws, c, now);
     this.send(ws, {
-      // What was said before belongs to those who know each other.
-      t: 'welcome', you: id, now, chat: friend ? this.chat : [], shift: this.shift, friend, key: c.key, plate: PLATE,
+      t: 'welcome', you: id, now, chat: this.chat, shift: this.shift, key: c.key, plate: PLATE,
       players: [...this.conns.values()].map((o) => o.info),
       vehicles: [...this.vehicles.values()].map(wire),
     });
@@ -286,31 +270,6 @@ export class CityRoom extends DurableObject<Env> {
     return own;
   }
 
-  private house(net: string): Household {
-    if (this.houses.size > 500) this.houses.clear();
-    let h = this.houses.get(net);
-    // At home and in the tests everybody has the same address.
-    const k = net === LOCAL ? 20 : 1;
-    if (!h) this.houses.set(net, (h = { joins: new Bucket(0.1 * k, 8 * k), chat: new Bucket(0.3, 4), cars: new Bucket(0.1 * k, 6 * k) }));
-    return h;
-  }
-  /** Did he come with the invitation link? Whoever guesses too often is not told that a guess was right. */
-  private invited(key: string | undefined, net: string, now: number): boolean {
-    if (!key || this.wrong.get(net)?.empty(now)) return false;
-    if (this.sameKey(key)) return true;
-    if (this.wrong.size > 500) this.wrong.clear();
-    const g = this.wrong.get(net) ?? new Bucket(0.1, 8);
-    g.take(now);
-    this.wrong.set(net, g);
-    return false;
-  }
-  private sameKey(code: string): boolean {
-    const enc = new TextEncoder();
-    const want = enc.encode(plain(this.env.ROOM_CODE ?? ''));
-    const got = enc.encode(plain(code));
-    return want.length > 0 && want.length === got.length && crypto.subtle.timingSafeEqual(want, got);
-  }
-
   private handle(ws: WebSocket, c: Conn, m: Exclude<ClientMsg, { t: 'hello' | 's' | 'd' }>, now: number): void {
     switch (m.t) {
       case 'ping':
@@ -334,29 +293,21 @@ export class CityRoom extends DurableObject<Env> {
         this.remember(ws, c, now);
         return this.others(ws, { t: 'look', i: c.info.id, x: m.x });
       case 'chat': {
-        if (!c.chat.take(now) || (!c.friend && !this.house(c.net ?? LOCAL).chat.take(now))) return;
+        if (!c.chat.take(now)) return;
         const line: ChatLine = { i: c.info.id, n: c.info.name, c: c.info.color, x: m.x, s: now };
         this.chat = [...this.chat, line].slice(-CHAT_KEPT);
         this.write('chat', now);
         return this.all({ t: 'chat', ...line });
       }
       case 'q':
-        // Everybody sees a held-up car where a friend beside it does. A stranger could make cars leap; around him each computer works it out.
-        if (!c.friend) return;
+        // Everybody sees a held-up car where the one beside it does.
         return this.others(ws, { t: 'q', i: c.info.id, k: clock(m.k, now), l: m.l });
       case 'hour':
-        if (!c.friend) {
-          if (now - this.turned < HOUR_MS) return this.send(ws, { t: 'wait' });
-          this.turned = now;
-          void this.ctx.storage.put('turned', now);
-        }
         this.setShift(m.h === null ? 0 : (((m.h - bigaHour(now)) % 24) + 24) % 24);
         return this.all({ t: 'hour', n: c.info.name, h: m.h, shift: this.shift });
       case 'fixes':
-        if (!c.friend) return;
         return this.send(ws, { t: 'fixes', list: [...this.fixes.values()] });
       case 'fix': {
-        if (!c.friend) return;
         const old = this.fixes.get(m.d.id);
         // Sent again because the receipt got lost.
         if (old) return this.send(ws, { t: 'fix', f: old });
@@ -366,13 +317,12 @@ export class CityRoom extends DurableObject<Env> {
         const f: Fix = { ...m.d, n: c.info.name, c: now };
         this.fixes.set(f.id, f);
         void this.ctx.storage.put(FIX + f.id, f);
-        return this.friends({ t: 'fix', f });
+        return this.all({ t: 'fix', f });
       }
       case 'fixdel':
-        if (!c.friend) return;
         if (!this.fixes.delete(m.id)) return this.send(ws, { t: 'fixdel', id: m.id });
         void this.ctx.storage.delete(FIX + m.id);
-        return this.friends({ t: 'fixdel', id: m.id });
+        return this.all({ t: 'fixdel', id: m.id });
       case 'in':
         return this.getIn(ws, c, m, now);
       case 'out': {
@@ -434,11 +384,6 @@ export class CityRoom extends DurableObject<Env> {
 
   private getIn(ws: WebSocket, c: Conn, m: Extract<ClientMsg, { t: 'in' }>, now: number): void {
     let v = this.vehicles.get(m.id);
-    // The room does not know the town. If a guest took a car as another kind, or from somewhere else, a friend's word counts more.
-    if (v && c.friend && !v.kept && !v.seats.some(Boolean) && (v.kind !== m.kind || apart(v.p, m.p) > 60)) {
-      this.vehicles.delete(v.id);
-      v = undefined;
-    }
     // The room was restarted and has forgotten who sat where. Nobody has moved the car since if it is empty.
     // Only for somebody who really sat in it: otherwise anybody could call every car to himself.
     const back = m.back && !c.moved && v?.sids?.includes(c.sid);
@@ -448,10 +393,7 @@ export class CityRoom extends DurableObject<Env> {
     // Somebody aboard who asks for the wheel while it is taken or kept stays where he is.
     if (free === undefined || (free > 0 && v?.seats.includes(c.info.id))) return this.send(ws, { t: 'deny', id: m.id, why: 'dolu' });
     if (back && v && !v.seats.some(Boolean)) v.p = m.p;
-    if (!v) {
-      if (!c.friend && !this.house(c.net ?? LOCAL).cars.take(now)) return this.send(ws, { t: 'deny', id: m.id, why: 'olmaz' });
-      if (!this.makeRoom(!!c.friend)) return this.send(ws, { t: 'deny', id: m.id, why: 'olmaz' });
-    }
+    if (!v && !this.makeRoom()) return this.send(ws, { t: 'deny', id: m.id, why: 'olmaz' });
     if (c.v) this.getOut(c, now);
     if (!v) {
       v = { id: m.id, kind: m.kind, color: m.color, p: m.p, seats: Array(seatsOf(m.kind)).fill(0), used: now };
@@ -459,7 +401,6 @@ export class CityRoom extends DurableObject<Env> {
     }
     v.seats[free] = c.info.id;
     (v.sids ??= [])[free] = c.sid;
-    if (!free) v.kept = !!c.friend;
     v.used = now;
     c.v = v.id;
     c.info.p = v.p;
@@ -481,10 +422,10 @@ export class CityRoom extends DurableObject<Env> {
     this.all({ t: 'veh', v: wire(v) });
   }
 
-  /** Forgets the vehicle that has been empty for longest, borrowed traffic first. A guest cannot make a friend's disappear. */
-  private makeRoom(friend: boolean): boolean {
+  /** Forgets the vehicle that has been empty for longest, borrowed traffic first. */
+  private makeRoom(): boolean {
     if (this.vehicles.size < VEHICLES_MAX) return true;
-    const empty = [...this.vehicles.values()].filter((v) => !v.seats.some(Boolean) && (friend || !v.kept));
+    const empty = [...this.vehicles.values()].filter((v) => !v.seats.some(Boolean));
     empty.sort((a, b) => Number(b.id[0] === 't') - Number(a.id[0] === 't') || a.used - b.used);
     const old = empty[0];
     if (!old) return false;
@@ -519,7 +460,7 @@ export class CityRoom extends DurableObject<Env> {
   private remember(ws: WebSocket, c: Conn, now: number, every = 0): void {
     if (every && now - c.savedAt < every) return;
     c.savedAt = now;
-    ws.serializeAttachment({ info: c.info, sid: c.sid, v: c.v, key: c.key, friend: !!c.friend, net: c.net ?? LOCAL } satisfies Saved);
+    ws.serializeAttachment({ info: c.info, sid: c.sid, v: c.v, key: c.key } satisfies Saved);
   }
 
   private setShift(shift: number): void {
@@ -581,10 +522,6 @@ export class CityRoom extends DurableObject<Env> {
     const text = JSON.stringify(m);
     for (const ws of this.conns.keys()) this.raw(ws, text);
   }
-  private friends(m: ServerMsg): void {
-    const text = JSON.stringify(m);
-    for (const [ws, c] of this.conns) if (c.friend) this.raw(ws, text);
-  }
   private others(me: WebSocket, m: ServerMsg): void {
     const text = JSON.stringify(m);
     for (const ws of this.conns.keys()) if (ws !== me) this.raw(ws, text);
@@ -595,20 +532,4 @@ export class CityRoom extends DurableObject<Env> {
 const clock = (k: number, now: number) => (Math.abs(k - now) < 2_000 ? k : now);
 const apart = (a: Pose, b: Pose) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const near = (a: Pose, b: Pose) => apart(a, b) < REACH;
-/** A number from the settings; 0 is one too. */
-const setting = (v: string | undefined, usual: number) => (v === undefined || v.trim() === '' || !Number.isFinite(Number(v)) ? usual : Number(v));
-/** Capitals do not matter, and neither does the dot: BIGA, biga and bıga are the same on a phone's keyboard. */
-const plain = (s: string) => s.normalize('NFC').trim().toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/\u0307/g, '');
-/** Without Cloudflare in front there is no address: at home and in the tests. */
-export const LOCAL = 'yerel';
-/** One household: the address itself, or for IPv6 its first half, because the rest changes at will. */
-export function network(ip: string | null): string {
-  if (!ip || /^(127\.|::1$)/.test(ip)) return LOCAL;
-  if (!ip.includes(':')) return ip;
-  const [head = '', tail] = ip.split('::');
-  const a = head.split(':').filter(Boolean);
-  const b = (tail ?? '').split(':').filter(Boolean);
-  const all = tail === undefined ? a : [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
-  return all.slice(0, 4).map((x) => x.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
-}
 const wire = ({ id, kind, color, p, seats }: Vehicle): VehicleInfo => ({ id, kind, color, p, seats });

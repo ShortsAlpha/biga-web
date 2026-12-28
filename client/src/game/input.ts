@@ -7,6 +7,12 @@ export class Input {
   wheel = 0;
   /** Set by the interface: a window or the chat has the keyboard. */
   busy = false;
+  /** Strength 0..1 per key code, from fingers on the screen (telefon/); a key held on the keyboard counts as 1. */
+  sanal: ReadonlyMap<string, number> = new Map();
+  /** A finger that looks around rests on the screen: the camera must not find its way back meanwhile. */
+  bakiyor = false;
+  /** The hands on the game are fingers (telefon/). */
+  touch = false;
   /** `?nolock=1`: the pointer is never captured; for automated runs. The mouse then turns the camera all the time. */
   readonly free = new URLSearchParams(location.search).has('nolock');
   private readonly off: () => void;
@@ -57,7 +63,8 @@ export class Input {
     return document.pointerLockElement === this.canvas;
   }
   lock(): void {
-    if (this.free || this.busy || !document.hasFocus()) return;
+    // Fingers have no pointer to capture; and while one is captured every touch is reported at 0, 0.
+    if (this.touch || this.free || this.busy || !document.hasFocus() || typeof this.canvas.requestPointerLock !== 'function') return;
     // Refused when the last lock was left less than a second ago; the next click tries again.
     void Promise.resolve(this.canvas.requestPointerLock()).catch(() => {});
   }
@@ -65,10 +72,16 @@ export class Input {
     if (this.locked) document.exitPointerLock();
   }
   is(...codes: string[]): boolean {
-    return !this.busy && codes.some((c) => this.held.has(c));
+    return !this.busy && codes.some((c) => this.held.has(c) || this.sanal.has(c));
   }
   axis(plus: string[], minus: string[]): number {
-    return (this.is(...plus) ? 1 : 0) - (this.is(...minus) ? 1 : 0);
+    if (this.busy) return 0;
+    const of = (codes: string[]) => Math.max(...codes.map((c) => (this.held.has(c) ? 1 : (this.sanal.get(c) ?? 0))));
+    return of(plus) - of(minus);
+  }
+  /** A button on the screen instead of a key. */
+  tap(code: string): void {
+    if (!this.busy) this.hit.add(code);
   }
   /** True once per key press. */
   pressed(code: string): boolean {
@@ -82,6 +95,8 @@ export class Input {
   release(): void {
     this.held.clear();
     this.hit.clear();
+    this.sanal = new Map();
+    this.bakiyor = false;
   }
   dispose(): void {
     this.off();

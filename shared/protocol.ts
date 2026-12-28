@@ -1,11 +1,12 @@
-/** Messages between the browser and the CityRoom. Everything a client sends passes through `parseClient`. */
+/**
+ * Messages between the browser and the CityRoom, where only the owner and his friends play together, and the notes that everybody
+ * else sends over plain HTTP. Everything a client sends passes through `parseClient` or `parseNote`.
+ */
 
 import { isLook, type Look } from './look';
 
 /** Raise it whenever messages or the lists both sides derive from the world change. */
-export const PROTOCOL = 8;
-/** Guests are turned away above this; friends always get in. */
-export const MAX_PLAYERS = 12;
+export const PROTOCOL = 9;
 export const STATE_HZ = 12;
 /** Others are drawn this far in the past, so that there is nearly always a next state to move towards; it follows the measured delay. */
 export const INTERP_MS = { start: 220, least: 150, most: 300 };
@@ -15,6 +16,8 @@ export const NAME_MAX = 16;
 export const CHAT_MAX = 200;
 /** Longest message a client may send, in UTF-16 units. */
 export const MSG_MAX = 1024;
+/** Far longer than anything the game ever sends: not a mistake. */
+export const MSG_ABSURD = 8192;
 export const VEHICLES_MAX = 64;
 /** Metres per second. The fastest car does about 47; the rest is slack for falling and jitter. */
 export const SPEED_MAX = 75;
@@ -54,6 +57,39 @@ export interface FixDraft {
 /** With the writer's name and the room's time. */
 export interface Fix extends FixDraft { n: string; c: number }
 
+/**
+ * "Burası böyle değil": what anybody may say about a place. A business that wants to be taken out, a wrong sign, wrong colour or
+ * storeys, something else is here now, closed for good, a wrong road, the name of a street, or a sentence.
+ */
+export const NOTE_KINDS = ['kaldir', 'tabela', 'gorunus', 'baska', 'kapandi', 'yol', 'sokak', 'diger'] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+/** Longest name of a street. */
+export const STREET_MAX = 40;
+/** Without a name or anything else about the writer. */
+export interface NoteDraft extends Omit<FixDraft, 'k' | 'v'> {
+  k: NoteKind;
+  /** Only for `sokak`: the street as `roadNames` in tools/overrides.json knows it, and how it is called. `s` is the name the town has now. */
+  y?: string;
+  ad?: string;
+}
+/** New, accepted (will be corrected), done (is in a published town). */
+export const NOTE_STATES = ['yeni', 'kabul', 'bitti'] as const;
+export type NoteState = (typeof NOTE_STATES)[number];
+/** What several people said about the same thing, as the friends see it on /notlar. */
+export interface Note extends Omit<NoteDraft, 'x'> {
+  /** How many said it, when first and when last. */
+  n: number;
+  c: number;
+  u: number;
+  /** Their sentences, the newest last. */
+  x: string[];
+  /** Build of the page it was seen in. */
+  ver: string;
+  h: NoteState;
+  /** Since when it is accepted or done. */
+  ht: number;
+}
+
 /** What a walking body is doing. */
 export const ANIMS = ['dur', 'yuru', 'kos', 'zipla', 'otur'] as const;
 export type Anim = (typeof ANIMS)[number];
@@ -71,7 +107,7 @@ export interface PlayerInfo { id: number; name: string; color: string; /** Woman
 export interface VehicleInfo { id: string; kind: Kind; color: string; p: Pose; seats: number[] }
 
 export type ClientMsg =
-  | { t: 'hello'; v: number; /** From the invitation link; without it, or with a wrong one, the sender is a guest. */ key?: string; name: string; color: string; woman: boolean; look?: Look; sid: string; /** Build of the page: old and new pages compute different towns. */ b: string; p?: Pose }
+  | { t: 'hello'; v: number; name: string; color: string; woman: boolean; look?: Look; sid: string; /** Build of the page: old and new pages compute different towns. */ b: string; p?: Pose }
   /** Walking, with the speed along x and z. `k` is the sender's idea of the server clock, `tp` marks a deliberate jump. */
   | { t: 's'; k: number; p: Pose; a: number; v: Speed; tp?: 1 }
   /** Driving; the vehicle is the one the server has the sender in. */
@@ -94,9 +130,10 @@ export type ClientMsg =
   | { t: 'fixes' }
   | { t: 'ping'; c: number };
 
-export type ErrorCode = 'dolu' | 'surum' | 'baska' | 'hiz' | 'bekle' | 'mesaj' | 'sessiz';
+/** `davet`: the invitation is not the right one (any more). */
+export type ErrorCode = 'surum' | 'baska' | 'hiz' | 'mesaj' | 'sessiz' | 'davet';
 export type ServerMsg =
-  | { t: 'welcome'; you: number; now: number; players: PlayerInfo[]; vehicles: VehicleInfo[]; chat: ChatLine[]; shift: number; /** Came with the invitation link. */ friend: boolean; /** For /api/foto/, valid while the line is up; empty for guests. */ key: string; /** What stands on the plates of the friend's car; empty: made up. */ plate: string }
+  | { t: 'welcome'; you: number; now: number; players: PlayerInfo[]; vehicles: VehicleInfo[]; chat: ChatLine[]; shift: number; /** For /api/foto/, valid while the line is up. */ key: string; /** What really stands on the plates of the friend's car. */ plate: string }
   | { t: 'err'; code: ErrorCode }
   | { t: 'join'; p: PlayerInfo }
   | { t: 'leave'; i: number }
@@ -115,8 +152,6 @@ export type ServerMsg =
   | { t: 'look'; i: number; x: Look }
   /** `shift`: hours by which the room's clock is ahead of the one in Biga; `h` is what player `n` asked for. */
   | { t: 'hour'; n: string; h: number | null; shift: number }
-  /** Guests may change the time of day only once a minute. */
-  | { t: 'wait' }
   /** To everybody; for the writer it is also the receipt. */
   | { t: 'fix'; f: Fix }
   | { t: 'fixdel'; id: string }
@@ -130,15 +165,16 @@ export const bigaHour = (unixMs: number) => (unixMs / 3.6e6 + 3) % 24;
 export interface ChatLine { i: number; n: string; c: string; x: string; s: number }
 
 /** Close codes; the client does not come back by itself after these. */
-export const CLOSE: Record<ErrorCode, number> = { dolu: 4002, surum: 4003, baska: 4004, hiz: 4005, bekle: 4006, mesaj: 4007, sessiz: 4008 };
+export const CLOSE: Record<ErrorCode, number> = { surum: 4003, baska: 4004, hiz: 4005, mesaj: 4007, sessiz: 4008, davet: 4009 };
 
 const num = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && v >= lo && v <= hi;
 const COLOR = /^#[0-9a-f]{6}$/;
 const VEHICLE = /^[pt]\d{1,6}$/;
-const FIX_ID = /^[a-z0-9]{8,24}$/;
+export const FIX_ID = /^[a-z0-9]{8,24}$/;
 const BUILDING = /^\w{0,24}$/;
-const BUILD = /^[\w.:-]{1,40}$/;
-const SID = /^[0-9a-zA-Z-]{8,40}$/;
+const STREET = /^(w\d{1,12}(b\d{1,6})?(\.\d{1,4})?|donus\d{1,4})$/;
+export const BUILD = /^[\w.:-]{1,40}$/;
+export const SID = /^[0-9a-zA-Z-]{8,40}$/;
 const TURN = Math.PI * 4;
 
 const isPose = (v: unknown): v is Pose =>
@@ -165,18 +201,35 @@ function parseNow(v: unknown): FixNow | null {
   if (!num(m.f, 0, 60) || !num(m.h, 0, 200)) return null;
   return { f: m.f, h: m.h, kind: cleanText(m.kind, 12), look: cleanText(m.look, 12), wc: cleanText(m.wc, 7), roof: cleanText(m.roof, 12), rc: cleanText(m.rc, 7), name: cleanText(m.name, 60), signs: cleanText(m.signs, 300) };
 }
-export function parseFix(v: unknown): FixDraft | null {
+/** What notes of friends and of visitors have in common. */
+function parsePlace(v: unknown): (Omit<FixDraft, 'k' | 'v'> & { m: Record<string, unknown> }) | null {
   if (typeof v !== 'object' || v === null) return null;
   const m = v as Record<string, unknown>;
-  if (typeof m.id !== 'string' || !FIX_ID.test(m.id) || typeof m.b !== 'string' || !BUILDING.test(m.b) || !FIX_KINDS.includes(m.k as FixKind)) return null;
+  if (typeof m.id !== 'string' || !FIX_ID.test(m.id) || typeof m.b !== 'string' || !BUILDING.test(m.b)) return null;
   if (!place(m.at) || m.at.length !== 3 || !place(m.p) || m.p.length !== 5 || !num(m.p[3], -TURN, TURN) || !num(m.p[4], -2, 2)) return null;
   if (!num(m.e, -1, 500) || !Number.isInteger(m.e) || !num(m.t, 0, 1)) return null;
-  const d: FixDraft = {
-    id: m.id, b: m.b, k: m.k as FixKind, at: m.at as FixDraft['at'], p: m.p as FixDraft['p'], e: m.e, t: m.t,
-    v: cleanText(m.v, 60), s: cleanText(m.s, 60), x: cleanText(m.x, FIX_TEXT_MAX), now: m.b ? parseNow(m.now) : null,
+  return {
+    m, id: m.id, b: m.b, at: m.at as FixDraft['at'], p: m.p as FixDraft['p'], e: m.e, t: m.t,
+    s: cleanText(m.s, 60), x: cleanText(m.x, FIX_TEXT_MAX), now: m.b ? parseNow(m.now) : null,
   };
+}
+export function parseFix(v: unknown): FixDraft | null {
+  const f = parsePlace(v);
+  if (!f || !FIX_KINDS.includes(f.m.k as FixKind)) return null;
+  const { m, ...d } = f;
   // "Something else" without a word helps nobody.
-  return d.k === 'diger' && !d.x ? null : d;
+  return m.k === 'diger' && !d.x ? null : { ...d, k: m.k as FixKind, v: cleanText(m.v, 60) };
+}
+export function parseNote(v: unknown): NoteDraft | null {
+  const f = parsePlace(v);
+  if (!f || !NOTE_KINDS.includes(f.m.k as NoteKind)) return null;
+  const { m, ...d } = f;
+  if (m.k === 'sokak') {
+    const ad = cleanText(m.ad, STREET_MAX);
+    // About the street, not the house; and nothing but its name.
+    return ad && typeof m.y === 'string' && STREET.test(m.y) ? { ...d, k: 'sokak', b: '', e: -1, t: 0, x: '', now: null, y: m.y, ad } : null;
+  }
+  return m.k === 'diger' && !d.x ? null : { ...d, k: m.k as NoteKind };
 }
 
 /** The message with exactly the known fields, or null. */
@@ -193,10 +246,10 @@ export function parseClient(raw: unknown): ClientMsg | null {
   switch (m.t) {
     case 'hello': {
       const name = cleanText(m.name, NAME_MAX);
-      if (!num(m.v, 0, 1e6) || (m.key !== undefined && (typeof m.key !== 'string' || m.key.length > 128)) || !name) return null;
+      if (!num(m.v, 0, 1e6) || !name) return null;
       if (typeof m.color !== 'string' || !COLOR.test(m.color) || typeof m.sid !== 'string' || !SID.test(m.sid)) return null;
       if (typeof m.b !== 'string' || !BUILD.test(m.b)) return null;
-      return { t: 'hello', v: m.v, ...(m.key ? { key: m.key as string } : {}), name, color: m.color, woman: m.woman === true, ...(isLook(m.look) ? { look: m.look } : {}), sid: m.sid, b: m.b, ...(isPose(m.p) ? { p: m.p } : {}) };
+      return { t: 'hello', v: m.v, name, color: m.color, woman: m.woman === true, ...(isLook(m.look) ? { look: m.look } : {}), sid: m.sid, b: m.b, ...(isPose(m.p) ? { p: m.p } : {}) };
     }
     case 's':
       return num(m.k, 0, 1e14) && isPose(m.p) && num(m.a, 0, ANIMS.length - 1) && Number.isInteger(m.a) && isSpeed(m.v) ? { t: 's', k: m.k, p: m.p, a: m.a, v: m.v, ...tp } : null;

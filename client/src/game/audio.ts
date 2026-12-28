@@ -4,6 +4,7 @@ import type { Kim, Konu } from './audio/speech';
 import { Stage, type Ear, type Mix, type Own, type Signal } from './audio/stage';
 import type { Heard } from './audio/vehicle';
 import { files } from '../files';
+import { TEL } from '../telefon/butce';
 import { clamp, lerp } from './math';
 import type { CarSpec } from './specs';
 
@@ -47,9 +48,13 @@ export class Sound {
     stage.wild = !this.tame;
     if (this.world) stage.town(this.world.data, this.world.slots);
     // Without recordings the game stays playable, only silent.
-    stage.bank.load().then(() => stage.bank.rest()).catch((e: unknown) => console.warn('Sesler yüklenemedi', e));
+    stage.bank.load().then(() => (TEL.sesAz ? undefined : stage.bank.rest())).catch((e: unknown) => console.warn('Sesler yüklenemedi', e));
     // Whoever hides the page wants silence, on the entry screen too.
     document.addEventListener('visibilitychange', () => (document.hidden ? this.mute() : this.start()));
+  }
+  /** Heard at this moment? On phones calls, other apps and the lock screen stop it; the next touch starts it again. */
+  get awake(): boolean {
+    return this.ctx?.state === 'running';
   }
   /** Surroundings and the ground under the feet follow from the world data; `slots` are the stands of the village buses. */
   town(data: WorldData, slots?: readonly Point[]): void {

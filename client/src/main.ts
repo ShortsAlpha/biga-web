@@ -8,10 +8,18 @@ import { readTraffic } from './game/prepared';
 import type { Loop } from './game/traffic';
 import type { TrafficJob } from './game/traffic.worker';
 import type { CreateWorld } from './game/worldApi';
+import { invitation } from './net/invite';
 import type { Who } from './net/net';
+import { olcum } from './net/olcum';
 import { mount, type Place } from './ui/app';
 import { PLACES, lastPlace } from './ui/places';
+import { flush } from './ui/notlar';
 import * as ui from './ui/state';
+import { donus } from './telefon/bekci';
+import { TEL } from './telefon/butce';
+import { dinle, isteniyor, pencere } from './telefon/olcum';
+import { hazirla, kapat, kopunca } from './telefon/tarayici';
+import { guestName } from './ui/guest';
 import { timed } from './world/olcum';
 
 const query = new URLSearchParams(location.search);
@@ -22,10 +30,40 @@ const real = import.meta.glob<{ createWorld: CreateWorld }>('./world/index.ts');
 const asked = (['dusuk', 'orta', 'yuksek'] as const).find((q) => q === query.get('kalite'));
 if (asked) ui.settings.value = { ...ui.settings.value, quality: asked, auto: false };
 
+// Phones: their own budget on top of `dusuk`, fingers instead of keys, and a decent page where the town cannot be drawn.
+if (isteniyor() || TEL.on) dinle();
+hazirla();
+if (TEL.on) ui.settings.value = { ...ui.settings.value, quality: 'dusuk', auto: false };
+if (TEL.olmaz) {
+  kapat(TEL.olmaz);
+  throw new Error(`Bu cihaz kaldırmıyor: ${TEL.olmaz}`);
+}
+
 const canvas = document.querySelector<HTMLCanvasElement>('#oyun')!;
-const game = new Game(canvas);
-// ?solo=1: without a server, for looking around while developing.
-ui.friend.value = ui.solo.value = query.has('solo');
+const build = (): Game => {
+  try {
+    return new Game(canvas);
+  } catch (e) {
+    kapat('webgl');
+    throw e;
+  }
+};
+const game = build();
+olcum(game);
+kopunca(game);
+effect(() => {
+  if ((game.input.touch = ui.dokunma.value)) game.input.unlock();
+});
+if (isteniyor()) pencere(game, true);
+let pace = '';
+effect(() => {
+  const { telefon } = ui.settings.value;
+  if (telefon !== pace) game.pace((pace = telefon) as typeof telefon);
+});
+// Only friends play together (net/invite.ts); everybody else has the town for himself, and no line is ever opened for him.
+// ?solo=1: a friend without a server, too, for looking around while developing.
+ui.friend.value = !!invitation();
+ui.solo.value = !ui.friend.value || query.has('solo');
 
 let wanted: Who | null = null;
 /** Where the player wants to begin; asked for only when the town is there. Null: one of the squares. */
@@ -49,14 +87,16 @@ function join(): void {
 function enter(): void {
   const m = ui.me.peek();
   game.enter(m.name, m.color, m.woman, m.look);
+  void flush();
   game.input.lock();
 }
 
 mount(document.querySelector<HTMLElement>('#ui')!, game, {
-  join(who, start) {
+  join(who, start, own) {
     start_ = start;
     ui.me.value = who;
-    ui.save('biga-oyuncu', ui.me.value);
+    // A guest's name is for this visit; the next time the field is empty again.
+    ui.save('biga-oyuncu', { ...who, name: own });
     // Inside the click: browsers allow sound only there.
     game.sound.start();
     wanted = who;
@@ -68,7 +108,8 @@ effect(() => {
   game.input.busy = ui.panel.value !== 'yok' || ui.phase.value !== 'oyun' || ui.air.value;
 });
 effect(() => {
-  if (ui.net.value === 'acik' && ui.phase.peek() === 'giris') {
+  // Let in; or nobody answers, then he plays alone until somebody does.
+  if ((ui.net.value === 'acik' || ui.net.value === 'yalniz') && ui.phase.peek() === 'giris') {
     // Back in reach after a while without an answer.
     if (!game.bird.on) game.dropIn(going);
     enter();
@@ -99,6 +140,8 @@ const hook = {
   teleport: (x: number, z: number, yaw?: number) => game.teleport(x, z, yaw),
   setHour: (h: number | null) => game.setHour(h),
   stats: () => game.stats(),
+  /** For measuring only (`?olcum=1`): what is in the scene. */
+  get scene() { return isteniyor() ? game.scene : null; },
   hitches: () => game.hitches(),
   probe: (x: number, z: number) => game.probe(x, z),
   /** Seats near a place, minibus lines, and where the vehicles with a fixed round are. */
@@ -154,6 +197,8 @@ async function start(): Promise<void> {
   await game.load(world, await cars, (p, text) => report(0.7 + p * 0.29, text), lastPlace() ?? PLACES[0] ?? null);
   report(1, 'Biga hazır');
   hook.ready = true;
+  // The page has renewed itself because the graphics chip was lost: nobody has to knock again.
+  if (donus() && !wanted) (wanted = { ...ui.me.peek(), name: ui.me.peek().name || guestName() }), (start_ = lastPlace);
   join();
 }
 start().catch((e: unknown) => {

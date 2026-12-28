@@ -12,7 +12,7 @@ if (!isMainThread) {
   let src = 2166136261; for (const f of ['carsi', 'chunk', 'dikim', 'dogankent', 'entrances', 'geo', 'kavsak', 'kerbs', 'kibris', 'kit', 'layers', 'layout', 'places', 'polygons', 'structures', 'surface']) src = print(readFileSync(at(`../${f}.ts`), 'utf8').replace(/\r\n/g, '\n'), src);
   const json = readFileSync(world + 'world.json', 'utf8'), h = readFileSync(world + JSON.parse(json).terrain.file), raw = new Int16Array(h.buffer.slice(h.byteOffset, h.byteOffset + h.byteLength)), mark = (print(json + h.toString('latin1').slice(0, 200000), src) >>> 0).toString(36);
   const file = out + 'zemin.bin', old = existsSync(file) && !process.argv.includes('--yeniden') ? (() => { try { const b = gunzipSync(readFileSync(file)); return B.unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } catch { return null; } })() : null;
-  if (old?.tiles === mark && existsSync(out + 'k/' + mark)) console.log('zemin güncel');
+  if (old?.tiles === mark && existsSync(out + 'k/' + mark)) { if (old.form === B.FORM) console.log('zemin güncel'); else { const gz = gzipSync(B.write(old), { level: 9 }); writeFileSync(file, gz); console.log(`zemin.bin yeni biçimde ${(gz.length / 1e6).toFixed(1)} MB`); } }
   else {
     mkdirSync(out, { recursive: true }); const packed = B.bake(json, raw, src, process.argv.includes('--karosuz') ? '' : mark), gz = gzipSync(packed, { level: 9 }), first = B.unpack(packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.byteLength));
     if (!process.argv.includes('--karosuz')) {

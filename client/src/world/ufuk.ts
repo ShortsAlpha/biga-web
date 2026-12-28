@@ -32,6 +32,7 @@ export class Horizon {
 
   /** The eye is here now. */
   look(x: number, y: number, z: number): void {
+    if (!this.on) return;
     if (Math.abs(x - this.x) + Math.abs(z - this.z) + Math.abs(y - this.y) < 0.25) return; this.x = x; this.y = y; this.z = z; this.turn++;
     const { h, w, from, cols } = this, dir = Horizon.dir; h.fill(LOW); const i0 = Math.max(0, Math.floor((x - REACH - this.gx) / CELL)), i1 = Math.min(cols - 1, Math.floor((x + REACH - this.gx) / CELL)), j0 = Math.max(0, Math.floor((z - REACH - this.gz) / CELL)), j1 = Math.min(this.rows - 1, Math.floor((z + REACH - this.gz) / CELL)); if (i1 < i0) return;
     for (let j = j0; j <= j1; j++) for (let q = from[j * cols + i0]! * 7, e1 = from[j * cols + i1 + 1]! * 7; q < e1; q += 7) {

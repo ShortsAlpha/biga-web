@@ -20,7 +20,7 @@ afterEach(async () => {
 describe('notes about the town', () => {
   const note = (id: string, extra: Partial<FixDraft> = {}): FixDraft => ({ id, b: 'w12', k: 'kat', at: [1, 2, 3], p: [0, 0, 0, 1, 0], e: 0, t: 0.5, v: '4', s: '', x: '', now: { f: 6, h: 18, kind: 'apt', look: '', wc: '#ffffff', roof: 'flat', rc: '#888888', name: '', signs: '' }, ...extra });
 
-  it('keeps what is wrong in the town, for those inside only', async () => {
+  it('keeps what is wrong in the town, for all friends', async () => {
     const [a, b] = [await join('Ayşe'), await join('Can')];
     a.send({ t: 'fix', d: note('birincinot0') });
     a.send({ t: 'fix', d: note('birincinot1', { x: 'Üç katlı' }) });
@@ -34,21 +34,11 @@ describe('notes about the town', () => {
     b.send({ t: 'fixes' });
     const list = (await b.wait('fixes')).list.filter((f) => f.id === 'birincinot1');
     expect(list).toHaveLength(1);
-    // A guest gets nothing, neither the list nor new notes, and cannot write or delete.
-    const guest = await new Client('Misafir').connect(null);
-    all.push(guest);
-    await guest.wait('welcome');
-    guest.send({ t: 'fixes' });
-    guest.send({ t: 'fix', d: note('misafirnotu1') });
-    guest.send({ t: 'fixdel', id: 'birincinot1' });
     a.send({ t: 'fix', d: note('ikincinot01') });
     await b.wait('fix', (m) => m.f.id === 'ikincinot01');
-    await sleep(200);
-    expect(guest.got.filter((m) => m.t.startsWith('fix'))).toEqual([]);
     b.send({ t: 'fixes' });
     const ids = (await b.wait('fixes')).list.map((f) => f.id);
     expect(ids).toContain('birincinot1');
-    expect(ids).not.toContain('misafirnotu1');
     b.send({ t: 'fixdel', id: 'birincinot1' });
     expect((await a.wait('fixdel')).id).toBe('birincinot1');
     a.send({ t: 'fixes' });

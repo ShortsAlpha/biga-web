@@ -6,6 +6,15 @@ import { SQUARE } from './places';
 const S = Object.fromEntries(SLOTS.map((n, i) => [n, i])) as Record<Slot, number>, N = SLOTS.length;
 export const VERT_HEAD = /* glsl */ `attribute vec4 lay; attribute float run; flat varying float vLay; varying vec3 vUse; varying vec3 vWp; varying vec3 vWn; varying float vRun;`;
 export const FRAG_HEAD = /* glsl */ `
+#ifdef GROUND_LITE
+#define FAR_MIX 60.
+#define NEAR_SET false
+#define FINE 16.
+#else
+#define FAR_MIX 220.
+#define NEAR_SET gCd<85.
+#define FINE 45.
+#endif
 flat varying float vLay; varying vec3 vUse; varying vec3 vWp; varying vec3 vWn; varying float vRun;
 uniform highp sampler2DArray uCol; uniform highp sampler2DArray uNrm; uniform highp sampler2DArray uOrh; uniform float uIdx[${N}]; uniform float uM[${N}]; uniform vec3 uAvg[${N}];
 uniform sampler2D uNoise; uniform sampler2D uSatLow; uniform sampler2D uSatHigh; uniform vec4 uLowBox; uniform vec4 uHighBox; uniform sampler2D uSquare; uniform float uHasHigh; uniform float uPhoto;
@@ -22,8 +31,8 @@ float vn(vec2 p,float m){ return nz(p,m).g; }
 /** Material k at m metres per tile, toned to t. organic: two shifted copies mixed by noise, so that no repeat shows. */
 Mat take(int k,float m,vec3 t,bool organic){
   vec2 u=gUv/m,dx=gDx/m,dy=gDy/m,sh=vec2(0.); float ix=uIdx[k],w=0.; Mat o; o.n=vec2(0.); o.ao=1.; o.r=.9; o.h=.5; vec2 sb=sh;
-  if(organic&&gCd<220.){ float s=nz(gUv/(m*1.7),m*1.7).g*8.,i=floor(s); sh=sin(vec2(3.1,7.3)*i); sb=sin(vec2(3.1,7.3)*(i+1.)); w=smoothstep(.25,.75,s-i); }
-  vec3 c=textureGrad(uCol,vec3(u+sh,ix),dx,dy).rgb; bool close=gCd<85.; if(close){ o.n=textureGrad(uNrm,vec3(u+sh,ix),dx,dy).xy*2.-1.; vec3 q=textureGrad(uOrh,vec3(u+sh,ix),dx,dy).rgb; o.ao=q.r; o.r=q.g; o.h=q.b; }
+  if(organic&&gCd<FAR_MIX){ float s=nz(gUv/(m*1.7),m*1.7).g*8.,i=floor(s); sh=sin(vec2(3.1,7.3)*i); sb=sin(vec2(3.1,7.3)*(i+1.)); w=smoothstep(.25,.75,s-i); }
+  vec3 c=textureGrad(uCol,vec3(u+sh,ix),dx,dy).rgb; bool close=NEAR_SET; if(close){ o.n=textureGrad(uNrm,vec3(u+sh,ix),dx,dy).xy*2.-1.; vec3 q=textureGrad(uOrh,vec3(u+sh,ix),dx,dy).rgb; o.ao=q.r; o.r=q.g; o.h=q.b; }
   if(w>0.){ c=mix(c,textureGrad(uCol,vec3(u+sb,ix),dx,dy).rgb,w); if(close){ o.n=mix(o.n,textureGrad(uNrm,vec3(u+sb,ix),dx,dy).xy*2.-1.,w); vec3 q=mix(vec3(o.ao,o.r,o.h),textureGrad(uOrh,vec3(u+sb,ix),dx,dy).rgb,w); o.ao=q.r; o.r=q.g; o.h=q.b; } }
   o.c=c/max(uAvg[k],vec3(.01))*t; return o; }
 /** Mix by height: the higher grains of one stay visible in the other. */
@@ -133,7 +142,7 @@ export const FRAG = /* glsl */ `
   Mat o; int layers=wC>.003?3:wB>.003?2:1; for(int i=0;i<layers;i++){ int k=i==0?kA:i==1?kB:kC; float wt=i==0?1.:i==1?wB:wC; if(wt<=.003) continue; Mat m=take(k,uM[k]*(i==0?mA:k==${S.parke}?.8:1.),i==0?tA:i==1?tB:tC,i==0?oA:i==1?oB:oC); if(i==0) o=m; else o=over(o,m,wt); } /* a real loop: the reading code is translated once */ o.c*=1.-rim; if(kA==${S.asfalt}&&wC<.5) o.c=mix(o.c,tA,.32); // the photo's grains are coarser than Biga's asphalt
 
   // wear and dirt
-  if(gCd<45.&&crack>.01){ float cr=cracks((street?q:P)*crackScale); o.c*=1.-(1.-smoothstep(.0,.014+fw*.5,cr))*crack*.55; o.c=mix(o.c,${v3(0x5d6b33)},weeds*(1.-smoothstep(.015,.07,cr))*.55); }
+  if(gCd<FINE&&crack>.01){ float cr=cracks((street?q:P)*crackScale); o.c*=1.-(1.-smoothstep(.0,.014+fw*.5,cr))*crack*.55; o.c=mix(o.c,${v3(0x5d6b33)},weeds*(1.-smoothstep(.015,.07,cr))*.55); }
   if(street){ float lane=abs(abs(lat)-hw*.5),trk=exp(-pow(abs(lane-.75),2.)*22.); o.c*=1.-.12*exp(-lane*lane*9.)*(.6+mid)-.05*trk; o.r-=.1*trk;
     if(gCd<45.){ float dust=(1.-smoothstep(.0,.55,ed)); o.c=mix(o.c,${v3(0x5a5348)},dust*(.3+.4*mid)); o.c=mix(o.c,${v3(0x56652f)},(1.-smoothstep(.0,.05,ed))*smoothstep(.55,.7,vn(vec2(vRun*1.3,2.),.8))*.8); leaves=.02+.5*(1.-smoothstep(.0,.7,ed))*smoothstep(.35,.7,fbm(vec2(vRun*.25,3.),4.)); } }
   if(Lr==${L.paving}&&vUse.z>150.&&vUse.z<200.){ vec2 fq=gUv/vec2(1.24,.62); fq.x+=.5*mod(floor(fq.y),2.); vec2 fr=vec2(fract(fq.x)-.5,fract(fq.y)); float fd=length(fr*vec2(1.,.5)),ar=fract(fd*10.5),fa=atan(fr.x,fr.y*.5+.02),st=fract(fa*(2.+floor(fd*10.5))*1.35); float jo=max(1.-smoothstep(.06,.2,min(ar,1.-ar)),1.-smoothstep(.07,.2,min(st,1.-st)))*(1.-smoothstep(14.,38.,gCd)); o.c=mix(vec3(dot(o.c,vec3(.33))),o.c,.45); o.c*=1.-jo*.42; o.ao*=1.-jo*.35; o.c*=.9+.22*h21(vec2(floor(fd*10.5)+floor(fq.x)*7.,floor(fa*(2.+floor(fd*10.5))*1.35)+floor(fq.y)*13.)); }
@@ -152,7 +161,7 @@ export const FRAG = /* glsl */ `
   else if(Lr==${L.dirt}&&vUse.x>100.){ float pu=smoothstep(.57,.64,fbm(P/4.1+3.,4.1)-o.h*.05); o.c*=1.-pu*.45; o.r=mix(o.r,.3,pu); o.n*=1.-pu*.6; o.c=mix(o.c,${v3(0x5f6e36)},smoothstep(.6,.72,spot)*smoothstep(.5,.6,mid)*.6); } // damp hollows and tufts
   else if(Lr==${L.meydan}){ float stn=smoothstep(.56,.74,spot); o.c*=(1.-stn*.12)*(1.-dk*.34); if(kd<4.5||(kd>5.5&&kd<7.5)||kd>9.5){ o.n*=.25; o.r=kd<1.5?mix(.3,.5,mid)+stn*.12:kd>5.5&&kd<6.5?.2+stn*.12:.62; } else o.c=mix(o.c,${v3(0x4d5a2e)},(1.-smoothstep(.1,.3,o.h))*weeds*near1); }
   else if(Lr==${L.square}) o.c*=1.-smoothstep(.6,.74,spot)*.12;
-  if(gCd<42.&&leaves>.01){ vec4 lt=litter(P,leaves); o.c=mix(o.c,lt.rgb,lt.a*.92); }
+  if(gCd<FINE-3.&&leaves>.01){ vec4 lt=litter(P,leaves); o.c=mix(o.c,lt.rgb,lt.a*.92); }
   if(away>0.){ o.c=mix(o.c,sfar*1.12,away); o.n*=1.-away; }
   gSlope=vec3(o.n*near1,0.); gRough=clamp(o.r,.05,1.); gAo=mix(1.,o.ao,near1); diffuseColor.rgb=max(o.c,vec3(0.)); }
 `;

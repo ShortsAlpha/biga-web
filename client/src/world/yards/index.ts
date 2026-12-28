@@ -12,6 +12,7 @@ import { Batch } from './batch';
 import { cableMesh } from './cables';
 import { greenhouse, LARGE, poleFar, poleKit, prop, pylonKit, shell, SOLID } from './props';
 import { files } from '../../files';
+import { TEL } from '../../telefon/butce';
 import { SKIN, skins, unitBox, wallDepth, wallMaterial } from './skins';
 
 /** What stands between the houses: garden walls and gates, pools, beds, workshop yards, power lines. Data: tools/yards/build.mjs. */
@@ -119,7 +120,7 @@ export async function createYards(o: { renderer?: THREE.WebGLRenderer; data: Wor
   return {
     plan: { tur: Y.tur, esya: Y.esya, duvar: Y.duvar, nesne: Y.nesne }, group, colliders, trees: Y.agac.map((v) => v / 10), 
     update(_dt, camera, _night, horizon) {
-      camera.matrixWorld.decompose(pos, rot, dump); if (horizon) rest(horizon); const L = LEVEL[quality]; if (!dirty && !wait && lastPos.distanceToSquared(pos) < 9 && Math.abs(lastRot.dot(rot)) > 0.9995) return; dirty = false; lastPos.copy(pos); lastRot.copy(rot);
+      camera.matrixWorld.decompose(pos, rot, dump); if (horizon) rest(horizon); const l = LEVEL[quality], far = TEL.pay.uzak, L = { wall: l.wall * far, small: l.small * far, big: l.big * far, wire: l.wire * far, pole: l.pole * far, shadow: l.shadow }; if (!dirty && !wait && lastPos.distanceToSquared(pos) < 9 && Math.abs(lastRot.dot(rot)) > 0.9995) return; dirty = false; lastPos.copy(pos); lastRot.copy(rot);
       const c = camera as THREE.PerspectiveCamera; if (c.isPerspectiveCamera) { wide.fov = Math.min(120, c.fov + 7); wide.aspect = c.aspect; wide.near = c.near; wide.far = 3000; wide.updateProjectionMatrix(); m4.multiplyMatrices(wide.projectionMatrix, c.matrixWorldInverse); lines.size.value = high.size.value = (2 * Math.tan((c.fov * Math.PI) / 360)) / Math.max(400, innerHeight); } else m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); view.setFromProjectionMatrix(m4);
       const until = performance.now() + 5, a = walls.update(pos, view, L.wall, L.shadow, until), b = wires.update(pos, view, L.wire, 0, until), d = buildSquares(small, CELL, L.small, L.shadow > 0, until + 2), e = buildSquares(big, BIG, L.big, L.shadow > 0, until + 3); wait = a || b || d || e; for (const i of many) i.update(pos, view, L.pole, L.shadow, horizon); if (horizon) { seenAt = -1; rest(horizon); }
     },

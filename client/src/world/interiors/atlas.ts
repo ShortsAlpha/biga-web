@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { random } from '../../game/math';
+import { TEL } from '../../telefon/butce';
 
 /** Everything written or drawn in the shops, painted once on two canvases. All goods carry made-up plain names, no brands. */
 export type Cell = readonly [number, number, number, number]; // u0, v0 (top), u1, v1 (bottom)
@@ -108,7 +109,7 @@ const OUTER: Item[] = [
 ];
 
 function build(items: Item[], W: number, H: number, seed: number, aniso: number): Atlas {
-  const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; const g = canvas.getContext('2d')!, cells: Record<string, Cell> = {}, at: Record<string, [number, number, number, number]> = {}, list = [...items].sort((a, b) => b.h - a.h), PAD = 4;
+  const canvas = document.createElement('canvas'); const thin = TEL.atlas; canvas.width = W * thin; canvas.height = H * thin; const g = canvas.getContext('2d')!; g.scale(thin, thin); const cells: Record<string, Cell> = {}, at: Record<string, [number, number, number, number]> = {}, list = [...items].sort((a, b) => b.h - a.h), PAD = 4;
   // Shelves, highest first; every cell also tries the free strips to the right of earlier shelves
   const rows: { x: number; y: number; h: number }[] = []; let top = 0;
   for (const q of list) { let row = rows.find((s) => s.h >= q.h + PAD * 2 && s.x + q.w + PAD * 2 <= W); if (!row) { row = { x: 0, y: top, h: q.h + PAD * 2 }; rows.push(row); top += row.h; } const x = row.x + PAD, y = row.y + PAD; row.x += q.w + PAD * 2; at[q.name] = [x, y, q.w, q.h]; cells[q.name] = [(x + 0.5) / W, (y + 0.5) / H, (x + q.w - 0.5) / W, (y + q.h - 0.5) / H]; }

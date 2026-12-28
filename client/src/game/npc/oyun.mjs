@@ -46,7 +46,7 @@ try {
   console.log('sunucu', await fetch(`http://127.0.0.1:${port}/api/ws`).then((r) => r.status, (x) => x.message), now());
   b = await browser({ width: 1024, height: 576 });
   setTimeout(async () => { console.error('süre doldu'); await close(); process.exit(1); }, 165_000);
-  const p = await b.page(`http://127.0.0.1:${port}/?nolock=1&kalite=${quality}`);
+  const p = await b.page(`http://127.0.0.1:${port}/?nolock=1&kalite=${quality}#davet=deneme`);
   console.log('sayfa', now());
   for (let i = 0; !(await p.run('!!window.__biga?.ready').catch(() => false)); i++) { if (i % 15 === 14) console.log(now(), (await p.run('document.body.innerText').catch(() => '-')).replace(/\s+/g, ' ').slice(0, 90), p.errors[0]?.slice(0, 200) ?? ''); await sleep(1000); }
   if (!(await p.run('__fakeLock'))) throw new Error('Sahte fare kilidi yok');

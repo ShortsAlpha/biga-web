@@ -7,7 +7,6 @@ import { dataKey, pack, thaw, unpack } from '../pack';
 import { Surface } from '../surface';
 import { Builder, type HeightMap, type Kati } from './builder';
 import { duvarlar } from './duvar';
-import { SAVING } from '../ufuk';
 import { newOut } from './geo';
 import type { Prep } from './prep';
 import { landmarkFor } from './registry';
@@ -40,7 +39,7 @@ export function bakeBuildings(json: string, key: string, ground: ArrayBuffer): U
   const first = data.buildings.flatMap((b) => { const o: number[] = []; for (let i = 0; i < b.p.length; i += 2) o.push(heightAt(b.p[i]!, b.p[i + 1]!)); return o; });
   const b = new Builder({ buildings: data.buildings, places: data.places, roads: data.roads, areas: data.areas, ground: new Float32Array(first), hm, photos: {}, cell: CELL }), asked = b.record(), colliders = b.colliders();
   b.prep.forEach((P, k) => { if (landmarkFor(P)) for (const lod of [0, 1, 2]) b.near(newOut(), [k], lod); });
-  const walls = SAVING ? duvarlar(b) : new Int16Array(0); // ölçerken sorulan yükseklikler de dosyaya girer
+  const walls = duvarlar(b); // her zaman: telefonda ufuk açıktır, bilgisayar bakmaz; ölçerken sorulan yükseklikler de dosyaya girer
   const at = Uint32Array.from([...asked.h].sort((p, q) => p - q)), prep: Kept[] = b.prep.map(({ b: own, p: _p, ...rest }, i) => (own === data.buildings[i] ? rest : { ...rest, b: own }));
   return pack({ key, prep, colliders, hm: frame, at, h: Float32Array.from(at, (k) => hm.h[k]!), road: Int32Array.from([...asked.road].flat()), walls } satisfies BinaFile);
 }

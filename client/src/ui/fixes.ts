@@ -45,7 +45,8 @@ export function add(d: FixDraft): boolean {
   while (JSON.stringify(m).length > MSG_MAX && d.now?.signs) d.now.signs = d.now.signs.slice(0, Math.max(0, d.now.signs.length - 40));
   const clean = parseClient(JSON.stringify(m));
   if (clean?.t !== 'fix') return false;
-  if (ui.solo.value) {
+  // Alone for good (?solo=1), not only until the line is back.
+  if (ui.solo.value && ui.net.value !== 'yalniz') {
     fixes.value = [...fixes.value, { ...clean.d, n: ui.me.value.name || 'Sen', c: Date.now() }];
     return true;
   }
@@ -55,7 +56,7 @@ export function add(d: FixDraft): boolean {
 }
 export function remove(id: string): void {
   if (waiting.value.some((d) => d.id === id)) keep(waiting.value.filter((d) => d.id !== id));
-  if (ui.solo.value || send({ t: 'fixdel', id })) fixes.value = fixes.value.filter((f) => f.id !== id);
+  if ((ui.solo.value && ui.net.value !== 'yalniz') || send({ t: 'fixdel', id })) fixes.value = fixes.value.filter((f) => f.id !== id);
   else ui.tell('Bağlantı yok, silinemedi');
 }
 export function receive(m: Extract<ServerMsg, { t: 'fix' | 'fixes' | 'fixdel' | 'fixno' }>): void {

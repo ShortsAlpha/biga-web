@@ -4,7 +4,9 @@ import { ease, smooth } from '../game/math';
 import { Finder } from './entry';
 import { Icon } from './icons';
 import { labelsOf, type Label } from './names';
-import type { Found } from './search';
+import { askStreet } from './notlar';
+import { foundPlace } from './places';
+import { isStreet, type Found } from './search';
 import * as ui from './state';
 
 const STEP = 1.24;
@@ -25,6 +27,15 @@ export function BirdMap({ game, close }: { game: Game; close: () => void }) {
     if (!game.border.contains(x, z)) return ui.tell('Buradan ötesi henüz yok');
     game.sound.ui('harita');
     game.drop(x, z, title);
+  };
+
+  /** To what was searched: a shop from the front, a street in its middle. */
+  const landAt = (f: Found) => {
+    if (bird.mode !== 'harita') return;
+    const p = foundPlace(f, game.world.data, game.world);
+    if (!game.border.contains(p.x, p.z)) return ui.tell('Buradan ötesi henüz yok');
+    game.sound.ui('harita');
+    game.drop(p.x, p.z, f.name, p.yaw);
   };
 
   useEffect(() => {
@@ -114,9 +125,10 @@ export function BirdMap({ game, close }: { game: Game; close: () => void }) {
       <Names game={game} found={found} lines={lines} />
       <div class="over" style={{ opacity: ui.above.value }}>
         <div class="seek sign">
-          <Finder onPick={(f) => (setFound(f), bird.show(f.x, f.z, f.sub === 'Sokak' ? 360 : 210), ref.current?.focus({ preventScroll: true }))} />
+          <Finder onPick={(f) => (setFound(f), bird.show(f.x, f.z, isStreet(f) ? 360 : 210), ref.current?.focus({ preventScroll: true }))} lost={{ text: 'Durduğum sokağın adını yazayım', hint: 'Sokağının adını sen de yazabilirsin: önce haritada ona dokun, in.', go: () => askStreet(() => game.settleDown()) }} />
           <button type="button" class="shut" onClick={close} aria-label="Haritayı kapat"><Icon name="kapat" /></button>
         </div>
+        {found && <button type="button" class="down go" onClick={() => landAt(found)}>Buraya in: {found.name}</button>}
         <div class="tools">
           <button type="button" onClick={() => bird.north()} aria-label="Kuzeyi yukarı al"><Compass game={game} /></button>
           <button type="button" onClick={() => bird.zoom(-2)} aria-label="Yaklaş"><Icon name="arti" /></button>
@@ -128,7 +140,7 @@ export function BirdMap({ game, close }: { game: Game; close: () => void }) {
             {ui.lines2.value.map((l) => <li key={l.name}><i style={{ background: l.color }} />{l.name}<small>{l.minutes} dakikada bir</small></li>)}
           </ul>
         )}
-        <p class="how">{touch ? <><b>Dokun, oraya in.</b> Sürükle gez, iki parmakla yaklaş ve dön.</> : <><b>Tıkla, oraya in.</b> Sürükle gez, tekerlekle yaklaş, sağ tuşla dön.</>}</p>
+        <p class="how" hidden={!!found}>{touch ? <><b>Dokun, oraya in.</b> Sürükle gez, iki parmakla yaklaş ve dön.</> : <><b>Tıkla, oraya in.</b> Sürükle gez, tekerlekle yaklaş, sağ tuşla dön.</>}</p>
       </div>
     </div>
   );

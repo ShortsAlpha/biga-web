@@ -4,6 +4,7 @@ import { buildCar, type CarModel } from '../carbody';
 import { parkedVariant, shellMaterial } from '../shell';
 import type { Level } from './body';
 import { Shade } from './shade';
+import { TEL } from '../../../telefon/butce';
 import { SAVING } from '../../../world/ufuk';
 import { hurry, order } from './shop';
 import { Signs } from './signs';
@@ -39,7 +40,7 @@ const REST_MS = 12_000;
 const WHITE = new THREE.Color(1, 1, 1);
 const NAMES = ['position', 'normal', 'aCol', 'aStuff'] as const;
 /** Room in the buffers for all levels of one kind; they grow by themselves if a model does. */
-const ROOM = { vertices: 62_000, corners: 250_000 };
+const ROOM = TEL.on ? { vertices: 22_000, corners: 80_000 } : { vertices: 62_000, corners: 250_000 }; // phones never show the best level
 /** Rows of the same wheels would look odd, and one set per kind is enough to tell them apart. */
 const WHEELS: Partial<Record<CarKind, WheelStyle>> = { sedan: 'kapak', hatchback: 'jant2', suv: 'jant', ticari: 'sac' };
 
@@ -251,7 +252,7 @@ export class ParkedCars {
     const k = Math.min(1, reach);
     if (this.since > 0 && performance.now() - this.since > REST_MS) {
       this.since = -1;
-      for (const kind of new Set(this.all.map((o) => o.kind))) this.want(kind, 2);
+      if (!TEL.on) for (const kind of new Set(this.all.map((o) => o.kind))) this.want(kind, 2);
     }
     this.bodies.swaps.length = 0;
     this.close.length = 0;

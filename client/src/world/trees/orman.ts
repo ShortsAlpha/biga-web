@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { programsOf } from '../../render/programs';
+import { TEL } from '../../telefon/butce';
+import { agBirak } from '../../telefon/bellek';
 import type { Quality } from '../types';
 import { aside, Blit, openSheets, shrinkMaterial } from './doku';
 import { bakeMaterial, farDepth, farMaterial, makeUniforms, meshDepth, meshMaterial, SIDES, type Uniforms } from './malzeme';
@@ -45,7 +47,7 @@ export class Forest {
 
   private constructor(private readonly renderer: THREE.WebGLRenderer, quality: Quality, items: Placed[], sheets: Awaited<ReturnType<typeof openSheets>>, b: Built, private readonly reach: number) {
     this.quality = quality; this.models = b.models; this.u = makeUniforms(sheets); this.baking = bakeMaterial(this.u); this.trash.push({ dispose: () => sheets.close() });
-    const g = new THREE.BufferGeometry(), at = (g2: THREE.BufferGeometry) => { g2.setAttribute('position', pos); g2.setAttribute('normal', nrm); g2.setAttribute('uv', uv); g2.setAttribute('dat', dat); g2.setIndex(idx); g2.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); }, pos = new THREE.BufferAttribute(b.pos, 3), nrm = new THREE.BufferAttribute(b.nrm, 4, true), uv = new THREE.BufferAttribute(b.uv, 2), dat = new THREE.BufferAttribute(b.dat, 4), idx = new THREE.BufferAttribute(b.idx, 1); at(g); this.trash.push(g);
+    const g = new THREE.BufferGeometry(), at = (g2: THREE.BufferGeometry) => { g2.setAttribute('position', pos); g2.setAttribute('normal', nrm); g2.setAttribute('uv', uv); g2.setAttribute('dat', dat); g2.setIndex(idx); g2.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); }, pos = new THREE.BufferAttribute(b.pos, 3), nrm = new THREE.BufferAttribute(b.nrm, 4, true), uv = new THREE.BufferAttribute(b.uv, 2), dat = new THREE.BufferAttribute(b.dat, 4), idx = new THREE.BufferAttribute(b.idx, 1); at(g); agBirak(g); this.trash.push(g);
     // --- which model, how large
     const n = (this.count = items.length), by = new Map<string, number[]>(); this.models.forEach((m, i) => { const l = by.get(m.name); if (l) l.push(i); else by.set(m.name, [i]); }); const rows = Math.max(1, Math.ceil(n / 64)), inst = new Float32Array(128 * rows * 4), S = Math.max(4, Math.ceil(Math.sqrt(n * 4) / 4) * 4), mats = new Float32Array(S * S * 4), A = new Float32Array(n * 4), B = new Float32Array(n * 4), C = new Float32Array(n * 4); this.P = new Float32Array(n * 4); this.M = new Uint8Array(n); this.rad = new Float32Array(n);
     items.forEach((t, i) => {
@@ -92,12 +94,13 @@ export class Forest {
   }
   /** Pictures of another size, made while the game runs: one model in a frame. */
   private job: Generator<void, void> | null = null;
-  setQuality(q: Quality) { const l = LEVEL[q]; this.quality = q; this.u.uLod.value.set(l.full, l.light, l.shade); for (const m of this.leafy) if (m.alphaToCoverage !== (q !== 'dusuk')) { m.alphaToCoverage = q !== 'dusuk'; m.needsUpdate = true; } // `dusuk` draws without multisampling
+  private level(q: Quality) { const l = LEVEL[q], k = TEL.pay.uzak; return { ...l, full: l.full * k, light: l.light * k, size: TEL.on ? TEL.agac : l.size }; }
+  setQuality(q: Quality) { const l = this.level(q); this.quality = q; this.u.uLod.value.set(l.full, l.light, l.shade); for (const m of this.leafy) if (m.alphaToCoverage !== (q !== 'dusuk')) { m.alphaToCoverage = q !== 'dusuk'; m.needsUpdate = true; } // `dusuk` draws without multisampling
     this.job?.return(); this.job = null; if (this.u.uGrid.value.z !== l.size && this.models.length) { const job = this.bake(l.size); if (this.atlas) this.job = job; else while (!job.next().done); } this.at.set(1e9, 0, 0); }
 
   update(dt: number, camera: THREE.Camera, wind: number, horizon?: Horizon) {
     if (this.job?.next().done) this.job = null;
-    const l = LEVEL[this.quality], P = this.P, e = this.eye.setFromMatrixPosition(camera.matrixWorld); this.u.uT.value += dt; this.u.uWind.value += (wind - this.u.uWind.value) * Math.min(1, dt); this.u.uCam.value.copy(e);
+    const l = this.level(this.quality), P = this.P, e = this.eye.setFromMatrixPosition(camera.matrixWorld); this.u.uT.value += dt; this.u.uWind.value += (wind - this.u.uWind.value) * Math.min(1, dt); this.u.uCam.value.copy(e);
     if (this.at.distanceToSquared(e) > 6) { // candidates and their order change slowly
       this.at.copy(e); this.near.length = 0; const R = l.light * 2.1 * this.reach + 6, c0 = Math.floor((e.x - R) / CELL), c1 = Math.floor((e.x + R) / CELL), z0 = Math.floor((e.z - R) / CELL), z1 = Math.floor((e.z + R) / CELL);
       for (let a = c0; a <= c1; a++) for (let b = z0; b <= z1; b++) { const c = this.cells.get(a + ',' + b); if (c) for (const i of c) { const k = P[i * 4 + 3]!, d = Math.hypot(P[i * 4]! - e.x, P[i * 4 + 1]! + 4 * k - e.y, P[i * 4 + 2]! - e.z); if (d < l.light * k + 4) this.near.push({ i, d }); } } this.near.sort((a, b) => a.d - b.d);

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { resimBirak, yarisi } from '../../../telefon/bellek';
+import { TEL } from '../../../telefon/butce';
 import { random } from '../../math';
 import { paintEye, paintFace, type FaceLook } from './face';
 import type { Area } from './loft';
@@ -461,9 +463,14 @@ export function paint(): Paint {
   legs(b);
   faces(b);
   rest(b);
-  canvases.push(col.canvas, hgt.canvas);
-  const map = new THREE.CanvasTexture(col.canvas);
-  const normal = new THREE.DataTexture(slopes(hgt.getImageData(0, 0, WIDE, HIGH).data), WIDE, HIGH, THREE.RGBAFormat);
+  const steep = slopes(hgt.getImageData(0, 0, WIDE, HIGH).data);
+  let [map, normal]: [THREE.Texture, THREE.Texture] = [new THREE.CanvasTexture(col.canvas), new THREE.DataTexture(steep as Uint8Array<ArrayBuffer>, WIDE, HIGH, THREE.RGBAFormat)];
+  if (TEL.on) {
+    // Phones: a quarter of the memory, and no copy left behind.
+    const small = (d: Uint8Array | Uint8ClampedArray) => resimBirak(new THREE.DataTexture(yarisi(d, WIDE, HIGH), WIDE / 2, HIGH / 2, THREE.RGBAFormat));
+    [map, normal] = [small(col.getImageData(0, 0, WIDE, HIGH).data), small(steep)];
+    for (const c of [col.canvas, hgt.canvas]) c.width = c.height = 1;
+  } else canvases.push(col.canvas, hgt.canvas);
   for (const t of [map, normal]) {
     t.flipY = false;
     t.generateMipmaps = true;

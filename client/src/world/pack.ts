@@ -6,17 +6,30 @@ const KINDS = { f32: Float32Array, i32: Int32Array, u32: Uint32Array, i16: Int16
 type Name = keyof typeof KINDS; type Arr = InstanceType<(typeof KINDS)[Name]>;
 const nameOf = (a: unknown) => (Object.keys(KINDS) as Name[]).find((k) => a instanceof KINDS[k]);
 
-export function pack(o: unknown): Uint8Array {
+/**
+ * Heights in a grid: every value is written as its difference from what its three neighbours above and to the left let one expect, the
+ * small bytes first and the large ones after them. Packed by gzip that is a fifth of the size. Whole numbers of 16 bits, exact.
+ */
+export function smoothOut(a: Int16Array, w: number): Uint8Array {
+  const n = a.length, o = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { const x = i % w, l = x ? a[i - 1]! : 0, t = i >= w ? a[i - w]! : 0, c = x && i >= w ? a[i - w - 1]! : 0, d = ((a[i]! - (l + t - c)) << 16) >> 16, z = ((d << 1) ^ (d >> 15)) & 65535; o[i] = z & 255; o[n + i] = z >> 8; } return o;
+}
+export function roughen(o: Uint8Array, w: number): Int16Array {
+  const n = o.length / 2, a = new Int16Array(n); for (let i = 0; i < n; i++) { const z = o[i]! | (o[n + i]! << 8), d = (z >>> 1) ^ -(z & 1), x = i % w; a[i] = d + (x ? a[i - 1]! : 0) + (i >= w ? a[i - w]! : 0) - (x && i >= w ? a[i - w - 1]! : 0); } return a;
+}
+/** `grids`: arrays of heights with the length of their rows, see `smoothOut`. */
+export function pack(o: unknown, grids?: ReadonlyMap<unknown, number>): Uint8Array {
   const parts: Uint8Array[] = []; let at = 0;
   const walk = (v: unknown): unknown => {
+    const row = grids?.get(v); if (row) { const b = smoothOut(v as Int16Array, row), off = at; parts.push(b); at += Math.ceil(b.length / 4) * 4; return { $: 'i16', o: off, n: b.length, w: row }; }
     const n = nameOf(v); if (n) { const a = v as Arr, off = at; parts.push(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); at += Math.ceil(a.byteLength / 4) * 4; return { $: n, o: off, n: a.length }; }
     if (Array.isArray(v)) return v.map(walk); if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([, q]) => q !== undefined).map(([k, q]) => [k, walk(q)])); return v;
   };
   const head = new TextEncoder().encode(JSON.stringify(walk(o))), start = 4 + Math.ceil(head.length / 4) * 4, out = new Uint8Array(start + at); new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); let p = start; for (const q of parts) { out.set(q, p); p += Math.ceil(q.length / 4) * 4; } return out;
 }
-export function unpack<T>(b: ArrayBuffer): T {
+/** `apart`: every array gets a memory of its own, so that one can be thrown away without the others (phones). */
+export function unpack<T>(b: ArrayBuffer, apart = false): T {
   const n = new DataView(b).getUint32(0, true), start = 4 + Math.ceil(n / 4) * 4;
-  return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)), (_, v: unknown) => { const q = v as { $?: Name; o: number; n: number }; return q && typeof q === 'object' && q.$ ? new KINDS[q.$](b, start + q.o, q.n) : v; }) as T;
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)), (_, v: unknown) => { const q = v as { $?: Name; o: number; n: number; w?: number }; return q && typeof q === 'object' && q.$ ? q.w ? roughen(new Uint8Array(b, start + q.o, q.n), q.w) : apart ? new KINDS[q.$](b, start + q.o, q.n).slice() : new KINDS[q.$](b, start + q.o, q.n) : v; }) as T;
 }
 /** Ground tile as kept in a file: places in 4 mm steps from 6 m outside the corner (paint may reach over the edge); the 5 m grid is exact. */
 export interface TileFile { p: Uint16Array; y0: number; ys: number; n: Int8Array; l: Uint8Array; r: Float32Array; i: Uint16Array | Uint32Array }

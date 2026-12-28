@@ -24,14 +24,14 @@ async function open(): Promise<Room> {
     return Promise.resolve();
   };
   const ctx = {
-    storage: { get: (k: string) => Promise.resolve(kept[k]), list: () => Promise.resolve(new Map()), put, delete: () => Promise.resolve(true) },
+    storage: { get: (k: string) => Promise.resolve(kept[k]), list: ({ prefix }: { prefix: string }) => Promise.resolve(new Map(Object.entries(kept).filter(([k]) => k.startsWith(prefix)))), put, delete: () => Promise.resolve(true) },
     blockConcurrencyWhile: (f: () => Promise<unknown>) => (ready = f()), getWebSockets: () => [], getTags: () => ['yerel'],
   };
   const room = new CityRoom(ctx, { ROOM_CODE: 'x', ASSETS: { fetch: () => Promise.reject(new Error('yok')) } });
   await ready;
   return room;
 }
-const hello = (room: Room, ws: unknown, name: string) => room.webSocketMessage(ws, JSON.stringify({ t: 'hello', v: PROTOCOL, key: 'x', name, color: '#336699', woman: false, sid: `${name}-12345678`, b: 'dev', p: [0, 0, 0, 0] }));
+const hello = (room: Room, ws: unknown, name: string) => room.webSocketMessage(ws, JSON.stringify({ t: 'hello', v: PROTOCOL, name, color: '#336699', woman: false, sid: `${name}-12345678`, b: 'dev', p: [0, 0, 0, 0] }));
 const say = (room: Room, ws: unknown, m: object) => room.webSocketMessage(ws, JSON.stringify(m));
 const count = (what: string) => writes.filter((w) => w.includes(what)).length;
 
@@ -79,6 +79,20 @@ it('writes at once when the last one leaves', async () => {
   expect((kept.vehicles as { seats: number[] }[])[0]!.seats[0]).toBe(0);
   expect((kept.chat as { x: string }[])[0]!.x).toBe('iyi geceler');
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('keeps what release 5 has stored: notes of "Binayı düzelt", chat and cars', async () => {
+  const fix = { id: 'eskinot00001', b: 'w12', k: 'kat', at: [1, 2, 3], p: [0, 0, 0, 1, 0], e: 0, t: 0.5, v: '4', s: '', x: 'Üç katlı', now: null, n: 'Ayşe', c: 1 };
+  kept = {
+    'fix:eskinot00001': fix, turned: 5, chat: [{ i: 1, n: 'Ayşe', c: '#336699', x: 'yarın devam', s: 1 }],
+    vehicles: [{ id: 'p1', kind: 'sedan', color: '#ffffff', p: [5, 0, 0, 0], seats: [0, 0, 0, 0], used: Date.now(), sids: ['', ''], kept: true }],
+  };
+  const room = await open();
+  const ws = socket();
+  hello(room, ws, 'Ali');
+  say(room, ws, { t: 'fixes' });
+  expect(ws.got.find((m) => m.t === 'fixes')).toEqual({ t: 'fixes', list: [fix] });
+  expect(ws.got[0]).toMatchObject({ t: 'welcome', chat: [{ x: 'yarın devam' }], vehicles: [{ id: 'p1', p: [5, 0, 0, 0] }] });
 });
 
 it('passes on new clothes only as often as others can sew them', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FIXES_MAX, FIX_TEXT_MAX, type Fix, type FixDraft, type FixKind } from '@shared/protocol';
 import { exportFixes } from '@shared/fixes';
 import type { Game } from '../game/game';
@@ -20,6 +20,25 @@ export function sight(game: Game, px = innerWidth / 2, py = innerHeight / 2): Hi
   const e = c.position;
   const d = e.clone().set((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2, 0.5).unproject(c).sub(e).normalize();
   return pick(game.world, e, d);
+}
+
+/** A click or tap into the town chooses something else; whoever drags only looks round. */
+export function useAim(game: Game, chosen: (h: Hit) => void): void {
+  const now = useRef(chosen);
+  useLayoutEffect(() => void (now.current = chosen));
+  useEffect(() => {
+    const canvas = game.renderer.domElement;
+    let from = [0, 0];
+    const down = (e: PointerEvent) => (from = [e.clientX, e.clientY]);
+    const up = (e: PointerEvent) => {
+      if (Math.hypot(e.clientX - from[0]!, e.clientY - from[1]!) > (e.pointerType === 'mouse' ? 6 : 14)) return;
+      const h = sight(game, e.clientX, e.clientY);
+      if (h) now.current(h);
+    };
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointerup', up);
+    return () => (canvas.removeEventListener('pointerdown', down), canvas.removeEventListener('pointerup', up));
+  }, []);
 }
 
 /** "Binayı düzelt": what is wrong with the building one looks at, in one or two clicks or a sentence. */
@@ -47,22 +66,12 @@ export function FixPanel({ game, close, outline }: { game: Game; close: (relock?
   useEffect(() => () => outline.hide(), []);
   useEffect(() => {
     if (!touch) words.current?.focus({ preventScroll: true });
-    // A click into the town chooses something else.
-    const canvas = game.renderer.domElement;
-    let from = [0, 0];
-    const down = (e: PointerEvent) => (from = [e.clientX, e.clientY]);
-    const up = (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - from[0]!, e.clientY - from[1]!) > 6) return;
-      const h = sight(game, e.clientX, e.clientY);
-      if (!h) return;
-      setHit(h);
-      setSpot((s) => !h.b || s && sticky.current);
-      if (!sticky.current) (setKind(null), setValue(''));
-    };
-    canvas.addEventListener('pointerdown', down);
-    canvas.addEventListener('pointerup', up);
-    return () => (canvas.removeEventListener('pointerdown', down), canvas.removeEventListener('pointerup', up));
   }, []);
+  useAim(game, (h) => {
+    setHit(h);
+    setSpot((s) => !h.b || (s && sticky.current));
+    if (!sticky.current) (setKind(null), setValue(''));
+  });
   /** A kind of spot is chosen: the next click only moves the spot. */
   const sticky = useRef(false);
   sticky.current = spot && !!kind;
@@ -181,7 +190,7 @@ export function FixPanel({ game, close, outline }: { game: Game; close: (relock?
 }
 
 /** The street in front of what is looked at. */
-function near(game: Game, h: Hit, me: readonly number[]): string {
+export function near(game: Game, h: Hit, me: readonly number[]): string {
   const { world } = game;
   const [dx, dz] = [me[0]! - h.x, me[2]! - h.z];
   const l = Math.hypot(dx, dz) || 1;

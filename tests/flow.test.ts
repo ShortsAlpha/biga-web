@@ -362,3 +362,30 @@ describe('people make way once and calmly', () => {
     expect(on / seen).toBeLessThan(0.06);
   }, 60_000);
 });
+
+describe('on a phone', () => {
+  it('cars nobody can see are looked at less often, and everything around the player stays exactly as it is', () => {
+    const make = () => loops.map((loop): Mover => ({ loop, flow: new Flow(), spot: spot() }));
+    const [a, b] = [make(), make()];
+    const [full, thin] = [new Street(a, signalsOf(town)), new Street(b, signalsOf(town))];
+    thin.thin = true;
+    const c = heart(town);
+    let far = 0;
+    for (let k = 0; k < 30 * 60; k++) {
+      const now = 40_000 + k / 30;
+      // Drives through the town at 15 m/s, and is somewhere else after half a minute.
+      const eye: Eye = { id: 1, x: c.x + (k < 900 ? k * 0.5 : -900 + (k - 900) * 0.5), z: c.z + (k < 900 ? 0 : 600) };
+      const block: Blocker[] = [{ x: eye.x, z: eye.z, r: 0.9, vx: 15, vz: 0, still: false }];
+      full.step(now, 1 / 30, 1, [eye], block, () => false);
+      thin.step(now, 1 / 30, 1, [eye], block, () => false);
+      a.forEach((q, i) => {
+        const p = b[i]!;
+        const off = Math.hypot(q.spot.x - p.spot.x, q.spot.z - p.spot.z);
+        if (Math.hypot(q.spot.x - eye.x, q.spot.z - eye.z) < DRAWN) expect(off, `${q.loop.id} at ${k}`).toBeLessThan(0.01);
+        else (far = Math.max(far, off));
+      });
+    }
+    // Eight pictures at the speed of the ring road.
+    expect(far).toBeLessThan(12);
+  });
+});

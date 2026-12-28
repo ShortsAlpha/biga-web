@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { files } from '../files';
+import { TEL } from '../telefon/butce';
 
 /**
  * Photo-based materials (tools/textures, sources in client/public/tex/KAYNAK.md): colour, normal and ORH (R = AO, G = roughness, B = height)
@@ -72,7 +73,7 @@ export interface PbrSet {
 }
 
 type Maps = Record<'color' | 'normal' | 'orh', Uint8Array[]>;
-interface Job { base: string; res: number; bc: boolean; done(m: Maps | null): void }
+interface Job { base: string; res: number; bc: boolean; /** Phones: colour only, made this small. */ thin?: number; done(m: Maps | null): void }
 const jobs: Job[] = [], busy = new Map<number, Job>();
 let pool: { w: Worker; free: boolean }[] = [], count = 0, most = 2, held: Promise<unknown> | null = null;
 /** How many pictures are unpacked at a time: more behind the loading screen, few while somebody plays. */
@@ -94,7 +95,7 @@ function pump() {
   for (const p of pool) {
     if (!p.free) continue;
     const j = jobs.shift(); if (!j) break;
-    p.free = false; busy.set(++count, j); p.w.postMessage({ id: count, base: j.base, res: j.res, bc: j.bc });
+    p.free = false; busy.set(++count, j); p.w.postMessage({ id: count, base: j.base, res: j.res, bc: j.bc, thin: j.thin });
   }
   if (!jobs.length && !busy.size) { for (const p of pool) p.w.terminate(); pool = []; }
 }
@@ -112,16 +113,17 @@ function block7(r: number, g: number, b: number): number[] {
  * time. Compressed in the video memory (BC7 / BC5) where the graphics card can, which is every desktop card.
  */
 export async function loadPbr(names: PbrName[], o: { res: 512 | 1024; renderer: THREE.WebGLRenderer }): Promise<PbrSet> {
-  const { renderer, res } = o, gl = renderer.getContext() as WebGL2RenderingContext, state = renderer.state;
+  // Phones read the colour only (PBR_LITE); without BC7 a full set would take four times the memory. The other two stay plain and tiny.
+  const thin = TEL.on ? TEL.doku : 0, res = thin || o.res, side = (k: keyof Maps) => (thin && k !== 'color' ? 4 : res), { renderer } = o, gl = renderer.getContext() as WebGL2RenderingContext, state = renderer.state;
   names = [...new Set(names)].filter((n) => PBR[n] || (console.warn('Bilinmeyen malzeme:', n), false));
   const bptc = gl.getExtension('EXT_texture_compression_bptc'), rgtc = gl.getExtension('EXT_texture_compression_rgtc'), bc = !!bptc && !!rgtc;
   const depth = names.length, levels = Math.log2(res) + 1, layer = Object.fromEntries(names.map((n, i) => [n, i]));
-  const mips = () => Array.from({ length: levels }, (_, i) => ({ data: null as unknown as Uint8Array<ArrayBuffer>, width: res >> i, height: res >> i }));
+  const mips = (n: number) => Array.from({ length: Math.log2(n) + 1 }, (_, i) => ({ data: null as unknown as Uint8Array<ArrayBuffer>, width: n >> i, height: n >> i }));
   const make = (kind: keyof Maps) => {
-    const t = bc ? new THREE.CompressedArrayTexture(mips(), res, res, depth, kind === 'normal' ? THREE.RED_GREEN_RGTC2_Format : THREE.RGBA_BPTC_Format) : new THREE.DataArrayTexture(null, res, res, depth);
-    if (!bc) { t.mipmaps = mips(); t.format = THREE.RGBAFormat; }
+    const n = side(kind), t = bc ? new THREE.CompressedArrayTexture(mips(n), n, n, depth, kind === 'normal' ? THREE.RED_GREEN_RGTC2_Format : THREE.RGBA_BPTC_Format) : new THREE.DataArrayTexture(null, n, n, depth);
+    if (!bc) { t.mipmaps = mips(n); t.format = THREE.RGBAFormat; }
     t.colorSpace = kind === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = Math.min(thin ? 4 : 16, renderer.capabilities.getMaxAnisotropy());
     t.name = `pbr-${kind}`; t.source.dataReady = false; t.needsUpdate = true; // three only reserves the memory, the layers are filled below
     renderer.initTexture(t); return t;
   };
@@ -132,35 +134,35 @@ export async function loadPbr(names: PbrName[], o: { res: 512 | 1024; renderer: 
     state.activeTexture(gl.TEXTURE0); state.bindTexture(gl.TEXTURE_2D_ARRAY, id);
     state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); state.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     data.forEach((d, i) => {
-      const n = res >> i;
+      const n = side(kind) >> i;
       if (!bptc || !rgtc) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, l, n, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, d);
       else gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, l, n, n, 1, kind === 'normal' ? rgtc.COMPRESSED_RED_GREEN_RGTC2_EXT : kind === 'orh' ? bptc.COMPRESSED_RGBA_BPTC_UNORM_EXT : bptc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT, d);
     });
   };
   // Plain layers: one buffer for the largest level, smaller levels are views of it.
   const size = (i: number) => (bc ? Math.max(1, res >> (i + 2)) ** 2 * 16 : (res >> i) ** 2 * 4), buf = new Uint32Array(size(0) / 4);
-  const views = Array.from({ length: levels }, (_, i) => new Uint8Array(buf.buffer, 0, size(i)));
+  const views = Array.from({ length: levels }, (_, i) => new Uint8Array(buf.buffer, 0, size(i))), plain = (k: keyof Maps) => views.slice(Math.log2(res / side(k)));
   const fill = (rgb: number[]) => { if (bc) { const b = block7(rgb[0]!, rgb[1]!, rgb[2]!); for (let i = 0; i < buf.length; i++) buf[i] = b[i & 3]!; } else buf.fill((255 << 24) | (rgb[2]! << 16) | (rgb[1]! << 8) | rgb[0]!); };
   let t0 = performance.now();
   const breathe = async () => { if (performance.now() - t0 > 6) { await pause(); t0 = performance.now(); } };
   if (bc) { new Uint8Array(buf.buffer).fill(0); const b = new Uint8Array(buf.buffer); for (let i = 0; i < b.length; i += 8) { b[i] = 128; b[i + 1] = 127; } } else fill([128, 128, 255]);
-  for (let l = 0; l < depth; l++) { put('normal', l, views); await breathe(); }
+  for (let l = 0; l < depth; l++) { put('normal', l, plain('normal')); await breathe(); }
   for (let l = 0; l < depth; l++) {
     const p = PBR[names[l]!]!;
     fill(p.avg.map(srgb)); put('color', l, views); await breathe();
-    fill([255, Math.round(p.rough * 255), 128]); put('orh', l, views); await breathe();
+    fill([255, Math.round(p.rough * 255), 128]); put('orh', l, plain('orh')); await breathe();
   }
 
-  const base = `${files('tex')}pbr/${res}/`;
+  const base = `${files('tex')}pbr/${thin ? 512 : res}/`;
   let turn = Promise.resolve();
   const ready = Promise.all(names.map((n, l) => new Promise<void>((ok) => {
-    jobs.push({ base: base.startsWith('http') ? base + n : new URL(base + n, location.href).href, res, bc, done(m) {
+    jobs.push({ base: base.startsWith('http') ? base + n : new URL(base + n, location.href).href, res: thin ? 512 : res, bc, ...(thin ? { thin } : {}), done(m) {
       if (!m) { ok(); return; }
-      turn = turn.then(async () => { for (const k of ['color', 'normal', 'orh'] as const) { put(k, l, m[k]); await pause(); } ok(); });
+      turn = turn.then(async () => { for (const k of thin ? (['color'] as const) : (['color', 'normal', 'orh'] as const)) { put(k, l, m[k]); await pause(); } ok(); });
     } });
   }))).then(() => undefined);
   pump();
-  const bytes = 3 * depth * Array.from({ length: levels }, (_, i) => size(i)).reduce((a, b) => a + b, 0);
+  const bytes = (thin ? 1 : 3) * depth * Array.from({ length: levels }, (_, i) => size(i)).reduce((a, b) => a + b, 0);
   return { ...tex, layer, ready, bytes, dispose() { gone = true; for (const t of Object.values(tex)) t.dispose(); } };
 }
 

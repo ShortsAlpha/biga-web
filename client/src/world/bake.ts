@@ -7,7 +7,7 @@ import { buildChannels, buildDeck, type Pier, type Structure, type Wall } from '
 import { CELL, CHUNK, Surface, type Deck } from './surface';
 
 /** Everything about the ground that needs seconds to work out and is the same for every player: shape of the land, bridges, river, placement. */
-export interface Baked { key: string; src: number; /** Mark in the names of the tile files that belong to this file. */ tiles?: string; grid: { a: Int16Array; cols: number; rows: number; minX: number; minZ: number }; decks: Deck[]; flats: Float32Array; ramps: Float32Array; layout: Layout; frame: { parts: Structure[]; walls: Wall[]; piers: Pier[] } }
+export interface Baked { key: string; src: number; /** Mark in the names of the tile files that belong to this file. */ tiles?: string; /** How the heights are written: 2 = pack.ts `smoothOut`. */ form?: number; grid: { a: Int16Array; cols: number; rows: number; minX: number; minZ: number }; decks: Deck[]; flats: Float32Array; ramps: Float32Array; layout: Layout; frame: { parts: Structure[]; walls: Wall[]; piers: Pier[] } }
 
 export function structures(s: Surface): Baked['frame'] { const c = buildChannels(s), d = s.decks.map((q) => buildDeck(s, q)); return { parts: [...c.parts, ...d.map((q) => q.part)], walls: [...c.walls, ...d.flatMap((q) => q.walls)], piers: d.flatMap((q) => q.piers) }; }
 
@@ -18,8 +18,10 @@ export function tileList(json: string, s: Surface): [number, number][] {
 export const surfaceOf = (json: string, b: { grid: Baked['grid']; decks: Deck[]; flats: Float32Array; ramps: Float32Array }) => new Surface(JSON.parse(json) as WorldData, thaw(b as Baked));
 export const tileMaker = (s: Surface) => { const b = new ChunkBuilder(s); return (x: number, z: number) => { const m = b.build(x, z); return pack({ ground: squeeze(m.ground), paint: squeeze(m.paint) }); }; };
 export { unpack } from './pack';
+export const FORM = 2;
+export const write = (b: Baked): Uint8Array => pack({ ...b, form: FORM }, new Map([[b.grid.a, b.grid.cols]]));
 
 export function bake(json: string, raw: Int16Array, src: number, tiles: string): Uint8Array {
   const first = new Surface(JSON.parse(json) as WorldData, raw), grid = { ...first.grid, a: Int16Array.from(first.grid.a, (v) => Math.round(v * 100)) };
-  const s = new Surface(JSON.parse(json) as WorldData, thaw({ grid, decks: first.decks, flats: first.flats, ramps: first.ramps } as Baked)); return pack({ key: dataKey(json, raw.length), src, tiles, grid, decks: first.decks, flats: first.flats, ramps: first.ramps, layout: buildLayout(s), frame: structures(s) } satisfies Baked);
+  const s = new Surface(JSON.parse(json) as WorldData, thaw({ grid, decks: first.decks, flats: first.flats, ramps: first.ramps } as Baked)); return write({ key: dataKey(json, raw.length), src, tiles, grid, decks: first.decks, flats: first.flats, ramps: first.ramps, layout: buildLayout(s), frame: structures(s) } satisfies Baked);
 }

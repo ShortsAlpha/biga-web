@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { BONES, applyPose, newPose, poseOf, skeleton, type Pose } from '../models/human';
 
 /** What people of a place do with their bodies. Built on the shared body; hands are put where they belong by a two-bone solver. */
-const B = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<(typeof BONES)[number], number>;
-const TAU = Math.PI * 2;
+export const B = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<(typeof BONES)[number], number>;
+export const TAU = Math.PI * 2;
 /** Chairs of the houses, stools and benches are all about this high. */
 export const SEAT = 0.45;
 const SIT = -0.37;
@@ -15,7 +15,7 @@ const UPPER = 0.2845;
 const FORE = 0.336;
 
 /** Puts a hand (−1 left, 1 right) at a point given in the resting body; `ex, ey, ez` is where the elbow points. */
-function hand(p: Pose, m: -1 | 1, x: number, y: number, z: number, ex: number = m, ey = -0.8, ez = 0.25): void {
+export function hand(p: Pose, m: -1 | 1, x: number, y: number, z: number, ex: number = m, ey = -0.8, ez = 0.25): void {
   const s = va.set(m * 0.185, 1.415, 0.01);
   const d = vb.set(x, y, z).sub(s);
   const l = Math.min(UPPER + FORE - 0.004, Math.max(0.14, d.length()));
@@ -36,7 +36,7 @@ function hand(p: Pose, m: -1 | 1, x: number, y: number, z: number, ex: number = 
   put(m < 0 ? B.armL : B.armR, qa);
   put(m < 0 ? B.foreL : B.foreR, qb);
 }
-const turn = (p: Pose, b: number, x: number, y = 0, z = 0) => p.r.set([x, y, z], b * 3);
+export const turn = (p: Pose, b: number, x: number, y = 0, z = 0) => p.r.set([x, y, z], b * 3);
 const bump = (v: number, from: number, to: number) => {
   const t = Math.min(1, Math.max(0, (v - from) / (to - from)));
   return t * t * (3 - 2 * t);
@@ -44,7 +44,7 @@ const bump = (v: number, from: number, to: number) => {
 /** 0..1..0: up between a and b, down between c and d. */
 const visit = (t: number, a: number, b: number, c: number, d: number) => bump(t, a, b) - bump(t, c, d);
 
-function stand(p: Pose, w: number): void {
+export function stand(p: Pose, w: number): void {
   const s = Math.sin(w);
   const b = Math.sin(3 * w);
   p.r.fill(0);
@@ -77,7 +77,7 @@ function sit(p: Pose, w: number, lean = -0.05, apart = 0.16): void {
   p.hip[0] = p.hip[2] = 0;
   p.hip[1] = SIT;
 }
-const fold = (p: Pose) => {
+export const fold = (p: Pose) => {
   hand(p, -1, 0.13, 1.225, -0.165, -1, -0.9, -0.2);
   hand(p, 1, -0.12, 1.185, -0.185, 1, -0.9, -0.2);
 };

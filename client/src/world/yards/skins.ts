@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { rng } from '../geo';
 import { loadPbr, PBR, pbrGlsl, pbrUniforms, type PbrSet } from '../pbr';
 import { lampLit } from '../shared';
+import { resimBirak } from '../../telefon/bellek';
 
 /** Pictures for walls and fences, one layer each. Fences (from `tel` on) are see-through and always as high as the picture. */
 export const SKIN = { siva: 0, briket: 1, tas: 2, tugla: 3, mazi: 4, sac: 5, panel: 6, beton: 7, cimcit: 8, tel: 9, demir: 10, demir2: 11, ahsap: 12, file: 13, demirkapi: 14, kafes: 15, pres: 16 } as const;
@@ -41,7 +42,7 @@ export function skins(): THREE.DataArrayTexture {
   for (let k = 0; k < n; k++) { g.clearRect(0, 0, S, S); paint(g, k); const d = g.getImageData(0, 0, S, S).data; for (let y = 0; y < S; y++) data.set(d.subarray((S - 1 - y) * S * 4, (S - y) * S * 4), (k * S + y) * S * 4); // first row = bottom
     // colour under clear pixels, so that small sizes do not get dark rims
     if (k >= 9 && k < 16) { let R = 0, G2 = 0, B = 0, m = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 200) { R += d[i]!; G2 += d[i + 1]!; B += d[i + 2]!; m++; } for (let i = k * S * S * 4, e = i + S * S * 4; i < e; i += 4) if (data[i + 3]! < 30) { data[i] = R / m; data[i + 1] = G2 / m; data[i + 2] = B / m; } } }
-  const t = new THREE.DataArrayTexture(data, S, S, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t;
+  const t = new THREE.DataArrayTexture(data, S, S, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return resimBirak(t);
 }
 
 const GLSL = /* glsl */ `attribute vec4 aX; varying vec3 vSkin; varying vec2 vWall;`;

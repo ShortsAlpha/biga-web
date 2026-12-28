@@ -463,6 +463,10 @@ export class Street {
   /** Where the own player was last, and when he came there out of the blue: then everything around him is new to him. */
   private stood: { x: number; z: number; at: number } | null = null;
   private landed = -Infinity;
+  /** Phones: a car on time and far from everybody is looked at in every eighth picture only; it drives by the clock either way. */
+  thin = false;
+  private beat = 0;
+  private away = new Uint8Array(0);
   private readonly soon: Spot = { x: 0, z: 0, yaw: 0, v: 0, bridge: false };
   constructor(readonly cars: readonly Mover[], private readonly lights: readonly Junction[] = []) {}
 
@@ -477,6 +481,10 @@ export class Street {
     if (!was !== !eye || (was && eye && (Math.hypot(was.x - eye.x, was.z - eye.z) > 40 || !(now - was.at < FRESH)))) this.landed = now;
     this.stood = eye ? { x: eye.x, z: eye.z, at: now } : null;
     const arriving = now - this.landed < FRESH;
+    if (this.away.length !== this.cars.length) this.away = new Uint8Array(this.cars.length);
+    else if (arriving || !this.thin) this.away.fill(0);
+    this.beat = (this.beat + 1) % 8;
+    const later = (i: number) => this.away[i] === 1 && (i + this.beat) % 8 !== 0;
     for (let i = 0; i < this.cars.length; i++) {
       const c = this.cars[i]!;
       if (skip(i)) {
@@ -484,6 +492,7 @@ export class Street {
         c.flow.unseen();
         continue;
       }
+      if (later(i)) continue;
       this.put(c, c.flow.reached(now));
       let best = Infinity;
       let mine = Infinity;
@@ -493,6 +502,8 @@ export class Street {
         if (e.id === me || !me) mine = Math.min(mine, d);
       }
       if (arriving || mine > DRAWN) c.flow.unseen();
+      // Eight pictures are a quarter of a second or so: nobody comes that much nearer meanwhile.
+      this.away[i] = this.thin && best > UNSEEN + 160 && !c.flow.lag && !this.told.has(i) ? 1 : 0;
       const told = this.told.get(i);
       if (told && now - told.at > 2) this.told.delete(i);
       if (c.flow.lag > LATE_MAX) c.flow.lag = LATE_MAX;
@@ -533,7 +544,7 @@ export class Street {
     }
     for (let i = 0; i < this.cars.length; i++) {
       const c = this.cars[i]!;
-      if (skip(i)) continue;
+      if (skip(i) || later(i)) continue;
       c.flow.tame(now, c.loop);
       this.put(c, now - c.flow.lag, clamp(dt, 0, 0.5));
     }

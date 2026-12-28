@@ -2,7 +2,7 @@
 
 **[yadaumur.dev](https://yadaumur.dev)**
 
-Çanakkale'nin Biga ilçesi, tarayıcıda. Gerçek sokaklarında arkadaşlarınla yürüyüp araba, minibüs ve köy otobüsü sürebildiğin 3D bir serbest dolaşma oyunu.
+Çanakkale'nin Biga ilçesi, tarayıcıda. Gerçek sokaklarında yürüyüp araba, minibüs ve köy otobüsü sürebildiğin 3D bir serbest dolaşma oyunu.
 
 ![İstiklal Caddesi](media/istiklal.jpg)
 
@@ -16,9 +16,11 @@
 ## Neler var
 
 - **Şehir:** yaklaşık 11 km², 11 binden fazla bina, 195 km bağlı yol ağı, tabelalarıyla gerçek dükkânlar, elle modellenmiş simge yapılar, şehrin içinden geçen çay ve köprüleri.
-- **Online:** 8 kişiye kadar aynı şehirde. Aynı arabaya binilir, sohbet edilir, bağlantı kopunca koltuk korunur.
+- **Kendi sokağını bul:** sokak ya da dükkân ara, kuşbakışından önüne in, fotoğrafını çek, yerini arkadaşına gönder.
+- **Telefonda da:** ekrandaki çubuk ve düğmelerle yürünür, araba sürülür.
+- **Arkadaşlarla:** davet bağlantısı olanlar aynı şehirde buluşur, aynı arabaya biner, sohbet eder. Diğer herkes tek başına gezer.
 - **Araçlar:** 13 tür. Köy otobüsü virajda yatar, yolcular söylenir.
-- **Yaşayan sokaklar:** trafik, yayalar, kapısında duran esnaf, kahvede oturanlar. Hepsi sunucu saatinden hesaplanır; herkes aynısını görür, ağdan geçmez.
+- **Yaşayan sokaklar:** trafik, yayalar, kapısında duran esnaf, kahvede oturanlar, kediler, köpekler ve tek bir eşek. Hepsi sunucu saatinden hesaplanır; herkes aynısını görür, ağdan geçmez.
 - **Gece ve gündüz:** şehir Biga'nın gerçek saatini izler.
 
 ## Teknoloji
@@ -40,7 +42,7 @@ cp .dev.vars.example .dev.vars   # arkadaşların davet anahtarını buraya yaz
 npm run dev                      # http://127.0.0.1:5190
 ```
 
-Oyuna herkes adını yazıp girer. Adresi bir kez `/#davet=<anahtar>` ile açan tarayıcı arkadaş sayılır: binalarla ilgili düzeltme notu yazabilir.
+Oyunu herkes bilgisayardan ya da telefondan açabilir ve şehirde tek başına gezer. Yanlış bir yer gören "Burası böyle değil" ile not bırakır. Adresi bir kez `/#davet=<anahtar>` ile açan tarayıcı arkadaş sayılır: davetliler aynı şehirde birlikte oynar.
 
 `?stub=1` ile küçük bir deneme şehri açılır. Node 22 ya da üstü gerekir.
 

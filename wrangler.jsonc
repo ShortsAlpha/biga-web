@@ -8,17 +8,25 @@
     "binding": "ASSETS",
     // A missing file must be missing: with the start page in its place a browser would keep that page under the file's address for a year.
     "not_found_handling": "none",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/admin", "/admin/", "/admin.html"]
   },
-  "durable_objects": { "bindings": [{ "name": "CITY", "class_name": "CityRoom" }] },
-  // Per household. An evening needs a few: joining, three pictures, coming back after a broken line. Six people behind one
-  // address whose line breaks again and again stay below it; a program that knocks all the time does not.
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1870", "simple": { "limit": 120, "period": 60 } }],
+  "durable_objects": { "bindings": [
+    // The room in which the owner and his friends play together.
+    { "name": "CITY", "class_name": "CityRoom" },
+    // For everybody else: the numbers of the start screen, and the book for "Burası böyle değil".
+    { "name": "SAYAC", "class_name": "Sayac" },
+    { "name": "DEFTER", "class_name": "Defter" }
+  ] },
+  // Per address. A visit needs two or three. A school or a mobile network is one address: many at once stay below it; a program that
+  // knocks all the time does not.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1870", "simple": { "limit": 240, "period": 60 } }],
   // Only the game's own address: the other two would be doors without the rules of the zone.
   "workers_dev": false,
   "preview_urls": false,
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CityRoom"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CityRoom"] }, { "tag": "v2", "new_sqlite_classes": ["Sayac", "Defter"] }],
   // ROOM_CODE, the key in the invitation link, is a secret: .dev.vars locally (see .dev.vars.example), `wrangler secret put ROOM_CODE` in production.
+  // ARAC_ANAHTARI, at least 32 characters, is another one: with it tools/duzeltmeler.mjs reads the notes of visitors.
+  // CLERK_PUBLISHABLE_KEY and ADMIN_EMAILS open /admin for the owner (worker/admin.ts). Neither belongs in here, the repository is public.
   // One log line per WebSocket message would use up the free quota in an evening.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "dev": { "ip": "127.0.0.1", "port": 8795 }

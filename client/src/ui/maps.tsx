@@ -3,6 +3,7 @@ import type { Game } from '../game/game';
 import { clamp } from '../game/math';
 import { PAPER, arrow, drawMap } from './mapdraw';
 import * as ui from './state';
+import { TEL } from '../telefon/butce';
 
 /** Side of the prepared picture in metres and its sharpness; it is drawn anew when the player nears its edge. */
 const PATCH = 460;
@@ -23,7 +24,7 @@ export function MiniMap({ game }: { game: Game }) {
     let zoom = 1;
     const draw = () => {
       raf = requestAnimationFrame(draw);
-      if (skip++ % 2 || ui.air.value) return;
+      if (skip++ % (TEL.on ? 3 : 2) || ui.air.value) return;
       const r = Math.min(2, devicePixelRatio);
       const s = Math.round(c.clientWidth * r);
       if (!s) return;

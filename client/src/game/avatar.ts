@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { decode } from '@shared/look';
 import { clamp, ease, random } from './math';
 import { plain } from './look/plain';
+import { strike, type PoseName } from './pozlar';
 import { BOTTOM, FACE } from './models/body/paint';
 import { seatPose, sip } from '../world/interiors/poses';
 import { SIT_DROP, applyPose, buildPerson, mixPose, newPose, poseOf, randomLook, stride, type Look, type Move, type Pose } from './models/human';
@@ -35,6 +36,8 @@ export class Avatar {
   /** Steps since the last frame that touch the ground, for the sound. */
   stepped = false;
   move: Move = 'dur';
+  /** For a picture or a greeting: held while standing, whoever walks lets go of it. */
+  posing: PoseName | null = null;
 
   /** `lit` gets every material this person is drawn with before it is shown. */
   constructor(name: string, color: string, woman = false, look?: string, private readonly lit: (m: THREE.Material) => void = () => {}) {
@@ -84,7 +87,8 @@ export class Avatar {
     const before = Math.floor(this.phase / Math.PI);
     this.phase += (speed / stride(speed)) * Math.PI * 2 * dt;
     this.stepped = (move === 'yuru' || move === 'kos') && Math.floor(this.phase / Math.PI) !== before;
-    poseOf(move, move === 'yuru' || move === 'kos' ? this.phase : this.time, this.want, steer, move === 'yuru' ? 0.62 + speed * 0.19 : move === 'kos' ? 0.55 + speed * 0.075 : 1);
+    if (this.posing && move === 'dur') strike(this.want, this.posing, this.time);
+    else poseOf(move, move === 'yuru' || move === 'kos' ? this.phase : this.time, this.want, steer, move === 'yuru' ? 0.62 + speed * 0.19 : move === 'kos' ? 0.55 + speed * 0.075 : 1);
     mixPose(this.pose, this.want, this.fresh ? 1 : ease(move === 'zipla' ? 16 : 13, dt));
     this.fresh = false;
     applyPose(this.bones, this.pose);

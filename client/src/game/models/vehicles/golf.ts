@@ -8,8 +8,8 @@ import type { CarModel, SignAt } from './model';
 import { emblem } from './wheels';
 
 const { black, clear, chrome, dark, far, gloss, paint, stop } = STUFF;
-/** What stands on its plates unless the game passes other words. */
-const PLATE = '17 BGA 008';
+/** What stands on its plates unless the game passes other words. Four letters: no real plate has them, so it is nobody's. */
+export const PLATE = '17 BIGA 17';
 const SHAPE: Shape = {
   belt: [[-2.055, 0.745], [-2.0, 0.768], [-1.85, 0.803], [-1.6, 0.838], [-1.25, 0.868], [-0.9, 0.888], [0.25, 0.952], [1.3, 1.022], [1.7, 1.03], [1.9, 1.02], [2.02, 1.005]],
   sill: 0.17, round: 0.022, side: [[0, 0.06], [0.05, 0.03], [0.12, 0.02], [0.17, 0.024], [0.4, 0.012], [0.6, 0.002], [0.75, 0], [0.88, 0.012], [1, 0.034]],

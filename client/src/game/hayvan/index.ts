@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { courseOf, type Threat } from '../approach';
 import { along, clamp, ease, lerpAngle, random, smooth, wrap, yawOf } from '../math';
 import { sidestep, walls, type Step } from '../sidestep';
+import { TEL } from '../../telefon/butce';
 import type { Quality } from '../worldApi';
 import { AnimalMesh, BoneSheet, type Coat } from './cizim';
 import { BARKS, stand, type Is, type Mood } from './durus';
@@ -80,7 +81,7 @@ export function createAnimals(o: Omit<Around, 'taken'> & {
   const zoo: Zoo = { walkers: [], flocks: [], gliders: [] };
   const sheet = new BoneSheet();
   const meshes = new Map<string, AnimalMesh>();
-  let level: (typeof LEVEL)[Quality] = LEVEL[o.quality];
+  let level: { near: number; mid: number; range: number; birds: number; close: number } = LEVEL[o.quality];
   let quality = o.quality;
   let placed = false;
   let drawn = false;
@@ -546,7 +547,7 @@ export function createAnimals(o: Omit<Around, 'taken'> & {
     seen: () => [...out],
     setQuality(q) {
       quality = q;
-      level = LEVEL[q];
+      level = { ...LEVEL[q], range: Math.max(28, LEVEL[q].range * TEL.pay.yaya), birds: LEVEL[q].birds * TEL.pay.yaya };
       shadows();
     },
     stats() {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LAMP_GLSL, U } from '../shared';
+import { TEL } from '../../telefon/butce';
 import type { Quality } from '../types';
 import { openSheets } from './doku';
 import { LIGHT, makeUniforms, WIND, type Uniforms } from './malzeme';
@@ -8,7 +9,7 @@ import { LAYER, rng } from './uret';
 /** Grass blades, weeds and reeds around the camera. Cells are filled once and kept while they are near. */
 export type Green = 'cim' | 'ot' | 'saz' | 'cali' | null;
 const LEVEL = { dusuk: { reach: 11, near: 4, density: 0.45 }, orta: { reach: 18, near: 6, density: 0.75 }, yuksek: { reach: 26, near: 7, density: 1 } } as const;
-const CELL = 2, FL = 8; // instance: x, y, z, yaw | height, spread, seed, layer
+const CELL = 2, FL = 8; /* phones shorten the reach while playing */ const near = (q: Quality) => { const l = LEVEL[q]; return { near: l.near, reach: l.reach * TEL.pay.uzak }; }; // instance: x, y, z, yaw | height, spread, seed, layer
 interface Cell { x: number; z: number; y: number; near: Float32Array; far: Float32Array; card: Float32Array }
 const NONE = new Float32Array(0), EMPTY: Cell = { x: 0, z: 0, y: 0, near: NONE, far: NONE, card: NONE };
 
@@ -45,7 +46,7 @@ function material(u: Uniforms, reach: { value: number }, card: boolean) {
 export const grassMaterials = (u: Uniforms) => [false, true].map((card) => material(u, { value: 1 }, card));
 
 export async function makeGrass(o: { renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; greenAt: (x: number, z: number) => Green }) {
-  const sheets = await openSheets(o.renderer, o.quality), u = makeUniforms(sheets), reach = { value: LEVEL[o.quality].reach }, group = new THREE.Group(); group.name = 'otlar'; let q: Quality = o.quality;
+  const sheets = await openSheets(o.renderer, o.quality), u = makeUniforms(sheets), reach = { value: LEVEL[o.quality].reach as number }, group = new THREE.Group(); group.name = 'otlar'; let q: Quality = o.quality;
   const kinds = [{ g: blades(26, 2, 0.0036), m: material(u, reach, false), cap: 0 }, { g: blades(14, 1, 0.006), m: material(u, reach, false), cap: 0 }, { g: cards(), m: material(u, reach, true), cap: 0 }] as unknown as { g: THREE.InstancedBufferGeometry; m: THREE.Material; cap: number; data: Float32Array; buf: THREE.InstancedInterleavedBuffer }[];
   const size = (k: (typeof kinds)[number], n: number) => { if (n <= k.cap) return; k.cap = Math.ceil(n * 1.5) + 64; k.data = new Float32Array(k.cap * FL); k.g.dispose(); k.buf = new THREE.InstancedInterleavedBuffer(k.data, FL, 1); k.buf.setUsage(THREE.DynamicDrawUsage); k.g.setAttribute('iA', new THREE.InterleavedBufferAttribute(k.buf, 4, 0)); k.g.setAttribute('iB', new THREE.InterleavedBufferAttribute(k.buf, 4, 4)); };
   for (const k of kinds) { size(k, 1); const m = new THREE.Mesh(k.g, k.m); m.frustumCulled = false; m.matrixAutoUpdate = false; m.receiveShadow = true; m.renderOrder = 1; group.add(m); }
@@ -60,16 +61,16 @@ export async function makeGrass(o: { renderer: THREE.WebGLRenderer; quality: Qua
       else if (r() < 0.1) card.push(x, y - 0.05, z, a, 0.5 + s * 0.6, 0.55 + s * 0.4, r(), r() < 0.7 ? LAYER.cali : LAYER.ot); }
     const N = new Float32Array(near); return { x: x0 + 1, z: z0 + 1, y, near: N, far: N.slice(0, Math.ceil(near.length / FL / 2) * FL), card: new Float32Array(card) };
   };
-  const at = new THREE.Vector3(1e9, 0, 0), eye = new THREE.Vector3(), look = new THREE.Vector3(), old = new THREE.Vector3(); let want: number[] = [], pending = 0, dirty = true;
+  const level = () => near(q); const at = new THREE.Vector3(1e9, 0, 0), eye = new THREE.Vector3(), look = new THREE.Vector3(), old = new THREE.Vector3(); let want: number[] = [], pending = 0, dirty = true;
   const pack = () => { // the buffers hold only cells that can be seen
-    const L = LEVEL[q], list: Cell[][] = [[], [], []]; const n = [0, 0, 0]; const c0 = Math.floor((eye.x - L.reach) / CELL), c1 = Math.floor((eye.x + L.reach) / CELL), d0 = Math.floor((eye.z - L.reach) / CELL), d1 = Math.floor((eye.z + L.reach) / CELL), hl = Math.hypot(look.x, look.z) || 1, steep = Math.abs(look.y) > 0.75;
+    const L = level(), list: Cell[][] = [[], [], []]; const n = [0, 0, 0]; const c0 = Math.floor((eye.x - L.reach) / CELL), c1 = Math.floor((eye.x + L.reach) / CELL), d0 = Math.floor((eye.z - L.reach) / CELL), d1 = Math.floor((eye.z + L.reach) / CELL), hl = Math.hypot(look.x, look.z) || 1, steep = Math.abs(look.y) > 0.75;
     for (let i = c0; i <= c1; i++) for (let j = d0; j <= d1; j++) { const c = cells.get(key(i, j)); if (!c || c === EMPTY) continue; const dx = c.x - eye.x, dz = c.z - eye.z, d = Math.hypot(dx, dz); if (d > L.reach + 1.4) continue; if (!steep && d > 4 && (dx * look.x + dz * look.z) / (d * hl) < 0.42) continue; const t = d < L.near ? 0 : 1; if (c.near.length) { list[t]!.push(c); n[t]! += (t ? c.far : c.near).length / FL; } if (c.card.length) { list[2]!.push(c); n[2]! += c.card.length / FL; } }
     kinds.forEach((k, t) => { size(k, n[t]!); let o2 = 0; for (const c of list[t]!) { const a = t === 0 ? c.near : t === 1 ? c.far : c.card; k.data.set(a, o2); o2 += a.length; } k.g.instanceCount = n[t]!; if (o2) { k.buf.clearUpdateRanges(); k.buf.addUpdateRange(0, o2); k.buf.needsUpdate = true; } });
   };
   return {
     group,
     update(dt: number, camera: THREE.Camera, wind: number) {
-      const L = LEVEL[q]; eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(look); u.uT.value += dt; u.uWind.value += (wind - u.uWind.value) * Math.min(1, dt); u.uCam.value.copy(eye); const low = eye.y - o.heightAt(eye.x, eye.z) < L.reach * 1.2; group.visible = low; if (!low) return;
+      const L = level(); reach.value = L.reach; eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(look); u.uT.value += dt; u.uWind.value += (wind - u.uWind.value) * Math.min(1, dt); u.uCam.value.copy(eye); const low = eye.y - o.heightAt(eye.x, eye.z) < L.reach * 1.2; group.visible = low; if (!low) return;
       if (at.distanceToSquared(eye) > 1) { at.copy(eye); want = []; pending = 0; dirty = true; const R = Math.ceil(L.reach / CELL), ci = Math.floor(eye.x / CELL), cj = Math.floor(eye.z / CELL), todo: { i: number; j: number; d: number }[] = []; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { const d = Math.hypot(a, b) * CELL; if (d < L.reach + 2 && !cells.has(key(ci + a, cj + b))) todo.push({ i: ci + a, j: cj + b, d }); } todo.sort((a, b) => a.d - b.d); for (const t of todo) want.push(t.i, t.j); if (cells.size > 3000) for (const [k] of cells) { const i = Math.floor(k / 80000) - 40000, j = (k % 80000) - 40000; if (Math.hypot(i - ci, j - cj) * CELL > L.reach * 1.6) cells.delete(k); } }
       if (pending < want.length) { const end = performance.now() + (cells.size ? 0.3 : 25); while (pending < want.length && performance.now() < end) { const i = want[pending++]!, j = want[pending++]!, c = fill(i, j); cells.set(key(i, j), c); if (c !== EMPTY) dirty = true; } }
       if (dirty || old.dot(look) < 0.985) { dirty = false; old.copy(look); pack(); }

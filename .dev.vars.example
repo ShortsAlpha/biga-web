@@ -1,7 +1,15 @@
 # Bu dosyayı .dev.vars adıyla kopyala ve anahtarı değiştir. .dev.vars repoya girmez.
-# Oyuna herkes girer; adresi bir kez /#davet=<ROOM_CODE> ile açan arkadaş sayılır.
+# Oyuna herkes girer ve tek başına gezer; adresi bir kez /#davet=<ROOM_CODE> ile açan arkadaş sayılır, öbür arkadaşlarla birlikte oynar.
 # Yayında anahtar uzun ve rastgele olsun, sokak ya da takım adı değil; örneğin:
 #   node -e "console.log(require('crypto').randomBytes(9).toString('base64url'))"
 # sonra: npx wrangler secret put ROOM_CODE
 # Büyük küçük harf ve ı/i farkı aranmaz.
 ROOM_CODE='anahtari-degistir'
+# Ziyaretçilerin notlarını tools/duzeltmeler.mjs ile çekmek için; en az 32 karakter, yoksa o kapı kapalıdır. Yayında aynı değerle:
+#   npx wrangler secret put ARAC_ANAHTARI
+ARAC_ANAHTARI='en-az-otuz-iki-karakterlik-baska-bir-anahtar'
+
+# Yönetim ekranı (/admin). İkisi de yoksa kimse giremez. Clerk'in gizli anahtarı (sk_...) gerekmez, yazma.
+# CLERK_PUBLISHABLE_KEY: Clerk panelinde API keys sayfasındaki açık anahtar. ADMIN_EMAILS: girebilecek adresler, virgülle.
+# CLERK_PUBLISHABLE_KEY='pk_test_...'
+# ADMIN_EMAILS='sen@ornek.com'

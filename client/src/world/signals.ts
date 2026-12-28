@@ -7,6 +7,7 @@ import { LIT } from './isiklar';
 import { Counters } from './sayac';
 import { kitGeometry } from './models';
 import { lampLit, U } from './shared';
+import { resimBirak } from '../telefon/bellek';
 import type { Surface } from './surface';
 
 export type Lamp = 'kirmizi' | 'kirmizi-sari' | 'yesil' | 'sari' | 'kapali';
@@ -162,7 +163,7 @@ class Boards {
     this.k.box(x + dx * 0.01, y, z + dz * 0.01, w + 0.03, h + 0.03, 0.05, STEEL, Math.atan2(dx, dz), true); void WHITE;
   }
   done() {
-    const map = new THREE.CanvasTexture(this.c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.computeVertexNormals();
+    const map = resimBirak(new THREE.CanvasTexture(this.c)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.computeVertexNormals();
     const material = new THREE.MeshStandardMaterial({ map, roughness: 0.55, side: THREE.DoubleSide }); material.onBeforeCompile = (s) => { lampLit(s, 1.4); s.fragmentShader = s.fragmentShader.replace('totalEmissiveRadiance +=', 'totalEmissiveRadiance += diffuseColor.rgb*uNight*.2; totalEmissiveRadiance +='); };
     const mesh = new THREE.Mesh(g, material); mesh.receiveShadow = true; return { mesh, material, map };
   }

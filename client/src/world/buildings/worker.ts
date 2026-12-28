@@ -1,14 +1,14 @@
 // Bina ağı ve doku üretimi ana iş parçacığının dışında yapılır.
 import { Builder, type BuilderInit, type Kati } from './builder';
 import type { WorldData } from '@shared/world';
-import { buffersOf, newOut, type RawGeo } from './geo';
+import { buffersOf, newOut, splitFaces, type RawGeo } from './geo';
 import { CELL, keyOf, open, read } from './hazir';
 import { LAYER_COUNT, SURFACE_COUNT } from './layers';
 import { paintLayer, reliefLayer } from './textures';
 
 export type Req =
-  | ({ t: 'init' } & BuilderInit)
-  | { t: 'hazir'; file: string; world: string }
+  | ({ t: 'init'; thin?: boolean } & BuilderInit)
+  | { t: 'hazir'; file: string; world: string; /** Telefon: yüzler baktığı yöne göre öbeklenir. */ thin?: boolean }
   | { t: 'tex'; size: number; from: number; step: number }
   | { t: 'far'; id: number; list: number[] }
   | { t: 'cell'; id: number; list: number[]; lod: number };
@@ -29,7 +29,7 @@ async function prepared(file: string, world: string): Promise<Builder | null> {
   } catch (e) { console.warn('Hazır bina dosyası okunamadı, tarayıcıda hesaplanıyor', e); return null; }
 }
 self.onmessage = (ev: MessageEvent<Req>) => {
-  const m = ev.data;
+  const m = ev.data; if ((m.t === 'hazir' || m.t === 'init') && m.thin) splitFaces(true);
   if (m.t === 'tex') { for (let i = m.from; i < LAYER_COUNT; i += m.step) { const d = paintLayer(i, m.size), n = i < SURFACE_COUNT ? reliefLayer(i, m.size, d) : null; post({ t: 'tex', i, data: d, relief: n }, n ? [d.buffer, n.buffer] : [d.buffer]); } return; }
   if (m.t === 'hazir') { void prepared(m.file, m.world).then((q) => { b = q; post(q ? { t: 'ready', colliders: q.colliders(), walls: q.walls } : { t: 'yok' }, []); }); return; }
   if (m.t === 'init') { b = new Builder(m); post({ t: 'ready', colliders: b.colliders(), walls: null }, []); return; }

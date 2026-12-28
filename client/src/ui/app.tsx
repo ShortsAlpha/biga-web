@@ -11,18 +11,27 @@ import { Window } from './bits';
 import { Credits, Entry } from './entry';
 import { FixList, FixPanel } from './fixpanel';
 import { fixes, waiting } from './fixes';
+import { streetFirst } from './notlar';
+import { NotePanel } from './notpanel';
+import { About } from './about';
 import { Arrival } from './arrival';
 import { BirdMap } from './birdmap';
 import { Character } from './character';
+import { DonkeyFound } from './donkey';
 import { MiniMap } from './maps';
 import { Outline } from './outline';
+import { Photo } from './photo/photo';
 import { keepPlace, type Place } from './places';
+import { sendHere } from './send';
 import * as ui from './state';
+import { Dokunmatik } from '../telefon/Dokunmatik';
+import { TEL } from '../telefon/butce';
+import { Tips } from './tips';
 
 export type { Place };
 
 /** `start` is asked once the town is there; null leaves the choice to the game. */
-export interface Actions { join(who: Who, start: () => Place | null): void }
+export interface Actions { /** `own`: the name as it was typed, '' for a guest. */ join(who: Who, start: () => Place | null, own: string): void }
 
 export function mount(root: HTMLElement, game: Game, actions: Actions): void {
   // In the scene from the beginning, so that its shaders are ready with those of the town.
@@ -65,8 +74,9 @@ function Hud({ game, outline }: { game: Game; outline: Outline }) {
   }, [panel]);
 
   return (
-    <div class={`hud${ui.air.value || panel === 'harita' ? ' air' : ''}`}>
+    <div class={`hud${ui.air.value || panel === 'harita' ? ' air' : ''}${panel === 'foto' ? ' shooting' : ''}`}>
       <Credits />
+      <Dokunmatik game={game} />
       <div class="corner">
         <MiniMap game={game} />
         {ui.street.value && <div class="plate">{ui.street.value}</div>}
@@ -74,13 +84,15 @@ function Hud({ game, outline }: { game: Game; outline: Outline }) {
       <div class="top">
         <span class="time">{ui.clock.value}</span>
         <button onClick={() => (ui.panel.value = 'harita')}>Harita <kbd>M</kbd></button>
+        <button onClick={() => (ui.panel.value = 'foto')}>Fotoğraf <kbd>V</kbd></button>
+        <button class="send" onClick={() => void sendHere(game)}>Arkadaşına gönder</button>
         <button onClick={() => (ui.panel.value = 'ayar')}>Ayarlar <kbd>P</kbd></button>
         <button onClick={() => (ui.panel.value = 'karakter')}>Karakter <kbd>K</kbd></button>
         <button onClick={() => (ui.panel.value = 'yardim')}>Tuşlar <kbd>F1</kbd></button>
-        {ui.friend.value && <button onClick={() => (ui.panel.value = 'duzelt')}>Binayı düzelt <kbd>B</kbd></button>}
+        <button onClick={() => (ui.panel.value = 'duzelt')}>{ui.friend.value ? 'Binayı düzelt' : 'Burası böyle değil'} <kbd>B</kbd></button>
         {ui.friend.value && fixes.value.length + waiting.value.length > 0 && <button class="count" onClick={() => (ui.panel.value = 'notlar')} aria-label="Düzeltme listesi">{fixes.value.length + waiting.value.length} not</button>}
       </div>
-      <People game={game} />
+      {ui.friend.value && <People game={game} />}
       <Arrival />
       {ui.speed.value !== null && (
         <div class="speed" aria-label="Hız"><b>{ui.speed.value}</b><span>km/sa</span><small>{ui.vehicle.value}</small></div>
@@ -93,10 +105,14 @@ function Hud({ game, outline }: { game: Game; outline: Outline }) {
       </div>
       {ui.hint.value && panel === 'yok' && <Hint text={ui.hint.value} />}
       {!ui.locked.value && panel === 'yok' && !ui.air.value && <p class="click">Etrafa bakmak için tıkla</p>}
-      <Chat game={game} open={panel === 'sohbet'} close={close} />
+      <Chat game={game} open={panel === 'sohbet' && ui.friend.value} close={close} />
       {panel === 'harita' && <BirdMap game={game} close={close} />}
       {panel === 'ayar' && <SettingsPanel game={game} close={close} />}
       {panel === 'yardim' && <Help close={close} />}
+      {panel === 'foto' && <Photo game={game} close={close} />}
+      {panel === 'hakkinda' && <About close={close} />}
+      <Tips game={game} />
+      <DonkeyFound />
       {panel === 'karakter' && (
         <Character
           close={() => close(false)}
@@ -108,7 +124,7 @@ function Hud({ game, outline }: { game: Game; outline: Outline }) {
           }}
         />
       )}
-      {panel === 'duzelt' && <FixPanel game={game} close={close} outline={outline} />}
+      {panel === 'duzelt' && (ui.friend.value && !streetFirst.value ? <FixPanel game={game} close={close} outline={outline} /> : <NotePanel game={game} close={close} outline={outline} />)}
       {panel === 'notlar' && <FixList game={game} close={close} outline={outline} />}
     </div>
   );
@@ -191,12 +207,13 @@ function SettingsPanel({ game, close }: { game: Game; close: () => void }) {
   const [pick, setPick] = useState(12);
   return (
     <Window title="Ayarlar" close={close}>
-      <fieldset class="choice">
+      {TEL.on && <PhoneSettings />}
+      {!TEL.on && <fieldset class="choice">
         <legend>Görüntü kalitesi</legend>
         {q.map(([v, label]) => (
           <label key={v}><input type="radio" name="kalite" checked={s.quality === v} onChange={() => ui.change({ quality: v, auto: false })} /><span>{label}</span></label>
         ))}
-      </fieldset>
+      </fieldset>}
       <fieldset class="choice">
         <legend>Saat</legend>
         <label><input type="radio" name="saat" checked={real} onChange={() => game.setHour(null)} /><span>Biga’da şu an</span></label>
@@ -207,19 +224,41 @@ function SettingsPanel({ game, close }: { game: Game; close: () => void }) {
           <input type="range" min={0} max={23.75} step={0.25} value={pick} onInput={(e) => setPick(Number(e.currentTarget.value))} onChange={(e) => game.setHour(Number(e.currentTarget.value))} />
         </label>
       )}
-      <p class="aside">Saat herkes için değişir.</p>
+      {!ui.solo.value && <p class="aside">Saat herkes için değişir.</p>}
       <label class="slide">Ses %{Math.round(s.volume * 100)}<input type="range" min={0} max={1} step={0.05} value={s.volume} onInput={(e) => ui.change({ volume: Number(e.currentTarget.value) })} /></label>
       <label class="tick"><input type="checkbox" checked={s.bubbles} onChange={(e) => ui.change({ bubbles: e.currentTarget.checked })} />Konuşma balonlarını göster</label>
-      <label class="tick"><input type="checkbox" checked={s.blur} onChange={(e) => ui.change({ blur: e.currentTarget.checked })} />Hızlanınca hareket bulanıklığı</label>
-      <label class="slide">Fare hızı {s.mouse.toFixed(1).replace('.', ',')}<input type="range" min={0.3} max={2.5} step={0.1} value={s.mouse} onInput={(e) => ui.change({ mouse: Number(e.currentTarget.value) })} /></label>
+      {!TEL.on && <label class="tick"><input type="checkbox" checked={s.blur} onChange={(e) => ui.change({ blur: e.currentTarget.checked })} />Hızlanınca hareket bulanıklığı</label>}
+      <label class="slide">{TEL.on ? 'Bakış hızı' : 'Fare hızı'} {s.mouse.toFixed(1).replace('.', ',')}<input type="range" min={0.3} max={2.5} step={0.1} value={s.mouse} onInput={(e) => ui.change({ mouse: Number(e.currentTarget.value) })} /></label>
+      <button type="button" class="plain" onClick={() => (ui.panel.value = 'hakkinda')}>Hakkında, gizlilik, kaynaklar</button>
     </Window>
+  );
+}
+
+/** What a phone can choose instead of the three levels: they all stay within what its memory allows. */
+function PhoneSettings() {
+  const s = ui.settings.value;
+  const look = [['kendi', 'Kendiliğinden'], ['hafif', 'Hafif'], ['guzel', 'Güzel']] as const;
+  const steer = [['cubuk', 'Çubuk'], ['dugme', 'İki düğme']] as const;
+  return (
+    <>
+      <fieldset class="choice">
+        <legend>Görüntü</legend>
+        {look.map(([v, label]) => <label key={v}><input type="radio" name="telefon" checked={s.telefon === v} onChange={() => ui.change({ telefon: v })} /><span>{label}</span></label>)}
+      </fieldset>
+      <label class="tick"><input type="checkbox" checked={s.kare30} onChange={(e) => ui.change({ kare30: e.currentTarget.checked })} />Pili koru (saniyede 30 kare)</label>
+      <fieldset class="choice">
+        <legend>Direksiyon</legend>
+        {steer.map(([v, label]) => <label key={v}><input type="radio" name="direksiyon" checked={s.direksiyon === v} onChange={() => ui.change({ direksiyon: v })} /><span>{label}</span></label>)}
+      </fieldset>
+      <p class="aside">Ses gelmiyorsa telefonun yanındaki sessiz anahtarına bak.</p>
+    </>
   );
 }
 
 const KEYS: [string, [string, string][]][] = [
   ['Yaya', [['W A S D', 'Yürü'], ['Shift', 'Koş'], ['Boşluk', 'Zıpla'], ['F', 'En yakın araca bin, otur, hayvanı sev'], ['G', 'Yolcu koltuğuna otur']]],
   ['Araçta', [['W S', 'Gaz, fren ve geri'], ['A D', 'Direksiyon'], ['Boşluk', 'El freni'], ['H', 'Korna'], ['L', 'Farlar'], ['F', 'İn']]],
-  ['Her yerde', [['Fare', 'Etrafa bak'], ['Tekerlek', 'Yaklaş, uzaklaş'], ['C', 'Kamerayı değiştir'], ['R', 'En yakın yola dön'], ['B', 'Baktığın binayı düzelt'], ['M', 'Harita'], ['T', 'Sohbet'], ['K', 'Karakterin'], ['P', 'Ayarlar'], ['F1', 'Tuşlar']]],
+  ['Her yerde', [['Fare', 'Etrafa bak'], ['Tekerlek', 'Yaklaş, uzaklaş'], ['C', 'Kamerayı değiştir'], ['R', 'En yakın yola dön'], ['B', 'Baktığın yer böyle değilse yaz'], ['M', 'Harita'], ['T', 'Sohbet'], ['K', 'Karakterin'], ['V', 'Fotoğraf çek'], ['P', 'Ayarlar'], ['F1', 'Tuşlar']]],
 ];
 function Help({ close }: { close: () => void }) {
   return (
@@ -228,7 +267,7 @@ function Help({ close }: { close: () => void }) {
         {KEYS.map(([title, list]) => (
           <section key={title}>
             <h3>{title}</h3>
-            <dl>{list.filter(([k]) => k !== 'B' || ui.friend.value).map(([k, v]) => <div key={k}><dt>{k.split(' ').map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{v}</dd></div>)}</dl>
+            <dl>{list.filter(([k]) => k !== 'T' || ui.friend.value).map(([k, v]) => <div key={k}><dt>{k.split(' ').map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{v}</dd></div>)}</dl>
           </section>
         ))}
       </div>

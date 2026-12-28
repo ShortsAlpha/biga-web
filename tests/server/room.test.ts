@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { CLOSE, MAX_PLAYERS, PROTOCOL } from '@shared/protocol';
+import { CLOSE, PROTOCOL } from '@shared/protocol';
 import { CODE, Client, PORT, Server, sleep } from './harness';
 
 const server = new Server();
@@ -28,17 +28,11 @@ describe('CityRoom', () => {
     expect((await a.wait('join')).p.name).toBe('Çağrı');
   });
 
-  it('refuses an old version, a full town and silence before the greeting', async () => {
+  it('refuses an old version and a greeting without a name', async () => {
     const old = new Client('Eski');
     await old.connect(CODE, { v: PROTOCOL + 1 });
     expect((await old.wait('err')).code).toBe('surum');
     expect(await old.gone()).toBe(CLOSE.surum);
-    for (let i = 0; i < MAX_PLAYERS; i++) await join(`Oyuncu ${i}`);
-    const more = await new Client('Fazla').connect(null);
-    expect((await more.wait('err')).code).toBe('dolu');
-    expect(await more.gone()).toBe(CLOSE.dolu);
-    // Friends always get in.
-    await join('Geç kalan');
     const rude = await new Client('Kaba').connect(CODE, { name: '' });
     expect(await rude.gone()).toBe(CLOSE.mesaj);
   });
@@ -207,13 +201,4 @@ describe('CityRoom', () => {
     expect(w.vehicles.find((v) => v.id === 'p20')?.seats).toEqual([0, 0, 0, 0]);
     expect(w.chat.at(-1)?.x).toBe('yarın devam');
   }, 180_000);
-
-  // Last: it uses up the guesses of this address.
-  it('takes a wrong key for a guest, and after too many also the right one', async () => {
-    for (let i = 0; i < 9; i++) {
-      const c = await new Client('Meraklı').connect(i < 8 ? `tahmin-${i}` : CODE);
-      expect((await c.wait('welcome')).friend).toBe(false);
-      await c.close();
-    }
-  });
 });

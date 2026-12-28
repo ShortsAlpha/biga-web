@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { files } from '../../files';
 import { programsOf } from '../../render/programs';
+import { TEL } from '../../telefon/butce';
 import type { Quality } from '../types';
 
 /** Leaf and bark sheets as two array textures (one layer per twig or bark). Shared by trees and greens. */
@@ -41,6 +42,6 @@ async function sheet(r: THREE.WebGLRenderer, file: string, srgb: boolean, size: 
 }
 
 export async function openSheets(r: THREE.WebGLRenderer, q: Quality): Promise<Sheets & { close(): void }> {
-  let o = open.get(r); if (!o) { const size = q === 'dusuk' ? 256 : 512; o = { users: 0, p: Promise.all([sheet(r, 'yaprak.webp', true, size), sheet(r, 'egim.webp', false, size)]).then((rt) => ({ leaf: rt[0].texture, slope: rt[1].texture, rt })) }; open.set(r, o); }
+  let o = open.get(r); if (!o) { const size = TEL.on ? TEL.bitki : q === 'dusuk' ? 256 : 512, name = (n: string) => (TEL.on ? `${n}-kucuk.webp` : `${n}.webp`); o = { users: 0, p: Promise.all([sheet(r, name('yaprak'), true, size), sheet(r, name('egim'), false, size)]).then((rt) => ({ leaf: rt[0].texture, slope: rt[1].texture, rt })) }; open.set(r, o); }
   o.users++; const mine = o, s = await o.p; return { leaf: s.leaf, slope: s.slope, close() { if (--mine.users > 0) return; for (const t of s.rt) t.dispose(); open.delete(r); } };
 }

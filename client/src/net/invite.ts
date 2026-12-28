@@ -1,5 +1,6 @@
 /**
- * The town is open to everybody. Whoever opens it once through the invitation link (`#davet=<key>`) is a friend from then on:
+ * The town is open to everybody, each for himself. Whoever opens it once through the invitation link (`#davet=<key>`) is a friend
+ * from then on and plays together with the others:
  * the key stays in this browser and leaves the address bar at once, so that nobody passes it on by copying the address.
  */
 const KEEP = 'biga-davet';
@@ -31,3 +32,5 @@ if (key) {
 // Opened in a tab where the game already runs: only the end of the address changes then, and the page stays.
 addEventListener('hashchange', () => /^#davet=./.test(location.hash) && location.reload());
 export const invitation = (): string | undefined => key || undefined;
+/** The server does not know the key. It stays in the browser: after too many wrong ones the right one is refused for a while, too. */
+export const refused = (): void => void (key = '');

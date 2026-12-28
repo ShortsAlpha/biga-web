@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { LINE, asProtocol } from '@shared/davet';
 import { PROTOCOL, type ClientMsg, type Kind, type Pose, type ServerMsg } from '@shared/protocol';
 
 export const PORT = await new Promise<number>((done, failed) => {
@@ -18,7 +19,7 @@ export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 /** The real worker under `wrangler dev`, with its own code and storage. */
 export class Server {
-  private readonly dir = mkdtempSync(join(tmpdir(), 'biga-'));
+  readonly dir = mkdtempSync(join(tmpdir(), 'biga-'));
   private child: ChildProcess | null = null;
   log = '';
   /** `extra` are more settings; `build` pretends that the page was built under this name; `site`: published files. */
@@ -75,16 +76,16 @@ export class Client {
   id = 0;
   constructor(readonly name: string, readonly sid: string = crypto.randomUUID()) {}
 
-  /** With the invitation's key a friend, with null a guest; `from` pretends an address of the outside world. */
+  /** With the invitation's key; null offers none, as pages from before did. `from` pretends an address of the outside world. */
   async connect(key: string | null = CODE, extra: Partial<Extract<ClientMsg, { t: 'hello' }>> = {}, from = ''): Promise<this> {
     this.got.length = 0;
     this.closed = null;
     // Node's own takes headers, the types follow the browser.
-    this.ws = new WebSocket(`ws://127.0.0.1:${PORT}/api/ws`, (from ? { headers: { 'CF-Connecting-IP': from } } : undefined) as unknown as string[]);
+    this.ws = new WebSocket(`ws://127.0.0.1:${PORT}/api/ws`, { ...(key === null ? {} : { protocols: [LINE, asProtocol(key)] }), ...(from ? { headers: { 'CF-Connecting-IP': from } } : {}) } as unknown as string[]);
     this.ws.onmessage = (e) => this.got.push(JSON.parse(e.data as string) as ServerMsg);
     this.ws.onclose = (e) => (this.closed = e.code);
     await new Promise((done, fail) => ((this.ws.onopen = done), (this.ws.onerror = fail)));
-    this.send({ t: 'hello', v: PROTOCOL, ...(key ? { key } : {}), name: this.name, color: '#336699', woman: false, sid: this.sid, b: 'dev', p: [0, 0, 0, 0], ...extra });
+    this.send({ t: 'hello', v: PROTOCOL, name: this.name, color: '#336699', woman: false, sid: this.sid, b: 'dev', p: [0, 0, 0, 0], ...extra });
     return this;
   }
   async join(p?: Pose): Promise<this> {
@@ -139,9 +140,9 @@ export async function deadLine(name: string, sid: string): Promise<{ socket: Soc
   socket.on('data', (d) => (text += d.toString('latin1')));
   socket.on('error', () => {});
   await new Promise((done) => socket.once('connect', done));
-  socket.write(`GET /api/ws HTTP/1.1\r\nHost: 127.0.0.1:${PORT}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+  socket.write(`GET /api/ws HTTP/1.1\r\nHost: 127.0.0.1:${PORT}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: ${LINE}, ${asProtocol(CODE)}\r\n\r\n`);
   while (!text.includes('\r\n\r\n')) await sleep(10);
-  const body = Buffer.from(JSON.stringify({ t: 'hello', v: PROTOCOL, key: CODE, name, color: '#336699', sid, b: 'dev', p: [0, 0, 0, 0] }));
+  const body = Buffer.from(JSON.stringify({ t: 'hello', v: PROTOCOL, name, color: '#336699', sid, b: 'dev', p: [0, 0, 0, 0] }));
   const mask = randomBytes(4);
   const head = body.length < 126 ? Buffer.from([0x81, 0x80 | body.length]) : Buffer.from([0x81, 0xfe, body.length >> 8, body.length & 255]);
   socket.write(Buffer.concat([head, mask, Buffer.from(body.map((v, i) => v ^ mask[i & 3]!))]));

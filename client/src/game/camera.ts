@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, ease, lerp, lerpAngle, smooth, wrap } from './math';
 import type { World } from './worldApi';
 import type { Input } from './input';
+import { goz } from '../telefon/goz';
 
 export type View = 'yakin' | 'uzak' | 'on';
 const VIEWS: View[] = ['yakin', 'uzak', 'on'];
@@ -58,7 +59,7 @@ export class Rig {
   update(dt: number, t: Followed, input: Input, world: World): void {
     this.time += dt;
     const turn = 0.0023 * this.sensitivity;
-    if (input.mouseX || input.mouseY) this.idle = 0;
+    if (input.mouseX || input.mouseY || input.bakiyor) this.idle = 0;
     else this.idle += dt;
     this.yaw = wrap(this.yaw - input.mouseX * turn);
     this.pitch = clamp(this.pitch - input.mouseY * turn, -1.25, 0.75);
@@ -141,7 +142,7 @@ export class Rig {
     const s = this.shake * 0.035 + rumble * 0.12;
     const n = (f: number) => Math.sin(this.time * f) * 0.6 + Math.sin(this.time * f * 1.73 + 1.3) * 0.4;
     this.camera.rotation.set(this.pitch + pitch + n(47) * s, this.yaw + n(39) * s * 0.7, roll + n(31) * s * 0.5, 'YXZ');
-    const next = lerp(this.camera.fov, fov, ease(5, dt));
+    const next = lerp(this.camera.fov, goz(fov, this.camera.aspect), ease(5, dt));
     if (Math.abs(next - this.camera.fov) > 0.005) {
       this.camera.fov = next;
       this.camera.updateProjectionMatrix();

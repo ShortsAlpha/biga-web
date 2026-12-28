@@ -7,6 +7,7 @@ import { Net } from '../net/net';
 import { photo, setPhotoKey } from '../net/photos';
 import { Lag, Track, type State } from '../net/track';
 import * as fixes from '../ui/fixes';
+import { sharper } from '../ui/photo/formats';
 import * as ui from '../ui/state';
 import { Sound, type Heard } from './audio';
 import { FRIEND } from './friend';
@@ -15,6 +16,8 @@ import { Avatar } from './avatar';
 import { Bird, streetNear, type Pose as View3 } from './bird';
 import { Border, heart, playArea } from './border';
 import { Rig, type Followed } from './camera';
+import { PhotoCam } from './photocam';
+import type { PoseName } from './pozlar';
 import { STEP, forward, makeCar, shapeOf, stepCar, type Car, type Obstacle } from './car';
 import { Crowd, type Seen } from './crowd';
 import { Approach, type Threat } from './approach';
@@ -41,6 +44,9 @@ import { signalsOf } from './signals';
 import { DRAWN, Flow, Street, atLight, type Blocker, type Eye, type Held } from './flow';
 import { VehicleMesh, nameOf } from './vehicleMesh';
 import { makeWalker, stepWalker, type Walker } from './walker';
+import { TEL } from '../telefon/butce';
+import { goz } from '../telefon/goz';
+import { BASAMAK, Yonetici } from '../telefon/yonetici';
 import { took } from '../world/olcum';
 import { pbrWorkers } from '../world/pbr';
 import type { Chair, Quality, World } from './worldApi';
@@ -102,6 +108,8 @@ export class Game {
   playing = false;
 
   private rig = new Rig(this.camera);
+  /** The camera of the photo mode, while that is open. */
+  photo: PhotoCam | null = null;
   /** The camera over the roofs: the map, and the way down into a street. */
   bird!: Bird;
   private me = makeWalker(0, 0, 0, 0);
@@ -191,11 +199,15 @@ export class Game {
   }
   private measured = { fps: 0, calls: 0, triangles: 0, cpu: 0 };
   private slow = 0;
+  /** Phones: watches the pace and makes the picture lighter or richer. */
+  private tempo: Yonetici | null = null;
+  /** Called before every picture while somebody plays: the fingers on the screen hand in what they do. */
+  before: (() => void) | null = null;
   private tried = 0;
   private trials: number[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: TEL.aa, powerPreference: 'high-performance' });
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
     // Asking whether a shader is fine makes the page wait for it; programs.ts asks when it is finished anyway.
@@ -209,8 +221,11 @@ export class Game {
       message: (m) => this.receive(m),
       status: (s, why) => {
         ui.net.value = s;
-        if (why) ui.netError.value = why;
+        // Not his fault, and nothing he has to do: the game goes on as for everybody without an invitation.
+        if (why === 'davet') ui.friend.value = false;
+        else if (why) ui.netError.value = why;
         if (s === 'koptu') this.pending = null;
+        if (s === 'yalniz') this.alone();
       },
       pose: () => (this.world ? this.myPose() : undefined),
     });
@@ -222,9 +237,10 @@ export class Game {
     const size = () => this.resize();
     addEventListener('resize', size);
     size();
-    canvas.addEventListener('click', () => {
+    canvas.addEventListener('click', (e) => {
       if (!this.playing) return;
       this.sound.start();
+      if ((e as PointerEvent).pointerType === 'touch') return;
       if (ui.panel.value === 'yok') this.input.lock();
     });
     document.addEventListener('pointerlockchange', () => {
@@ -469,6 +485,19 @@ export class Game {
       this.holding = false;
     }
   }
+  /** Phones: how the player wants the picture; called again whenever he changes his mind. */
+  pace(how: 'kendi' | 'hafif' | 'guzel'): void {
+    if (!TEL.on) return;
+    this.tempo = how === 'hafif' ? new Yonetici(4, 4) : how === 'guzel' ? new Yonetici(0, 0, 1) : new Yonetici();
+    this.stride();
+  }
+  get step_(): number {
+    return this.tempo?.basamak ?? -1;
+  }
+  private stride(): void {
+    Object.assign(TEL.pay, BASAMAK[this.tempo!.basamak]);
+    this.quality(ui.settings.value.quality);
+  }
   quality(q: Quality): void {
     if (this.playing && (q === 'dusuk') !== !this.renderer.shadowMap.enabled) void Promise.resolve().then(() => this.hold());
     this.scale = 1;
@@ -483,7 +512,7 @@ export class Game {
     this.cars.setShadows(q !== 'dusuk');
     this.cars.best = q !== 'dusuk';
     if (this.crowd) {
-      this.crowd.range = q === 'dusuk' ? 48 : q === 'orta' ? 75 : 100;
+      this.crowd.range = (q === 'dusuk' ? 48 : q === 'orta' ? 75 : 100) * TEL.pay.yaya;
       this.crowd.shadows(q !== 'dusuk');
     }
     this.resize();
@@ -491,8 +520,11 @@ export class Game {
   private resize(): void {
     const q = ui.settings.value.quality;
     const most = q === 'dusuk' ? 0.8 : q === 'orta' ? 1 : 1.5;
-    this.view.setSize(innerWidth, innerHeight, Math.min(devicePixelRatio, most) * this.scale);
-    this.camera.aspect = innerWidth / innerHeight;
+    // In the photo mode the canvas is the picture, not the window.
+    const { w, h } = this.photo?.frame ?? { w: innerWidth, h: innerHeight };
+    // Phones have so many pixels that not the ratio but their number counts.
+    this.view.setSize(w, h, TEL.on ? Math.min(devicePixelRatio, Math.sqrt((TEL.piksel * TEL.pay.piksel * 1e6) / Math.max(1, w * h))) : Math.min(devicePixelRatio, most) * this.scale);
+    this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
 
@@ -502,9 +534,9 @@ export class Game {
     switch (m.t) {
       case 'welcome': {
         this.myId = m.you;
+        ui.solo.value = false;
         ui.shift.value = m.shift;
         setPhotoKey(m.key);
-        ui.friend.value = m.friend;
         this.plate = m.plate || undefined;
         for (const f of this.friends.values()) f.avatar.dispose();
         this.friends.clear();
@@ -516,7 +548,8 @@ export class Game {
         if (this.ride) this.pending = { id: this.ride.id, until: performance.now() + 4000 };
         for (const v of m.vehicles) this.know(v, true);
         if (!ui.lines.value.length) for (const c of m.chat.slice(-6)) ui.say(c.n, c.c, c.x);
-        if (this.ride && !this.ride.seats.includes(m.you)) {
+        // The room's own list counts: whoever played alone has a number of his own that may be the same.
+        if (this.ride && !m.vehicles.some((v) => v.id === this.ride!.id && v.seats.includes(m.you))) {
           // The seat was given up while the line was down; ask for it again.
           const v = this.ride;
           this.net.send({ t: 'in', id: v.id, seat: this.car ? 'surucu' : 'yolcu', kind: v.kind, color: v.color, p: poseOfVeh(v), back: 1 });
@@ -524,7 +557,7 @@ export class Game {
         this.lastSent = '';
         // The room knows a newcomer only as somebody in the street.
         if (this.aloft) this.net.send({ t: 'map', on: true });
-        if (m.friend) fixes.online((x) => this.net.send(x));
+        fixes.online((x) => this.net.send(x));
         break;
       }
       case 'join':
@@ -592,9 +625,6 @@ export class Game {
         ui.shift.value = m.shift;
         ui.say('', '', m.h === null ? `${m.n} saati Biga’daki gerçek saate döndürdü` : `${m.n} saati ${clockText(m.h)} yaptı`, true);
         break;
-      case 'wait':
-        ui.tell('Saat az önce değişti, bir dakika sonra dene');
-        break;
       case 'back':
         this.moveTo(m.p[0], m.p[1], m.p[2], m.p[3]);
         break;
@@ -617,6 +647,20 @@ export class Game {
         if (f) (f.info.look = m.x), void f.avatar.dress(m.x);
         break;
       }
+    }
+  }
+  /** Nobody answers: the others are gone, the town lives on. As soon as there is a line again, `welcome` comes. */
+  private alone(): void {
+    if (!this.world) return;
+    ui.solo.value = true;
+    this.pending = null;
+    for (const f of this.friends.values()) f.avatar.dispose();
+    this.friends.clear();
+    this.myId ||= 1;
+    for (const v of this.vehs.values()) {
+      if (!v.seats.some((i) => i && i !== this.myId)) continue;
+      v.seats = v.seats.map((i) => (i === this.myId ? i : 0));
+      if (!v.seats[0]) v.vx = v.vz = 0;
     }
   }
   private meet(p: PlayerInfo): void {
@@ -881,6 +925,7 @@ export class Game {
     }
     this.keep();
     this.rig.cut(yaw);
+    this.tempo?.bekle();
   }
   /** Nearest lane, in driving direction; on foot the nearest pavement. */
   private toRoad(): void {
@@ -919,6 +964,8 @@ export class Game {
 
   private frame(): void {
     const now = performance.now();
+    // Screens with 90 or 120 pictures a second would only make the phone hot.
+    if (TEL.on && ui.ready.value && now - this.last < (ui.settings.value.kare30 ? 30 : 14)) return;
     // While the town is being prepared the entry screen hides it: nothing is drawn, only the models that arrive are put in place.
     if (!ui.ready.value && this.showing === null) {
       this.last = now;
@@ -939,6 +986,7 @@ export class Game {
 
     let t = performance.now();
     if (this.playing) {
+      this.before?.();
       this.keys();
       this.simulate(dt);
       t = this.lap('hareket', t);
@@ -950,6 +998,7 @@ export class Game {
     if (this.playing || this.bird?.on) this.rig.update(dt, f, this.input, this.world);
     else this.fly(dt);
     this.soar(dt);
+    if (this.photo) this.pose(this.photo.update(dt, this.whoShot(f)));
     this.camera.updateMatrixWorld();
     this.camera.getWorldDirection(this.look);
     t = this.lap('kamera', t);
@@ -957,7 +1006,7 @@ export class Game {
     if (this.playing) this.chatter(dt, server);
     t = this.lap('insanlar', t);
     this.draw(dt, night);
-    this.talk.show = ui.settings.value.bubbles && !this.bird?.on;
+    this.talk.show = ui.settings.value.bubbles && !this.bird?.on && !this.photo;
     this.talk.update(this.camera, innerWidth, innerHeight);
     t = this.lap('araclar', t);
     this.world.update(dt, this.camera, hour);
@@ -979,6 +1028,71 @@ export class Game {
     this.measure(real, performance.now() - now);
   }
 
+  // ---------------------------------------------------------------- the photo mode
+
+  /** What the picture is about: the head of the player, or the middle of the car he sits in. */
+  private whoShot(f: Followed) {
+    return { x: f.x, y: f.y + (f.car ? f.car.height * 0.55 : (f.up ?? 1.5) - 0.12), z: f.z };
+  }
+  /** Opens the photo mode where the camera is, or closes it. While it is open the time of day is that of the picture, on this screen only. */
+  shoot(on: boolean): PhotoCam | null {
+    if (on === !!this.photo || (on && (!this.playing || this.bird.on))) return this.photo;
+    this.photo = on ? new PhotoCam(this.world, this.bird.pose(), this.ride ? SPECS[this.ride.kind].length : 0) : null;
+    this.view.tune.photo = on;
+    if (!on) this.strike(null);
+    this.resize();
+    return this.photo;
+  }
+  /** Size of the preview on the screen, CSS pixels. */
+  frameShot(w: number, h: number): void {
+    if (!this.photo || (this.photo.frame?.w === w && this.photo.frame.h === h)) return;
+    this.photo.frame = { w, h };
+    this.resize();
+  }
+  /** Moves the camera of the photo mode: metres to the right, up, ahead. */
+  step(right: number, up: number, ahead: number): void {
+    this.photo?.move(right, up, ahead, this.whoShot(this.followed()));
+  }
+  nearer(steps: number): void {
+    this.photo?.zoom(steps, this.whoShot(this.followed()));
+  }
+  /** The own figure holds a pose and turns to the camera; nobody else sees it. */
+  strike(name: PoseName | null): void {
+    if (!this.avatar) return;
+    this.avatar.posing = name;
+    if (name && this.photo && !this.ride && !this.chair) this.me.yaw = this.was.yaw = wrap(this.photo.yaw + Math.PI);
+  }
+  get canPose(): boolean {
+    return !this.ride && !this.chair;
+  }
+  /** One picture of the town in any size, without anything of the interface. Null when the graphics chip refuses. */
+  snap(w: number, h: number): HTMLCanvasElement | null {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    const gl = this.renderer.getContext();
+    if (!g || gl.isContextLost()) return null;
+    const { hour } = this;
+    const over = TEL.on ? (TEL.aa ? 1 : 1.25) /* more would be 150 MB at a stroke */ : sharper(w, h, ui.settings.value.quality === 'dusuk', Math.min(4096, this.renderer.capabilities.maxTextureSize));
+    this.view.setSize(w, h, over);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.view.render(0.016, { hour, night: this.world.night?.() ?? 1 - smooth(6, 7.6, hour) * (1 - smooth(17.6, 19.2, hour)) });
+    g.imageSmoothingQuality = 'high';
+    // In the same breath: afterwards the browser may throw the drawing away.
+    g.drawImage(this.renderer.domElement, 0, 0, w, h);
+    this.resize();
+    return gl.isContextLost() ? null : c;
+  }
+  private pose(p: View3): void {
+    const c = this.camera;
+    c.position.set(p.x, p.y, p.z);
+    c.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+    c.fov = p.fov;
+    c.updateProjectionMatrix();
+  }
+
   // ---------------------------------------------------------------- the map
 
   /** Up out of the street. */
@@ -998,10 +1112,10 @@ export class Game {
     const o = this.ride ?? this.me;
     this.descend(o.x, o.z, () => {}, title);
   }
-  /** Down into the street nearest to a place on the map. */
-  drop(x: number, z: number, title = ''): void {
+  /** Down into the street nearest to a place on the map; with `yaw` exactly there, looking that way, as in front of a shop. */
+  drop(x: number, z: number, title = '', yaw?: number): void {
     if (this.bird.mode !== 'harita') return;
-    const at = this.streetAt(x, z);
+    const at = yaw === undefined || this.car ? this.streetAt(x, z) : { x, z, yaw, side: 0 };
     this.descend(at.x, at.z, () => {
       this.teleport(at.x, at.z, at.yaw);
       const { x, z } = this.ride ?? this.me;
@@ -1052,7 +1166,7 @@ export class Game {
     const b = this.bird;
     if (!b?.on) return;
     const c = this.camera;
-    const street: View3 = { ...b.pose(), fov: 60 };
+    const street: View3 = { ...b.pose(), fov: goz(60, c.aspect) };
     b.update(dt, street);
     const m = b.middle;
     this.world.above?.(b.on && m.h > 70 ? m : null);
@@ -1077,7 +1191,7 @@ export class Game {
       else {
         const s = this.freeChair();
         const pet = this.pet();
-        if (pet) this.animals!.pet(pet.id);
+        if (pet) (this.animals!.pet(pet.id), (ui.stroked.value = { what: pet.cins, n: ui.stroked.peek().n + 1 }));
         else if (s && s.d < this.closest().d) this.sitDown(s.at);
         else this.ask('surucu');
       }
@@ -1094,11 +1208,12 @@ export class Game {
       ui.panel.value = 'harita';
       this.sound.ui('harita');
     }
-    if (i.pressed('KeyT') || i.pressed('Enter')) ui.panel.value = 'sohbet';
+    if (ui.friend.value && (i.pressed('KeyT') || i.pressed('Enter'))) ui.panel.value = 'sohbet';
     if (i.pressed('KeyP')) ui.panel.value = 'ayar';
     if (i.pressed('F1')) ui.panel.value = 'yardim';
     if (i.pressed('KeyK')) ui.panel.value = 'karakter';
-    if (i.pressed('KeyB') && ui.friend.value) ui.panel.value = 'duzelt';
+    if (i.pressed('KeyV')) ui.panel.value = 'foto';
+    if (i.pressed('KeyB')) ui.panel.value = 'duzelt';
     if (this.pending && performance.now() > this.pending.until) this.pending = null;
     this.horn = i.is('KeyH') && !!this.car;
     if (this.leaving && this.ride) {
@@ -1106,9 +1221,9 @@ export class Game {
       if (v < 2.5) this.stepOut();
     }
   }
-  /** Time of day in the room. */
+  /** Time of day in the room, or the one of the picture that is being taken. */
   private get hour(): number {
-    return (bigaHour(this.net.now()) + ui.shift.value) % 24;
+    return this.photo?.hour ?? (bigaHour(this.net.now()) + ui.shift.value) % 24;
   }
   /** For everybody in the room; null is the real time. */
   setHour(h: number | null): void {
@@ -1289,7 +1404,7 @@ export class Game {
   /** What vehicles are kept moving and drawn around: the camera; from above the middle of the picture, and further out. */
   private get stage(): { x: number; z: number; up: number; moving: number; drawn: number } {
     const c = this.camera.position;
-    const drawn = ui.settings.value.quality === 'dusuk' ? 170 : 280;
+    const drawn = (ui.settings.value.quality === 'dusuk' ? 170 : 280) * TEL.pay.trafik;
     const b = this.bird;
     if (!b?.on) return { x: c.x, z: c.z, up: 0, moving: DRAWN, drawn };
     const { x, z, h } = b.middle;
@@ -1320,9 +1435,10 @@ export class Game {
     }
     this.signals?.update(t);
     const waited = this.taxis.map((x) => x.flow.wait);
+    this.street.thin = TEL.on && !this.bird?.on && !this.net.open_;
     this.street.step(t, dt, eyes[0]!.id, eyes, block, (i) => i >= out || this.vehs.has(this.taxis[i]!.loop.id));
-    // The room does not pass on what guests say about the traffic. Numbers of other cars would hold up the wrong ones at everybody's.
-    if (!this.ownCars && this.net.open_ && this.playing && ui.friend.value) {
+    // Numbers of other cars would hold up the wrong ones at everybody's.
+    if (!this.ownCars && this.net.open_ && this.playing) {
       const held = this.street.news(t);
       if (held) this.net.send({ t: 'q', k: Math.round(server), l: held });
     }
@@ -1357,6 +1473,11 @@ export class Game {
         this.talk.say('surucu', () => (x.near ? { x: x.spot.x, y: x.y + 1.4, z: x.spot.z } : null), { id: x.loop.id }, i);
       }
       x.honk = Math.max(0, x.honk - dt);
+      // Phones do not ask for the ground under cars they do not draw.
+      if (TEL.on && d > c.drawn + 25 && !c.up) {
+        x.y = NaN;
+        continue;
+      }
       const g = this.world.groundAt(s.x, s.z, Number.isNaN(x.y) ? (s.bridge ? 1000 : -1000) : x.y + 1);
       const y = Number.isNaN(x.y) ? (g > -900 ? g : this.world.groundAt(s.x, s.z)) : lerp(x.y, g, ease(12, dt));
       x.y = y;
@@ -1611,9 +1732,9 @@ export class Game {
         } else a.update(dt, ANIM_MOVE[this.anim()]!, v);
         if (a.stepped && w.grounded) this.sound.step(v > 4, { x: w.x, z: w.z });
       }
-      if (!this.ride && !this.chair && !this.rig.tight) this.underfoot(a.group.position);
+      if (!this.ride && !this.chair && (this.photo ? this.photo.figure : !this.rig.tight)) this.underfoot(a.group.position);
       a.tag.visible = false;
-      a.body((!hidden && !this.rig.tight) || this.bird.on);
+      a.body(this.photo ? this.photo.figure : (!hidden && !this.rig.tight) || this.bird.on);
     }
     for (const f of this.friends.values()) {
       const v = this.seatOf(f.info.id);
@@ -1638,7 +1759,7 @@ export class Game {
       f.avatar.group.visible = d < 400;
       f.avatar.body(d < 160);
       f.avatar.shadow(d < 50);
-      f.avatar.label(d, !this.bird.on);
+      f.avatar.label(d, !this.bird.on && !this.photo);
     }
 
     for (const q of this.crowd?.seen ?? []) if (q.d < 24) this.footing.add(q.x, q.y, q.z, 0);
@@ -1787,6 +1908,7 @@ export class Game {
       this.sound.mute();
     } else {
       this.last = performance.now();
+      this.tempo?.bekle(4);
       if (this.playing) this.sound.start();
     }
     this.net.send({ t: 'away', on: document.hidden });
@@ -1805,6 +1927,7 @@ export class Game {
     const o = this.ride ?? this.me;
     ui.street.value = this.world.roadNameAt(o.x, o.z) ?? '';
     ui.speed.value = this.ride ? Math.round(Math.hypot(this.ride.vx, this.ride.vz) * 3.6) : null;
+    ui.halim.value = this.car ? 'surucu' : this.ride ? 'yolcu' : this.chair ? 'oturan' : 'yaya';
     let hint = '';
     if (this.ride) {
       if (this.seat > 0) hint = this.ride.seats[0] ? 'F  İn' : 'F  İn     G  Direksiyona geç';
@@ -1894,6 +2017,11 @@ export class Game {
   }
 
   private measure(real: number, cpu: number): void {
+    // From above and in the photo mode the picture is another one; it says nothing about the street.
+    if (this.tempo && this.playing) {
+      if (this.bird.on || this.photo) this.tempo.bekle();
+      else if (this.tempo.gecen(real)) this.stride();
+    }
     this.frames.push(real);
     this.measured.cpu += (cpu - this.measured.cpu) * 0.05;
     if (this.frames.length < 45) return;
@@ -1905,7 +2033,7 @@ export class Game {
     this.measured.calls = this.renderer.info.render.calls;
     this.measured.triangles = this.renderer.info.render.triangles;
     this.trial(mid);
-    if (ui.settings.value.auto) return;
+    if (ui.settings.value.auto || TEL.on) return;
     // Fewer pixels when the graphics card cannot keep up, more again when it can.
     const goal = ui.settings.value.quality === 'dusuk' ? 1 / 33 : 1 / 52;
     this.slow = mid > goal ? this.slow + 1 : mid < goal * 0.88 ? this.slow - 0.34 : this.slow;

@@ -15,6 +15,7 @@ import { bindPbr, type PbrBind } from './pbrMap';
 import { Photos } from './photos';
 import type { Req, Res } from './worker';
 import { timed, took } from '../olcum';
+import { TEL } from '../../telefon/butce';
 
 const FAR = 512; // m: uzak parça
 const RANGE: Record<Quality, { l0: number; l1: number; tex: number; shadow: boolean }> = {
@@ -23,7 +24,7 @@ const RANGE: Record<Quality, { l0: number; l1: number; tex: number; shadow: bool
 const INCE = 45; // m: bundan ötede pencere pervazı, mal, kol gibi ince iş çizilmez (yalnız en yakın düzeyde vardır)
 const INCE_UZAK = 300; // m: uzak evlerin ince işi bundan ötede bir pikselden incedir
 const INCE_GOLGE = 16; // m: ince işin gölgesi yalnız bu kadar yakında düşer
-const KEEP = 72; // bellekte tutulan yakın hücre sayısı
+const KEEP = 72, most = TEL.on ? TEL.hucre : KEEP; // bellekte tutulan yakın hücre sayısı
 type GeoRes = Extract<Res, { t: 'geo' }>;
 interface Level { group: THREE.Group | null; body: Pieces | null; rows: Float32Array; pending: boolean; used: number; fresh: boolean } // fresh: henüz ekran kartına gitmedi
 interface Cell { x: number; z: number; list: number[]; lv: [Level, Level]; shown: number; mask: number }
@@ -42,13 +43,13 @@ interface Hazir { colliders: Kati[]; walls: Int16Array | null }
 const spawn = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 /** Dokular ayrı işçilerde çizilir. */
 function paintTextures(renderer: THREE.WebGLRenderer, quality: Quality, onP: (p: number) => void) {
-  const size = RANGE[quality].tex, aniso = Math.min(quality === 'dusuk' ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
+  const size = TEL.on ? TEL.bina : RANGE[quality].tex, aniso = Math.min(quality === 'dusuk' ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
   return new Promise<[THREE.DataArrayTexture, THREE.DataArrayTexture]>((res, rej) => {
-    const ws = Array.from({ length: Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1)) }, spawn), n = LAYER_COUNT, stop = () => { for (const w of ws) w.terminate(); }, buf = new Uint8Array(size * size * 4 * n), rel = new Uint8Array(size * size * 2 * SURFACE_COUNT); let got = 0;
+    const ws = Array.from({ length: Math.min(TEL.on ? 2 : 4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1)) }, spawn), n = LAYER_COUNT, stop = () => { for (const w of ws) w.terminate(); }, buf = new Uint8Array(size * size * 4 * n), rel = new Uint8Array(size * size * 2 * SURFACE_COUNT); let got = 0;
     for (const w of ws) w.onerror = (e) => { stop(); rej(new Error(`doku işçisi: ${e.message}`)); };
     for (const w of ws) w.onmessage = (e: MessageEvent<Res>) => {
       const m = e.data; if (m.t !== 'tex') return; buf.set(m.data, m.i * size * size * 4); if (m.relief) rel.set(m.relief, m.i * size * size * 2); onP(++got / n); if (got < n) return; stop();
-      const arr = (a: Uint8Array<ArrayBuffer>, k: number, f: THREE.PixelFormat, cs: string) => { const t = new THREE.DataArrayTexture(a, size, size, k); t.format = f; t.type = THREE.UnsignedByteType; t.colorSpace = cs; t.unpackAlignment = 1; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
+      const arr = (a: Uint8Array<ArrayBuffer>, k: number, f: THREE.PixelFormat, cs: string) => { const t = new THREE.DataArrayTexture(a, size, size, k); t.format = f; t.type = THREE.UnsignedByteType; t.colorSpace = cs; t.unpackAlignment = 1; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; if (TEL.on) t.onUpdate = () => { t.image = { data: null, width: size, height: size, depth: k } as unknown as typeof t.image; t.onUpdate = null; }; return t; }; // telefon: ekran kartına gidince buradaki kopya bırakılır
       res([arr(buf, n, THREE.RGBAFormat, THREE.SRGBColorSpace), arr(rel, SURFACE_COUNT, THREE.RGFormat, THREE.NoColorSpace)]);
     };
     ws.forEach((w, from) => w.postMessage({ t: 'tex', size, from, step: ws.length } satisfies Req));
@@ -61,9 +62,9 @@ export function startBuildings(o: { renderer: THREE.WebGLRenderer; quality: Qual
   const pbr = timed('bina malzemeleri', bindPbr(renderer, quality)).catch((e: unknown) => { console.warn('Fotoğraf dokuları yüklenemedi, çizilmiş dokular kullanılıyor', e); return null; }), mats = pbr.then((p) => makeAll(quality, sh, p));
   const seeds = mats.then((all) => { const g = new THREE.BufferGeometry(), group = new THREE.Group(); for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); for (const k of ['far', 'near', 'cut', 'text'] as const) { const m = k === 'far' || k === 'near' ? new Pieces(g, all[k]) : new THREE.Mesh(g, all[k]); m.castShadow = k === 'near' && RANGE[quality].shadow; group.add(m); } return group; });
   const photos = Photos.load(files('facades')), workers: [Worker, Worker] = [spawn(), spawn()];
-  const answer = (w: Worker) => new Promise<Hazir | null>((ok) => { w.onmessage = (m: MessageEvent<Res>) => ok(m.data.t === 'ready' ? m.data : null); w.onerror = () => ok(null); w.postMessage({ t: 'hazir', file: `${filesFrom('hazir')}bina.bin`, world: `${filesFrom('world')}world.json` } satisfies Req); });
+  const answer = (w: Worker) => new Promise<Hazir | null>((ok) => { w.onmessage = (m: MessageEvent<Res>) => ok(m.data.t === 'ready' ? m.data : null); w.onerror = () => ok(null); w.postMessage({ t: 'hazir', file: `${filesFrom('hazir')}bina.bin`, world: `${filesFrom('world')}world.json`, thin: TEL.on } satisfies Req); });
   // Geliştirirken kaynak her an değişir, orada hep hesaplanır; cephe fotoğrafı kat sayısını değiştirir, dosya onu bilmez
-  const ready = import.meta.env.PROD ? timed('bina hazırlığı', photos.then(async (p) => { if (p.any) return null; const [a, b] = await Promise.all(workers.map(answer)); return a && b ? a : null; })) : Promise.resolve(null);
+  const ready = import.meta.env.PROD ? timed('bina hazırlığı', photos.then(async (p) => { if (p.any) return null; if (TEL.on) return answer(workers[0]); const [a, b] = await Promise.all(workers.map(answer)); return a && b ? a : null; })) : Promise.resolve(null);
   const e: EarlyBuildings = { sh, sdf: new THREE.TextureLoader().loadAsync(sdfUrl), pbr, mats, seeds, photos, workers, ready, onTex: () => {}, tex: timed('bina dokuları', paintTextures(renderer, quality, (p) => e.onTex(p))) };
   for (const p of [e.tex, e.sdf, e.seeds]) p.catch(() => {}); return e;
 }
@@ -113,7 +114,7 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
     const f = Math.floor((z - B.minZ) / FAR) * 1000 + Math.floor((x - B.minX) / FAR), a = farLists.get(f); if (a) a.push(i); else farLists.set(f, [i]);
   });
 
-  const [worker, second] = early.workers, helper = { on: !!pre, busy: 0 }, retire = () => { helper.on = false; if (!helper.busy) second.terminate(); }; if (!pre) retire(); // işi bitince kapanır
+  const [worker, second] = early.workers, helper = { on: !!pre && !TEL.on /* şehrin ikinci kopyası telefona ağır */, busy: 0 }, retire = () => { helper.on = false; if (!helper.busy) second.terminate(); }; if (!helper.on) retire(); // işi bitince kapanır
   const jobs = new Map<number, (r: GeoRes) => void>(); let jobId = 0;
   const ready = new Promise<Hazir>((res, rej) => {
     worker.onerror = (e) => { console.error('bina işçisi:', e.message); rej(new Error(`bina işçisi: ${e.message}`)); };
@@ -130,12 +131,12 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
     const g = new THREE.BufferGeometry(), at = (n: string, a: THREE.TypedArray, k: number, norm = false) => g.setAttribute(n, new THREE.BufferAttribute(a, k, norm));
     at('position', r.position, 3); g.computeBoundingSphere(); g.computeBoundingBox(); at('normal', r.normal, 4, true); at('uv', r.uv, 2); at('aColor', r.aColor, 4, true); at('aData', r.aData, 4); at('aFac', r.aFac, 4, true); 
     for (const a of Object.values(g.attributes)) (a as THREE.BufferAttribute).onUpload(release);
-    g.setIndex(new THREE.BufferAttribute(r.position.length / 3 > 65535 ? r.index : new Uint16Array(r.index), 1));
+    g.setIndex(new THREE.BufferAttribute(r.position.length / 3 > 65535 ? r.index : new Uint16Array(r.index), 1)); if (TEL.on) g.index!.onUpload(release);
     const m = kind === 'near' || kind === 'far' ? new Pieces(g, mats[kind], Math.min(4096, ((r.rows?.length ?? 0) / ROW + 1) * (kind === 'near' ? 10 : 8)), kind === 'near' ? 48 : 180) : new THREE.Mesh(g, mats[kind]); m.userData.kind = kind; m.matrixAutoUpdate = false; m.receiveShadow = kind !== 'text'; m.castShadow = kind === 'near' && RANGE[quality].shadow; m.renderOrder = kind === 'text' ? 5 : 0; m.raycast = () => {}; made.add(m); return m;
   };
   const drop = (g: THREE.Group) => { for (const m of g.children) { (m as THREE.Mesh).geometry.dispose(); made.delete(m as THREE.Mesh); } g.removeFromParent(); };
 
-  if (!pre) worker.postMessage({ t: 'init', buildings, places: data.places, roads: data.roads, areas: data.areas, ground: new Float32Array(gl), hm, photos: photos.edges, cell: CELL } satisfies Req);
+  if (!pre) worker.postMessage({ t: 'init', buildings, places: data.places, roads: data.roads, areas: data.areas, ground: new Float32Array(gl), hm, photos: photos.edges, cell: CELL, thin: TEL.on } satisfies Req);
   const { colliders } = await timed('bina işçisi kurulumu', ready), tFar = performance.now();
   // --- hangi evin hangi yüzleri çizilir
   const fars: { m: Pieces; rows: Float32Array }[] = [], FAR_ROW = ROW + 2, BOX = 1 + GROUPS * 2, view = new THREE.Frustum(), vp = new THREE.Matrix4(), inv = new THREE.Matrix4(), box = new THREE.Box3(), lastRot = new Float64Array(18); let stale = true, turned = -1, ex = 0, ez = 0;
@@ -166,10 +167,22 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
       put(m.shade, R, s, bits, 0, !horizon.fine || (l === 0 && gapTo(R, s) < INCE_GOLGE) ? GROUPS * 2 : GROUPS);
     }
   };
+  interface Part { list: number[]; d: number; x: number; z: number; /** 0 yok, 1 geliyor, 2 yerinde. */ state: number; m: Pieces | null }
+  const bring = async (p: Part): Promise<void> => {
+    const r = await ask({ t: 'far', list: p.list }); if (dead) return; p.state = 2; if (!r.solid.index.length) return;
+    const m = mesh(r.solid, 'far') as Pieces, rows = r.solid.rows!; m.name = 'bina-uzak'; m.sun = () => pickFar(m, rows, true); p.m = m; fars.push({ m, rows }); group.add(m); stale = true;
+  };
+  /** Telefon: yalnız göze yakın uzak parçalar durur, geride kalan bırakılır; haritada hepsi gelir. */
+  const follow = (): void => {
+    const gap = (p: Part) => { const to = (q: { x: number; z: number }) => Math.hypot(Math.max(p.x - q.x, 0, q.x - p.x - FAR), Math.max(p.z - q.z, 0, q.z - p.z - FAR)); return goal ? Math.min(to(eye), to(goal)) : to(eye); };
+    const reach = high ? Infinity : TEL.uzakBina, coming = parts.filter((p) => p.state === 1).length, wait = parts.filter((p) => !p.state && gap(p) < reach).sort((a, b) => gap(a) - gap(b))[0];
+    if (wait && coming < 2) { wait.state = 1; void bring(wait); }
+    if (!high) for (const p of parts) if (p.state === 2 && gap(p) > reach * 1.35) { p.state = 0; if (!p.m) continue; const i = fars.findIndex((f) => f.m === p.m); if (i >= 0) fars.splice(i, 1); p.m.geometry.dispose(); made.delete(p.m); p.m.removeFromParent(); p.m = null; stale = true; }
+  };
   // Uzak parçalar merkezden dışa kurulur; giriş yalnız merkezdekileri bekler, kalanı oyun açıkken gelir
-  const parts = [...farLists].map(([k, list]) => ({ list, d: Math.hypot(((k % 1000) + 0.5) * FAR + B.minX, (Math.floor(k / 1000) + 0.5) * FAR + B.minZ) })).sort((p, q) => p.d - q.d), first = Math.max(1, parts.filter((p) => p.d < 1000).length); let next = 0, done = 0;
+  const parts = [...farLists].map(([k, list]): Part => ({ list, state: 0, m: null, x: (k % 1000) * FAR + B.minX, z: Math.floor(k / 1000) * FAR + B.minZ, d: Math.hypot(((k % 1000) + 0.5) * FAR + B.minX, (Math.floor(k / 1000) + 0.5) * FAR + B.minZ) })).sort((p, q) => p.d - q.d), first = Math.max(1, parts.filter((p) => p.d < (TEL.on ? 600 : 1000)).length); let next = 0, done = 0;
   await new Promise<void>((res) => {
-    const run = async (): Promise<void> => { while (next < parts.length && !dead) { const p = parts[next++]!, r = await ask({ t: 'far', list: p.list }); if (dead) return; if (r.solid.index.length) { const m = mesh(r.solid, 'far') as Pieces, rows = r.solid.rows!; m.name = 'bina-uzak'; m.sun = () => pickFar(m, rows, true); fars.push({ m, rows }); group.add(m); stale = true; } if (++done <= first) { pg = done / first; prog(); } if (done >= first) res(); } res(); };
+    const run = async (): Promise<void> => { while (next < (TEL.on ? first : parts.length) && !dead) { const p = parts[next++]!; p.state = 1; await bring(p); if (dead) return; if (++done <= first) { pg = done / first; prog(); } if (done >= first) res(); } res(); };
     void run(); void run(); if (helper.on) { void run(); void run(); } // bir işçide en çok iki parça bekler, yakın hücre istekleri araya girebilir
   });
   took('uzak binalar', tFar); retire(); [sh.uTex.value, sh.uRel.value] = await texP; renderer.initTexture(sh.uTex.value); renderer.initTexture(sh.uRel.value); renderer.initTexture(sdf);
@@ -192,18 +205,19 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
   };
   return {
     group, colliders, horizon, settled: () => rest === 0 && active === 0, aim(p) { goal = p; }, above(on) { if (on === high) return; high = on; for (const m of made) if (m.userData.kind === 'far') m.castShadow = on && RANGE[quality].shadow; },
-    there(x, z) { for (const c of cells.values()) if (Math.hypot(Math.max(c.x - x, 0, x - c.x - CELL), Math.max(c.z - z, 0, z - c.z - CELL)) < Math.min(40, RANGE[quality].l0) && !c.lv[0].group) return false; return true; },
+    there(x, z) { for (const c of cells.values()) if (Math.hypot(Math.max(c.x - x, 0, x - c.x - CELL), Math.max(c.z - z, 0, z - c.z - CELL)) < Math.min(40, RANGE[quality].l0 * TEL.pay.bina) && !c.lv[0].group) return false; return true; },
     update(_dt, camera, night, hour) {
       if (hour !== undefined) sh.uClock.value = Math.floor(hour * 60 + 1e-6); else if (clock % 60 === 0) sh.uClock.value = (Math.floor(Date.now() / 60000) + 180) % 1440;
       clock++; uploads = 0; const d = 1 - night; sh.uNight.value = night; sh.uDusk.value = Math.min(1, night * 5); sh.uLitFrac.value = 0.44 * Math.min(1, night * 1.4);
       sh.uSky.value.setRGB(0.02 + 0.28 * d, 0.03 + 0.45 * d, 0.06 + 0.68 * d); sh.uHorizon.value.setRGB(0.05 + 0.65 * d, 0.05 + 0.73 * d, 0.07 + 0.79 * d);
-      camera.getWorldPosition(eye); const R = RANGE[quality], want: { c: Cell; l: 0 | 1; d: number }[] = [], up = Math.max(0, eye.y - heightAt(Math.max(B.minX, Math.min(B.maxX, eye.x)), Math.max(B.minZ, Math.min(B.maxZ, eye.z))) - 12);
+      camera.getWorldPosition(eye); const R = TEL.on ? { l0: RANGE[quality].l0 * TEL.pay.bina, l1: RANGE[quality].l1 * TEL.pay.bina } : RANGE[quality], want: { c: Cell; l: 0 | 1; d: number }[] = [], up = Math.max(0, eye.y - heightAt(Math.max(B.minX, Math.min(B.maxX, eye.x)), Math.max(B.minZ, Math.min(B.maxZ, eye.z))) - 12);
       for (const c of cells.values()) {
         const dx = Math.max(c.x - eye.x, 0, eye.x - c.x - CELL), dz = Math.max(c.z - eye.z, 0, eye.z - c.z - CELL), far = Math.hypot(dx, dz, up), D = goal ? Math.min(far, Math.hypot(Math.max(c.x - goal.x, 0, goal.x - c.x - CELL), Math.max(c.z - goal.z, 0, goal.z - c.z - CELL))) : far;
         const w = D < R.l0 + (c.shown === 0 ? 10 : 0) ? 0 : D < R.l1 + (c.shown < 2 ? 14 : 0) ? 1 : 2; if (w < 2 && !c.lv[w as 0 | 1].group) want.push({ c, l: w as 0 | 1, d: D }); show(c, w);
       }
+      if (TEL.on && clock % 12 === 0) follow();
       rest = want.length + uploads; if (active < 3 && want.length) { want.sort((a, b) => a.d - b.d); for (const q of want) { if (active >= 3) break; void request(q.c, q.l); } }
-      if (clock % 60 === 0 && lru.length > KEEP + 30) { lru.sort((a, b) => a.c.lv[a.l].used - b.c.lv[b.l].used); while (lru.length > KEEP) { const L = lru[0]!.c.lv[lru[0]!.l]; if (L.used > clock - 120) break; if (L.group) drop(L.group); L.group = null; L.body = null; lru.shift(); } }
+      if (clock % 60 === 0 && lru.length > most + (TEL.on ? 8 : 30)) { lru.sort((a, b) => a.c.lv[a.l].used - b.c.lv[b.l].used); while (lru.length > most) { const L = lru[0]!.c.lv[lru[0]!.l]; if (L.used > clock - 120) break; if (L.group) drop(L.group); L.group = null; L.body = null; lru.shift(); } }
       ex = eye.x; ez = eye.z; horizon.look(ex, eye.y, ez); const E = camera.matrixWorld.elements, F = camera.projectionMatrix.elements; let same = !stale && turned === horizon.turn; for (let i = 0; i < 18; i++) { const v = i < 16 ? E[i]! : F[i === 16 ? 0 : 5]!; if (Math.abs(v - lastRot[i]!) > 1e-5) { same = false; lastRot[i] = v; } }
       if (!same) {
         stale = false; turned = horizon.turn; view.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, inv.copy(camera.matrixWorld).invert()));

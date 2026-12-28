@@ -22,7 +22,7 @@ const FRIENDS = JSON.parse(process.env.GORUNUS ?? '[]');
 /** Somebody without a browser: greets, stands where he is told and says what he is told to say. */
 const PROTOCOL = Number(/PROTOCOL = (\d+)/.exec(readFileSync('shared/protocol.ts', 'utf8'))[1]);
 const friend = (name, look, p) => new Promise((done, fail) => {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/api/ws`);
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/api/ws`, ['biga', 'davet.deneme']);
   const say = (m) => ws.send(JSON.stringify(m));
   ws.onopen = () => say({ t: 'hello', v: PROTOCOL, name, color: '#c23b32', woman: false, sid: crypto.randomUUID(), b: 'dev', p, ...(look ? { look } : {}) });
   ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'err') fail(new Error(`${name} alınmadı: ${m.code}`)); if (m.t === 'welcome') (say({ t: 's', k: Date.now(), p, a: 0, v: [0, 0], tp: 1 }), done({ say, close: () => ws.close(1000), beat: setInterval(() => say({ t: 'ping', c: Date.now() }), 5000) })); };
@@ -60,7 +60,7 @@ try {
   }
   b = await browser({ width: 1024, height: 576 });
   setTimeout(async () => { console.error('süre doldu'); await close(); process.exit(1); }, 165_000);
-  const p = await b.page(`http://127.0.0.1:${web || port}/?nolock=1&kalite=${quality}${process.env.DUZ ? '&stub=1' : ''}`);
+  const p = await b.page(`http://127.0.0.1:${web || port}/?nolock=1&kalite=${quality}${process.env.DUZ ? '&stub=1' : ''}#davet=deneme`);
   console.log('sayfa', now());
   for (let i = 0; !(await p.run('!!window.__biga?.ready').catch(() => false)); i++) { if (i % 15 === 14) console.log(now(), (await p.run('document.body.innerText').catch(() => '-')).replace(/\s+/g, ' ').slice(0, 90), p.errors[0]?.slice(0, 200) ?? ''); await sleep(1000); }
   if (!(await p.run('__fakeLock'))) throw new Error('Sahte fare kilidi yok');

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
 import { clamp, ease, lerpAngle, smooth, wrap, yawOf, slicer } from '../math';
 import { stride } from '../models/human';
+import { TEL } from '../../telefon/butce';
 import type { Quality } from '../worldApi';
 import { buildMeshes } from './body';
 import { Furniture } from './furniture';
@@ -67,7 +68,7 @@ export function createNpcs(o: {
   const crowds = [meshes.men, meshes.women, meshes.mid, meshes.low, meshes.far];
   group.add(...crowds.map((q) => q.mesh), goods.mesh);
 
-  let level: (typeof LEVEL)[Quality] = LEVEL[o.quality];
+  let level: { near: number; mid: number; low: number; far: number; range: number; things: number; budget: number } = LEVEL[o.quality];
   let ready = false;
   let filed = 0;
   let filedThings = 0;
@@ -344,7 +345,8 @@ export function createNpcs(o: {
       if (l) l.talk = clock + sure;
     },
     setQuality(q) {
-      level = LEVEL[q];
+      const l = LEVEL[q], k = TEL.pay.yaya;
+      level = k === 1 ? l : { near: l.near, mid: l.mid, low: Math.round(l.low * k), far: Math.round(l.far * k), range: l.range * k, things: Math.round(l.things * k), budget: l.budget * k };
       goods.mesh.userData.mayCast = true;
       tick = 0;
       for (const k of [meshes.men, meshes.women, meshes.mid]) k.mesh.castShadow = q !== 'dusuk';

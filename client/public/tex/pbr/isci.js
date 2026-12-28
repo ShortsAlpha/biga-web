@@ -65,8 +65,12 @@ function bc5(a, n) {
 /** Yan yana duran gri düzlemleri RGBA'ya toplar, satırları çevirir (v yukarı). */
 function planar(d, n, w) { const o = new Uint8Array(n * n * 4).fill(255); for (let y = 0; y < n; y++) for (let x = 0, q = (n - 1 - y) * n * 4; x < n; x++, q += 4) for (let k = 0; k < w; k++) o[q + k] = d[(y * w * n + k * n + x) * 4]; return o; }
 function flip(d, n) { const o = new Uint8Array(n * n * 4), r = n * 4; for (let y = 0; y < n; y++) o.set(d.subarray(y * r, y * r + r), (n - 1 - y) * r); return o; }
-self.onmessage = async ({ data: { id, base, res, bc } }) => {
+self.onmessage = async ({ data: { id, base, res, bc, thin } }) => {
   try {
+    if (thin) { // telefon: yalnız renk, istenen boydan başlayarak
+      const color = []; let a = flip(await pixels(`${base}-c.webp`), res); for (let n = res; ; n >>= 1) { if (n <= thin) color.push(bc ? bc7(a, n) : a); if (n === 1) break; a = half(a, n, true); }
+      self.postMessage({ id, color, normal: [], orh: [] }, color.map((x) => x.buffer)); return;
+    }
     const [c, nn, oo] = await Promise.all(['c', 'n', 'o'].map((k) => pixels(`${base}-${k}.webp`)));
     const color = [], normal = [], orh = [], seven = (a, n) => (bc ? bc7(a, n) : a);
     let a = flip(c, res); for (let n = res; ; n >>= 1) { color.push(seven(a, n)); if (n === 1) break; a = half(a, n, true); }

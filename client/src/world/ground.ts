@@ -8,6 +8,8 @@ import type { GroundSet } from './materials';
 import { programsOf } from '../render/programs';
 import { noisePicture } from './textures';
 import { CELL, CHUNK, type Surface } from './surface';
+import { TEL } from '../telefon/butce';
+import { resimBirak } from '../telefon/bellek';
 
 /** Ground material: satellite colour far away, generated materials close up. One program for terrain, streets, bridges and walls. */
 
@@ -21,16 +23,19 @@ export function orderPainters(renderer: THREE.WebGLRenderer): Promise<void> {
 export async function satellite(renderer: THREE.WebGLRenderer, data: WorldData, base: string, res: 'low' | 'high', maxSize: number) {
   let list = data.sat.filter((s) => s.res === res); if (!list.length) return null;
   const box = [Math.min(...list.map((s) => s.minX)), Math.min(...list.map((s) => s.minZ)), Math.max(...list.map((s) => s.maxX)), Math.max(...list.map((s) => s.maxZ))] as const, w = box[2] - box[0], h = box[3] - box[1];
-  const load = async (file: string) => { // a picture that will not load or decode is asked for again, then left out
-    for (let k = 0; k < 4; k++) { try { const r = await fetch(base + file, k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(String(r.status)); return await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' }); } catch (e) { if (k === 3) console.warn('Uydu karosu atlandı', file, e); else await new Promise((n) => setTimeout(n, 250 * 2 ** k)); } }
+  const load = async (file: string, tries = 4) => { // a picture that will not load or decode is asked for again, then left out
+    for (let k = 0; k < tries; k++) { try { const r = await fetch(base + file, k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(String(r.status)); return await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' }); } catch (e) { if (k === tries - 1) console.warn('Uydu karosu atlandı', file, e); else await new Promise((n) => setTimeout(n, 250 * 2 ** k)); } }
     return null;
   };
-  const got = (await Promise.all(list.map(async (s) => ({ s, pic: await load(s.file) })))).filter((q): q is { s: (typeof list)[number]; pic: ImageBitmap } => !!q.pic); if (!got.length) return null;
+  // Phones: one small picture instead of up to 89, which unpacked at the same time would take 400 MB (tools/telefon.mjs). Without it the coarse one has to do
+  const small = TEL.on ? await load(`sat/telefon-${res}.webp`, 1) : null; if (TEL.on && !small && res === 'high') return null;
+  if (small) list = [{ file: '', res, minX: box[0], minZ: box[1], maxX: box[2], maxZ: box[3] }];
+  const got = (await Promise.all(list.map(async (s) => ({ s, pic: small ?? (await load(s.file)) })))).filter((q): q is { s: (typeof list)[number]; pic: ImageBitmap } => !!q.pic); if (!got.length) return null;
   const pics = got.map((q) => q.pic); list = got.map((q) => q.s);
   const m = Math.min(...list.map((s, i) => (s.maxX - s.minX) / pics[i]!.width)), size = Math.min(maxSize, renderer.capabilities.maxTextureSize), k = Math.min(1 / m, size / w, size / h);
   const rt = new THREE.WebGLRenderTarget(Math.round(w * k), Math.round(h * k), { colorSpace: THREE.SRGBColorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8 });
   const cam = new THREE.OrthographicCamera(box[0], box[2], -box[3], -box[1], -1, 1), scene = new THREE.Scene(), junk: { dispose(): void }[] = [];
-  list.forEach((s, i) => { const t = new THREE.Texture(pics[i]); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const g = new THREE.PlaneGeometry(s.maxX - s.minX + 0.5, s.maxZ - s.minZ + 0.5), mt = new THREE.MeshBasicMaterial({ map: t, toneMapped: false, depthTest: false, side: THREE.DoubleSide }), q = new THREE.Mesh(g, mt); q.position.set((s.minX + s.maxX) / 2, -(s.minZ + s.maxZ) / 2, 0); scene.add(q); junk.push(t, g, mt); });
+  list.forEach((s, i) => { const t = new THREE.Texture(pics[i]); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const g = new THREE.PlaneGeometry(s.maxX - s.minX + 0.5, s.maxZ - s.minZ + 0.5), mt = new THREE.MeshBasicMaterial({ map: t, toneMapped: false, depthTest: false, side: THREE.DoubleSide, ...(small && res === 'high' ? { transparent: true, blending: THREE.NoBlending } : {}) /* the one small picture has holes: they must stay empty, not black */ }), q = new THREE.Mesh(g, mt); q.position.set((s.minX + s.maxX) / 2, -(s.minZ + s.maxZ) / 2, 0); scene.add(q); junk.push(t, g, mt); });
   const put = () => { // where no picture lies the target stays empty (alpha 0) and the coarse picture shows
     const old = renderer.getRenderTarget(), tint = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
     renderer.setClearColor(0, 0); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(old); renderer.setClearColor(tint, alpha);
@@ -55,7 +60,7 @@ export function squareTexture(): THREE.Texture {
   for (const [x, z] of [[327.5, 92], [346, 92], [366, 91.4], [378, 104], [286, 100], [286, 118]] as const) line([338 + (x - 338) * 0.18, 134 + (z - 134) * 0.18, x, z], 0.28, DARK);
   line([286, 97, 326, 93, 366, 91.5, 375, 95, 378, 118.5], 0.7, LIGHT); line([353, 131.5, 389, 121.5], 1.2, LIGHT);
   g.lineWidth = 0.05; g.strokeStyle = 'rgba(60,55,50,.35)'; for (let x = 282; x < 394; x += 1.2) line([x, 86, x, 170], 0.04, 'rgba(70,64,58,.28)'); for (let z = 86; z < 170; z += 1.2) line([282, z, 394, z], 0.04, 'rgba(70,64,58,.28)');
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return resimBirak(t);
 }
 
 /** Noise for wear and variation, read from a picture: cheaper to run and far quicker to compile than computing it. */
@@ -63,7 +68,8 @@ export function noiseTexture() { const t = new THREE.DataTexture(noisePicture(),
 export interface GroundTextures { set: GroundSet; noise: THREE.Texture; low: THREE.Texture | null; lowBox: THREE.Vector4; high: THREE.Texture | null; highBox: THREE.Vector4; square: THREE.Texture }
 /** `far`: the coarse mesh that shows wherever no detailed tile is ready. */
 export function groundMaterial(t: GroundTextures, o: { paint?: boolean; far?: { mask: THREE.Texture | null } } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.5 });
+  // Phones: no surroundings to mirror anyway, and far fewer steps per pixel
+  const m = TEL.on ? (new THREE.MeshLambertMaterial() as unknown as THREE.MeshStandardMaterial) : new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.5 }); if (TEL.on) m.defines = { ...m.defines, GROUND_LITE: '' };
   if (o.paint) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; } else if (o.far) { m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 2; }
   const uniforms = { ...U, uNoise: { value: t.noise }, uCol: { value: t.set.color }, uNrm: { value: t.set.normal }, uOrh: { value: t.set.orh }, uIdx: { value: t.set.index }, uM: { value: t.set.metres }, uAvg: { value: t.set.avg }, uSatLow: { get value() { return t.low; } }, uSatHigh: { get value() { return t.high ?? t.low; } }, uLowBox: { get value() { return t.lowBox; } }, uHighBox: { get value() { return t.highBox; } }, uHasHigh: { get value() { return t.high ? 1 : 0; } }, uSquare: { value: t.square }, uPhoto: { value: t.set.photo ? 1 : 0 }, uMask: { get value() { return o.far?.mask ?? null; } } }; // read when drawn: the satellite picture and the mask come later than the shader
   m.onBeforeCompile = (s) => {

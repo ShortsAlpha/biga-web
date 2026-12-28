@@ -1,6 +1,8 @@
 // Köşe yazıcı: bütün binalar tek köşe düzenini paylaşır (36 bayt), malzeme başına tek çizim.
 import { LAYER, MODE, SIZE, type LayerName } from './layers';
 import { SAVING } from '../ufuk';
+/** In the workers the page has to say so: they do not know what they run on. */
+let split = SAVING; export const splitFaces = (on: boolean): void => { split = on; };
 import type { RGB } from './rng';
 
 export type V3 = [number, number, number];
@@ -76,7 +78,7 @@ export class Geo {
       x0 = Math.min(x0, ax, bx, cx); x1 = Math.max(x1, ax, bx, cx); z0 = Math.min(z0, az, bz, cz); z1 = Math.max(z1, az, bz, cz); top = Math.max(top, ay, by, cy);
       const nx = nn[a * 4]! + nn[b * 4]! + nn[c * 4]!, ny = nn[a * 4 + 1]! + nn[b * 4 + 1]! + nn[c * 4 + 1]!, nz = nn[a * 4 + 2]! + nn[b * 4 + 2]! + nn[c * 4 + 2]!, ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, wx = cx - bx, wy = cy - by, wz = cz - bz;
       const long = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, wx * wx + wy * wy + wz * wz), kx = uy * vz - uz * vy, ky = uz * vx - ux * vz, kz = ux * vy - uy * vx, twice = kx * kx + ky * ky + kz * kz; // boyun karesi; alanın iki katının karesi
-      const g = (ny * ny > 0.0025 * (nx * nx + ny * ny + nz * nz) + 1e-9 ? GROUPS - 1 : (Math.round((Math.atan2(nz, nx) / Math.PI) * 4) + 8) % 8) + (long >= 0.64 && twice >= 0.0256 * long ? 0 : GROUPS); const q = SAVING ? g : GROUPS - 1; at[i / 3] = q; size[q] = size[q]! + 3; // off: one group that is always drawn and always casts, in the old order
+      const g = (ny * ny > 0.0025 * (nx * nx + ny * ny + nz * nz) + 1e-9 ? GROUPS - 1 : (Math.round((Math.atan2(nz, nx) / Math.PI) * 4) + 8) % 8) + (long >= 0.64 && twice >= 0.0256 * long ? 0 : GROUPS); const q = split ? g : GROUPS - 1; at[i / 3] = q; size[q] = size[q]! + 3; // off: one group that is always drawn and always casts, in the old order
     }
     const to = size.map((_, g) => from + size.slice(0, g).reduce((q, v) => q + v, 0)); for (let i = 0; i < n; i += 3) { const g = at[i / 3]!, t = to[g]!; ix[t] = old[i]!; ix[t + 1] = old[i + 1]!; ix[t + 2] = old[i + 2]!; to[g] = t + 3; }
     return [from, ...size, x0, z0, x1, z1, top];
