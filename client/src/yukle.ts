@@ -98,13 +98,25 @@ export async function part<T>(f: () => Promise<T>, load: (url: string) => Promis
   throw new Missing(at ?? 'modül');
 }
 
-/** The script of a worker can be missing too. That is an error event without a text; a mistake inside the script has one. */
+const ours = (url: string | URL): boolean => {
+  try {
+    const u = new URL(url, location.href);
+    return u.origin === location.origin && u.protocol !== 'blob:' && !u.pathname.startsWith('/cdn-cgi/');
+  } catch {
+    return false;
+  }
+};
+/**
+ * The script of a worker can be missing too. That is an error event without a text; a mistake inside the script has one. Only our own
+ * files count: scripts of the browser around us, of extensions and of Cloudflare start workers as well, and blockers stop them.
+ */
 export function guardWorkers(): void {
   const Plain = globalThis.Worker;
   if (typeof Plain === 'undefined') return;
   globalThis.Worker = class extends Plain {
     constructor(url: string | URL, o?: WorkerOptions) {
       super(url, o);
+      if (!ours(url)) return;
       this.addEventListener('error', (e) => {
         if (!(e as ErrorEvent).message) renewOnce();
       });

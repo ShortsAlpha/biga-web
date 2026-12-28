@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Missing, addressOf, again, arrived, must, part, renewOnce, take } from '../client/src/yukle';
+import { Missing, addressOf, again, arrived, guardWorkers, must, part, renewOnce, take } from '../client/src/yukle';
 
 const quick = [1, 1];
 const store = new Map<string, string>();
@@ -92,4 +92,26 @@ describe('the start page', () => {
     const forget = /addEventListener\('load',[\s\S]*?\}, true\)/.exec(readFileSync('client/index.html', 'utf8'))![0];
     expect(forget).toContain("e.target.type === 'module'");
   });
+});
+
+describe('a worker whose script stays away', () => {
+  /** Starts one behind the guard and lets it fail; says whether the page is loaded anew. */
+  const fail = (url: string | URL, message = '') => {
+    vi.useFakeTimers();
+    store.clear();
+    reload.mockClear();
+    vi.stubGlobal('location', { reload, href: 'https://biga.example.com/?a=1', origin: 'https://biga.example.com' });
+    vi.stubGlobal('Worker', class extends EventTarget {});
+    guardWorkers();
+    new Worker(url).dispatchEvent(Object.assign(new Event('error'), message ? { message } : {}));
+    vi.advanceTimersByTime(5000);
+    vi.useRealTimers();
+    return reload.mock.calls.length;
+  };
+  it('renews the page when it is one of ours', () => {
+    expect(fail(new URL('https://biga.example.com/assets/world.worker-AbCd.js'))).toBe(1);
+    expect(fail('/h/1a2b/tex/pbr/isci.js')).toBe(1);
+  });
+  it('but not for a mistake inside it', () => expect(fail('/assets/x.js', 'x is not defined')).toBe(0));
+  it.each(['https://ads.example/w.js', '/cdn-cgi/challenge-platform/w.js', 'blob:https://biga.example.com/1234', 'chrome-extension://abc/w.js', 'http://['])('and not when somebody else has started it: %s', (url) => expect(fail(url)).toBe(0));
 });

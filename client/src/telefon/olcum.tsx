@@ -26,7 +26,15 @@ const not = (t: string) => {
   hatalar.push(`${sn()} sn ${s}`);
   if (hatalar.length > 25) hatalar.shift();
 };
-const yaz = (a: unknown[]) => a.map((x) => (x instanceof Error ? `${x.name}: ${x.message}` : typeof x === 'object' ? JSON.stringify(x)?.slice(0, 160) : String(x))).join(' ');
+/** Uygulama içi tarayıcıların betikleri konsola yazıya dönmeyen nesneler de verir; yazamamak kimseyi durdurmaz. */
+const yazi = (x: unknown): string => {
+  try {
+    return x instanceof Error ? `${x.name}: ${x.message}` : typeof x === 'object' ? (JSON.stringify(x)?.slice(0, 160) ?? '') : String(x);
+  } catch {
+    return '(nesne)';
+  }
+};
+const yaz = (a: unknown[]) => a.map(yazi).join(' ');
 
 /** Oyundan önce: hatalar ve ayrılan bellek baştan sayılır. */
 export function dinle(): void {

@@ -14,8 +14,11 @@
       // the note is taken away only when the script has come, and without a place for the note nothing is done.
       (function () {
         var note = 'biga-yeniden';
+        // Only scripts of the game itself: Cloudflare adds some of its own (type module too, and some under our address in /cdn-cgi/),
+        // and ad blockers stop those.
+        var own = function (t) { var u = String(t.src || ''), o = location.origin + '/'; return u.indexOf(o) === 0 && u.indexOf(o + 'cdn-cgi/') !== 0; };
         addEventListener('error', function (e) {
-          if (!e.target || e.target.tagName !== 'SCRIPT') return;
+          if (!e.target || e.target.tagName !== 'SCRIPT' || !own(e.target)) return;
           try {
             // Bir kez denendi, yine olmadı: düz bir sayfa ve düğme; kendi kendine bir daha yenilenmez.
             if (sessionStorage.getItem(note)) {
@@ -27,7 +30,7 @@
           } catch (x) {}
         }, true);
         addEventListener('load', function (e) {
-          if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module') try { sessionStorage.removeItem(note); } catch (x) {}
+          if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module' && own(e.target)) try { sessionStorage.removeItem(note); } catch (x) {}
         }, true);
       })();
     </script>

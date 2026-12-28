@@ -94,8 +94,8 @@ export async function browser({ width = 1280, height = 720 } = {}) {
     });
 
   return {
-    /** A page in its own context: separate storage, like another computer. */
-    async page(address) {
+    /** A page in its own context: separate storage, like another computer. `block`: addresses a blocker stops; `before`: a script of somebody else that runs before the page's own. */
+    async page(address, { block = [], before = '' } = {}) {
       const { browserContextId } = await send('Target.createBrowserContext');
       const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height, newWindow: true });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -110,6 +110,8 @@ export async function browser({ width = 1280, height = 720 } = {}) {
       await s('Emulation.setFocusEmulationEnabled', { enabled: true });
       await s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
       await s('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_LOCK });
+      if (before) await s('Page.addScriptToEvaluateOnNewDocument', { source: before });
+      if (block.length) await s('Network.enable'), await s('Network.setBlockedURLs', { urls: block });
       await s('Page.navigate', { url: address });
       const run = async (expression) => {
         const r = await s('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });

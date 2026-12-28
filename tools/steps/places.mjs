@@ -1,4 +1,5 @@
 // İşyerleri: Overture + OSM; ad temizliği, tür, marka, adresle konum düzeltme, yineleme birleştirme.
+import { kaldirilan } from '../lib/kaldirilan.mjs';
 import { toX, toZ, r1, inBox, inPlay, BOUNDS, Grid, bbox, segDist, zoneAt } from '../lib/geo.mjs';
 import { cleanName, fold, learn, brandOf, isBank, parseAddr, streetKey, lev } from '../lib/text.mjs';
 
@@ -68,8 +69,8 @@ export function loadPlaces(raw, roads, over) {
     // AllThePlaces kayıtlarında ad şube/mahalle adıdır, gerçek ad markadadır
     if (e.f.properties.sources?.some(s => s.dataset === 'AllThePlaces') && e.f.properties.brand?.names?.primary) rawName = e.f.properties.brand.names.primary;
     if (e.tax === 'bank_or_credit_union' && isBank(brandOf(rawName))) rawName = brandOf(rawName);
-    if (over.renames[f0]) rawName = over.renames[f0];
-    const f = rawName === e.raw ? f0 : fold(rawName), brand = brandOf(rawName), name = over.renames[f0] || cleanName(rawName), nf = fold(name);
+    if (over.renames[f0]) rawName = over.renames[f0]; const cikan = kaldirilan(over.kaldirilan, rawName, x, z) ?? kaldirilan(over.kaldirilan, e.raw, x, z); if (cikan) { rawName = cikan.yerine; bump('kaldirilan'); }
+    const f = rawName === e.raw ? f0 : fold(rawName), brand = brandOf(rawName), name = cikan?.yerine || over.renames[f0] || cleanName(rawName), nf = fold(name);
     if (over.dropPlaces.some(r => new RegExp(r).test(f0))) { bump('elle'); continue; }
     if (/\batm\b/.test(f) || e.tax === 'atm' || (brand && /sube/.test(f) && !isBank(brand))) { bump('atm'); continue; }
     if (nf.length < 3 || !/\p{L}/u.test(name)) { bump('adsiz'); continue; }
@@ -90,6 +91,7 @@ export function loadPlaces(raw, roads, over) {
     const nm = t.name || t.brand || (t.amenity === 'fuel' && t.operator && t.operator !== 'hasanaga' ? t.operator : ''); if (!nm) continue;
     const a = t['addr:street'] ? parseAddr(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) : null; add(cleanName(nm), n.x, n.z, 1.2, { pharmacy: 'pharmacy', hotel: 'hotel', fuel: 'gas_station', restaurant: 'restaurant', cafe: 'cafe' }[t.amenity || t.tourism] || 'supermarket', a, 'osm');
   }
+  for (const p of list) if (p.src === 'osm') { const k = kaldirilan(over.kaldirilan, p.name, p.x, p.z); if (k) { p.name = k.yerine; p.key = keyOf(k.yerine); } }
   for (const o of over.addPlaces || []) list.push({ ...o, conf: 1.3, src: 'elle', key: keyOf(o.name) });
   { const n = list.length; for (let i = n - 1; i >= 0; i--) if (!inPlay(list[i].x, list[i].z)) { list.splice(i, 1); bump('oyun-disi'); } }
   // yinelenenleri birleştir (yazım farkı, büyük/küçük harf, OSM/Overture)
