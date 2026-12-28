@@ -1,4 +1,5 @@
 import type { WorldData } from '@shared/world';
+import { TEL } from '../../telefon/butce';
 import { clamp, lerp, smooth } from '../math';
 import type { CarSpec } from '../specs';
 import { Ambience } from './ambience';
@@ -263,7 +264,7 @@ export class Stage {
     glide(this.cabin.frequency, shut === 1 ? 1900 : 20000, t, 0.12);
     this.street.update(step, heard);
     this.around.update(step, this.hour);
-    if (t > this.sweepAt) (this.sweepAt = t + 20), this.bank.sweep((n) => this.around.on.includes(n));
+    if (t > this.sweepAt) (this.sweepAt = t + (TEL.sesAz ? 4 : 20)), this.bank.sweep((n) => this.around.on.includes(n));
   }
 }
 

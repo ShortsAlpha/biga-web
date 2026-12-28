@@ -339,7 +339,7 @@
             "at": 40.23191,
             "binalar": [
               {"kat": 5, "duvar": "#d6a836", "kaplama": "plaster", "dukkan": ["Konya Pide {pide} [beyaz, kırmızı]"]},
-              {"kat": 5, "duvar": "#eeece6", "kaplama": "plaster", "dukkan": ["Berk Aydınlatma {elektrik} [kahverengi]"]},
+              {"kat": 5, "duvar": "#eeece6", "kaplama": "plaster", "dukkan": ["AYDINLATMA {elektrik} [kahverengi]"]},
               {"dukkan": ["Yörükoğlu Spot {magaza} [sarı, siyah]"]},
               {"kaplama": "stone", "dukkan": ["Bozkurtlar Mobilya {mobilya} [kahverengi, kırmızı]"]}
             ]
@@ -1026,6 +1026,11 @@
     {"label": "Devlet Hastanesi", "x": 1837, "z": -1439},
     {"label": "Köy otobüsleri", "x": 168, "z": -185, "lookX": 160, "lookZ": -215},
     {"label": "Şehir Parkı", "at": "w1305535352", "lookDz": -30}
+  ],
+  "_kaldirilan": "Sahibinin isteğiyle oyundan çıkan işletmeler; ad değil izi yazılır (tools/lib/kaldirilan.mjs). x, z, r içinde bu adı hiçbir kaynak geri getiremez, yerine `yerine` yazılır.",
+  "kaldirilan": [
+    {"iz": "f7ae3e744bf2e3ab48cf", "x": -347, "z": -541, "r": 300, "yerine": "AYDINLATMA"},
+    {"iz": "b538c987b3b06f861b91", "x": -347, "z": -541, "r": 300, "yerine": "UNLU MAMÜLLER"}
   ],
   "dropPlaces": [
     "^saglik lokali$", "^ekmek arasi$",

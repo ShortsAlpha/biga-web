@@ -26,7 +26,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   let n = 0;
   const lane = lanes(data);
   const field = fields(data);
-  const driven = swept(way.loops ?? []);
+  const driven = await swept(way.loops ?? [], tick);
   const put = (kind: Kind, color: string, x: number, z: number, yaw: number, gap = 0.4, sure = false, own?: string) => {
     const id = own ?? `p${n++}`;
     if (!border.contains(x, z, 6)) return false;
@@ -242,11 +242,12 @@ interface Place { x: number; z: number; yaw: number }
 /** Half a bus and some air: so far from the line of the traffic nothing is parked. */
 const BESIDE = 1.35;
 /** Does traffic drive past closer than `m`? */
-function swept(loops: Loop[]): (x: number, z: number, m: number) => boolean {
+async function swept(loops: Loop[], tick: () => Promise<void> | undefined): Promise<(x: number, z: number, m: number) => boolean> {
   const S = 4;
   const grid = new Map<number, number[]>();
   const seen = new Set<number>();
   for (const l of loops) for (let i = 1; i < l.x.length; i++) {
+    if (i % 250 === 1) await tick();
     const [ax, az, bx, bz] = [l.x[i - 1]!, l.z[i - 1]!, l.x[i]!, l.z[i]!];
     const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
     for (let k = 0; k < steps; k++) {

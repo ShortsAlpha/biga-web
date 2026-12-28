@@ -48,7 +48,7 @@ export interface World {
 export interface Chair { x: number; y: number; z: number; yaw: number; /** Where one stands after getting up; else where one came from. */ out?: readonly [number, number]; kind?: string }
 export interface Slot { kind: string; x: number; z: number; yaw: number }
 export interface Push { x: number; z: number; hit: boolean; nx: number; nz: number }
-export interface WorldOptions { scene: THREE.Scene; renderer: THREE.WebGLRenderer; quality: Quality; /** false: shaders are waited for by the caller (Game.load). */ link?: boolean; onProgress?: (p: number, text?: string) => void; /** As soon as the town's data is there, long before the town itself. */ onData?: (d: WorldData) => void }
+export interface WorldOptions { scene: THREE.Scene; renderer: THREE.WebGLRenderer; quality: Quality; /** false: shaders are waited for by the caller (Game.load). */ link?: boolean; onProgress?: (p: number, text?: string) => void; /** As soon as the town's data is there, long before the town itself. */ onData?: (d: WorldData) => void; /** Where the player will probably begin: built first, and nothing else beside it. Without it the first spawn of the map. */ start?: { x: number; z: number } }
 export type CreateWorld = (o: WorldOptions) => Promise<World>;
 
 /** What physics needs of it. */

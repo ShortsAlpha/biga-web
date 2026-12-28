@@ -6,6 +6,7 @@ import { Avatar } from './avatar';
 import { CrowdMesh } from './crowdMesh';
 import { AnimalMesh, dot as speck } from './hayvan/cizim';
 import { NpcMesh } from './npc/body';
+import { TEL } from '../telefon/butce';
 
 /**
  * One figure of every sort: player, passer-by, person with a place, animal, and a head as the two in the shop have it, which
@@ -21,7 +22,8 @@ export function actors(soft = true): THREE.Group {
     for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]] as const) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
     return g;
   };
-  const player = new Avatar('Biga', '#1f6fd6');
+  // Only the shader counts here; the full body takes a phone seconds.
+  const player = new Avatar('Biga', '#1f6fd6', false, undefined, undefined, TEL.on ? 0 : 2);
   litInside(player.material);
   const bones = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
   for (const m of [new CrowdMesh(1, false, dot()).mesh, new NpcMesh(1, dot(), bones).mesh, new AnimalMesh('kedi', speck(), 1, bones).mesh]) {

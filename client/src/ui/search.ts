@@ -1,5 +1,5 @@
 import type { WorldData } from '@shared/world';
-import { QUARTERS, SIGHTS } from './names';
+import { QUARTERS, SIGHTS, saidName } from './names';
 
 /** Without capitals, dots and tails: "Şirintepe", "sirintepe" and "SİRİNTEPE" are the same. */
 export const fold = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -25,7 +25,7 @@ export const CATS: Record<string, string> = {
  */
 const NICKNAMES: [string, string][] = [
   ['garaj terminal otobus terminali', 'Otogar'], ['koy garaji minibus garaji koy minibusleri', 'Köy Otobüsleri'], ['hastane acil devlet hastanesi', 'Devlet Hastanesi'], ['stat stad mac', 'Stadyum'],
-  ['park cocuk parki', 'Şehir Parkı'], ['pazar sali pazari', 'Kapalı Pazar Yeri'], ['merkez carsi ici', 'Çarşı Camii'], ['tso ticaret odasi', 'Biga Ticaret ve Sanayi Odası'], ['adliye mahkeme', 'Biga Adalet Sarayı'], ['avm alisveris merkezi', 'Pakt Plus AVM'],
+  ['park cocuk parki', 'Şehir Parkı'], ['pazar sali pazari', 'Kapalı Pazar Yeri'], ['merkez carsi ici', 'Çarşı'], ['cumhuriyet kaymakamlik onu', 'Hükümet Meydanı'], ['tso ticaret odasi', 'Biga Ticaret ve Sanayi Odası'], ['adliye mahkeme', 'Biga Adalet Sarayı'], ['avm alisveris merkezi', 'Pakt Plus AVM'],
 ];
 /** Written on doors whose real name nobody knows yet; they come last. */
 const PLAIN = new Set(['magaza', 'kafe', 'nalbur', 'oto', 'market', 'tarim market', 'lokanta', 'kiraathane', 'mobilya', 'giyim', 'pide salonu', 'elektrik', 'zuccaciye', 'perde', 'bufe', 'dukkan', 'ofis', 'kuafor', 'berber', 'eczane', 'firin', 'cami']);
@@ -62,7 +62,8 @@ export function indexOf(d: WorldData): Index {
   // The small towns of the tests have no quarters.
   if (d.meta) {
     for (const [name, x, z] of QUARTERS) add(name, 'Mahalle', x, z, 0);
-    for (const [name, x, z] of SIGHTS) add(name, 'Bilinen yer', x, z, 0);
+    // Not a word on the map, where Kapalı Çarşı stands beside it; but the first thing somebody types.
+    for (const [name, x, z] of [['Çarşı', 60, 72] as const, ...SIGHTS]) add(name, 'Bilinen yer', x, z, 0);
   }
   // The longest piece stands for the street.
   const streets = d.roads.filter((q) => q.name).sort((a, b) => b.p.length - a.p.length);
@@ -70,7 +71,7 @@ export function indexOf(d: WorldData): Index {
     const i = (r.p.length >> 2) * 2;
     add(r.name!, /cadde/i.test(r.name!) ? 'Cadde' : /yolu$/i.test(r.name!) ? 'Yol' : /köprü/i.test(r.name!) ? 'Köprü' : 'Sokak', r.p[i]!, r.p[i + 1]!, 0);
   }
-  for (const a of d.areas) if (a.name) add(a.name, a.kind === 'park' ? 'Park' : a.kind === 'plaza' ? 'Meydan' : 'Yer', middle(a.p).x, middle(a.p).z, 0);
+  for (const a of d.areas) if (a.name) add(saidName(a.name), a.kind === 'park' ? 'Park' : a.kind === 'plaza' ? 'Meydan' : 'Yer', middle(a.p).x, middle(a.p).z, 0);
   // The map has many a shop two or three times. One stays for each street: the one with a sign of its own and the widest front.
   // Shops without any front cannot be seen, so nobody is sent there; a school or a mosque needs none.
   const front = new Map<number, number>();

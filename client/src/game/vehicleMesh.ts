@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TEL } from '../telefon/butce';
 import { toward } from './math';
 import { buildCar, buildWheel, type CarModel } from './models/carbody';
 import { CLOCK, shellMaterial } from './models/shell';
@@ -183,6 +184,7 @@ export class VehicleMesh {
   }
   /** Asks for a better model the first time one is needed; the middle one always comes first, it casts the shadows of the others. */
   private want(kind: CarKind, level: Level, near = 1000): void {
+    level = Math.min(level, TEL.arac) as Level;
     for (let l = 1; l <= level; l++) {
       const key = kind + l;
       if (this.asked.has(key)) {

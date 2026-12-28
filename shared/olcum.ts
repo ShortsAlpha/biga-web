@@ -6,7 +6,7 @@ import { BUILD, KINDS, type Kind } from './protocol';
 
 export const CIHAZLAR = ['telefon', 'bilgisayar'] as const;
 export const TARAYICILAR = ['instagram', 'facebook', 'tiktok', 'whatsapp', 'uygulama', 'safari', 'chrome', 'firefox', 'edge', 'samsung', 'opera', 'diger'] as const;
-export const KALITELER = ['dusuk', 'orta', 'yuksek', 'telefon-1', 'telefon-2', 'telefon-3'] as const;
+export const KALITELER = ['dusuk', 'orta', 'yuksek', 'telefon-1', 'telefon-2', 'telefon-3', 'telefon-0'] as const;
 /** Upper ends of the steps; the last step has none. Seconds of loading, seconds in the town, pictures a second. */
 export const YUKLEME = [5, 10, 20, 40] as const;
 export const SURE = [60, 180, 600, 1800] as const;
@@ -37,7 +37,6 @@ export interface Gitti extends Ortak {
   yer: string[];
   arac: Kind[];
   foto: number;
-  esek: boolean;
   hata: string[];
 }
 export type Ziyaret = Geldi | Gitti;
@@ -92,7 +91,7 @@ export function ziyaretOku(raw: string): Ziyaret | null {
   if (typeof m.v !== 'string' || !BUILD.test(m.v) || !CIHAZLAR.includes(m.c as Cihaz) || !TARAYICILAR.includes(m.b as Tarayici)) return null;
   const o: Ortak = { v: m.v, c: m.c as Cihaz, b: m.b as Tarayici };
   if (m.t === 'geldi') return isStep(m.y, YUKLEME) && KALITELER.includes(m.k as Kalite) ? { t: 'geldi', ...o, y: m.y, k: m.k as Kalite } : null;
-  if (m.t !== 'gitti' || typeof m.h !== 'boolean' || typeof m.esek !== 'boolean') return null;
+  if (m.t !== 'gitti' || typeof m.h !== 'boolean') return null;
   if (!isStep(m.s, SURE, -1) || !isStep(m.f, KARE, -1) || !Number.isInteger(m.foto) || (m.foto as number) < 0 || (m.foto as number) > EN_COK.foto) return null;
   const ara = names(m.ara, EN_COK.ara, temizAd);
   const yok = names(m.yok, EN_COK.yok, temizArama);
@@ -100,6 +99,6 @@ export function ziyaretOku(raw: string): Ziyaret | null {
   const hata = names(m.hata, EN_COK.hata, temizHata);
   if (!ara || !yok || !yer || !hata || !Array.isArray(m.arac) || m.arac.length > EN_COK.arac || !m.arac.every((k) => KINDS.includes(k as Kind))) return null;
   // Whoever was never in the town has not done anything there.
-  if (!m.h && (m.s !== -1 || m.f !== -1 || m.foto || m.esek || yer.length || m.arac.length)) return null;
-  return { t: 'gitti', ...o, h: m.h, s: m.s, f: m.f, ara, yok, yer, arac: [...new Set(m.arac as Kind[])], foto: m.foto as number, esek: m.esek, hata };
+  if (!m.h && (m.s !== -1 || m.f !== -1 || m.foto || yer.length || m.arac.length)) return null;
+  return { t: 'gitti', ...o, h: m.h, s: m.s, f: m.f, ara, yok, yer, arac: [...new Set(m.arac as Kind[])], foto: m.foto as number, hata };
 }

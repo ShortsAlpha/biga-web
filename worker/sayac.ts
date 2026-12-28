@@ -7,17 +7,17 @@ import { LOCAL } from './ag';
 import { Olcum } from './olcum';
 import { HOUR, Sinir } from './sinir';
 
-/** Visits and found donkeys that one address may add in an hour; a school or a mobile network is one address. */
+/** Visits that one address may add in an hour; a school or a mobile network is one address. */
 const VISITS = 150;
-const DONKEYS = 40;
-export interface Sayilar { toplam: number; esek: number }
+export interface Sayilar { toplam: number }
 
 /**
- * Two numbers for the start screen: visits so far, and how many have found the donkey. Behind them, for the owner's page, what is
+ * The number on the start screen: visits so far. Behind it, for the owner's page, what is
  * counted per day (olcum.ts) and who else tried to get into that page (admin.ts). Nothing about any visitor.
  */
 export class Sayac extends DurableObject<Env> {
-  private n: Sayilar = { toplam: 0, esek: 0 };
+  /** What lies in the storage may hold numbers of earlier versions, too; they are carried along untouched. */
+  private n: Sayilar = { toplam: 0 };
   private sinir = new Sinir([], '');
   private readonly sayim: Olcum;
   private deneme = new Denemeler();
@@ -35,22 +35,16 @@ export class Sayac extends DurableObject<Env> {
   }
 
   sayilar(): Sayilar {
-    return this.n;
+    return { toplam: this.n.toplam };
   }
   /** One message of a visit. False: too many from there. */
   async ziyaret(net: string, z: Ziyaret): Promise<boolean> {
     const now = Date.now();
     if (!this.sayim.izin(net, now, net === LOCAL ? 20 : 1)) return false;
     await this.sayim.say(z, now);
-    if (z.t === 'geldi' && (await this.may('ziyaret', net, VISITS))) await this.add('toplam');
+    if (z.t === 'geldi' && (await this.may('ziyaret', net, VISITS))) await this.add();
     else await this.uyan();
     return true;
-  }
-  /** Beyond the limit he gets his card all the same, but is not counted. */
-  async esekBulundu(net: string): Promise<{ sira: number; toplam: number }> {
-    if (await this.may('esek', net, DONKEYS)) await this.add('esek');
-    const n = Math.max(1, this.n.esek);
-    return { sira: n, toplam: n };
   }
 
   // ---------------------------------------------------------------- for the owner; worker/admin.ts checks who asks
@@ -85,8 +79,8 @@ export class Sayac extends DurableObject<Env> {
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + HOUR);
   }
 
-  private async add(what: keyof Sayilar): Promise<void> {
-    this.n = { ...this.n, [what]: this.n[what] + 1 };
+  private async add(): Promise<void> {
+    this.n = { ...this.n, toplam: this.n.toplam + 1 };
     await this.ctx.storage.put({ sayac: this.n, sinir: this.sinir.kept });
     const at = await this.ctx.storage.getAlarm();
     // The digests of addresses have to go after an hour, also if the next cleaning was planned for tomorrow.

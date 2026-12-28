@@ -8,6 +8,7 @@ import sdfUrl from './font/sdf.png?url';
 import { LAYER_COUNT, SURFACE_COUNT } from './layers';
 import { makeMaterial, type Kind, type Shared } from './material';
 import { files, filesFrom } from '../../files';
+import { Missing, take } from '../../yukle';
 import { Pieces } from '../parcali';
 import { Horizon } from '../ufuk';
 import { CELL, frameOf } from './hazir';
@@ -45,7 +46,7 @@ const spawn = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 
 function paintTextures(renderer: THREE.WebGLRenderer, quality: Quality, onP: (p: number) => void) {
   const size = TEL.on ? TEL.bina : RANGE[quality].tex, aniso = Math.min(quality === 'dusuk' ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
   return new Promise<[THREE.DataArrayTexture, THREE.DataArrayTexture]>((res, rej) => {
-    const ws = Array.from({ length: Math.min(TEL.on ? 2 : 4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1)) }, spawn), n = LAYER_COUNT, stop = () => { for (const w of ws) w.terminate(); }, buf = new Uint8Array(size * size * 4 * n), rel = new Uint8Array(size * size * 2 * SURFACE_COUNT); let got = 0;
+    const ws = Array.from({ length: TEL.on ? TEL.isci : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1)) }, spawn), n = LAYER_COUNT, stop = () => { for (const w of ws) w.terminate(); }, buf = new Uint8Array(size * size * 4 * n), rel = new Uint8Array(size * size * 2 * SURFACE_COUNT); let got = 0;
     for (const w of ws) w.onerror = (e) => { stop(); rej(new Error(`doku işçisi: ${e.message}`)); };
     for (const w of ws) w.onmessage = (e: MessageEvent<Res>) => {
       const m = e.data; if (m.t !== 'tex') return; buf.set(m.data, m.i * size * size * 4); if (m.relief) rel.set(m.relief, m.i * size * size * 2); onP(++got / n); if (got < n) return; stop();
@@ -65,7 +66,7 @@ export function startBuildings(o: { renderer: THREE.WebGLRenderer; quality: Qual
   const answer = (w: Worker) => new Promise<Hazir | null>((ok) => { w.onmessage = (m: MessageEvent<Res>) => ok(m.data.t === 'ready' ? m.data : null); w.onerror = () => ok(null); w.postMessage({ t: 'hazir', file: `${filesFrom('hazir')}bina.bin`, world: `${filesFrom('world')}world.json`, thin: TEL.on } satisfies Req); });
   // Geliştirirken kaynak her an değişir, orada hep hesaplanır; cephe fotoğrafı kat sayısını değiştirir, dosya onu bilmez
   const ready = import.meta.env.PROD ? timed('bina hazırlığı', photos.then(async (p) => { if (p.any) return null; if (TEL.on) return answer(workers[0]); const [a, b] = await Promise.all(workers.map(answer)); return a && b ? a : null; })) : Promise.resolve(null);
-  const e: EarlyBuildings = { sh, sdf: new THREE.TextureLoader().loadAsync(sdfUrl), pbr, mats, seeds, photos, workers, ready, onTex: () => {}, tex: timed('bina dokuları', paintTextures(renderer, quality, (p) => e.onTex(p))) };
+  const e: EarlyBuildings = { sh, sdf: take(sdfUrl).then((r) => { if (!r.ok) throw new Missing(sdfUrl); return r.blob(); }).then(async (b) => { const u = URL.createObjectURL(b); try { return await new THREE.TextureLoader().loadAsync(u); } finally { URL.revokeObjectURL(u); } }), pbr, mats, seeds, photos, workers, ready, onTex: () => {}, tex: timed('bina dokuları', paintTextures(renderer, quality, (p) => e.onTex(p))) };
   for (const p of [e.tex, e.sdf, e.seeds]) p.catch(() => {}); return e;
 }
 
@@ -175,9 +176,9 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
   /** Telefon: yalnız göze yakın uzak parçalar durur, geride kalan bırakılır; haritada hepsi gelir. */
   const follow = (): void => {
     const gap = (p: Part) => { const to = (q: { x: number; z: number }) => Math.hypot(Math.max(p.x - q.x, 0, q.x - p.x - FAR), Math.max(p.z - q.z, 0, q.z - p.z - FAR)); return goal ? Math.min(to(eye), to(goal)) : to(eye); };
-    const reach = high ? Infinity : TEL.uzakBina, coming = parts.filter((p) => p.state === 1).length, wait = parts.filter((p) => !p.state && gap(p) < reach).sort((a, b) => gap(a) - gap(b))[0];
+    const reach = TEL.uzakBina, /* never the whole town, from the air either */ coming = parts.filter((p) => p.state === 1).length, wait = parts.filter((p) => !p.state && gap(p) < reach).sort((a, b) => gap(a) - gap(b))[0];
     if (wait && coming < 2) { wait.state = 1; void bring(wait); }
-    if (!high) for (const p of parts) if (p.state === 2 && gap(p) > reach * 1.35) { p.state = 0; if (!p.m) continue; const i = fars.findIndex((f) => f.m === p.m); if (i >= 0) fars.splice(i, 1); p.m.geometry.dispose(); made.delete(p.m); p.m.removeFromParent(); p.m = null; stale = true; }
+    for (const p of parts) if (p.state === 2 && gap(p) > reach * 1.35) { p.state = 0; if (!p.m) continue; const i = fars.findIndex((f) => f.m === p.m); if (i >= 0) fars.splice(i, 1); p.m.geometry.dispose(); made.delete(p.m); p.m.removeFromParent(); p.m = null; stale = true; }
   };
   // Uzak parçalar merkezden dışa kurulur; giriş yalnız merkezdekileri bekler, kalanı oyun açıkken gelir
   const parts = [...farLists].map(([k, list]): Part => ({ list, state: 0, m: null, x: (k % 1000) * FAR + B.minX, z: Math.floor(k / 1000) * FAR + B.minZ, d: Math.hypot(((k % 1000) + 0.5) * FAR + B.minX, (Math.floor(k / 1000) + 0.5) * FAR + B.minZ) })).sort((p, q) => p.d - q.d), first = Math.max(1, parts.filter((p) => p.d < (TEL.on ? 600 : 1000)).length); let next = 0, done = 0;

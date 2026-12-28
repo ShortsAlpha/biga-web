@@ -77,7 +77,7 @@ h1, h2, h3, p { margin: 0; }
 /* Direction signs: white, the way they point to is the one that is lit. */
 .plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 8px; }
 .plates .plate { margin: 0; position: relative; display: block; cursor: pointer; max-width: none; min-height: 44px; padding: 0; border: 0; background: var(--white); color: var(--blue); clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%); border-radius: 6px 0 0 6px; box-shadow: none; font-size: 20px; text-align: left; order: 0; width: auto; }
-.plates .plate span { display: block; padding: 11px 20px 9px 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plates .plate span { display: grid; align-content: center; height: 100%; min-height: 44px; padding: 6px 18px 3px 13px; overflow: hidden; line-height: 0.95; text-wrap: balance; }
 .plates .plate:hover { background: #d9e6f7; }
 .plates .plate:active { background: var(--amber); color: #241700; }
 .plates .plate:focus-visible { outline: none; background: linear-gradient(var(--amber), var(--amber)) 0 100% / 100% 5px no-repeat var(--white); }
@@ -340,7 +340,7 @@ h1, h2, h3, p { margin: 0; }
   .gate h2 { font-size: 29px; }
   .plates { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .plates .plate { font-size: 17px; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%); }
-  .plates .plate span { padding: 13px 10px 9px 9px; }
+  .plates .plate span { padding: 6px 12px 3px 9px; }
   .feed { top: 7px; bottom: auto; }
   .loadline { max-width: none; white-space: nowrap; }
   .dot { width: 28px; height: 28px; }
@@ -349,6 +349,10 @@ h1, h2, h3, p { margin: 0; }
   .shade { padding: 8px; }
   .people { top: 58px; }
   .window { padding: 22px 20px 22px; }
+}
+@media (max-width: 350px) {
+  .plates .plate { font-size: 14.5px; }
+  .plates .plate span { padding: 6px 10px 3px 7px; }
 }
 @keyframes up { from { opacity: 0; transform: translateY(24px); } }
 @media (max-height: 800px) and (min-width: 861px) {
@@ -429,7 +433,6 @@ body.shooting { background: #10151b; }
 .tip.card button { min-height: 42px; padding: 10px 14px 7px; border: 0; border-radius: 8px; background: #e4ecf6; font-size: 15px; font-weight: 650; }
 .tip.card .go { background: var(--amber); }
 .tip.card .shut { position: absolute; right: 8px; top: 8px; min-height: 0; width: 36px; height: 36px; padding: 0; border-radius: 50%; }
-.donkey { justify-self: center; width: min(230px, 70%); padding: 18px 22px; border-radius: 14px; background: var(--white); fill: var(--tar); }
 
 /* --- about --- */
 .about { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 24px 32px; user-select: text; -webkit-user-select: text; }

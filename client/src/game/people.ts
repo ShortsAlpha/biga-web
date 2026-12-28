@@ -96,6 +96,7 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
   const grid = new Map<number, Stroller[]>();
   const p = { x: 0, z: 0, dx: 0, dz: 0 };
   for (const s of strollers) {
+    await tick();
     const keys = new Set<number>();
     for (let d = 0; d <= s.len; d += 12) if (along(s.line, d, p) || true) keys.add(square(p.x, p.z));
     for (const k of keys) (grid.get(k) ?? grid.set(k, []).get(k)!).push(s);

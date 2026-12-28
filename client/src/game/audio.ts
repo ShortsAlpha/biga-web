@@ -30,6 +30,8 @@ export class Sound {
   private quiet = 0;
   private tame = true;
   private clock: (() => number) | null = null;
+  /** Recordings are unpacked only after this; phones wait until one is in the street. */
+  after: Promise<void> = Promise.resolve();
 
   /** Browsers allow sound only after a click or key. */
   start(): void {
@@ -48,7 +50,7 @@ export class Sound {
     stage.wild = !this.tame;
     if (this.world) stage.town(this.world.data, this.world.slots);
     // Without recordings the game stays playable, only silent.
-    stage.bank.load().then(() => (TEL.sesAz ? undefined : stage.bank.rest())).catch((e: unknown) => console.warn('Sesler yüklenemedi', e));
+    this.after.then(() => stage.bank.load()).then(() => (TEL.sesAz ? undefined : stage.bank.rest())).catch((e: unknown) => console.warn('Sesler yüklenemedi', e));
     // Whoever hides the page wants silence, on the entry screen too.
     document.addEventListener('visibilitychange', () => (document.hidden ? this.mute() : this.start()));
   }

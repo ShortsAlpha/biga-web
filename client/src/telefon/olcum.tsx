@@ -7,7 +7,7 @@ import { TEL } from './butce';
 import { oku, uygulama } from './cihaz';
 import { enBuyukler, kartBellegi, saymayaBasla } from './glSayac';
 import { BASAMAK } from './yonetici';
-import { cokmeler } from './bekci';
+import { dokum as karaKutu, olumler } from './kutu';
 
 /**
  * Gerçek telefonda ölçmek için: adrese `?olcum=1` eklenince (ya da ayarlarda saate beş kez dokununca) köşede sayılar durur, tek
@@ -26,7 +26,15 @@ const not = (t: string) => {
   hatalar.push(`${sn()} sn ${s}`);
   if (hatalar.length > 25) hatalar.shift();
 };
-const yaz = (a: unknown[]) => a.map((x) => (x instanceof Error ? `${x.name}: ${x.message}` : typeof x === 'object' ? JSON.stringify(x)?.slice(0, 160) : String(x))).join(' ');
+/** Uygulama içi tarayıcıların betikleri konsola yazıya dönmeyen nesneler de verir; yazamamak kimseyi durdurmaz. */
+const yazi = (x: unknown): string => {
+  try {
+    return x instanceof Error ? `${x.name}: ${x.message}` : typeof x === 'object' ? (JSON.stringify(x)?.slice(0, 160) ?? '') : String(x);
+  } catch {
+    return '(nesne)';
+  }
+};
+const yaz = (a: unknown[]) => a.map(yazi).join(' ');
 
 /** Oyundan önce: hatalar ve ayrılan bellek baştan sayılır. */
 export function dinle(): void {
@@ -114,7 +122,7 @@ export class Olcum {
       `\nCİHAZ\n${c.ua}`,
       `${uygulama(c.ua) || 'tarayıcı'} · ekran ${c.kisa}×${c.uzun} @${c.oran} · pencere ${innerWidth}×${innerHeight} · görünen ${v ? `${Math.round(v.width)}×${Math.round(v.height)}` : '-'} · çentik ${centik} · klavye ${st.getPropertyValue('--klavye').trim()}`,
       `kart ${c.kart || '-'} · hız ${TEL.hiz} · çekirdek ${c.cekirdek} · bellek ${c.bellek ?? '-'} GB${m ? ` · betik ${mb(m.usedJSHeapSize)}` : ''}`,
-      `en kısa kare ${this.en < 1e8 ? this.en.toFixed(1) : '-'} ms (33 ise düşük güç kipi) · çökme ${cokmeler()} · görüntü kopması ${kopma}`,
+      `en kısa kare ${this.en < 1e8 ? this.en.toFixed(1) : '-'} ms (33 ise düşük güç kipi) · yarıda kalma ${olumler()} · görüntü kopması ${kopma}`,
       `sınırlar: doku ${p(gl.MAX_TEXTURE_SIZE)}, katman ${p(gl.MAX_ARRAY_TEXTURE_LAYERS)}, birim ${p(gl.MAX_TEXTURE_IMAGE_UNITS)}/${p(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)}, varying ${p(gl.MAX_VARYING_VECTORS)}, uniform ${p(gl.MAX_VERTEX_UNIFORM_VECTORS)}/${p(gl.MAX_FRAGMENT_UNIFORM_VECTORS)}`,
       `ekler: ${(gl.getSupportedExtensions() ?? []).filter((x) => /multi_draw|compress|color_buffer|aniso|parallel|float/i.test(x)).map((x) => x.replace(/^(WEBGL|EXT|OES|KHR)_/, '')).join(', ')}`,
       `\nAYAR kademe ${TEL.kademe}, basamak ${d.b}${pay ? ` (${JSON.stringify(pay)})` : ''}, ${TEL.piksel} Mp, kenar ${TEL.aa ? 'yumuşak' : 'düz'}, doku ${TEL.doku}, istek ${ui.settings.value.telefon}${ui.settings.value.kare30 ? ', 30 kare' : ''}`,
@@ -129,6 +137,7 @@ export class Olcum {
       `\nHER 10 SANİYE\n${this.satirlar.join('\n') || '-'}`,
       `\nOLAYLAR\n${dokum.join('\n') || '-'}`,
       `\nHATALAR\n${hatalar.join('\n') || 'yok'}`,
+      `\n${karaKutu()}`,
     ].join('\n');
   }
 }

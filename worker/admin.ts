@@ -54,14 +54,17 @@ function parca(s: string): Record<string, unknown> | null {
   }
 }
 
-/** Clerk's public keys, asked for once an hour, and once more when a token names a key that is not among them. */
+/**
+ * Clerk's public keys, asked for once an hour, and once more when a token names a key that is not among them. Workers know no
+ * `redirect: 'error'`; with `manual` a redirect is an answer that is not ok, and is refused as well.
+ */
 export class Anahtarlar {
   private readonly keys = new Map<string, CryptoKey>();
   private host = '';
   private at = -Infinity;
   private asked = -Infinity;
   private going: Promise<void> | null = null;
-  constructor(private readonly get: (url: string) => Promise<Response> = (url) => fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'error' })) {}
+  constructor(private readonly get: (url: string) => Promise<Response> = (url) => fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'manual' })) {}
 
   async find(host: string, kid: string, now: number): Promise<CryptoKey | null> {
     if (host !== this.host) (this.keys.clear(), (this.host = host), (this.at = this.asked = -Infinity));

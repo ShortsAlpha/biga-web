@@ -5,6 +5,7 @@ import type { Game } from '../game/game';
 import { Window, metres } from '../ui/bits';
 import { sendHere } from '../ui/send';
 import * as ui from '../ui/state';
+import { part } from '../yukle';
 import { TEL } from './butce';
 import { Parmaklar, YARICAP, type Yer } from './parmak';
 import { Im } from './simge';
@@ -17,7 +18,7 @@ const KENAR = YARICAP + 14, DIREKSIYON = 82;
 /** Oyunun üstündeki eller: solda çubuk, sağda bakış, düğmeler. Klavye ya da fare kullanılınca çekilir, dokununca geri gelir. */
 export function Dokunmatik({ game }: { game: Game }) {
   const [menu, setMenu] = useState(false);
-  const acik = ui.dokunma.value && ui.panel.value === 'yok' && !ui.air.value && !menu;
+  const acik = ui.dokunma.value && ui.panel.value === 'yok' && !ui.air.value && !ui.perde.value && !menu;
   useEffect(() => izle(), []);
   if (!ui.dokunma.value) return null;
   return (
@@ -198,7 +199,7 @@ export function isim(t: string): string {
 /** Beş kez dokununca ölçüm penceresi açılır; adresi değiştirmek uygulama içi tarayıcıda zordur. */
 function Surum({ game }: { game: Game }) {
   const kez = useRef(0);
-  return <p class="quiet surum" onClick={() => ++kez.current >= 5 && ((kez.current = 0), void import('./olcum').then((m) => m.pencere(game)))}>Sürüm {__BUILD__}</p>;
+  return <p class="quiet surum" onClick={() => ++kez.current >= 5 && ((kez.current = 0), void part(() => import('./olcum')).then((m) => m.pencere(game)))}>Sürüm {__BUILD__}</p>;
 }
 
 /** Klavyede tuşu olan, ekranda yer kaplamaması gereken her şey. */

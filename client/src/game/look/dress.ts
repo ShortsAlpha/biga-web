@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Look } from '@shared/look';
 import { personMesh, type OwnPaint } from '../models/human';
+import { part } from '../../yukle';
 import { Line } from './line';
 import type { Sewn } from './sew';
 
@@ -15,7 +16,7 @@ const waiting = new Map<number, { code: Look; done: (s: Sewn | Promise<Sewn>) =>
 /** On the page, where a browser cannot do it aside. */
 const here = async (code: Look): Promise<Sewn> => {
   performance.mark('terzi-sayfada');
-  const { sew } = await import('./sew');
+  const { sew } = await part(() => import('./sew'));
   const { arrays, paint } = sew(code);
   return { arrays, colour: paint?.colour.canvas ?? null, normal: paint?.normal ?? null };
 };

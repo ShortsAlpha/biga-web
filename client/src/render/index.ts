@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TEL } from '../telefon/butce';
 import type { Quality } from '../world/types';
 import { StreetLight } from './env';
 import { ADAPT, AO, BLUR, DOWN, DOWN0, FINAL, LINEAR, QUAD, UP } from './glsl';
@@ -27,7 +28,8 @@ export interface View {
   /** The light streaks at speed (`yuksek`, `orta`); on unless the player switches them off. */
   motion(on: boolean): void;
   /** Links every program the scene needs, hidden things and shadows too, without stopping the page; kept when all are ready. */
-  warm(say?: (share: number) => void): Promise<void>;
+  /** `only`: nothing but these. */
+  warm(say?: (share: number) => void, only?: THREE.Object3D[]): Promise<void>;
   /** For measuring and for the test page. */
   timer: GpuTimer;
   tune: { ao: number; glow: number; show: number; env: boolean; probe: boolean; old: boolean; sky: number; hemi: number; mood: boolean; /** The photo mode is open: where nothing measures the picture (`dusuk`), dusk and night are exposed longer, as a camera would do. */ photo: boolean };
@@ -125,7 +127,7 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
 
   const self: View = {
     timer, tune,
-    warm(say) { scan(); return programs.warm(scene, camera, scene, say, true); },
+    warm(say, only) { scan(); return programs.warm(scene, camera, only ? ({ traverse: (f: (o: THREE.Object3D) => void) => only.forEach(f) } as unknown as THREE.Object3D) : scene, say, true); },
     render(dt, s) {
       timer.collect(); if (frame++ % 120 === 0) scan();
       night = s.night; const L = LEVEL[quality], exp = Math.abs(renderer.toneMappingExposure) || 1, auto = renderer.autoClear;
@@ -135,7 +137,7 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
       air.points.visible = soul && night < 0.6 && camera.matrixWorld.elements[13]! < 130; /* not in the picture from high above */ if (air.points.visible) { const w = sun as THREE.DirectionalLight | null; light.setRGB(0.22, 0.22, 0.23); if (w) { fog.copy(w.color).multiplyScalar(w.intensity * 0.17); light.add(fog); } air.update(dt, H, light); }
       const h = hemi as THREE.HemisphereLight | null, lit = h?.intensity ?? 0; if (h && L.post && mine && !tune.old) h.intensity = lit * tune.hemi; // the surroundings give most of the soft light now
       timer.time('ortam', () => surroundings(s.hour, night, dark));
-      if (tune.old) { VIEW[3] = 0; VIEW[12] = 0; VIEW[15] = 1; } if (!L.post || !main || tune.old) { renderer.setRenderTarget(null); renderer.toneMappingExposure = exp * (tune.old ? 1 : tune.photo ? (1 + 1.3 * dark) * (1 + 0.9 * mood.dusk) : (1 - 0.3 * dark) * (1 + 0.3 * mood.dusk)); timer.time('sahne', town); renderer.toneMappingExposure = exp; mood.restore(); return; }
+      if (tune.old) { VIEW[3] = 0; VIEW[12] = 0; VIEW[15] = 1; } if (!L.post || !main || tune.old) { renderer.setRenderTarget(null); renderer.toneMappingExposure = exp * (tune.old ? 1 : tune.photo ? (1 + 1.3 * dark) * (1 + 0.9 * mood.dusk) : TEL.on ? (1 + dark) * (1 + 0.75 * mood.dusk) /* a small screen, often outdoors, and nothing that adapts to the dark */ : (1 - 0.3 * dark) * (1 + 0.3 * mood.dusk)); timer.time('sahne', town); renderer.toneMappingExposure = exp; mood.restore(); return; }
       renderer.toneMappingExposure = -exp; renderer.setRenderTarget(main); timer.time('sahne', town); renderer.toneMappingExposure = exp; if (h) h.intensity = lit; mood.restore();
 
       renderer.autoClear = false; const n = camera.near, f = camera.far, ty = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom, F = mFinal.uniforms;

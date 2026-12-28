@@ -1,14 +1,20 @@
 import type { WorldData } from '@shared/world';
 import { Border, heart, playArea } from './border';
 import { buildLines } from './lines';
+import { readTraffic } from './prepared';
 import { buildTraffic, newPlan, trafficFor } from './traffic';
 
 /** Lays out all loops away from the main thread, while the town itself is still being built there. */
-export interface TrafficJob { url?: string; data?: WorldData; /** Posts at the stops of the minibuses; asks for their lines, once the first answer is there. */ signs?: { x: number; z: number }[] }
+export interface TrafficJob { /** The finished traffic (prepared.ts), to be unpacked here. */ file?: string; url?: string; data?: WorldData; /** Posts at the stops of the minibuses; asks for their lines, once the first answer is there. */ signs?: { x: number; z: number }[] }
 let town: { data: WorldData; allowed: (x: number, z: number) => boolean } | null = null;
 
 self.onmessage = async (e: MessageEvent<TrafficJob>) => {
   try {
+    if (e.data.file) {
+      const ready = await readTraffic(e.data.file);
+      self.postMessage({ ready }, { transfer: ready ? [...new Set([...ready.loops, ...ready.lines.loops].flatMap((l) => [l.t.buffer, l.x.buffer, l.z.buffer, l.v.buffer]))] as ArrayBuffer[] : [] });
+      return;
+    }
     if (e.data.signs) {
       self.postMessage(buildLines(town!.data, town!.allowed, e.data.signs));
       return;

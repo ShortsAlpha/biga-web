@@ -30,7 +30,7 @@ const adim = (ends: readonly number[], unit: string, scale = 1) => [`${ends[0]! 
 const ADLAR: Record<string, Record<string, string>> = {
   c: { telefon: 'Telefon', bilgisayar: 'Bilgisayar' },
   b: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', whatsapp: 'WhatsApp', uygulama: 'Başka uygulama içi', safari: 'Safari', chrome: 'Chrome', firefox: 'Firefox', edge: 'Edge', samsung: 'Samsung', opera: 'Opera', diger: 'Diğer' },
-  k: { dusuk: 'Düşük', orta: 'Orta', yuksek: 'Yüksek', 'telefon-1': 'Telefon, zayıf', 'telefon-2': 'Telefon, orta', 'telefon-3': 'Telefon, iyi' },
+  k: { dusuk: 'Düşük', orta: 'Orta', yuksek: 'Yüksek', 'telefon-1': 'Telefon, zayıf', 'telefon-2': 'Telefon, orta', 'telefon-3': 'Telefon, iyi', 'telefon-0': 'Telefon, en hafif' },
 };
 const ADIMLAR: Record<string, string[]> = { y: adim(YUKLEME, 'sn'), s: adim(SURE, 'dk', 60), f: adim(KARE, 'kare') };
 /** The rows of one kind of number with their names; steps in their own order and complete, the rest by size. */

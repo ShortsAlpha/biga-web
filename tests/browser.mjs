@@ -2,16 +2,18 @@
  * Two friends play together in real browsers: `npm run test:browser`. With `--yabanci` somebody without the invitation goes through
  * the real town alone and tries everything there is. Builds the site into a temporary folder and serves it with the real
  * worker on a free port, so that nobody's edits get in the way.
+ * With `--engel` somebody comes with an ad blocker and a browser full of other people's broken scripts.
  * `--real` takes the real town instead of the stand-in. Pictures land in tests/shots/.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { browser, sleep } from './cdp.mjs';
 
 const alone = process.argv.includes('--yabanci');
+const blocked = process.argv.includes('--engel');
 const real = alone || process.argv.includes('--real');
 const ARAC = 'yalniz-bu-deneme-icin-uzun-bir-anahtar';
 const freePort = () => new Promise((done) => {
@@ -39,7 +41,7 @@ const limit = () => setTimeout(async () => {
   await b?.close();
   kill(server);
   process.exit(1);
-}, alone ? 280_000 : 170_000).unref();
+}, alone || blocked ? 280_000 : 170_000).unref();
 
 let failed = 0;
 const check = (name, ok, more = '') => {
@@ -178,10 +180,48 @@ async function stranger(s) {
   const bad = s.errors.filter((e) => !/WebGL|GPU stall|Failed to load resource/.test(e));
   check('konsolda hata yok', !bad.length, bad[0]?.slice(0, 400) ?? '');
 }
+/** What Cloudflare writes into the page behind our back; the first is stopped by ad blockers, the second is not there. */
+const ADDED = '<script defer src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vdeneme" crossorigin="anonymous"></script>';
+/** Browsers inside other apps and extensions run their own scripts in our page, and those have mistakes. Counts the loadings, too. */
+const STRANGE = `sessionStorage.setItem('__yukleme', Number(sessionStorage.getItem('__yukleme') ?? 0) + 1);
+  { const round = {}; round.round = round;
+    const mess = () => { setTimeout(() => WebViewJavascriptBridge.callHandler('x')); Promise.reject(new TypeError('yabancı söz')); Promise.reject(round); console.error('yabancı', round); try { new Worker('/cdn-cgi/yok.js'); } catch {}
+      const s = document.createElement('script'); s.type = 'module'; s.src = 'https://ads.example/x.js'; (document.head ?? document.documentElement)?.append(s); };
+    setTimeout(mess); setInterval(mess, 700); }`;
+const BLOCKER = ['*cloudflareinsights.com*', '*ads.example*'];
+/** Neither a blocker nor other people's mistakes may stop the game; a missing part of its own still does, after one more try. */
+async function besieged(address) {
+  for (const [who, more] of [['bilgisayar', ''], ['telefon', '&telefon=1']]) {
+    const s = await b.page(address + more, { block: BLOCKER, before: STRANGE });
+    await s.until(`document.querySelector('#kapi, .fail') || window.__biga?.ready`, 115_000);
+    check(`${who}: şehir açılıyor`, await s.run(`!!window.__biga?.ready && !document.querySelector('#kapi, .fail')`));
+    await s.run(`document.querySelector('.gate .go').click()`);
+    await s.until(`document.querySelector('.hud:not(.air)')`);
+    // Longer than the page would wait before loading itself anew.
+    await sleep(4000);
+    const at = async () => { const { x, z } = await s.run('__biga.state()'); return [x, z]; };
+    const [x, z] = await at();
+    await s.down('KeyW');
+    await sleep(900);
+    await s.up('KeyW');
+    const [u, w] = await at();
+    check(`${who}: içeride yürünüyor`, Math.hypot(u - x, w - z) > 0.5, `${Math.hypot(u - x, w - z).toFixed(1)} m`);
+    check(`${who}: sayfa hiç yenilenmedi`, (await s.run(`sessionStorage.getItem('__yukleme')`)) === '1' && (await s.run(`sessionStorage.getItem('biga-yeniden') ?? sessionStorage.getItem('biga-dosya')`)) === null);
+    check(`${who}: yabancı hatalar gerçekten oldu`, s.errors.some((e) => /WebViewJavascriptBridge/.test(e)));
+    await s.close();
+  }
+  const s = await b.page(address, { block: ['*/assets/index-*'], before: STRANGE });
+  await s.until(`document.querySelector('#kapi')`, 30_000);
+  check('kendi betiği gelmeyince bir kez yenilenip söylüyor', (await s.run(`sessionStorage.getItem('__yukleme')`)) === '2' && (await s.run(`document.querySelector('#kapi').textContent.includes('bir parçası inemedi')`)));
+}
 const built = spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--bypass-lock', '--outDir', join(dir, 'site')], { encoding: 'utf8' });
 if (built.status) {
   console.error(built.stderr);
   process.exit(1);
+}
+if (blocked) {
+  const page = join(dir, 'site', 'index.html');
+  writeFileSync(page, readFileSync(page, 'utf8').replace('</body>', () => `${ADDED}</body>`));
 }
 let server = wrangler();
 let b;
@@ -192,6 +232,7 @@ try {
   const address = `http://127.0.0.1:${api}/?nolock=1${real ? '&kalite=dusuk' : '&stub=1'}`;
   const opened = Date.now();
   if (alone) await stranger(await b.page(address));
+  else if (blocked) await besieged(address);
   else {
   const [a, c] = await Promise.all([1, 2].map(() => b.page(`${address}#davet=${encodeURIComponent('ışık-1')}`)));
   await Promise.all([a, c].map((p) => p.until('window.__biga?.ready', 115_000)));

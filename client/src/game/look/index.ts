@@ -1,3 +1,4 @@
+import { part } from '../../yukle';
 import { COLOURS, COLOUR_NAMES, PARTS, PRESETS, WORK, counts, countOf, decode, encode, fromOld, paletteOf, tidy, type FieldName, type Look, type PartName } from '@shared/look';
 
 /** What the panel for making a character shows. Nothing in here draws; bodies and clothes come with the first look that needs them. */
@@ -59,7 +60,7 @@ export function createLookPreview(canvas: HTMLCanvasElement): LookPreview {
   let gone = false;
   let last: [Look, Kare | undefined] | null = null;
   let turned = 0;
-  const ready = import('./preview').then((m) => {
+  const ready = part(() => import('./preview')).then((m) => {
     if (gone) return null;
     real = m.preview(canvas);
     if (last) real.show(...last);

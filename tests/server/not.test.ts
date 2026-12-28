@@ -6,7 +6,7 @@ import type { Note, NoteDraft, NoteState } from '@shared/protocol';
 import { exportNotes, roadNames } from '@shared/fixes';
 import { CODE, PORT, Server, sleep } from './harness';
 
-/** What visitors send by plain HTTP under the real worker: "Burası böyle değil", names of streets, a visit, the donkey. */
+/** What visitors send by plain HTTP under the real worker: "Burası böyle değil", names of streets, a visit. */
 const KEY = `arac-${crypto.randomUUID()}`;
 const server = new Server(`NOTLAR='40'\nARAC_ANAHTARI='${KEY}'\n`);
 beforeAll(() => server.start());
@@ -123,15 +123,10 @@ describe('limits', () => {
     expect((await list()).find((n) => n.b === 'w81')!.n).toBeLessThanOrEqual(4);
   }, 400_000);
 
-  it('donkeys are counted, and one address cannot run them up', async () => {
-    const numbers = () => fetch(`${at}/api/sayi`).then((r) => r.json());
-    const found = (from: string) => fetch(`${at}/api/esek`, { method: 'POST', headers: { 'CF-Connecting-IP': from } }).then((r) => r.json());
-    expect(await numbers()).toEqual({ toplam: 0, esek: 0 });
-    expect(await found('198.51.100.50')).toEqual({ sira: 1, toplam: 1 });
-    for (let i = 0; i < 45; i++) await found('198.51.100.51');
-    expect(await numbers()).toEqual({ toplam: 0, esek: 41 });
-    expect(await found('198.51.100.52')).toEqual({ sira: 42, toplam: 42 });
-    expect((await fetch(`${at}/api/esek`, { method: 'POST', headers: { Origin: 'https://evil.example' } })).status).toBe(403);
+  it('an old page that still wants to count a donkey gets a quiet no', async () => {
+    const r = await fetch(`${at}/api/esek`, { method: 'POST', headers: { 'CF-Connecting-IP': '198.51.100.50' } });
+    expect(r.status).toBe(404);
+    expect(await fetch(`${at}/api/sayi`).then((q) => q.json())).toEqual({ toplam: 0 });
   });
 });
 

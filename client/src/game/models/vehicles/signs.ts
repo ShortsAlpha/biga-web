@@ -56,6 +56,14 @@ function plateOf(g: CanvasRenderingContext2D, text: string, x: number, y: number
 }
 
 function draw(): HTMLCanvasElement {
+  const work = drawing();
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+  }
+}
+/** Stops now and then, so that somebody who walks meanwhile does not notice. */
+function* drawing(): Generator<void, HTMLCanvasElement> {
   const c = document.createElement('canvas');
   // On phones half as large; whoever draws goes on counting in full pixels.
   const k = TEL.atlas;
@@ -75,7 +83,8 @@ function draw(): HTMLCanvasElement {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const sans = (px: number) => `700 ${px}px "Overpass Variable", "Arial Narrow", Arial, sans-serif`;
-  VILLAGES.forEach((v, i) => {
+  for (const [i, v] of VILLAGES.entries()) {
+    yield;
     const x = (i % 4) * 512;
     const y = Math.floor(i / 4) * 64;
     g.fillStyle = '#0a0705';
@@ -86,8 +95,9 @@ function draw(): HTMLCanvasElement {
     g.fillStyle = 'rgba(8,5,3,0.62)';
     for (let k = 0; k < 512; k += 4) g.fillRect(x + k, y, 1, 64);
     for (let k = 0; k < 64; k += 4) g.fillRect(x, y + k, 512, 1);
-  });
-  SAYINGS.forEach((t, i) => {
+  }
+  for (const [i, t] of SAYINGS.entries()) {
+    yield;
     const x = (i % 4) * 512 + 256;
     const y = 192 + Math.floor(i / 4) * 64 + 34;
     g.lineWidth = 7;
@@ -102,7 +112,8 @@ function draw(): HTMLCanvasElement {
     g.strokeText(t, 0, 0);
     g.fillText(t, 0, 0);
     g.restore();
-  });
+  }
+  yield;
   const y = 320;
   g.fillStyle = '#ffd21e';
   g.fillRect(0, y, 256, 64);
@@ -117,15 +128,18 @@ function draw(): HTMLCanvasElement {
   g.fillStyle = '#17181a';
   fit('SERBESTTİR', 1152, y + 46, 236, sans, 26);
   for (let i = 0; i < PLATES; i++) {
+    if (i % 8 === 0) yield;
     plateOf(g, plate(i), (i % 8) * 256, 384 + Math.floor(i / 8) * 56);
   }
-  town(g, fit, sans);
+  yield* town(g, fit, sans);
+  yield;
   drawMarks(g);
+  yield;
   return c;
 }
 type Fit = (text: string, x: number, y: number, w: number, font: (px: number) => string, px: number) => void;
 /** The lower half: what belongs to the town's minibuses, the flag, round stickers. */
-function town(g: CanvasRenderingContext2D, fit: Fit, sans: (px: number) => string): void {
+function* town(g: CanvasRenderingContext2D, fit: Fit, sans: (px: number) => string): Generator<void, void> {
   const Y = 1024;
   g.fillStyle = '#ffffff';
   fit('BİGA BELEDİYESİ', 512, Y + 62, 980, sans, 112);
@@ -151,7 +165,9 @@ function town(g: CanvasRenderingContext2D, fit: Fit, sans: (px: number) => strin
     }
     g.fill();
   };
+  yield;
   flag(1024, Y, 512, 768);
+  yield;
   // Round emblem: a ring of writing around a knot of rings.
   const [ex, ey] = [1792 + 128, Y + 128];
   g.fillStyle = '#ffffff';
@@ -237,6 +253,7 @@ function town(g: CanvasRenderingContext2D, fit: Fit, sans: (px: number) => strin
     }
     g.stroke();
   }
+  yield;
   // The shop's red oval.
   g.fillStyle = '#ffffff';
   g.beginPath();
@@ -263,6 +280,7 @@ function town(g: CanvasRenderingContext2D, fit: Fit, sans: (px: number) => strin
   const S = 168;
   const R = S / 2 - 3;
   for (let i = 0; i < STICKERS; i++) {
+    yield;
     const [cx, cy] = [i * S + S / 2, Y + 500 + S / 2];
     const disc = (r: number, color: string) => {
       g.fillStyle = color;
@@ -347,6 +365,21 @@ function boxOf(what: SignAt['what'], id: string, line?: number, text = ''): Box 
 }
 
 let atlas: THREE.CanvasTexture | null = null;
+/** Phones: the lettering, seconds of work there, waits for the first cars. */
+let blank = TEL.on;
+export async function letter(tick: () => Promise<void> | undefined): Promise<void> {
+  if (!blank) return;
+  const work = drawing();
+  let step = work.next();
+  for (; !step.done; step = work.next()) await tick();
+  blank = false;
+  if (!atlas) return;
+  // Another size needs another place on the graphics card.
+  atlas.dispose();
+  atlas.image = step.value;
+  for (const [text, i] of own) write((atlas.image as HTMLCanvasElement).getContext('2d')!, text, i);
+  atlas.needsUpdate = true;
+}
 /** Plates with words of their own, written into free places of the picture when somebody needs them. */
 const own = new Map<string, number>();
 const OWN = 5;
@@ -369,12 +402,12 @@ function ownBox(text: string): Box {
 /** One picture for the game's cars and the parked ones. */
 function picture(): THREE.CanvasTexture {
   if (atlas) return atlas;
-  const map = (atlas = new THREE.CanvasTexture(draw()));
+  const map = (atlas = new THREE.CanvasTexture(blank ? document.createElement('canvas') : draw()));
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
   // The web font arrives after the first picture.
   void document.fonts?.load('700 40px "Overpass Variable"').then((f) => {
-    if (!f.length) return;
+    if (!f.length || blank) return;
     map.image = draw();
     for (const [text, i] of own) write((map.image as HTMLCanvasElement).getContext('2d')!, text, i);
     map.needsUpdate = true;

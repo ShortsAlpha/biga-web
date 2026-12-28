@@ -1,4 +1,5 @@
 import type { WorldData } from '@shared/world';
+import { clamp, inside } from '../game/math';
 
 /** What is written over the town when one sees it from above. `top`: only below this camera height. */
 export interface Label { text: string; kind: 'mahalle' | 'yer' | 'sokak' | 'dukkan'; x: number; z: number; /** Smaller goes first where there is no room for all. */ rank: number; top: number }
@@ -13,9 +14,26 @@ export const QUARTERS: [string, number, number][] = [
 ];
 /** Known to everybody; written in the yellow of the road signs. */
 export const SIGHTS: [string, number, number][] = [
-  ['Çarşı Camii', -131, -58], ['Belediye', 299, 129], ['Şehir Parkı', 290, -290], ['Atatürk Köprüsü', 53, -325], ['İkikapılı', -23, 56], ['Kaymakamlık', -213, -94], ['Stadyum', 1062, -400], ['Otogar', -1400, -1705], ['Devlet Hastanesi', 1850, -1330],
+  ['Çarşı Camii', -131, -58], ['Belediye', 299, 129], ['Şehir Parkı', 290, -290], ['Atatürk Köprüsü', 53, -325], ['İkikapılı', -23, 56], ['Hükümet Meydanı', -166, -106], ['Kaymakamlık', -213, -94], ['Stadyum', 1062, -400], ['Otogar', -1400, -1705], ['Devlet Hastanesi', 1850, -1330],
   ['Köy Otobüsleri', 151, -190], ['Ulu Cami', -327, 4], ['Kapalı Pazar Yeri', 425, 357], ['Kapalı Çarşı', 10, 100],
 ];
+/** Squares that everybody calls by another name than the map does. */
+const SAID: Record<string, string> = { 'Cumhuriyet Meydanı': 'Hükümet Meydanı' };
+export const saidName = (name: string): string => SAID[name] ?? name;
+/** The square somebody stands on: there the name of the street that passes it would be wrong. */
+export function squareAt(d: WorldData, x: number, z: number): string | null {
+  const a = d.areas.find((q) => q.kind === 'plaza' && q.name && inside(q.p, x, z));
+  if (!a) return null;
+  // The square of the map reaches to the middle of the streets around it; on the carriageway one is in the street.
+  for (const r of d.roads)
+    if (r.car && r.name)
+      for (let i = 0; i + 3 < r.p.length; i += 2) {
+        const [ax, az, dx, dz] = [r.p[i]!, r.p[i + 1]!, r.p[i + 2]! - r.p[i]!, r.p[i + 3]! - r.p[i + 1]!];
+        const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+        if (Math.hypot(x - ax - dx * t, z - az - dz * t) < r.w / 2) return null;
+      }
+  return saidName(a.name!);
+}
 const known = new WeakMap<WorldData, Label[]>();
 
 export function labelsOf(d: WorldData): Label[] {
@@ -26,7 +44,7 @@ export function labelsOf(d: WorldData): Label[] {
   const inTown = d.meta.bounds;
   const put = (l: Label) => l.x > inTown.minX && l.x < inTown.maxX && l.z > inTown.minZ && l.z < inTown.maxZ && out.push(l);
   QUARTERS.forEach(([text, x, z], i) => put({ text, kind: 'mahalle', x, z, rank: 100 + i, top: Infinity }));
-  SIGHTS.forEach(([text, x, z], i) => put({ text, kind: 'yer', x, z, rank: i, top: i < 9 ? Infinity : 900 }));
+  SIGHTS.forEach(([text, x, z], i) => put({ text, kind: 'yer', x, z, rank: i, top: i < 10 ? Infinity : 900 }));
   // A long street is named again and again, so that one always reads where one is.
   const placed: { text: string; x: number; z: number }[] = [];
   const major = /^(motorway|trunk|primary|secondary|tertiary)/;

@@ -15,6 +15,7 @@ import { Instances } from './instances';
 import { CARS, SPECIES, STRIDE, TREE_STRIDE, type Kind, type Layout, type Species } from './layout';
 import type { MeshData } from './layers';
 import { files } from '../files';
+import { part as fetchPart, take, whole } from '../yukle';
 import { TEL } from '../telefon/butce';
 import { agBirak, hepsiniBirak, resimBirak } from '../telefon/bellek';
 import { programsOf } from '../render/programs';
@@ -114,7 +115,7 @@ const need = async (r: Response) => { if (!r.ok) throw new Error(`Dünya dosyas�
 const pause = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 
 /** `link: false`: the caller waits for the shaders itself, together with those of what it adds to the scene. */
-export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGLRenderer; quality: Quality; link?: boolean; onProgress?: (p: number, text?: string) => void; onData?: (d: WorldData) => void }): Promise<World> {
+export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGLRenderer; quality: Quality; link?: boolean; onProgress?: (p: number, text?: string) => void; onData?: (d: WorldData) => void; /** Where the player will probably begin; that is built first. */ start?: { x: number; z: number } }): Promise<World> {
   const { scene, renderer } = o; let quality = o.quality, part = 0; const step = (p: number, text?: string) => { part = Math.max(part, p); o.onProgress?.(part, text); }; step(0.02, 'Şehrin haritası iniyor'); // `text`: what comes next
   const root = new THREE.Group(); root.name = 'dunya'; scene.add(root);
   const trash: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(v: T) => { trash.push(v); return v; };
@@ -123,11 +124,13 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const lamps = Array.from({ length: LEVEL.yuksek.lights }, () => { const l = new THREE.PointLight(0xffb870, 0, 24, 1.7); l.visible = LEVEL[quality].lights > 0; root.add(l); return l; }); // as many in `orta` as in `yuksek`: their number is part of every shader, and the game changes the level while somebody plays
 
   // --- what needs no data starts at once, side by side: shaders take longest of all on a first visit. Seeds are never drawn; three shares a finished program between equal materials.
+  const grown = foundTrees && fetchPart(foundTrees); grown?.catch(() => {});
   const programs = programsOf(renderer), eyeCam = new THREE.PerspectiveCamera(60, 1.7, 0.2, 5000); eyeCam.updateMatrixWorld(); const air = programs.order(() => sky.update(eyeCam, 14)); sky.renew();
-  const small = timed('gölgelendirici: küçükler', Promise.race([Promise.allSettled([air, orderPainters(renderer), foundTrees?.().then((m) => m.orderTreeTools?.(renderer))]), new Promise((r) => { setTimeout(r, 3000); })])); // first in the driver's queue: pictures and trees wait for them
-  const link = (name: string, seeds: Promise<THREE.Object3D | null | undefined>, first = false) => void timed(`gölgelendirici: ${name}`, small.then(() => seeds).then((q) => (q ? programs.warm(scene, eyeCam, q, undefined, first) : undefined))).catch((e: unknown) => console.warn('Gölgelendirici önceden derlenemedi:', name, e));
+  const small = timed('gölgelendirici: küçükler', Promise.race([Promise.allSettled([air, orderPainters(renderer), grown?.then((m) => m.orderTreeTools?.(renderer)).catch(() => {})]), new Promise((r) => { setTimeout(r, 3000); })])); // first in the driver's queue: pictures and trees wait for them
+  // Phones make their programs one at a time: here only the large ones that every street needs, the others follow in the game (game.ts `front`, `follow`)
+  const link = (name: string, seeds: Promise<THREE.Object3D | null | undefined>, first = false) => void (!first && TEL.on ? Promise.resolve() : timed(`gölgelendirici: ${name}`, small.then(() => seeds).then((q) => (q ? programs.warm(scene, eyeCam, q, undefined, first) : undefined)))).catch((e: unknown) => console.warn('Gölgelendirici önceden derlenemedi:', name, e));
   link('oyun', Promise.resolve(scene)); let opened: (p: unknown) => void = () => {}; pbrAfter(new Promise((r) => { opened = r; })); let based = () => {}; const base = new Promise<void>((r) => { based = r; });
-  const quarry = found['./buildings/index.ts']?.(), masons = quarry?.then((m) => m.startBuildings?.({ renderer, quality })).catch((e: unknown) => { console.warn('Binalara erken başlanamadı', e); return undefined; }); if (masons) link('bina', masons.then((m) => m?.seeds), true);
+  const quarry = found['./buildings/index.ts'] && fetchPart(found['./buildings/index.ts']), masons = quarry?.then((m) => m.startBuildings?.({ renderer, quality })).catch((e: unknown) => { console.warn('Binalara erken başlanamadı', e); return undefined; }); if (masons) link('bina', masons.then((m) => m?.seeds), true);
   const matter = timed('zemin dokuları', groundSet(renderer, quality, () => base.then(() => Promise.all(TILES.map((_, k) => crew().run<Tiles>({ t: 'tile', k }, () => -2)))))), far: { mask: THREE.Texture | null } = { mask: null }, sat: Record<'low' | 'high', Awaited<ReturnType<typeof satellite>>> = { low: null, high: null }, nowhere = new THREE.Vector4(0, 0, 1, 1);
   const soil = matter.then((set) => {
     keep(set); const main = () => sat.low ?? sat.high, tex2 = { set, noise: keep(noiseTexture()), get low() { return main()?.rt.texture ?? null; }, get lowBox() { return main()?.box ?? nowhere; }, get high() { return (sat.low && sat.high?.rt.texture) || null; }, get highBox() { return (sat.high ?? main())?.box ?? nowhere; }, square: keep(squareTexture()) }; U.uNoise.value = tex2.noise;
@@ -138,11 +141,11 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   }); soil.catch(() => {});
 
   // --- data, workers and the shape of the ground
-  const ready = timed('zemin.bin', prepared()), yarder = foundYards?.(), roomer = foundRooms?.(), grove = foundTrees?.().catch((e: unknown) => { console.error('Ağaç modülü yüklenemedi', e); return null; }) ?? Promise.resolve(null), garage = foundParked?.().catch(() => null) ?? Promise.resolve(null); // asked for early, used later
+  const ready = timed('zemin.bin', prepared()), yarder = TEL.bahce ? foundYards && fetchPart(foundYards) : undefined, roomer = TEL.ic ? foundRooms && fetchPart(foundRooms) : undefined, grove = grown?.catch((e: unknown) => { console.error('Ağaç modülü yüklenemedi', e); return null; }) ?? Promise.resolve(null), garage = (foundParked && fetchPart(foundParked).catch(() => null)) ?? Promise.resolve(null); // asked for early, used later
   // Growing takes longest and needs only the kinds: it begins with the first file
-  void Promise.all([ready, grove]).then(([b, m]) => { if (!b) return; const kinds = new Set<Species>([...GARDEN, 'cinar']), t = b.layout.trees; for (let k = 0; k < t.length; k += TREE_STRIDE) kinds.add(SPECIES[t[k]!]!); m?.startTrees?.({ quality, trees: [...kinds], greens: [...(Object.entries(CLIPPED) as [Kind, GreenItem['kind']][]).filter(([k]) => b.layout.items[k]?.length).map(([, q]) => q), ...(b.layout.items.saksi?.length ? ['cicek' as const] : [])] }); });
-  link('ağaç', grove.then((m) => m?.seedTrees?.({ renderer, quality }))); for (const p of [quarry, yarder, roomer]) p?.catch(() => {}); void yarder?.then((m) => m.startYards?.());
-  const json = await timed('world.json', fetch(BASE + 'world.json').then(need).then((r) => r.text())), data = work('world.json çözme', () => JSON.parse(json) as WorldData); o.onData?.(data); step(0.1, 'Tepeler ve çay yatağı kuruluyor');
+  void Promise.all([ready, grove]).then(([b, m]) => { if (!b) return; const kinds = new Set<Species>([...GARDEN, 'cinar']), t = b.layout.trees; for (let k = 0; k < t.length; k += TREE_STRIDE) kinds.add(SPECIES[t[k]!]!); m?.startTrees?.({ quality, trees: [...kinds], greens: [...(Object.entries(CLIPPED) as [Kind, GreenItem['kind']][]).filter(([k]) => b.layout.items[k]?.length).map(([, q]) => q), ...(b.layout.items.saksi?.length ? ['cicek' as const] : [])] }); }).catch(() => {});
+  link('ağaç', grove.then((m) => m?.seedTrees?.({ renderer, quality })), TEL.on); for (const p of [quarry, yarder, roomer]) p?.catch(() => {}); void yarder?.then((m) => m.startYards?.());
+  const json = await timed('world.json', whole(BASE + 'world.json', (r) => r.text())), data = work('world.json çözme', () => JSON.parse(json) as WorldData); o.onData?.(data); step(0.1, 'Tepeler ve çay yatağı kuruluyor');
   const points = data.terrain.cols * data.terrain.rows, done = await ready.then((b) => (b && b.key === dataKey(json, points) ? b : null)); step(0.15); // the raw heights are in the prepared file already; only without it they are fetched
   const raw = done ? new Int16Array(0) : new Int16Array((await fetch(BASE + data.terrain.file).then(need).then((r) => r.arrayBuffer())) as ArrayBuffer); if (!done) console.info('Hazır zemin dosyası yok ya da eski; zemin tarayıcıda kuruluyor (node client/src/world/tools/bake.mjs)');
   // Workers are only needed for what is not ready in a file
@@ -166,15 +169,15 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const large: { mesh: THREE.Mesh; box: THREE.Box3; keep: number }[] = [], rests = (mesh: THREE.Mesh, keep: number) => { mesh.geometry.computeBoundingBox(); large.push({ mesh, keep, box: mesh.geometry.boundingBox!.clone().translate(mesh.position) }); };
   let { ground, paint }: Record<'ground' | 'paint', THREE.MeshStandardMaterial> = soils; far.mask = mask;
   await pause(); for (const f of farGeometry(surface)) { const m = new THREE.Mesh(keep(f), farMat); m.name = 'zemin-uzak'; m.receiveShadow = true; root.add(m); rests(m, 0); agBirak(f); }
-  const skin = [ground]; interface Tile { state: 'wait' | 'ready'; ground?: THREE.Mesh; paint?: THREE.Mesh; squares?: Squares } const live = new Map<number, Tile>(), eye = new THREE.Vector3(data.spawns[0]?.x ?? 0, 30, data.spawns[0]?.z ?? 0); let gone = false, coming = 0, dirty = true; const line = nearestFirst(6);
+  const skin = [ground]; interface Tile { state: 'wait' | 'ready'; ground?: THREE.Mesh; paint?: THREE.Mesh; squares?: Squares } const live = new Map<number, Tile>(), from = o.start ?? data.spawns[0] ?? { x: 0, z: 0 }, eye = new THREE.Vector3(from.x, 30, from.z); let gone = false, coming = 0, dirty = true; const line = nearestFirst(6);
   let goal: { x: number; z: number } | null = null; const gapTo = (i: number, j: number, p: { x: number; z: number }) => Math.hypot(Math.max(g.minX + i * CHUNK - p.x, 0, p.x - g.minX - (i + 1) * CHUNK), Math.max(g.minZ + j * CHUNK - p.z, 0, p.z - g.minZ - (j + 1) * CHUNK)), gap = (i: number, j: number) => (goal ? Math.min(gapTo(i, j, eye), gapTo(i, j, goal)) : gapTo(i, j, eye));
   const mesh = (d: MeshData, m: THREE.Material | THREE.Material[], x: number, z: number) => { const q = new THREE.Mesh(meshGeometry(d), m); agBirak(q.geometry); q.position.set(x, 0, z); q.matrixAutoUpdate = false; q.updateMatrix(); q.receiveShadow = true; return q; };
   // Tiles come ready from files; one that is missing is built by a worker
   const tileData = async (x: number, z: number, near: () => number): Promise<{ ground: MeshData; paint: MeshData }> => {
-    if (done?.tiles) try { const r = await line(near, () => fetch(`${files('zemin')}k/${done.tiles}/${x}_${z}.bin`, { priority: 'high' })); if (r.ok && r.body && !/html/.test(r.headers.get('content-type') ?? '')) { const t = unpack<{ ground: TileFile; paint: TileFile }>(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return { ground: swell(t.ground), paint: swell(t.paint) }; } } catch { /* built below */ }
+    if (done?.tiles) try { const r = await line(near, () => take(`${files('zemin')}k/${done.tiles}/${x}_${z}.bin`, { priority: 'high' })); if (r.ok && r.body && !/html/.test(r.headers.get('content-type') ?? '')) { const t = unpack<{ ground: TileFile; paint: TileFile }>(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return { ground: swell(t.ground), paint: swell(t.paint) }; } } catch { /* built below */ }
     return crew().run<{ ground: MeshData; paint: MeshData }>({ t: 'chunk', x, z }, near);
   };
-  const wantTiles = (reach: number = LEVEL[quality].tiles * Math.max(0.7, TEL.pay.uzak)) => {
+  const wantTiles = (reach: number = TEL.karo || LEVEL[quality].tiles) => {
     const R = reach, started: Promise<unknown>[] = [];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, d = gap(i, j), have = live.get(k); if (have) { if (d > R + CHUNK && have.state === 'ready') { for (const q of [have.ground, have.paint]) if (q) { root.remove(q); q.geometry.dispose(); } live.delete(k); maskData[k] = 0; mask.needsUpdate = true; } continue; } if (d > R) continue;
@@ -188,8 +191,8 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
     queueMicrotask(() => { const dull = keep(new THREE.MeshStandardMaterial({ color: 0x8b8880, roughness: 0.95 })), line = keep(new THREE.MeshStandardMaterial({ color: 0xcfcec8, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); root.traverse((q) => { const m = q as THREE.Mesh; if (m.material === ground) m.material = dull; else if (m.material as unknown === skin) skin[0] = dull; else if (m.material === paint) m.material = line; }); [ground, paint] = [dull, line]; });
   };
   const first = timed('ilk karolar', Promise.all(wantTiles(60))); // the rest follows while the game runs
-  pbrWorkers(Math.min(TEL.on ? 2 : 4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1))); opened(Promise.race([Promise.allSettled([pictures, yarding, first]), new Promise((r) => { setTimeout(r, 20_000); })]));
-  const at = data.spawns[0]; eyeCam.position.set(at?.x ?? 0, heightAt(at?.x ?? 0, at?.z ?? 0) + 2, at?.z ?? 0); eyeCam.updateMatrixWorld();
+  pbrWorkers(TEL.on ? TEL.isci : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1))); opened(Promise.race([Promise.allSettled([pictures, yarding, first]), new Promise((r) => { setTimeout(r, 20_000); })]));
+  eyeCam.position.set(from.x, heightAt(from.x, from.z) + 2, from.z); eyeCam.updateMatrixWorld();
 
   // --- bridges, river, street furniture
   const lean = (x: number, z: number) => { const e = 1.6; return new THREE.Vector3(surface.h(x - e, z) - surface.h(x + e, z), 2 * e, surface.h(x, z - e) - surface.h(x, z + e)).normalize(); }; // parked cars stand with the slope
@@ -317,10 +320,11 @@ function nearestFirst(n: number) {
 /** The file made by tools/bake.mjs, or null when it is missing, broken or (while developing) older than the code. */
 async function prepared(): Promise<Baked | null> {
   try {
-    const r = await fetch(files('zemin') + 'zemin.bin'); if (!r.ok || !r.body) return null; const b = unpack<Baked>(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), TEL.on);
+    const open = (r: Response) => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), url = files('zemin') + 'zemin.bin'; let raw: ArrayBuffer;
+    if (TEL.on) raw = await whole(url, open); /* a phone cannot work the ground out itself */ else { const r = await take(url); if (!r.ok || !r.body) return null; raw = await open(r); } const b = unpack<Baked>(raw, TEL.on);
     if (import.meta.env.DEV) { const all = import.meta.glob<string>('./*.ts', { query: '?raw', import: 'default' }); let h: number | undefined; for (const t of await Promise.all(SOURCES.map((f) => all[`./${f}.ts`]!()))) h = print(t.replace(/\r\n/g, '\n'), h); if (h !== b.src) return null; }
     return b;
-  } catch { return null; }
+  } catch (e) { if (TEL.on) throw e; return null; }
 }
 
 /** Tells where grass, weeds, reeds and scrub may grow: from the satellite picture, the green areas and everything that is paved. */
