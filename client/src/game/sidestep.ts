@@ -146,9 +146,10 @@ export function sidestep(s: Step | null, x: number, z: number, vx: number, vz: n
   const [ox, oz] = [s.x - vx * dt, s.z - vz * dt];
   s.x = s.lx + s.nx * s.o;
   s.z = s.lz + s.nz * s.o;
-  // On the way home there may be something as well: then he waits until his way has got past it.
+  // On the way home there may be something as well: then he waits until his way has got past it. Also when he touches it already where he
+  // stands, or he would walk home right through the tree he has stopped at.
   const corner = () => !s!.road && kerb(x, z) > 0 && kerb(x + s!.x, z + s!.z) < Math.min(0.05, kerb(x + ox, z + oz));
-  if (back && s.hold > -4 && ((blocked(x + s.x, z + s.z) && !blocked(x + ox, z + oz)) || corner())) (s.s = 0), (s.x = s.lx = ox), (s.z = s.lz = oz), (s.o = 0);
+  if (back && s.hold > -4 && (blocked(x + s.x, z + s.z) || corner())) (s.s = 0), (s.x = s.lx = ox), (s.z = s.lz = oz), (s.o = 0);
   if (back) {
     s.want = s.o;
     if (Math.hypot(s.x, s.z) < 0.02 && s.warn <= 0) return null;

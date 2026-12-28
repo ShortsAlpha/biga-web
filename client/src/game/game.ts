@@ -25,9 +25,10 @@ import { Footing, Marks, Smoke } from './effects';
 import { buildFleet, type Home } from './fleet';
 import { Input } from './input';
 import type { Lines } from './lines';
-import { clamp, ease, inside, lerp, lerpAngle, random, slicer, smooth, wrap, yawOf } from './math';
+import { clamp, ease, inside, lerp, lerpAngle, slicer, smooth, wrap, yawOf } from './math';
 import { KAHVE_MASA } from '../world/places';
-import { SIT_DROP, randomLook, type Look } from './models/human';
+import { atWheel, driverLook, seated } from './drivers';
+import { type Look } from './models/human';
 import { createAnimals, type Animals } from './hayvan';
 import { createNpcs, type Npcs } from './npc';
 import { oddHouses } from './npc/doors';
@@ -314,11 +315,16 @@ export class Game {
     this.scene.add(this.npcs.group);
     this.crowd.others = (x, z) => this.npcs?.near(x, z, 5) ?? [];
     this.crowd.riders = (add) => {
+      // Whoever is drawn has a driver; phones draw fewer, and from high above nobody would see him.
+      const { x, z, up, drawn } = this.stage;
+      if (up > 200) return;
       for (const t of this.taxis) {
-        if (!t.near || !SPECS[t.loop.kind].rider) continue;
-        const [, up, back] = SPECS[t.loop.kind].seats[0]!;
-        const l = (t.rider ??= randomLook(random(Number(t.loop.id.slice(1)) * 7919 + 5)));
-        add(t.spot.x + Math.sin(t.yaw) * back, t.y + up - SIT_DROP * l.size - t.pitch * back, t.spot.z + Math.cos(t.yaw) * back, t.yaw, l);
+        const { kind, id } = t.loop;
+        const clip = t.near && !Number.isNaN(t.y) && Math.hypot(t.spot.x - x, t.spot.z - z) < drawn ? atWheel(kind, this.cars.clear.has(id)) : null;
+        if (!clip) continue;
+        const l = (t.rider ??= driverLook(kind, id));
+        const p = seated(kind, { x: t.spot.x, y: t.y, z: t.spot.z, yaw: t.yaw, pitch: t.pitch }, l.size);
+        add(p.x, p.y, p.z, t.yaw, l, clip);
       }
     };
     if (ANIMALS) this.animals = this.zoo();

@@ -2,11 +2,12 @@ import type { WorldData } from '@shared/world';
 import { KINDS, type Kind } from '@shared/protocol';
 import { along, clamp, inside, lengthOf, pick, random, yawOf } from './math';
 import { paint, type Loop } from './traffic';
-import { COACH_WHITE, LOT_COACHES, LOT_FREE, isCoach, standing } from './birlik';
+import { COACH_WHITE, LOT_COACHES, LOT_FREE, isCoach, standing, toExit } from './birlik';
 import type { Border } from './border';
 import { shapeOf } from './car';
 import { FRIEND, FRIEND_WHITE, friendPlace } from './friend';
 import { LOT, VAN, VAN_WHITE, minibusHome } from './lines';
+import { fields } from './quarter';
 import { SPECS } from './specs';
 import type { Ground, Slot, World } from './worldApi';
 
@@ -24,6 +25,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   const key = (x: number, z: number) => Math.floor(x / 12) * 65536 + Math.floor(z / 12);
   let n = 0;
   const lane = lanes(data);
+  const field = fields(data);
   const driven = swept(way.loops ?? []);
   const put = (kind: Kind, color: string, x: number, z: number, yaw: number, gap = 0.4, sure = false, own?: string) => {
     const id = own ?? `p${n++}`;
@@ -33,6 +35,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     const y = ground.groundAt(x, z);
     if (!sure && way.fits && !way.fits(x, z, yaw, SPECS[kind].width / 2, SPECS[kind].length / 2)) return false;
     if (!sure) for (const p of parts) {
+      if (toExit(p.x, p.z) < r + 2.4) return false;
       if (driven(p.x, p.z, r + BESIDE)) return false;
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of taken.get(key(p.x + i * 12, p.z + j * 12)) ?? []) if (Math.hypot(o.x - p.x, o.z - p.z) < o.r + p.r + gap) return false;
       if (ground.collide(p.x, p.z, r + 0.05, y).hit) return false;
@@ -121,13 +124,14 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   /** The nearest good place, not closer than `from`. */
   const near = (kind: Kind, color: string, x: number, z: number, reach: number, from = 0, gap = 0.6) => {
     const id = n;
-    const list: { d: number; at: (kind: Kind) => Place | null }[] = [];
+    const list: { d: number; x: number; z: number; at: (kind: Kind) => Place | null }[] = [];
     const m = Math.ceil(reach / 48);
     for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (const o of spots.get(key(x / 4 + i * 12, z / 4 + j * 12)) ?? []) {
       const d = Math.hypot(o.x - x, o.z - z);
-      if (d >= from && d < reach) list.push({ d, at: o.at });
+      if (d >= from && d < reach) list.push({ d, at: o.at, x: o.x, z: o.z });
     }
     for (const o of list.sort((a, b) => a.d - b.d)) {
+      if (kind === 'traktor' && !field(o.x, o.z)) continue;
       const q = o.at(kind);
       n = id;
       if (q && put(kind, color, q.x, q.z, q.yaw, gap)) return true;
@@ -170,9 +174,11 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     await tick();
     const rnd = random(900 + i);
     for (const [k] of small.entries()) {
-      const kind = small[(k + i) % small.length]!;
+      let kind: Kind = small[(k + i) % small.length]!;
       n = i * small.length + k;
-      near(kind, paint(rnd, kind), s.x, s.z, 260, 5, 1);
+      const color = paint(rnd, kind);
+      if (kind === 'traktor' && !field(s.x, s.z)) kind = 'pikap';
+      near(kind, color, s.x, s.z, 260, 5, 1);
     }
   }
   n = reserved + BUSES;
@@ -203,10 +209,13 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     const rnd = random(20000 + i);
     for (let d = 14; d < len - 14; d += 6.3) {
       const go = rnd();
-      const kind = parked(rnd);
+      let kind: Kind = parked(rnd);
       const color = paint(rnd, kind);
-      const side = rnd() < 0.5 || r.oneway ? 1 : -1;
+      const coin = rnd() < 0.5;
+      const side = r.oneway || (coin ? 1 : -1);
       along(r.p, d, p);
+      // A tractor stands where there is work for one; elsewhere a pickup, in the same red.
+      if (kind === 'traktor' && !field(p.x, p.z)) kind = 'pikap';
       const far = Math.hypot(p.x - center.x, p.z - center.z);
       if (go > (far < 450 ? 0.16 : far < 1100 ? 0.07 : 0.025) || out.length - coaches + homeless > 620) {
         n++;

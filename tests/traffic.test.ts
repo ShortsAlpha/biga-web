@@ -70,7 +70,7 @@ describe('traffic', () => {
   });
 
   it('goes round a wreck after a while', () => {
-    const l = loops.find((x) => x.kind !== 'traktor')!;
+    const l = loops[0]!;
     const flow = new Flow();
     const wall = place(l, 30, spot());
     let side = 0;
