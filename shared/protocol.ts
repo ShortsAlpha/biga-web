@@ -229,7 +229,8 @@ export function parseNote(v: unknown): NoteDraft | null {
     // About the street, not the house; and nothing but its name.
     return ad && typeof m.y === 'string' && STREET.test(m.y) ? { ...d, k: 'sokak', b: '', e: -1, t: 0, x: '', now: null, y: m.y, ad } : null;
   }
-  return m.k === 'diger' && !d.x ? null : { ...d, k: m.k as NoteKind };
+  // Without a word it still says where; the owner finds those apart from the others (shared/gruplar.ts, `yalnizYer`).
+  return { ...d, k: m.k as NoteKind };
 }
 
 /** The message with exactly the known fields, or null. */

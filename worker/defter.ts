@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
+import { kartlar, sicakYerler, yalnizYer, type Kart } from '../shared/gruplar';
 import { NOTE_KINDS, NOTE_STATES, type Note, type NoteDraft, type NoteKind, type NoteState } from '../shared/protocol';
+import type { Gruplar, Kayit, NotOzeti } from '../shared/yonetim';
 import type { Env } from './index';
 import { LOCAL, setting } from './ag';
 import { HOUR, Sinir } from './sinir';
@@ -29,10 +31,12 @@ const NOTE = 'not:';
 /** As it lies in the storage. `sil`: deleted, gone for good at this time. `kim`: digests of the last writers' visitor and address. */
 interface Row { n: Note; sil: number; kim: [visitor: string, address: string, at: number][] }
 
-/** A note as the owner sees it. `engellenebilir`: its last writer can still be shut out. */
-export type Kayit = Note & { engellenebilir: boolean };
+/** What was ever written, and what of it has been corrected and has left the book since. The rest is counted from the notes. */
+interface Sayi { gelen: number; eski: number }
+export interface Cevap { s: 'ok' | 'cok'; gelen: number; duzelen: number }
+/** `bos`: only cards on which nobody says what should be there, or none of them. `acik`: quarters whose cards are wanted; without it the first one. */
+export interface GrupIstek { durum?: NoteState; bos?: boolean; /** Without removals and names of streets: they have lists of their own, and must not be swept along when a whole quarter is marked. */ sade?: boolean; ara?: string; sirala?: 'kisi' | 'yeni' | 'eski'; acik?: string[]; adet?: number }
 export interface Suzgec { durum?: NoteState; konu?: NoteKind; /** Words in the place, the street or the sentences. */ ara?: string; sirala?: 'kisi' | 'yeni' | 'eski'; bas?: number; adet?: number }
-export interface Ozet { durum: Record<NoteState, number>; /** The new ones by kind. */ yeni: Record<NoteKind, number>; engelli: number }
 
 const fold = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '');
 /** Telephone numbers and addresses that somebody wrote down after all are not kept. */
@@ -56,19 +60,33 @@ export class Defter extends DurableObject<Env> {
   private shut = new Map<string, number>();
   /** Sent twice because the answer got lost: still one note. */
   private readonly had = new Set<string>();
+  private sayi: Sayi = { gelen: 0, eski: 0 };
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       for (const r of (await ctx.storage.list<Row>({ prefix: NOTE })).values()) this.rows.set(r.n.id, r);
-      const k = await ctx.storage.get<unknown>(['sinir', 'engel']);
+      const k = await ctx.storage.get<unknown>(['sinir', 'engel', 'sayi']);
       this.sinir = new Sinir(k.get('sinir') as [string, number][] | undefined, env.ROOM_CODE ?? '');
       this.shut = new Map(k.get('engel') as [string, number][] | undefined);
+      // Books from before the count: what is in them is what has come.
+      const n = k.get('sayi') as Sayi | undefined;
+      this.sayi = n ?? { gelen: this.kac(() => true), eski: 0 };
+      if (!n && this.rows.size) void ctx.storage.put('sayi', this.sayi);
     });
   }
 
-  /** From anybody, already checked for its form. 'cok': too many in this hour, or shut out. */
-  async ekle(d: NoteDraft, ver: string, visitor: string, net: string): Promise<'ok' | 'cok'> {
+  /** From anybody, already checked for its form. 'cok': too many in this hour, or shut out. The numbers are for the thanks. */
+  async ekle(d: NoteDraft, ver: string, visitor: string, net: string): Promise<Cevap> {
+    const s = await this.yaz(d, ver, visitor, net);
+    return { s, gelen: this.sayi.gelen, duzelen: this.sayi.eski + this.kac((n) => n.h === 'bitti') };
+  }
+  private kac(which: (n: Note) => boolean): number {
+    let k = 0;
+    for (const r of this.rows.values()) if (which(r.n)) k += r.n.n;
+    return k;
+  }
+  private async yaz(d: NoteDraft, ver: string, visitor: string, net: string): Promise<'ok' | 'cok'> {
     if (this.rows.has(d.id) || this.had.has(d.id)) return 'ok';
     const [who, from] = await Promise.all([this.sinir.mark(`kisi:${visitor}`), this.sinir.mark(`ev:${net}`)]);
     const now = Date.now();
@@ -100,6 +118,7 @@ export class Defter extends DurableObject<Env> {
       this.rows.set(d.id, row);
       this.keep(row);
     }
+    if (!old || counts) void this.ctx.storage.put('sayi', (this.sayi = { ...this.sayi, gelen: this.sayi.gelen + 1 }));
     void this.ctx.storage.put('sinir', this.sinir.kept);
     await this.wake(now + HOUR);
     return 'ok';
@@ -118,9 +137,41 @@ export class Defter extends DurableObject<Env> {
     const from = Math.max(0, s.bas ?? 0);
     return { notlar: all.slice(from, from + Math.min(MOST, Math.max(1, s.adet ?? 100))).map(show), toplam: all.length };
   }
-  ozet(): Ozet {
+  /** By quarter, and what is about the same thing on one card. The ones in work and the busiest first. */
+  gruplu(s: GrupIstek = {}): Gruplar {
+    const words = (s.ara ?? '').split(/\s+/).map(fold).filter(Boolean);
+    const sort = ORDER[s.sirala ?? 'kisi'] ?? ORDER.kisi;
+    const cards = this.kartlar(s.durum).filter((k) => {
+      if ((s.bos !== undefined && k.bos !== s.bos) || (s.sade && (k.notlar[0]!.k === 'kaldir' || k.notlar[0]!.k === 'sokak'))) return false;
+      const text = words.length ? fold([k.mahalle, ...k.notlar.flatMap((n) => [n.s, n.ad, n.now?.name, n.now?.signs, n.b, n.y, ...n.x])].join(' ')) : '';
+      return words.every((w) => text.includes(w));
+    });
+    // A card stands where its most important note would; how many people it speaks for counts more than one of its notes.
+    const face = (k: Kart): Note => ({ ...k.notlar.reduce((a, b) => (sort(b, a) < 0 ? b : a)), n: k.kisi });
+    const faces = new Map(cards.map((k) => [k, face(k)]));
+    cards.sort((a, b) => sort(faces.get(a)!, faces.get(b)!));
+    const by = new Map<string, typeof cards>();
+    for (const k of cards) by.set(k.mahalle, [...(by.get(k.mahalle) ?? []), k]);
+    const kisi = (list: typeof cards) => list.reduce((n, k) => n + k.kisi, 0);
+    const groups = [...by].sort((a, b) => kisi(b[1]) - kisi(a[1]) || a[0].localeCompare(b[0], 'tr'));
+    const open = new Set(s.acik ?? groups.slice(0, 1).map(([name]) => name));
+    const adet = Math.min(MOST, Math.max(1, s.adet ?? 50));
+    return {
+      gruplar: groups.map(([ad, list]) => ({ ad, kart: list.length, kisi: kisi(list), ids: list.flatMap((k) => k.notlar.map((n) => n.id)), ...(open.has(ad) ? { kartlar: list.slice(0, adet).map((k) => ({ ...k, notlar: k.notlar.map((n) => show(this.rows.get(n.id)!)) })) } : {}) })),
+      sicak: sicakYerler(cards), kart: cards.length, not: cards.reduce((n, k) => n + k.notlar.length, 0),
+    };
+  }
+  private kartlar(h?: NoteState): Kart[] {
+    // Whoever wrote twice about the same thing is one person, as long as his digest is still there.
+    const twice = (notes: readonly Note[]) => {
+      const each = notes.map((n) => new Set(this.rows.get(n.id)!.kim.map((w) => w[0])));
+      return each.reduce((n, w) => n + w.size, 0) - new Set(each.flatMap((w) => [...w])).size;
+    };
+    return kartlar(this.all().filter((r) => !h || r.n.h === h).map((r) => r.n), twice);
+  }
+  ozet(): NotOzeti {
     const zero = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
-    const o: Ozet = { durum: zero(NOTE_STATES), yeni: zero(NOTE_KINDS), engelli: [...this.shut.values()].filter((t) => t > Date.now()).length };
+    const o: NotOzeti = { durum: zero(NOTE_STATES), yeni: zero(NOTE_KINDS), bos: this.kartlar('yeni').reduce((n, k) => n + (k.bos ? k.notlar.length : 0), 0), engelli: [...this.shut.values()].filter((t) => t > Date.now()).length };
     for (const { n } of this.all()) {
       o.durum[n.h]++;
       if (n.h === 'yeni') o.yeni[n.k]++;
@@ -232,6 +283,9 @@ export class Defter extends DurableObject<Env> {
     void this.ctx.storage.put(NOTE + r.n.id, r);
   }
   private drop(id: string): void {
+    const r = this.rows.get(id);
+    // Corrected stays corrected, also when the book has no room for it any more.
+    if (r?.n.h === 'bitti') void this.ctx.storage.put('sayi', (this.sayi = { ...this.sayi, eski: this.sayi.eski + r.n.n }));
     if (this.rows.delete(id)) void this.ctx.storage.delete(NOTE + id);
   }
   /** Has somebody said this before? The same building and shop, the same spot, or the same name for the same street. */
@@ -250,4 +304,4 @@ export class Defter extends DurableObject<Env> {
     }
   }
 }
-const show = (r: Row): Kayit => ({ ...r.n, engellenebilir: r.kim.length > 0 });
+const show = (r: Row): Kayit => ({ ...r.n, engellenebilir: r.kim.length > 0, ...(yalnizYer(r.n) ? { bos: true } : {}) });

@@ -37,7 +37,8 @@ function Panel({ first, leave }: { first: Durum; leave: () => void }) {
     document.addEventListener('visibilitychange', look);
     return () => (clearInterval(t), document.removeEventListener('visibilitychange', look));
   }, [again]);
-  const fresh = d.notlar.durum.yeni;
+  // Notes that say only where can wait.
+  const fresh = d.notlar.durum.yeni - d.notlar.bos;
   return (
     <>
       <header>

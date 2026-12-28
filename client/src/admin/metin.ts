@@ -1,5 +1,6 @@
 import type { Kind, NoteKind } from '@shared/protocol';
 import { KARE, SURE, YUKLEME } from '@shared/olcum';
+import type { Sicak } from '@shared/gruplar';
 import type { Kayit, Satir } from '@shared/yonetim';
 import { SPECS } from '../game/specs';
 
@@ -52,8 +53,10 @@ export function yer(n: Pick<Kayit, 'k' | 's' | 'ad' | 'now' | 'b'>): string {
   return n.s || n.now?.name || (n.b ? 'Adsız bina' : 'Sokakta bir yer');
 }
 export const simdiki = (n: Pick<Kayit, 'k' | 'now'>): string => (n.k === 'gorunus' && n.now ? `Oyunda ${n.now.f} kat, duvar ${n.now.wc || 'bilinmiyor'}` : n.k === 'tabela' && n.now?.signs ? `Oyundaki tabela: ${n.now.signs}` : '');
+const git = (x: number, z: number, yaw: number) => `/#yer=${x.toFixed(1)},${z.toFixed(1)},${yaw.toFixed(2)}`;
 /** Opens the game where the writer stood, looking where he looked. */
-export const oyunda = (n: Pick<Kayit, 'p'>): string => `/#yer=${n.p[0].toFixed(1)},${n.p[2].toFixed(1)},${n.p[3].toFixed(2)}`;
+export const oyunda = (n: Pick<Kayit, 'p'>): string => git(n.p[0], n.p[2], n.p[3]);
+export const oradaBak = (s: Pick<Sicak, 'x' | 'z' | 'yaw'>): string => git(s.x, s.z, s.yaw);
 
 export interface Sokak { y: string; simdi: string; adlar: Kayit[]; oy: number }
 /** Proposed names by street, the street most people wrote about first. */

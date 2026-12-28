@@ -115,7 +115,7 @@ function doors() {
   const list = new Denemeler();
   const say = (name: string, answer: unknown) => (...a: unknown[]) => (calls.push([name, ...a]), Promise.resolve(answer));
   const k = {
-    defter: { liste: say('liste', { notlar: [], toplam: 0 }), ozet: say('ozet', {}), isaretle: say('isaretle', []), sil: say('sil', { silinen: [], geri: 0 }), geriAl: say('geriAl', []), adlariKabulEt: say('adlar', []), engelle: say('engelle', true), engelleriKaldir: say('kaldir', undefined) },
+    defter: { liste: say('liste', { notlar: [], toplam: 0 }), gruplu: say('gruplu', { gruplar: [], sicak: [], kart: 0, not: 0 }), ozet: say('ozet', {}), isaretle: say('isaretle', []), sil: say('sil', { silinen: [], geri: 0 }), geriAl: say('geriAl', []), adlariKabulEt: say('adlar', []), engelle: say('engelle', true), engelleriKaldir: say('kaldir', undefined) },
     sayac: { olcum: say('olcum', {}), denemeler: () => Promise.resolve(list.yeni(NOW)), denendi: (e: string, sid: string) => (list.ekle(e, sid, NOW), Promise.resolve()), goruldu: (t: number) => (list.gordum(t, NOW), Promise.resolve()) },
     kimler: () => Promise.reject(new Error('yok')),
   } as unknown as Kapilar;

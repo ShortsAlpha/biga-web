@@ -101,6 +101,32 @@ h2 + .kume { margin-top: 0; }
 .isler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
 .isler a { color: var(--mavi-yazi); text-decoration: none; }
 .emin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
+.notlar > li { position: relative; }
+.notlar > li:has(> .kutu) h3 { padding-right: 44px; }
+.notlar > .secili { box-shadow: inset 0 0 0 2px var(--mavi-yazi); }
+.kutu { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.kutu input { width: 22px; height: 22px; margin: 0; accent-color: var(--mavi); }
+.notlar > li > .kutu { position: absolute; right: 6px; top: 6px; width: 44px; justify-content: center; }
+.mahalle { margin-top: 10px; }
+.mahalle h2 { margin: 0; }
+.mahalle h2 button { display: flex; align-items: center; width: 100%; padding: 12px 16px 10px; font-size: 18px; text-align: left; }
+.mahalle h2 button::before { content: ''; width: 9px; height: 9px; margin: -3px 14px 0 2px; border: solid var(--soluk); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.mahalle h2 button[aria-expanded='true']::before { transform: rotate(45deg); }
+.mahalle h2 .kac { background: var(--dolgu); color: var(--yazi); }
+.mahalle > .kutu { margin: 4px 0 4px 18px; font-weight: 600; }
+.mahalle > .genis { margin-bottom: 14px; }
+.aciklama { margin-bottom: 14px; max-width: 62ch; }
+.sicak { margin-bottom: 16px; }
+.sicak summary { min-height: 44px; padding: 10px 0; font-weight: 650; cursor: pointer; }
+.sicak li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; padding: 8px 0 6px; border-top: 1px solid var(--cizgi); }
+.sicak a { color: var(--mavi-yazi); font-weight: 600; overflow-wrap: anywhere; }
+.sicak span { grid-row: 2; color: var(--soluk); font-size: 15px; }
+.sicak b { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-variant-numeric: tabular-nums; }
+.secilenler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 10px 10px 10px 18px; border-radius: 10px; background: var(--kagit); box-shadow: 0 0 0 1px var(--soluk), 0 8px 26px rgb(0 0 0 / 0.35); pointer-events: auto; }
+.secilenler b { margin-right: auto; padding-right: 10px; }
+.geri .secilenler button { border-color: var(--cizgi); background: var(--kagit); color: var(--yazi); }
+.geri .secilenler .asil { border-color: var(--sari); background: var(--sari); color: #241700; }
+.geri .secilenler .sade { border-color: transparent; background: none; }
 .oylar { margin-top: 8px; }
 .oylar li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--cizgi); }
 .oylar bdi { overflow-wrap: anywhere; }

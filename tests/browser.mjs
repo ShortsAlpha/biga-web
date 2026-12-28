@@ -152,7 +152,15 @@ async function stranger(s) {
   await s.shot('tests/shots/y6-not.png');
   await s.size(390, 844);
   await sleep(500);
-  await s.run(`document.querySelector('.wrong-here .kinds button').click()`);
+  // One question, the cursor in the field, and an honest button.
+  const button = (t) => s.run(`[...document.querySelectorAll('.wrong-here .kinds button')].find((x) => x.textContent === '${t}').click()`);
+  const go = () => s.run(`document.querySelector('.wrong-here .go').textContent`);
+  await button('Burada başka yer var');
+  await sleep(200);
+  check('not paneli soruyor', (await s.run(`document.activeElement === document.querySelector('.wrong-here .words input') && document.querySelector('.wrong-here .words').textContent`)) === 'Ne olmalı?' && (await go()) === 'Yalnız yeri bildir');
+  await s.type('Ahmet Bakkal');
+  await sleep(100);
+  check('yazınca Gönder', (await go()) === 'Gönder');
   await sleep(200);
   await s.shot('tests/shots/y7-not-telefon.png');
   await s.size(1280, 720);
@@ -163,6 +171,21 @@ async function stranger(s) {
   await s.until(`document.querySelector('.middle').textContent.includes('Teşekkürler')`, 8000);
   const { notlar } = await fetch(`http://127.0.0.1:${api}/api/arac/notlar`, { headers: { Authorization: `Bearer ${ARAC}` } }).then((r) => r.json());
   check('not listeye düştü', notlar.length === 1 && notlar[0].k === 'yol' && notlar[0].n === 1);
+  // Where we are building at the moment the panel says so.
+  const [work] = JSON.parse(readFileSync('shared/yapiliyor.json', 'utf8'));
+  if (work) {
+    await s.run(`__biga.teleport(${work.x}, ${work.z})`);
+    await sleep(2500);
+    await s.press('KeyB');
+    await s.until(`document.querySelector('.in-work')`, 5000);
+    await s.size(390, 844);
+    await sleep(400);
+    await s.shot('tests/shots/y8-yapiliyor.png');
+    await s.size(1280, 720);
+    check('yapılan yer söyleniyor', (await s.run(`document.querySelector('.in-work').textContent`)).startsWith(work.metin));
+    await s.press('Escape');
+    await sleep(300);
+  }
   await s.press('KeyT');
   await sleep(300);
   check('sohbet yok', !(await s.run(`!!document.querySelector('.chat input')`)));

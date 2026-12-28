@@ -1,4 +1,5 @@
 import { fromProtocols, LINE } from '../shared/davet';
+import { DISI, QUARTERS, YAPILIYOR } from '../shared/mahalle';
 import { BUILD, Bucket, CLOSE, FIX_ID, MSG_ABSURD, NOTE_STATES, SID, parseNote, type ErrorCode, type NoteState } from '../shared/protocol';
 import { ILETI_MAX, ziyaretOku } from '../shared/olcum';
 import { adminYolu, yonetim, type Kapilar } from './admin';
@@ -101,7 +102,8 @@ async function note(req: Request, env: Env, net: string): Promise<Response> {
   if (d.k === 'sokak' && !(d.ad = streetName(d.ad ?? ''))) return json({ neden: 'ad' }, 400);
   // Names of shops come from the map, not from a keyboard.
   if (rude(d.s, true)) d.s = '';
-  return (await defter(env).ekle(d, m.b, m.sid, net)) === 'ok' ? json({ tamam: 1 }) : json({ neden: 'cok' }, 429);
+  const { s, gelen, duzelen } = await defter(env).ekle(d, m.b, m.sid, net);
+  return s === 'ok' ? json({ tamam: 1, gelen, duzelen }) : json({ neden: 'cok' }, 429);
 }
 
 /** What the owner's page may reach. The types of a stub forget how long a tuple is. */
@@ -118,7 +120,13 @@ async function visit(req: Request, env: Env, net: string): Promise<Response> {
 async function tool(req: Request, env: Env): Promise<Response> {
   const key = /^Bearer (\S{32,200})$/.exec(req.headers.get('Authorization') ?? '')?.[1];
   if (!key || !same(env.ARAC_ANAHTARI, key)) return json({ neden: 'yasak' }, 403);
-  if (req.method === 'GET') return json(await defter(env).liste({ adet: Infinity }));
+  if (req.method === 'GET') {
+    // ?grup=1: by quarter and card, as on /admin; ?durum=yeni for one state only. Without it the plain list, as always.
+    const q = new URL(req.url).searchParams;
+    const durum = NOTE_STATES.find((h) => h === q.get('durum'));
+    if (q.get('grup') !== '1') return json(await defter(env).liste({ adet: Infinity, ...(durum ? { durum } : {}) }));
+    return json(await defter(env).gruplu({ adet: Infinity, acik: [...QUARTERS.map(([name]) => name), ...YAPILIYOR.map((y) => y.ad), DISI], ...(durum ? { durum } : {}) }));
+  }
   const m = (await req.json().catch(() => null)) as { ids?: unknown; h?: unknown } | null;
   if (!Array.isArray(m?.ids) || !m.ids.every((i) => typeof i === 'string' && FIX_ID.test(i)) || !NOTE_STATES.includes(m.h as NoteState)) return json({ neden: 'bozuk' }, 400);
   return json({ degisen: (await defter(env).isaretle(m.ids as string[], m.h as NoteState)).length });
