@@ -14,7 +14,7 @@ export { CityRoom, Defter, Sayac };
 export interface Env {
   /** The room in which the owner and his friends play together. */
   CITY: DurableObjectNamespace<CityRoom>;
-  /** Visits and donkeys. */
+  /** Visits. */
   SAYAC: DurableObjectNamespace<Sayac>;
   /** The book for "Burası böyle değil". */
   DEFTER: DurableObjectNamespace<Defter>;
@@ -153,7 +153,6 @@ export default {
     if (req.method === 'GET' && path === '/api/sayi') return numbers(req, env, ctx).catch(shut);
     if (req.method === 'POST' && path === '/api/ziyaret') return visit(req, env, net).catch(shut);
     if (adminYolu(path)) return yonetim(req, env, net, owner(env));
-    if (req.method === 'POST' && path === '/api/esek') return sayac(env).esekBulundu(net).then((n) => json(n), shut);
     if (req.method === 'POST' && path === '/api/not') return note(req, env, net).catch(shut);
     if ((req.method === 'GET' || req.method === 'POST') && path === '/api/arac/notlar') return tool(req, env).catch(shut);
     if (path.startsWith('/api/')) return new Response('Yok', { status: 404 });

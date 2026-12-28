@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { WorldData } from '@shared/world';
-import { foundPlace } from '../client/src/ui/places';
+import { squareAt } from '../client/src/ui/names';
+import { PLACES, foundPlace } from '../client/src/ui/places';
 import { find, indexOf, openIndex, packIndex, slips } from '../client/src/ui/search';
 
 const json = readFileSync(new URL('../client/public/world/world.json', import.meta.url), 'utf8');
-const index = indexOf(JSON.parse(json) as WorldData);
+const town0 = JSON.parse(json) as WorldData;
+const index = indexOf(town0);
 const first = (q: string) => find(index, q)[0]?.name;
 
 describe('looking for one’s street or shop', () => {
@@ -39,6 +41,20 @@ describe('looking for one’s street or shop', () => {
     }
   });
   it('sends nobody to a shop that has no front', () => expect(find(index, 'Napoli Pizza').some((f) => f.name === 'Napoli Pizza')).toBe(false));
+  it('knows the çarşı and the square before the Kaymakamlık apart', () => {
+    const [a, b] = [find(index, 'çarşı')[0]!, find(index, 'hükümet meydanı')[0]!];
+    expect([a.name, b.name]).toEqual(['Çarşı', 'Hükümet Meydanı']);
+    expect(foundPlace(a)).toMatchObject({ x: PLACES[0]!.x, z: PLACES[0]!.z, name: 'Çarşı' });
+    expect(foundPlace(b).x).toBeLessThan(-150);
+    expect(find(index, 'cumhuriyet meydanı')[0]!.name).toBe('Hükümet Meydanı');
+    expect(find(index, 'hükümet meydanı').filter((f) => f.name === 'Hükümet Meydanı')).toHaveLength(1);
+  });
+  it('the sign on a square bears the name of the square', () => {
+    const h = PLACES.find((p) => p.id === 'hukumet')!;
+    expect(squareAt(town0, h.x, h.z)).toBe('Hükümet Meydanı');
+    expect(squareAt(town0, -166, -121)).toBeNull();
+    expect(squareAt(town0, PLACES[0]!.x, PLACES[0]!.z)).toBeNull();
+  });
   it('shows a place once', () => expect(find(index, 'köy otobüsleri').filter((f) => f.name === 'Köy Otobüsleri')).toHaveLength(1));
   it('puts signs without a name last', () => expect(find(index, 'market')[0]!.name).not.toBe('MARKET'));
   it('says nothing rather than nonsense', () => {

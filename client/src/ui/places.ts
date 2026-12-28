@@ -7,8 +7,10 @@ import * as ui from './state';
 export interface Place { x: number; z: number; yaw?: number | undefined; name?: string }
 /** Where one can begin. The game looks for free ground around it. */
 export const PLACES: (Required<Pick<Place, 'x' | 'z' | 'name'>> & { id: string; yaw?: number })[] = [
-  { id: 'carsi', name: 'Çarşı', x: -161.8, z: -102.5, yaw: 1.05 },
+  // The pavement of Muammer Aksoy at the head of the main bridge, with Kapalı Çarşı across the square.
+  { id: 'carsi', name: 'Çarşı', x: 60.1, z: 72.5, yaw: 1.5 },
   { id: 'ikikapili', name: 'İkikapılı', x: -15, z: 58, yaw: 1.2 },
+  { id: 'hukumet', name: 'Hükümet Meydanı', x: -161.8, z: -102.5, yaw: 1.05 },
   { id: 'park', name: 'Şehir Parkı', x: 244.3, z: -302.7, yaw: 0 },
   { id: 'belediye', name: 'Belediye', x: 290, z: 146 },
   { id: 'dogankent', name: 'Doğankent', x: 1504, z: -1129 },
@@ -68,6 +70,9 @@ function frontOf(d: WorldData, f: Found): { b: Building; x: number; z: number; n
 }
 /** Where one stands to see what one has looked for: across the street from a shop, looking at it, with room for the camera behind. */
 export function foundPlace(f: Found, d?: WorldData, space?: Space): Place {
+  // A place one can begin at is known better than any point of the map.
+  const known = PLACES.find((p) => p.name === f.name);
+  if (known) return { x: known.x, z: known.z, ...(known.yaw === undefined ? {} : { yaw: known.yaw }), name: known.name };
   const at = isStreet(f) || /^(Mahalle|Meydan|Park)/.test(f.sub) || !d ? null : frontOf(d, f);
   if (!at || !space) return { x: f.x, z: f.z, name: f.name };
   const far = clamp(at.b.h * 1.1, 8, 24);

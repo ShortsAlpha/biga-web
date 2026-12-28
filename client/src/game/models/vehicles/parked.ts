@@ -40,7 +40,7 @@ const REST_MS = 12_000;
 const WHITE = new THREE.Color(1, 1, 1);
 const NAMES = ['position', 'normal', 'aCol', 'aStuff'] as const;
 /** Room in the buffers for all levels of one kind; they grow by themselves if a model does. */
-const ROOM = TEL.on ? { vertices: 22_000, corners: 80_000 } : { vertices: 62_000, corners: 250_000 }; // phones never show the best level
+const ROOM = TEL.on ? { vertices: [7_000, 13_000, 22_000, 22_000][TEL.arac]!, corners: [24_000, 45_000, 80_000, 80_000][TEL.arac]! } : { vertices: 62_000, corners: 250_000 }; // phones never show the best level
 /** Rows of the same wheels would look odd, and one set per kind is enough to tell them apart. */
 const WHEELS: Partial<Record<CarKind, WheelStyle>> = { sedan: 'kapak', hatchback: 'jant2', suv: 'jant', ticari: 'sac' };
 
@@ -204,6 +204,7 @@ export class ParkedCars {
   }
   /** Asks for the better models of a kind the first time one of them is needed. */
   private want(kind: CarKind, level: Level, near = 1000): void {
+    level = Math.min(level, TEL.arac) as Level;
     this.since ||= performance.now();
     for (let l = 1; l <= level; l++) {
       const key = kind + l;

@@ -8,7 +8,7 @@ export const INK = '#4a3b28';
 
 /** The typefaces have to be there before anything is written on a canvas; without them it is written in others. */
 export const letters = (): Promise<unknown> =>
-  Promise.race([Promise.all([document.fonts.load(sized(SIGN, 40), 'Eşeği'), document.fonts.load(sized(TEXT, 30), 'Eşeği')]).catch(() => null), new Promise((r) => setTimeout(r, 1500))]);
+  Promise.race([Promise.all([document.fonts.load(sized(SIGN, 40), 'Biğış'), document.fonts.load(sized(TEXT, 30), 'Biğış')]).catch(() => null), new Promise((r) => setTimeout(r, 1500))]);
 
 /** The address as a small road sign. `x` is its left edge. */
 export function siteSign(g: CanvasRenderingContext2D, l: Line): void {

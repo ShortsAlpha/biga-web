@@ -14,7 +14,6 @@ export interface OlcumOzeti {
   /** `c` device, `b` browser, `k` quality, `y` loading, `s` time, `f` pictures a second, `v` version, `arac` vehicles. */
   n: Record<string, Satir[]>;
   foto: number;
-  esek: number;
   /** Searched and found, searched and not found, streets one was in. Only what came more than once. */
   ara: Satir[];
   yok: Satir[];

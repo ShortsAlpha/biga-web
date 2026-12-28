@@ -31,7 +31,6 @@ let ready = false;
 let done = false;
 let seconds = 0;
 let photos = 0;
-let donkey = false;
 const [found, missing, errors] = [new Set<string>(), new Set<string>(), new Set<string>()];
 const stay = new Map<string, number>();
 const driven = new Set<Kind>();
@@ -66,7 +65,7 @@ function leave(): void {
   const fps = ortanca(rates);
   send({
     t: 'gitti', ...kim(), h: ready, s: ready ? basamak(seconds, SURE) : -1, f: ready && fps > 0 ? basamak(fps, KARE) : -1, ara: [...found], yok: [...missing], yer: ready ? uzunKalinan(stay) : [],
-    arac: ready ? [...driven].slice(0, EN_COK.arac) : [], foto: ready ? Math.min(photos, EN_COK.foto) : 0, esek: ready && donkey, hata: [...errors],
+    arac: ready ? [...driven].slice(0, EN_COK.arac) : [], foto: ready ? Math.min(photos, EN_COK.foto) : 0, hata: [...errors],
   });
 }
 
@@ -94,7 +93,6 @@ export function olcum(game: Pick<Game, 'state' | 'stats'>): void {
     send({ t: 'geldi', ...kim(), y: basamak(performance.now() / 1000, YUKLEME), k: kalite() });
   });
   effect(() => void (ui.failure.value && add(errors, temizHata(ui.failure.value), EN_COK.hata)));
-  effect(() => void (ui.stroked.value.what === 'esek' && (donkey = true)));
   effect(() => {
     if (!ui.vehicle.value) return;
     const s = untracked(() => game.state()) as { kind: Kind | null; seat: number };

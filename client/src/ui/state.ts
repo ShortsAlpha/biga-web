@@ -8,7 +8,7 @@ import type { NetStatus } from '../net/net';
 export interface Settings { quality: Quality; /** Nobody has chosen the quality yet, so the game may measure and choose. */ auto: boolean; volume: number; mouse: number; bubbles: boolean; /** Light streaks at speed. */ blur: boolean; /** Phones: the picture follows what the phone can do, or stays light or rich. */ telefon: 'kendi' | 'hafif' | 'guzel'; /** Phones: steering with the stick or with two buttons. */ direksiyon: 'cubuk' | 'dugme'; /** Phones: 30 pictures a second at most, for the battery. */ kare30: boolean }
 export interface Person { id: number; name: string; color: string; away: boolean; me: boolean; where: string; far: number }
 export interface Line { key: number; name: string; color: string; text: string; system?: boolean }
-export type Panel = 'yok' | 'harita' | 'ayar' | 'yardim' | 'sohbet' | 'duzelt' | 'notlar' | 'karakter' | 'foto' | 'hakkinda' | 'esek';
+export type Panel = 'yok' | 'harita' | 'ayar' | 'yardim' | 'sohbet' | 'duzelt' | 'notlar' | 'karakter' | 'foto' | 'hakkinda';
 
 const KEY = 'biga-ayar';
 function read<T extends object>(key: string, fallback: T): T {
@@ -70,12 +70,12 @@ export const halim = signal<'yaya' | 'surucu' | 'yolcu' | 'oturan'>('yaya');
 export const air = signal(false);
 /** Share of the map's own signs, 0..1: they come when one is nearly up and go at once on the way down. */
 export const above = signal(0);
+/** Phones: a curtain instead of the flight, while the street behind it is being built. */
+export const perde = signal(false);
 /** Name of the place where one has just come down. */
 export const arrival = signal('');
 /** Chosen on the entry screen: the map opens as soon as one is in the street. */
 export const mapFirst = signal(false);
-/** The animal that was stroked last, and how many it have been. */
-export const stroked = signal<{ what: string; n: number }>({ what: '', n: 0 });
 export const mark = signal<{ x: number; z: number } | null>(null);
 export const markFar = signal(0);
 /** Lines of the municipal minibuses, for the large map. */

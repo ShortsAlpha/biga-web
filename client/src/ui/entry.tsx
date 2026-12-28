@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NAME_MAX, bigaHour, cleanText, type ErrorCode } from '@shared/protocol';
 import { files } from '../files';
+import { TEL } from '../telefon/butce';
 import type { Game } from '../game/game';
 import { arandi, bulunamadi } from '../net/olcum';
 import { counts, type Counts } from '../net/sayilar';
@@ -151,7 +152,7 @@ export function Entry({ game, actions }: { game: Game; actions: Actions }) {
         <section class="where">
           <h2>Evini ya da dükkânını bul</h2>
           <Finder full={setSeeking} onPick={(found) => (arandi(found.name), go({ id: 'ara', found }))} onNone={bulunamadi} lost={{ text: 'Sokağımı bulamadım, haritadan göstereyim', go: () => go({ id: 'harita' }) }} />
-          <p class="quiet">Seç, kuşbakışından oraya inelim. Aramalar adsız sayılır.</p>
+          <p class="quiet">{TEL.on ? 'Seç, oraya gidelim.' : 'Seç, kuşbakışından oraya inelim.'} Aramalar adsız sayılır.</p>
           <h3 id="nereden">Ya da buradan başla</h3>
           <div class="plates" role="group" aria-labelledby="nereden">
             {last && <Plate pick={() => go({ id: 'son', name: 'Kaldığın yer' })}>Kaldığın yer</Plate>}

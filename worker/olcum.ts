@@ -71,7 +71,6 @@ export class Olcum {
       if (z.s >= 0) arti(g.n, `s:${z.s}`);
       if (z.f >= 0) arti(g.n, `f:${z.f}`);
       if (z.foto) arti(g.n, 'foto', z.foto);
-      if (z.esek) arti(g.n, 'esek');
       for (const k of z.arac) arti(g.n, `arac:${k}`);
       for (const t of ['ara', 'yok', 'yer'] as const) for (const w of z[t]) kelime(g[t], w, KELIME[t]);
       if (z.hata.length) await this.hata(z, now);
@@ -122,7 +121,7 @@ export class Olcum {
     const one = (k: string) => top.n.get(k) ?? 0;
     const from = now - days * GUN_MS;
     return {
-      ziyaret: one('ziyaret'), ulasti: one('ulasti'), yarida: one('yarida'), seri, n, foto: one('foto'), esek: one('esek'),
+      ziyaret: one('ziyaret'), ulasti: one('ulasti'), yarida: one('yarida'), seri, n, foto: one('foto'),
       ara: enCok(top.ara), yok: enCok(top.yok), yer: enCok(top.yer),
       hatalar: [...(await this.hataListesi()).values()].filter((h) => h.son >= from).sort((a, b) => b.n - a.n || b.son - a.son).slice(0, 50).map((h) => ({ ...h })),
     };

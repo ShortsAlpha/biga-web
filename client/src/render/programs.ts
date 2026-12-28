@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { TEL } from '../telefon/butce';
+import { adim } from '../telefon/kutu';
 
 /**
  * Shader programs without stalls. Asking the driver for a program that it is still translating stops the page, for seconds
@@ -13,7 +15,7 @@ type Drawable = THREE.Mesh & { isInstancedMesh?: boolean; isSkinnedMesh?: boolea
  * Programs in the driver's hands at a time. It has only so many threads, and the graphics process also needs one for every small
  * job: with ninety programs in the queue each picture that is uploaded waits behind them, for seconds.
  */
-const LINES = Math.min(8, Math.max(3, (globalThis.navigator?.hardwareConcurrency || 4) - 2));
+const LINES = TEL.nefes ? 1 : Math.min(8, Math.max(3, (globalThis.navigator?.hardwareConcurrency || 4) - 2));
 /** Thrown through three's drawing code, caught a few lines further up; not an error. */
 const WAIT = { wait: true };
 const known = new WeakMap<THREE.WebGLRenderer, Programs>();
@@ -41,6 +43,9 @@ export class Programs {
   private running: Program[] = [];
   /** How many warm-ups with the largest programs are still handing them over. */
   private large = 0;
+  /** Phones: programs are made one at a time, with a breath in between; which ones have had theirs. */
+  private told = 0;
+  private readonly seen = new WeakSet<Program>();
   private readonly over = new WeakSet<Program>();
   private readonly askAt = new WeakMap<Program, number>();
   private readonly checked = new WeakSet<Program>();
@@ -119,7 +124,8 @@ export class Programs {
     try { for (const [list, into, target] of [[[...one.values()], scene, null], [shadows, bare, this.shadowTarget]] as const) for (const o of list) {
       await this.room(first); const old = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(target); // colours are written differently into a shadow map
       this.renderer.compile({ traverse: (f: (q: THREE.Object3D) => void) => { f(o); }, traverseVisible() {} } as unknown as THREE.Object3D, camera, into); this.renderer.setRenderTarget(old);
-      if (performance.now() - t > 14) { await pause(); t = performance.now(); }
+      if (TEL.nefes) { await pause(TEL.nefes); if (++this.told % 6 === 1) adim(`program ${this.list.length}`); }
+      else if (performance.now() - t > 14) { await pause(); t = performance.now(); }
     } } finally { if (first) this.large--; }
     await this.done([...this.watch()], say);
   }
@@ -139,6 +145,6 @@ export class Programs {
       while (left[0] && (!this.list.includes(left[0]) || this.finished(left[0]))) left.shift(); if (!left.length) break;
       if (performance.now() > end) { console.warn('Gölgelendiriciler zamanında bitmedi:', left.length); return; } say?.(1 - left.length / mine.length); await pause(30);
     }
-    let t = performance.now(); for (const p of mine) if (this.list.includes(p)) { p.getUniforms(); p.getAttributes(); if (performance.now() - t > 10) { await pause(); t = performance.now(); } }
+    let t = performance.now(); for (const p of mine) if (this.list.includes(p)) { p.getUniforms(); p.getAttributes(); if (TEL.nefes && !this.seen.has(p)) { this.seen.add(p); await pause(TEL.nefes); t = performance.now(); } else if (performance.now() - t > 10) { await pause(); t = performance.now(); } }
   }
 }

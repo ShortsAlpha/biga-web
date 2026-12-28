@@ -33,7 +33,7 @@ describe('/admin', () => {
 describe('a visit', () => {
   const send = (m: unknown, headers: Record<string, string> = { Origin: at }) => fetch(`${at}/api/ziyaret`, { method: 'POST', headers, body: JSON.stringify(m) }).then(async (r) => (await r.text(), r.status));
   const geldi: Geldi = { t: 'geldi', v: 'dev', c: 'telefon', b: 'instagram', y: 1, k: 'telefon-2' };
-  const gitti: Gitti = { t: 'gitti', v: 'dev', c: 'telefon', b: 'instagram', h: true, s: 1, f: 2, ara: [], yok: ['gül sokak'], yer: [], arac: ['taksi'], foto: 1, esek: false, hata: [] };
+  const gitti: Gitti = { t: 'gitti', v: 'dev', c: 'telefon', b: 'instagram', h: true, s: 1, f: 2, ara: [], yok: ['gül sokak'], yer: [], arac: ['taksi'], foto: 1, hata: [] };
   const total = async () => ((await (await fetch(`${at}/api/sayi`)).json()) as { toplam: number }).toplam;
   it('is counted when the town was reached, once, also after the server slept', async () => {
     const before = await total();

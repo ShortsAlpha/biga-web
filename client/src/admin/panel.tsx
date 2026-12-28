@@ -121,7 +121,7 @@ function Sayilar({ o, d, busy }: { o: OlcumOzeti; d: Durum; busy: boolean }) {
         <Dagilim ad="En çok arananlar" list={o.ara} />
         <Dagilim ad="En çok gezilen sokaklar" list={o.yer} />
       </div>
-      <p class="kucuk">Aramalar ve yerler en az iki kez gelince görünür. Çekilen resim: <b>{sayi(o.foto)}</b>. Eşeği bulan: <b>{sayi(o.esek)}</b>.</p>
+      <p class="kucuk">Aramalar ve yerler en az iki kez gelince görünür. Çekilen resim: <b>{sayi(o.foto)}</b>.</p>
       <h2>Tarayıcıdaki hatalar</h2>
       {o.hatalar.length ? (
         <ul class="hatalar">

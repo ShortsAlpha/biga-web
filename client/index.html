@@ -6,6 +6,9 @@
       // Before anything is sent: names, chat and the key of the invitation do not go over an open line.
       if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) location.replace(location.href.replace(/^http:/, 'https:'));
     </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Her şeyden önce: geçen sefer yarıda kalan telefonda oyunu hiç yüklemeden düz sayfa gösterir. -->
+    <script src="/kapi.js"></script>
     <script>
       // In the minute of an update the page may ask for a script that is gone. Then it is loaded once more, not again and again:
       // the note is taken away only when the script has come, and without a place for the note nothing is done.
@@ -14,17 +17,20 @@
         addEventListener('error', function (e) {
           if (!e.target || e.target.tagName !== 'SCRIPT') return;
           try {
-            if (sessionStorage.getItem(note)) return;
+            // Bir kez denendi, yine olmadı: düz bir sayfa ve düğme; kendi kendine bir daha yenilenmez.
+            if (sessionStorage.getItem(note)) {
+              if (e.target.type === 'module' && window.kapi) window.kapi('dosya');
+              return;
+            }
             sessionStorage.setItem(note, '1');
             if (sessionStorage.getItem(note)) setTimeout(function () { location.reload(); }, 3000);
           } catch (x) {}
         }, true);
         addEventListener('load', function (e) {
-          if (e.target && e.target.tagName === 'SCRIPT') try { sessionStorage.removeItem(note); } catch (x) {}
+          if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module') try { sessionStorage.removeItem(note); } catch (x) {}
         }, true);
       })();
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Şimdilik arama motorlarına kapalı; bağlantı önizlemesi yine çalışır. -->
     <meta name="robots" content="noindex" />
     <meta name="format-detection" content="telephone=no" />
@@ -56,8 +62,6 @@
     <canvas id="oyun" tabindex="-1"></canvas>
     <div id="ui"></div>
     <noscript>Biga tarayıcıda çalışan bir oyun; açılması için JavaScript gerekiyor.</noscript>
-    <!-- Kaldırmayan cihaza düzgün bir sayfa gösterir (ajan A). -->
-    <script src="/kapi.js"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

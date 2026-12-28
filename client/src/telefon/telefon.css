@@ -120,3 +120,12 @@ html.telefon #ui button, html.telefon #ui label { touch-action: manipulation; }
 .olcum .kucuk-olcum { min-height: 32px; padding: 4px 10px 2px; background: rgb(8 14 20 / 0.7); color: #eaffea; font-size: 12px; font-variant-numeric: tabular-nums; }
 .olcum textarea { pointer-events: auto; width: 100%; height: 160px; margin-top: 6px; font-size: 16px; background: #fff; color: #111; }
 .surum { font-size: 12px; opacity: 0.75; margin-top: -6px; }
+/* --- varış perdesi ve kâğıt harita */
+.perde { position: absolute; z-index: 5; inset: 0; display: grid; place-content: center; background: var(--blue); opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
+.perde.kapali { opacity: 1; pointer-events: auto; transition: opacity 0.18s ease; }
+.perde p { font: 800 34px/1 'Big Shoulders Variable', sans-serif; text-transform: uppercase; }
+.telefon .ready .still { opacity: 1; }
+.plan { overflow: hidden; background: #f4edda; cursor: default; }
+.plan > canvas { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+.telefon .plan .how { color: #14181d; text-shadow: 0 0 4px #f4edda, 0 0 8px #f4edda; }
+.telefon .hud.air > .credits { color: #14181d; text-shadow: none; }

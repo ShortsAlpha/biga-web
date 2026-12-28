@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STEP, forward, makeCar, stepCar, type Car } from '../client/src/game/car';
 import { SPECS } from '../client/src/game/specs';
 import { RUN, WALK, makeWalker, stepWalker } from '../client/src/game/walker';
 import type { Ground } from '../client/src/game/worldApi';
-import { say } from '../client/src/telefon/bekci';
+import { bos, karar, type Depo, type Kayit } from '../client/src/telefon/kutu';
 import { TEL } from '../client/src/telefon/butce';
 import { eksik, iosSurum, kademeSec, telefonMu, uygulama, type Cihaz } from '../client/src/telefon/cihaz';
 import { Parmaklar, YARICAP, direksiyon, yuru } from '../client/src/telefon/parmak';
@@ -53,13 +54,89 @@ describe('cihaz', () => {
     expect(TEL.on).toBe(false);
     expect(new Set(Object.values(TEL.pay))).toEqual(new Set([1]));
   });
-  it('yalnız yarıda kalan sayfayı çökme sayar', () => {
-    expect(say(null, null, 1000).n).toBe(0);
-    expect(say({ t: 1000, arka: false }, null, 9000).n).toBe(1);
-    expect(say({ t: 1000, arka: true }, null, 9000).n).toBe(0);
-    expect(say({ t: 1000, arka: false }, null, 900_000).n).toBe(0);
-    expect(say({ t: 1000, arka: false }, { n: 2, t: 500 }, 9000).n).toBe(3);
-    expect(say(null, { n: 2, t: 0 }, 90_000_000).n).toBe(0);
+});
+
+describe('merdiven', () => {
+  const T = 1_800_000_000_000;
+  const kayit = (q: Partial<Kayit>): Kayit => ({ t: T, son: T + 20_000, seviye: 1, hal: 'yukleniyor', oyun: 0, cihaz: '', iz: [], ...q });
+  /** Art arda açılışlar: her birinin nasıl bittiği. */
+  const sur = (d: Depo, ...son: Partial<Kayit>[]) => {
+    const iz: string[] = [];
+    let t = T;
+    for (const s of [...son, null]) {
+      const k = karar(d, t, 1, 3);
+      iz.push(k.dur ? 'dur' : String(k.seviye));
+      if (!s) break;
+      d = { ...k.depo, simdi: k.dur ? null : kayit({ seviye: k.seviye, t, son: t + 20_000, ...s }) };
+      t += 30_000;
+    }
+    return iz;
+  };
+  const ol: Partial<Kayit> = { hal: 'yukleniyor' }, iyi: Partial<Kayit> = { hal: 'gizli', oyun: 200 }, kisa: Partial<Kayit> = { hal: 'gizli', oyun: 3 };
+  it('bir kez yarıda kalınca en hafifi açar, ikincide kendiliğinden açmaz', () => {
+    expect(sur(bos(), ol, ol, kisa)).toEqual(['1', '0', 'dur', 'dur']);
+  });
+  it('kapatılan ya da arkaya giden sayfayı yarıda kalmış saymaz', () => {
+    expect(sur(bos(), kisa, kisa, kisa)).toEqual(['1', '1', '1', '1']);
+  });
+  it('en hafifi de ölürse hemen durur', () => {
+    const k = karar({ ...bos(), seviye: 0, simdi: kayit({ seviye: 0 }) }, T + 30_000, 1, 3);
+    expect(k.dur).toBe(true);
+    // Elle yenilemek yeniden başlatmaz; düğme başlatır, sağlam bir oyun da engeli kaldırır.
+    expect(karar(k.depo, T + 40_000, 1, 3).dur).toBe(true);
+    const z = karar({ ...k.depo, zorla: true }, T + 50_000, 1, 3);
+    expect(z.dur).toBe(false);
+    expect(karar({ ...z.depo, simdi: kayit({ seviye: 0, hal: 'gizli', oyun: 90, son: T + 200_000 }) }, T + 300_000, 1, 3).dur).toBe(false);
+  });
+  it('iki sağlam oyundan sonra bir basamak çıkar; orada ölürse bir hafta çıkmaz', () => {
+    expect(sur(bos(), iyi, iyi, kisa)).toEqual(['1', '1', '2', '2']);
+    const k = karar({ ...bos(), seviye: 2, simdi: kayit({ seviye: 2 }) }, T + 30_000, 1, 3);
+    expect([k.seviye, k.yeni, k.depo.tavan]).toEqual([0, true, 1]);
+    const d = { ...k.depo, seviye: 3 as const };
+    expect(karar(d, T + 86_400_000, 1, 3).seviye).toBe(1);
+    expect(karar(d, T + 8 * 86_400_000, 1, 3).seviye).toBe(3);
+  });
+  it('uzun süre iyi giden oyundan sonraki kopma yeniden bir sayılır', () => {
+    const k = karar({ ...bos(), olum: 1, olumT: T, seviye: 1, simdi: kayit({ hal: 'oynuyor', oyun: 300 }) }, T + 30_000, 1, 3);
+    expect([k.depo.olum, k.dur, k.seviye]).toEqual([1, false, 0]);
+  });
+  it('oyuncu isterse en hafifiyle bir kez daha dener', () => {
+    const k = karar({ ...bos(), olum: 2, olumT: T, seviye: 0, zorla: true }, T + 30_000, 1, 3);
+    expect([k.dur, k.seviye]).toEqual([false, 0]);
+    expect(karar({ ...k.depo, simdi: kayit({ seviye: 0 }) }, T + 60_000, 1, 3).dur).toBe(true);
+  });
+  it('sayfanın başındaki küçük betik aynı kararı verir, oyunu hiç yüklemeden', () => {
+    const betik = readFileSync('client/public/kapi.js', 'utf8');
+    /** kapi.js'i sahte bir sayfada çalıştırır. */
+    const kos = (d: Depo, simdi: number, arama = '') => {
+      const kutu = new Map([['biga-kutu', JSON.stringify(d)]]);
+      let dur = 0;
+      const el = (): Record<string, unknown> => ({ appendChild() {}, insertBefore() {}, setAttribute() {}, style: {} });
+      class Saat extends Date { getTime() { return simdi; } }
+      const window: Record<string, unknown> = {};
+      new Function('window', 'document', 'localStorage', 'sessionStorage', 'location', 'navigator', 'Date', 'DecompressionStream', betik)(
+        window, { getElementById: () => null, createElement: (n: string) => (n === 'script' ? { noModule: true } : el()), createTextNode: () => ({}), head: el(), body: el(), documentElement: el(), readyState: 'loading', write: () => dur++, addEventListener() {} },
+        { getItem: (k: string) => kutu.get(k) ?? null, setItem: (k: string, v: string) => kutu.set(k, v), removeItem: (k: string) => kutu.delete(k) }, { getItem: () => null, setItem() {}, removeItem() {} }, { search: arama, pathname: '/', hash: '', protocol: 'https:', host: 'x' }, {}, Saat, class {});
+      return { dur: dur > 0, depo: JSON.parse(kutu.get('biga-kutu')!) as Depo };
+    };
+    let kez = 0;
+    for (const seviye of [0, 1, 2] as const) for (const hal of ['yukleniyor', 'oynuyor', 'gizli'] as const) for (const oyun of [0, 30, 90]) for (const olum of [0, 1, 2]) for (const durdu of [false, true]) for (const zorla of [false, true]) for (const once of [30_000, 90_000_000]) {
+      const d: Depo = { ...bos(), seviye, olum, olumT: T - 60_000, durdu, zorla, simdi: kayit({ seviye, hal, oyun, son: T }) }, simdi = T + once;
+      const a = karar(d, simdi, 0, 3), b = kos(d, simdi);
+      expect(b.dur, JSON.stringify({ seviye, hal, oyun, olum, durdu, zorla, once })).toBe(a.dur);
+      // Durduysa kayıt da aynı kalır: sonraki açılışta oyunun kendi kararı değişmez.
+      if (a.dur) expect([b.depo.olum, b.depo.durdu, b.depo.seviye, b.depo.tavan, b.depo.simdi, b.depo.yarim]).toEqual([a.depo.olum, a.depo.durdu, a.depo.seviye, a.depo.tavan, null, a.depo.yarim]);
+      kez++;
+    }
+    expect(kez).toBe(648);
+    // Yeniden başlarken ölen kısa kayıt, arabada ölenin üstüne yazılmaz; oyunun ve betiğin ikisi de böyle yapar.
+    const araba = kayit({ seviye: 0, iz: ['1', '2', '3', '4', 'bindi golf8'] }), d: Depo = { ...bos(), olum: 1, olumT: T, yarim: araba, simdi: kayit({ seviye: 0, son: T, iz: ['bekleme'] }) };
+    expect(karar(structuredClone(d), T + 1000, 0, 3).depo.yarim?.iz.at(-1)).toBe('bindi golf8');
+    expect(kos(d, T + 1000).depo.yarim?.iz.at(-1)).toBe('bindi golf8');
+    expect(kos({ ...bos(), durdu: true, olumT: T }, T + 1000, '?telefon=0').dur).toBe(false);
+  });
+  it('bir gün sonra eski kopmaları unutur', () => {
+    expect(karar({ ...bos(), olum: 2, olumT: T, seviye: 0 }, T + 2 * 86_400_000, 1, 3).dur).toBe(false);
   });
 });
 

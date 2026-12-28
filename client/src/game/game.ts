@@ -7,6 +7,7 @@ import { Net } from '../net/net';
 import { photo, setPhotoKey } from '../net/photos';
 import { Lag, Track, type State } from '../net/track';
 import * as fixes from '../ui/fixes';
+import { squareAt } from '../ui/names';
 import { sharper } from '../ui/photo/formats';
 import * as ui from '../ui/state';
 import { Sound, type Heard } from './audio';
@@ -45,6 +46,7 @@ import { DRAWN, Flow, Street, atLight, type Blocker, type Eye, type Held } from 
 import { VehicleMesh, nameOf } from './vehicleMesh';
 import { makeWalker, stepWalker, type Walker } from './walker';
 import { TEL } from '../telefon/butce';
+import { adim } from '../telefon/kutu';
 import { goz } from '../telefon/goz';
 import { BASAMAK, Yonetici } from '../telefon/yonetici';
 import { took } from '../world/olcum';
@@ -281,12 +283,14 @@ export class Game {
     const [loops, lines] = await Promise.all([plan.loops, plan.lines(signs.map(({ x, z }) => ({ x, z })))]);
     ui.lines2.value = lines.lines;
     this.ownCars = !!plan.own;
+    adim('+park');
     // Cars are left where no traffic comes by.
     for (const h of await buildFleet(world.data, world, this.border, this.center, world.slots, tick, { ...world.parking, loops: [...lines.loops, ...loops] })) this.vehs.set(h.id, { ...START, ...h, seats: empty(h.kind), home: h });
     step('park');
     step('trafik');
     onProgress(0.15, 'Biga’lılar sokağa çıkıyor');
     this.taxis = [...lines.loops, ...loops].map(mend).map((loop) => ({ loop, flow: new Flow(), spot: { x: 0, z: 0, yaw: 0, v: 0, bridge: false }, y: 0, pitch: 0, spin: 0, steer: 0, yaw: 0, near: false, honk: 0, door: 0 }));
+    adim('+yayalar');
     const lights = signalsOf(world.data);
     this.street = new Street(this.taxis, lights);
     this.signals = world.signals ? new Lamps(world.signals, lights) : null;
@@ -310,8 +314,9 @@ export class Game {
     }
     this.sound.town(world.data, world.slots);
     this.sound.time(() => this.net.now());
-    this.npcs = createNpcs({ streets: true, data: world.data, groundAt: world.groundAt, collide: world.collide, ...(world.kerb ? { kerb: world.kerb } : {}), others: (x, z) => this.crowd?.beside(x, z) ?? [], quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
-    this.scene.add(this.npcs.group);
+    adim('+insanlar');
+    if (TEL.insan) this.npcs = createNpcs({ streets: true, data: world.data, groundAt: world.groundAt, collide: world.collide, ...(world.kerb ? { kerb: world.kerb } : {}), others: (x, z) => this.crowd?.beside(x, z) ?? [], quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
+    if (this.npcs) this.scene.add(this.npcs.group);
     this.crowd.others = (x, z) => this.npcs?.near(x, z, 5) ?? [];
     this.crowd.riders = (add) => {
       for (const t of this.taxis) {
@@ -321,7 +326,8 @@ export class Game {
         add(t.spot.x + Math.sin(t.yaw) * back, t.y + up - SIT_DROP * l.size - t.pitch * back, t.spot.z + Math.cos(t.yaw) * back, t.yaw, l);
       }
     };
-    if (ANIMALS) this.animals = this.zoo();
+    adim('+hayvanlar');
+    if (ANIMALS && TEL.hayvan) this.animals = this.zoo();
     step('yaya');
     this.scene.add(this.crowd.group);
     this.quality(ui.settings.value.quality);
@@ -340,13 +346,16 @@ export class Game {
    */
   private async rehearse(onProgress: (p: number, text?: string) => void, start: { x: number; z: number; yaw?: number | undefined } | null): Promise<void> {
     onProgress(0.3, 'Işık ve gölgeler hazırlanıyor');
+    adim('+programlar');
     await this.view.warm((p) => onProgress(0.3 + p * 0.5));
+    adim('-programlar');
     onProgress(0.8, 'Başlangıç sokağı hazırlanıyor');
     // Where the entry screen would send the player if he changed nothing.
     if (start) {
       this.prepared = true;
       this.teleport(start.x, start.z, start.yaw);
     } else this.prepare();
+    if (TEL.on) await this.unwrap();
     // From the start square in every direction, as somebody would who looks around there.
     this.showing = 0;
     const late = performance.now() + 5000;
@@ -356,6 +365,33 @@ export class Game {
       await new Promise((r) => setTimeout(r, 30));
     }
     this.showing = null;
+    adim('-ilk kareler');
+  }
+  /**
+   * Phones: the first picture would send the whole town to the graphics card at one stroke, some hundred megabytes that lie in the page
+   * a second time meanwhile. So it is uncovered a few pieces at a time, and after each the card is waited for.
+   */
+  private async unwrap(): Promise<void> {
+    const covered: THREE.Object3D[] = [];
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh & { isPoints?: boolean; isSprite?: boolean };
+      if ((m.isMesh || m.isPoints || m.isSprite) && o.layers.mask === 1) (o.layers.mask = 2), covered.push(o);
+    });
+    const gl = this.renderer.getContext();
+    const nameOfPiece = (o: THREE.Object3D | null): string => (o ? o.name || nameOfPiece(o.parent) : 'sahne');
+    let last = '';
+    while (covered.length) {
+      const some = covered.splice(0, TEL.parca);
+      const names = [...new Set(some.map(nameOfPiece))].join(',').slice(0, 60);
+      if (names !== last) adim(`kare: ${(last = names)}`);
+      for (const o of some) o.layers.mask = 1;
+      this.showing = 0;
+      // Drawn by the usual loop; a hidden page draws nothing and must not wait for ever.
+      const end = performance.now() + 400;
+      while (this.showing === 0 && !document.hidden && performance.now() < end) await new Promise((r) => setTimeout(r, 8));
+      gl.finish();
+    }
+    adim('+ilk kareler');
   }
 
   /** A place to start from, before the server is told where we are. */
@@ -488,7 +524,7 @@ export class Game {
   /** Phones: how the player wants the picture; called again whenever he changes his mind. */
   pace(how: 'kendi' | 'hafif' | 'guzel'): void {
     if (!TEL.on) return;
-    this.tempo = how === 'hafif' ? new Yonetici(4, 4) : how === 'guzel' ? new Yonetici(0, 0, 1) : new Yonetici();
+    this.tempo = how === 'hafif' ? new Yonetici(4, 4) : how === 'guzel' && TEL.kademe > 1 ? new Yonetici(0, 0, 1) : new Yonetici(TEL.ilk, TEL.enIyi);
     this.stride();
   }
   get step_(): number {
@@ -790,6 +826,7 @@ export class Game {
       this.keep();
     } else this.car = null;
     if (fresh) {
+      adim(`bindi ${v.kind}, koltuk ${seat}: ${this.nowLine()}`);
       this.sound.door(SPECS[v.kind]);
       ui.vehicle.value = nameOf(v.kind, v.id);
     }
@@ -798,6 +835,7 @@ export class Game {
   private stepOut(tell = true): void {
     const v = this.ride;
     if (!v) return;
+    adim(`indi ${v.kind}`);
     if (this.car) this.sendState(true);
     this.ride = null;
     this.car = null;
@@ -966,6 +1004,12 @@ export class Game {
     const now = performance.now();
     // Screens with 90 or 120 pictures a second would only make the phone hot.
     if (TEL.on && ui.ready.value && now - this.last < (ui.settings.value.kare30 ? 30 : 14)) return;
+    // Phones keep the picture of the entry screen until one is in the street; the turn over the roofs behind it would want the whole town.
+    if (TEL.on && !this.playing && this.showing === null) {
+      this.last = now;
+      if (!ui.ready.value) this.cars.flush();
+      return;
+    }
     // While the town is being prepared the entry screen hides it: nothing is drawn, only the models that arrive are put in place.
     if (!ui.ready.value && this.showing === null) {
       this.last = now;
@@ -1026,6 +1070,11 @@ export class Game {
     this.view.render(dt, { hour, night: this.world.night?.() ?? night, speed: this.bird?.on ? this.bird.rush * 30 : Math.hypot(o.vx, o.vz), flight: this.bird?.rush ?? 0, soft: this.bird?.share ?? 0 });
     this.lap('cizim', drawn);
     this.measure(real, performance.now() - now);
+  }
+
+  /** What the sign says where somebody stands: the square, else the street. */
+  private nameAt(x: number, z: number): string | null {
+    return squareAt(this.world.data, x, z) ?? this.world.roadNameAt(x, z);
   }
 
   // ---------------------------------------------------------------- the photo mode
@@ -1097,7 +1146,7 @@ export class Game {
 
   /** Up out of the street. */
   rise(): void {
-    if (!this.playing || this.bird.on) return;
+    if (!this.playing || this.bird.on || TEL.on) return;
     const o = this.ride ?? this.me;
     this.bird.rise(o);
     // The way back stays ready.
@@ -1131,7 +1180,30 @@ export class Game {
   }
   /** From the entry screen: over the chosen place, and down as soon as the room has let us in. */
   dropIn(title: string): void {
+    // No flight on phones: from the air everything in sight is wanted at once, on top of the street one comes down to. `arrive` follows.
+    if (TEL.on) return void (this.landed = title);
     this.descend(this.me.x, this.me.z, () => {}, title, () => !this.playing);
+  }
+  /** Phones: in the street at once, behind a curtain until the ground and the houses around are there. */
+  async arrive(title = this.landed): Promise<void> {
+    ui.perde.value = true;
+    adim(`+varış ${ui.phase.peek()}`);
+    const from = performance.now();
+    await new Promise((r) => setTimeout(r, 350));
+    while (this.world.here?.() === false && performance.now() - from < 7000) await new Promise((r) => setTimeout(r, 60));
+    await new Promise((r) => setTimeout(r, 120));
+    adim('-varış');
+    ui.perde.value = false;
+    const o = this.ride ?? this.me;
+    ui.arrival.value = title || this.nameAt(o.x, o.z) || '';
+  }
+  /** Phones: to a place on the map, without a flight. */
+  async hop(x: number, z: number, title = ''): Promise<void> {
+    ui.perde.value = true;
+    await new Promise((r) => setTimeout(r, 260));
+    const at = this.streetAt(x, z);
+    this.teleport(at.x, at.z, at.yaw);
+    await this.arrive(title);
   }
   /** The room did not let us in: back to the slow turn over the town. */
   stayOut(): void {
@@ -1179,7 +1251,7 @@ export class Game {
     ui.air.value = false;
     this.aloft = false;
     this.net.send({ t: 'map', on: false });
-    ui.arrival.value = this.landed || this.world.roadNameAt(street.x, street.z) || '';
+    ui.arrival.value = this.landed || this.nameAt(street.x, street.z) || '';
     this.input.lock();
   }
 
@@ -1191,7 +1263,7 @@ export class Game {
       else {
         const s = this.freeChair();
         const pet = this.pet();
-        if (pet) (this.animals!.pet(pet.id), (ui.stroked.value = { what: pet.cins, n: ui.stroked.peek().n + 1 }));
+        if (pet) this.animals!.pet(pet.id);
         else if (s && s.d < this.closest().d) this.sitDown(s.at);
         else this.ask('surucu');
       }
@@ -1925,7 +1997,7 @@ export class Game {
     ui.clock.value = clockText(hour);
     if (!this.playing) return;
     const o = this.ride ?? this.me;
-    ui.street.value = this.world.roadNameAt(o.x, o.z) ?? '';
+    ui.street.value = this.nameAt(o.x, o.z) ?? '';
     ui.speed.value = this.ride ? Math.round(Math.hypot(this.ride.vx, this.ride.vz) * 3.6) : null;
     ui.halim.value = this.car ? 'surucu' : this.ride ? 'yolcu' : this.chair ? 'oturan' : 'yaya';
     let hint = '';
@@ -1986,6 +2058,7 @@ export class Game {
     const f = this.friends.get(id);
     if (!f) return;
     const p = this.whereIs(f);
+    if (TEL.on) return void this.hop(p.x, p.z, f.info.name);
     // Beside the friend, not on him.
     this.teleport(p.x + Math.cos(p.yaw) * 2.4, p.z - Math.sin(p.yaw) * 2.4, p.yaw);
   }
@@ -2048,6 +2121,13 @@ export class Game {
     return r;
   }
   /** `late`: shaders that were not ordered while loading; `missing`: draws left out because of one. */
+  /** What the page and the card hold at the moment, for the phone's diary: one short line. */
+  nowLine(): string {
+    const { memory, programs } = this.renderer.info;
+    const o = this.ride ?? this.me;
+    const v = Math.hypot(o.vx, o.vz) * 3.6;
+    return `${this.world?.roadNameAt(o.x, o.z) ?? 'yol dışı'} ${Math.round(o.x)},${Math.round(o.z)} ${this.ride ? this.ride.kind : 'yaya'} ${v.toFixed(0)} km/sa, ${this.measured.fps} kare, basamak ${this.step_}, ağ ${memory.geometries} doku ${memory.textures} program ${programs?.length ?? 0} (geç ${this.programs.late.length}), ses ${this.sound.stats()?.unpackedMB ?? 0}`;
+  }
   stats(): { fps: number; calls: number; triangles: number; cpu: number; scale: number; took: Record<string, number>; late: string[]; missing: number } {
     return { late: this.programs.late, missing: this.programs.missing, took: this.took, ...this.measured, cpu: Math.round(this.measured.cpu * 100) / 100, scale: this.scale };
   }

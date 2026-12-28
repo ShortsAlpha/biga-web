@@ -1,3 +1,5 @@
+import { TEL } from '../../telefon/butce';
+
 /** One line of client/public/ses/liste.json, written by tools/audio/isle.mjs. */
 export interface Entry {
   g: string;
@@ -16,6 +18,8 @@ export interface Entry {
 }
 /** Seconds an unused recording stays unpacked; the packed file stays, so it is back within a moment. */
 const KEEP = 90;
+/** Phones: unpacked one after the other, in mono and at this rate, and given back this soon. All at once they were 66 MB. */
+const SMALL_RATE = 24_000, SMALL_KEEP = 12;
 
 /**
  * The recordings. Files are fetched once and kept packed (about 5 MB for all of them); they are unpacked when they are needed
@@ -39,7 +43,9 @@ export class Bank {
   private readonly opening = new Map<string, Promise<AudioBuffer | null>>();
   private readonly versions = new Map<string, string[]>();
   private readonly failed = new Set<string>();
-  constructor(private readonly ctx: BaseAudioContext, private readonly from: string) {}
+  /** The recording that is being unpacked on a phone; the next one waits for it. */
+  private turn: Promise<unknown> = Promise.resolve();
+  constructor(private readonly ctx: BaseAudioContext, private readonly from: string, private readonly small = TEL.sesAz) {}
 
   /** Resolves when everything needed at the start is there; the rest follows in the background. */
   async load(): Promise<void> {
@@ -52,7 +58,9 @@ export class Bank {
     }
     const names = Object.keys(this.list);
     const once = names.filter((n) => this.list[n]!.once).sort((a, b) => rank(a) - rank(b));
-    await Promise.all(once.map((n) => this.need(n, false)));
+    if (!this.small) return void (await Promise.all(once.map((n) => this.need(n, false))));
+    // The packed files are 1 MB together and wait here; only the own steps are unpacked before somebody needs them.
+    for (const n of once) await (n.startsWith(FIRST[0]!) ? this.need(n, false) : this.fetch(n, false).catch(() => this.packed.delete(n)));
   }
   /** Fetches what is left, two files at a time. Long ambiences, animals and what the people of a trade say only come when one is near. */
   async rest(): Promise<void> {
@@ -98,7 +106,7 @@ export class Bank {
     if (!p) {
       p = this.fetch(name, now)
         // Unpacking empties the array it is given.
-        .then((b) => this.ctx.decodeAudioData(b.slice(0)))
+        .then((b) => (this.small ? this.unpackSmall(b) : this.ctx.decodeAudioData(b.slice(0))))
         .then((buffer) => (this.open.set(name, { buffer, used: this.ctx.currentTime }), buffer))
         .catch(() => {
           // Quiet beats broken: a missing sound is simply not played. Another try after half a minute.
@@ -110,6 +118,17 @@ export class Bank {
         .finally(() => this.opening.delete(name));
       this.opening.set(name, p);
     }
+    return p;
+  }
+  private unpackSmall(b: ArrayBuffer): Promise<AudioBuffer> {
+    const p = this.turn.then(async () => {
+      const a = await new OfflineAudioContext(1, 1, SMALL_RATE).decodeAudioData(b.slice(0));
+      if (a.numberOfChannels < 2) return a;
+      const one = this.ctx.createBuffer(1, a.length, a.sampleRate), to = one.getChannelData(0), l = a.getChannelData(0), r = a.getChannelData(1);
+      for (let i = 0; i < to.length; i++) to[i] = (l[i]! + r[i]!) / 2;
+      return one;
+    });
+    this.turn = p.catch(() => undefined);
     return p;
   }
   /** The recording if it is ready; otherwise null, and it will be ready soon. */
@@ -129,7 +148,7 @@ export class Bank {
   }
   sweep(busy: (name: string) => boolean): void {
     const now = this.ctx.currentTime;
-    for (const [name, o] of this.open) if (!this.list[name]?.once && now - o.used > KEEP && !busy(name)) this.open.delete(name);
+    for (const [name, o] of this.open) if ((this.small || !this.list[name]?.once) && now - o.used > (this.small ? SMALL_KEEP : KEEP) && !busy(name)) this.open.delete(name);
   }
   get unpacked(): number {
     let n = 0;

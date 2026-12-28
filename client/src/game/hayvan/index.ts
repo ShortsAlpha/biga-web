@@ -3,6 +3,7 @@ import { courseOf, type Threat } from '../approach';
 import { along, clamp, ease, lerpAngle, random, smooth, wrap, yawOf } from '../math';
 import { sidestep, walls, type Step } from '../sidestep';
 import { TEL } from '../../telefon/butce';
+import { take } from '../../yukle';
 import type { Quality } from '../worldApi';
 import { AnimalMesh, BoneSheet, type Coat } from './cizim';
 import { BARKS, stand, type Is, type Mood } from './durus';
@@ -658,7 +659,7 @@ export function createAnimals(o: Omit<Around, 'taken'> & {
     gather();
     placed = true;
     if (o.unseen) return;
-    const r = await fetch(file, { priority: 'low' } as RequestInit);
+    const r = await take(file, { priority: 'low' } as RequestInit);
     if (!r.ok) throw new Error(`hayvan gövdeleri: ${r.status}`);
     const bodies = openBodies(await r.arrayBuffer());
     if (!gone) dress(bodies);

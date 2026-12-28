@@ -55,7 +55,9 @@ const published = (): { folders: Record<string, Published>; plugin: Plugin; done
   };
   for (const n of FOLDERS) if (existsSync(join(open, n))) add(n, join(open, n));
   // Without these files the browser does the work itself, as while developing.
-  try {
+  // For test builds only: HAZIR=<folder of an earlier build's hazir> saves the minutes the houses take. Never for a release.
+  if (process.env.HAZIR) cpSync(process.env.HAZIR, ready, { recursive: true });
+  else try {
     execFileSync(process.execPath, [path('client/src/world/tools/hazirla.mjs'), ready, open], { stdio: ['ignore', 'inherit', 'inherit'] });
   } catch (e) {
     if ((e as { status?: number }).status === 3) throw new Error('zemin.bin haritadan eski: önce node client/src/world/tools/bake.mjs (npm run build bunu kendisi yapar)');

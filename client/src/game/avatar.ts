@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { decode } from '@shared/look';
+import { part } from '../yukle';
 import { clamp, ease, random } from './math';
 import { plain } from './look/plain';
 import { strike, type PoseName } from './pozlar';
@@ -59,7 +60,7 @@ export class Avatar {
     if (this.gone || look === this.code) return;
     this.code = look;
     try {
-      const { dress } = await import('./look/dress');
+      const { dress } = await part(() => import('./look/dress'));
       const d = await dress(look, this);
       if (!d) return;
       if (this.gone || this.code !== look) return d.dispose();
