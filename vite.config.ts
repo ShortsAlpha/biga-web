@@ -87,10 +87,10 @@ const published = (): { folders: Record<string, Published>; plugin: Plugin; done
 /** The page asks for the town's code and data at once, not only when the code that needs them runs. */
 const hints = (folders: Record<string, Published>, bundle: Record<string, { type: string; facadeModuleId?: string | null }>): HtmlTagDescriptor[] => {
   const link = (attrs: Record<string, string | boolean>): HtmlTagDescriptor => ({ tag: 'link', attrs, injectTo: 'head' });
-  const data = (['world/world.json', 'world/yards.json', 'zemin/zemin.bin'] as const).flatMap((f) => {
-    const [folder, file] = f.split('/') as [string, string];
-    return folders[folder] ? [link({ rel: 'preload', as: 'fetch', crossorigin: true, href: `/${folders[folder].to}${file}`, ...(folder === 'world' && file === 'yards.json' ? { media: '(hover: hover)' } : {}) })] /* the lightest phones have no garden walls */ : [];
-  });
+  // Phones have a small ground of their own (client/src/world/yer.ts), and the lightest of them no garden walls.
+  const small = !!folders.hazir && existsSync(join(folders.hazir.from, 'yer/bas.bin'));
+  const data = ([['world', 'world.json', ''], ['world', 'yards.json', 'fine'], ['zemin', 'zemin.bin', small ? 'fine' : ''], ...(small ? [['hazir', 'yer/bas.bin', 'coarse']] : [])] as [string, string, string][]).flatMap(([folder, file, pointer]) =>
+    folders[folder] ? [link({ rel: 'preload', as: 'fetch', crossorigin: true, href: `/${folders[folder].to}${file}`, ...(pointer ? { media: `(pointer: ${pointer})` } : {}) })] : []);
   const code = Object.entries(bundle).filter(([, c]) => c.type === 'chunk' && /client\/src\/world\/(\w+\/)?index\.ts$|vehicles\/parked\.ts$/.test((c.facadeModuleId ?? '').replaceAll('\\', '/'))).map(([href]) => link({ rel: 'modulepreload', crossorigin: true, href: `/${href}` }));
   return [...data, ...code];
 };
