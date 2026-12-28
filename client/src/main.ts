@@ -215,9 +215,12 @@ function report(share: number, text?: string): void {
 async function start(): Promise<void> {
   // Safari closed the page a moment ago. If that happens again at once it shows its own error page, so the heavy work comes a little later.
   if (TEL.bekle) {
-    report(0.01, 'Şehir telefonuna ağır geldi, en hafif hâli birazdan geliyor');
     adim(`bekleme ${Math.round(TEL.bekle / 1000)} sn`);
-    await new Promise((r) => setTimeout(r, TEL.bekle));
+    const until = Date.now() + TEL.bekle;
+    for (let n; (n = Math.ceil((until - Date.now()) / 1000)) > 0; ) {
+      report(0.01, `En hafif hâli ${n} sn sonra açılıyor`);
+      await new Promise((r) => setTimeout(r, 500));
+    }
   }
   const source = real['./world/index.ts'];
   const stub = query.has('stub') || !source;

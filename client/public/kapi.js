@@ -46,7 +46,7 @@
   }
 
   /* --- kara kutu: client/src/telefon/kutu.ts ile aynı kayıt ve aynı kurallar (tests/telefon.test.ts ikisini karşılaştırır) */
-  var KUTU = 'biga-kutu', GUN = 864e5;
+  var KUTU = 'biga-kutu', GUN = 864e5, SURUM = (document.currentScript && document.currentScript.getAttribute('data-surum')) || 'dev', sebep = '';
   function kutu() {
     try { return JSON.parse(localStorage.getItem(KUTU) || '{}') || {}; } catch (x) { return {}; }
   }
@@ -55,14 +55,20 @@
   }
   /* Kendiliğinden başlamamalı mı? Öyleyse yarıda kalan açılışı kayda geçirir. */
   function durmali(simdi) {
-    var d = kutu(), p = d.simdi, oldu = !!p && p.hal !== 'gizli' && simdi - p.son < GUN;
+    var d = kutu();
+    /* Başka sürümün kaydı sayılmaz; kutu.ts de baştan başlar. */
+    if (d.surum !== SURUM) return false;
+    var p = d.simdi, oldu = !!p && p.hal !== 'gizli' && simdi - p.son < GUN;
     if (simdi - (d.olumT || 0) > GUN) { d.olum = 0; d.durdu = false; }
     if (p && !oldu && p.oyun >= 60) { d.olum = 0; d.durdu = false; }
     if (d.zorla) return false;
-    var kac = oldu ? (p.oyun >= 60 ? 0 : d.olum || 0) + 1 : d.olum || 0;
-    if (kac >= 2 || (oldu && p.seviye === 0)) d.durdu = true;
+    var gec = oldu && p.seviye === 0 && simdi - p.son >= 20000, once = 0;
+    if (oldu) once = p.seviye === 0 ? (p.son - (d.olumS || d.olumT || 0) < 600000 ? d.olum || 0 : 0) : p.oyun >= 60 ? 0 : d.olum || 0;
+    var kac = once + 1;
+    if (oldu && (kac >= 2 || (p.seviye === 0 && !gec))) d.durdu = true;
     if (!d.durdu) return false;
-    if (oldu) { d.olum = kac; d.olumT = simdi; if (!d.yarim || (p.iz || []).length > 3) d.yarim = p; d.saglam = 0; d.tavan = Math.max(0, p.seviye - 1); d.tavanT = simdi; d.seviye = 0; }
+    if (oldu) { d.olum = kac; d.olumT = simdi; d.olumS = p.son; if (!d.yarim || (p.iz || []).length > 3) d.yarim = p; if (!gec) { d.saglam = 0; d.tavan = Math.max(0, p.seviye - 1); d.tavanT = simdi; } d.seviye = 0; }
+    sebep = oldu ? 'az önce yarıda kaldı (' + Math.round((simdi - p.son) / 1000) + ' sn önceki son yazı)' : 'yeni bir yarıda kalma yok; ' + Math.round((simdi - (d.olumT || 0)) / 1000) + ' sn önceki yüzünden hiç denenmedi';
     d.simdi = null;
     sakla(d);
     return true;
@@ -72,7 +78,7 @@
   }
   function kayit() {
     var d = kutu();
-    return 'Biga kara kutu: ' + (d.olum || 0) + ' kez yarıda kaldı' + (d.yarim ? '\n\nYARIDA KALAN\n' + yazi(d.yarim) : '') + (d.simdi ? '\n\nBU AÇILIŞ\n' + yazi(d.simdi) : '');
+    return 'Biga kara kutu: ' + (d.olum || 0) + ' kez yarıda kaldı\nSayfa neden geldi: ' + (sebep || 'oyun kendisi kapattı') + '\nSayfanın sürümü ' + SURUM + ', kaydın sürümü ' + (d.surum || 'eski') + (d.yarim ? '\n\nYARIDA KALAN\n' + yazi(d.yarim) : '') + (d.simdi ? '\n\nBU AÇILIŞ\n' + yazi(d.simdi) : '');
   }
   /* Yenileme değil yeni bir gidiş: Safari yenilenen sayfanın çöküşlerini birlikte sayar. */
   function yenidenGit() {
@@ -104,6 +110,7 @@
       y.onclick = function () {
         if (!dosya) { var d = kutu(); d.zorla = true; d.simdi = null; sakla(d); }
         try { sessionStorage.removeItem('biga-kayip'); sessionStorage.removeItem('biga-yeniden'); } catch (x) {}
+        y.firstChild.nodeValue = 'Açılıyor';
         yenidenGit();
       };
       if (neden === 'agir') ic.insertBefore(y, k); else ic.appendChild(y);

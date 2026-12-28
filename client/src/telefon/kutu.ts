@@ -6,6 +6,10 @@
  */
 const ANAHTAR = 'biga-kutu';
 const GUN = 86_400_000;
+/** Son yazıdan bu kadar kısa süre sonra açılan sayfayı tarayıcı kendisi yenilemiştir. */
+const HEMEN = 20_000;
+/** İki ölüm bu kadar yakınsa telefon gerçekten kaldırmıyordur. */
+const ARA = 600_000;
 /** 0 en hafif, 1 hafif, 2 orta, 3 iyi. */
 export type Seviye = 0 | 1 | 2 | 3;
 export type Hal = 'yukleniyor' | 'oynuyor' | 'gizli';
@@ -16,6 +20,8 @@ export interface Depo {
   yarim: Kayit | null;
   olum: number;
   olumT: number;
+  /** O ölümden önceki son yazının zamanı. */
+  olumS?: number;
   seviye: Seviye | null;
   /** Bu seviyede üst üste kaç oyun sorunsuz geçti. */
   saglam: number;
@@ -26,26 +32,37 @@ export interface Depo {
   zorla: boolean;
   /** Kendiliğinden başlamaz; elle yenilemek de bunu değiştirmez, yalnız düğme. */
   durdu: boolean;
+  /** Bu kayıt hangi derlemeyle yazıldı. */
+  surum?: string;
+}
+const SURUM = typeof __BUILD__ === 'undefined' ? 'dev' : __BUILD__;
+/** Yeni sürüm yeni başlangıçtır: eski sürümde yarıda kalan telefon, düzeltilmişini hiç denemeden kapıda kalmasın. Son kayıt okunur kalır. */
+function yenile(d: Depo, surum: string): Depo {
+  if (d.surum === surum) return d;
+  const p = d.simdi, yarim = p && p.hal !== 'gizli' ? p : d.yarim;
+  return { ...bos(), zorla: d.zorla, yarim, surum };
 }
 export const bos = (): Depo => ({ simdi: null, yarim: null, olum: 0, olumT: 0, seviye: null, saglam: 0, tavan: 3, tavanT: 0, zorla: false, durdu: false });
 export interface Karar { seviye: Seviye; /** Kendiliğinden başlama; düz sayfa. */ dur: boolean; /** Az önce yarıda kaldı. */ yeni: boolean; /** Oyuncu en hafifini istedi: adresteki seçenekten önce gelir. */ zorla: boolean; depo: Depo }
 
 /** `ilk`: bu cihazın başlayacağı seviye, `enCok`: çıkabileceği. */
-export function karar(d: Depo, simdi: number, ilk: Seviye, enCok: Seviye): Karar {
-  d = { ...d };
+export function karar(d: Depo, simdi: number, ilk: Seviye, enCok: Seviye, surum = SURUM): Karar {
+  d = { ...yenile(d, surum) };
   const p = d.simdi;
   d.simdi = null;
   if (simdi - d.tavanT > 7 * GUN) d.tavan = 3;
   if (simdi - d.olumT > GUN) (d.olum = 0), (d.durdu = false);
   const oldu = !!p && p.hal !== 'gizli' && simdi - p.son < GUN;
+  // Çöken sayfayı Safari birkaç saniyede kendisi yeniler. Geç dönüş ise haber vermeden kapatılmış bir pencere de olabilir (Instagram): en hafifinde tek başına engel olmaz, yalnız on dakika içindeki ikincisi olur.
+  const gec = oldu && p.seviye === 0 && simdi - p.son >= HEMEN;
   if (oldu) {
-    d.olum = (p.oyun >= 60 ? 0 : d.olum) + 1;
+    const once = p.seviye === 0 ? (p.son - (d.olumS ?? d.olumT) < ARA ? d.olum : 0) : p.oyun >= 60 ? 0 : d.olum;
+    d.olum = once + 1;
     d.olumT = simdi;
+    d.olumS = p.son;
     // Hemen ölen bir yeniden deneme bir şey anlatmaz: asıl kayıt kalır.
     if (!d.yarim || p.iz.length > 3) d.yarim = p;
-    d.saglam = 0;
-    d.tavan = Math.max(0, p.seviye - 1) as Seviye;
-    d.tavanT = simdi;
+    if (!gec) (d.saglam = 0), (d.tavan = Math.max(0, p.seviye - 1) as Seviye), (d.tavanT = simdi);
     d.seviye = 0;
   } else if (p) {
     if (p.oyun >= 60) (d.olum = 0), (d.durdu = false);
@@ -55,9 +72,10 @@ export function karar(d: Depo, simdi: number, ilk: Seviye, enCok: Seviye): Karar
   d.zorla = false;
   const seviye = Math.min(d.seviye ?? ilk, enCok, d.tavan) as Seviye;
   d.seviye = seviye;
-  // En hafifi de öldüyse yeniden denemenin anlamı yoktur.
-  if (d.olum >= 2 || (oldu && p.seviye === 0)) d.durdu = true;
-  return { seviye: zorla ? 0 : seviye, dur: !zorla && d.durdu, yeni: oldu, zorla, depo: d };
+  // En hafifi de öldüyse yeniden denemenin anlamı yoktur. Yalnız yeni bir ölüm durdurur; oyuncunun kendi isteği engeli kaldırır, yoksa zararsız bir yenileme onu yine kapıda bırakırdı.
+  if (oldu && (d.olum >= 2 || (p.seviye === 0 && !gec))) d.durdu = true;
+  if (zorla) d.durdu = false;
+  return { seviye: zorla ? 0 : seviye, dur: !zorla && d.durdu, yeni: oldu && !gec, zorla, depo: d };
 }
 
 let depo = bos();
@@ -104,6 +122,8 @@ function hal(h: Hal): void {
   s.son = Date.now();
   yaz();
 }
+/** Sayfayı kendimiz yeniliyoruz: bu bir ölüm değildir. */
+export const kapaniyor = (): void => hal('gizli');
 /** Bir adım: `+` başladı, `-` bitti, işaretsiz oldu. Ağır işten ÖNCE çağrılır ki kapanırsa adı burada kalsın. */
 export function adim(ad: string): void {
   const s = depo.simdi;

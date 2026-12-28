@@ -3,6 +3,8 @@
  * a browser keeps a module that failed for as long as the page lives. So: once more after a short wait, under another address;
  * then the page is loaded anew, once; then whoever asked gets an error and the player a plain message. Never again and again.
  */
+import { kapaniyor } from './telefon/kutu';
+
 const NOTE = 'biga-dosya';
 /** For so long after one renewal there is no second one. */
 const ONCE_MS = 600_000;
@@ -24,7 +26,7 @@ export const again = (): void => void (loading = true);
 
 let going = false;
 /** Loads the page anew, if that has not just been tried. True: it is on its way, nothing else needs to happen. */
-export function renewOnce(reload: () => void = () => location.reload()): boolean {
+export function renewOnce(reload: () => void = () => (kapaniyor(), location.reload())): boolean {
   if (going) return true;
   if (!loading || typeof sessionStorage === 'undefined') return false;
   try {

@@ -22,6 +22,8 @@ const build = new Date().toISOString().replace(/[^\d]/g, '').slice(0, 14);
 const version = (): Plugin => ({
   name: 'surum',
   apply: 'build',
+  // kapi.js runs before the game and has to know its build too: what a phone wrote down under another build does not count any more.
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<script src="/kapi.js">', `<script src="/kapi.js" data-surum="${build}">`) },
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'surum.json', source: JSON.stringify({ build }) });
   },
