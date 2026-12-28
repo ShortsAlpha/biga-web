@@ -22,8 +22,12 @@ import { Footing, Marks, Smoke } from './effects';
 import { buildFleet, type Home } from './fleet';
 import { Input } from './input';
 import type { Lines } from './lines';
-import { clamp, ease, inside, lerp, lerpAngle, slicer, smooth, wrap, yawOf } from './math';
+import { clamp, ease, inside, lerp, lerpAngle, random, slicer, smooth, wrap, yawOf } from './math';
+import { KAHVE_MASA } from '../world/places';
+import { SIT_DROP, randomLook, type Look } from './models/human';
+import { createAnimals, type Animals } from './hayvan';
 import { createNpcs, type Npcs } from './npc';
+import { oddHouses } from './npc/doors';
 import { share } from './npc/hours';
 import { buildPeople } from './people';
 import { TOWN } from './models/shell';
@@ -67,12 +71,14 @@ interface Veh {
   settled: boolean;
   home: Home | null;
 }
-interface Taxi { loop: Loop; flow: Flow; spot: Spot; y: number; pitch: number; spin: number; steer: number; yaw: number; near: boolean; honk: number; /** Of a minibus at its stop, 0..1. */ door: number }
+interface Taxi { loop: Loop; flow: Flow; spot: Spot; y: number; pitch: number; spin: number; steer: number; yaw: number; near: boolean; honk: number; /** Of a minibus at its stop, 0..1. */ door: number; /** Sits on a scooter. */ rider?: Look }
 interface Friend { info: PlayerInfo; track: Track; s: State; shown: boolean; avatar: Avatar; speed: number }
 
 const START: Omit<Veh, 'id' | 'kind' | 'color' | 'x' | 'z' | 'yaw'> = {
   y: 0, pitch: 0, roll: 0, vx: 0, vz: 0, steer: 0, spin: 0, leanP: 0, leanR: 0, heave: 0, f: 0, seats: [], known: false, settled: false, home: null,
 };
+/** Cats, dogs and birds (hayvan/); `?hayvan=0` leaves them out, for measuring. */
+const ANIMALS = new URLSearchParams(location.search).get('hayvan') !== '0';
 /** How long something may be missing from the picture because its shader is late, ms. */
 const PATIENCE = 4000;
 /** Pictures taken around the start square before the door opens. */
@@ -155,6 +161,7 @@ export class Game {
   private river: River | null = null;
   /** People who belong to a place: at shop doors, tea-house tables, buses. */
   private npcs: Npcs | null = null;
+  private animals: Animals | null = null;
   private bus: { v: Veh; ride: Ride } | null = null;
   private greeted = new Set<object>();
   private passed = new Set<number>();
@@ -231,7 +238,7 @@ export class Game {
 
   /** Before the world is built, so that the shaders of people are translated beside those of the town. */
   cast(): void {
-    this.scene.add(actors());
+    this.scene.add(actors(ui.settings.value.quality !== 'dusuk'));
   }
 
   /** Everything that follows from the world; runs behind the entry screen in small slices. */
@@ -275,15 +282,30 @@ export class Game {
       const [x, z] = [b.x + Math.cos(b.yaw) * m, b.z - Math.sin(b.yaw) * m];
       this.chairs.push({ x, y: world.groundAt(x, z) + 0.45, z, yaw: b.yaw });
     }
+    // The coffee house in the yard off Kasaplar Sokak: four chairs at every table; those with a guest on them are refused by freeChair.
+    for (const [tx, tz, turn] of KAHVE_MASA) for (let q = 0; q < 4; q++) {
+      const w = turn + (q * Math.PI) / 2, [x, z] = [tx + Math.cos(w) * 0.66, tz + Math.sin(w) * 0.66];
+      this.chairs.push({ x, y: world.groundAt(x, z) + 0.45, z, yaw: yawOf(tx - x, tz - z) });
+    }
+    if (world.stream) world.stream.clock = () => this.net.now();
     if (world.rooms) {
       world.rooms.clock = () => this.net.now();
       void world.rooms.photos(photo);
     }
     this.sound.town(world.data, world.slots);
     this.sound.time(() => this.net.now());
-    this.npcs = createNpcs({ data: world.data, groundAt: world.groundAt, collide: world.collide, ...(world.kerb ? { kerb: world.kerb } : {}), others: (x, z) => this.crowd?.beside(x, z) ?? [], quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
+    this.npcs = createNpcs({ streets: true, data: world.data, groundAt: world.groundAt, collide: world.collide, ...(world.kerb ? { kerb: world.kerb } : {}), others: (x, z) => this.crowd?.beside(x, z) ?? [], quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
     this.scene.add(this.npcs.group);
     this.crowd.others = (x, z) => this.npcs?.near(x, z, 5) ?? [];
+    this.crowd.riders = (add) => {
+      for (const t of this.taxis) {
+        if (!t.near || !SPECS[t.loop.kind].rider) continue;
+        const [, up, back] = SPECS[t.loop.kind].seats[0]!;
+        const l = (t.rider ??= randomLook(random(Number(t.loop.id.slice(1)) * 7919 + 5)));
+        add(t.spot.x + Math.sin(t.yaw) * back, t.y + up - SIT_DROP * l.size - t.pitch * back, t.spot.z + Math.cos(t.yaw) * back, t.yaw, l);
+      }
+    };
+    if (ANIMALS) this.animals = this.zoo();
     step('yaya');
     this.scene.add(this.crowd.group);
     this.quality(ui.settings.value.quality);
@@ -397,6 +419,10 @@ export class Game {
       ...(this.npcs?.near(c.x, c.z, 30) ?? []).map((q): [number, number, number] => [q.id, q.x, q.z]),
     ];
   }
+  /** For tests: the animals and what they cost. */
+  get wild(): Animals | null {
+    return this.animals;
+  }
   private readonly folkIds = new WeakMap<object, number>();
   private folkCount = 0;
   fixedRounds(): { id: string; kind: Kind; x: number; z: number; wait: boolean }[] {
@@ -410,6 +436,7 @@ export class Game {
     if (this.avatar) own.add(this.avatar.group);
     if (this.crowd) own.add(this.crowd.group);
     if (this.npcs) own.add(this.npcs.group);
+    if (this.animals) own.add(this.animals.group);
     const hits = ray.intersectObjects(this.scene.children.filter((o) => !own.has(o)), true).filter((h) => h.object.visible);
     return { feet, seen: hits[0]?.point.y ?? null, what: hits[0]?.object.name || hits[0]?.object.parent?.name || '' };
   }
@@ -451,6 +478,7 @@ export class Game {
     TOWN.value = q === 'dusuk' ? 1 : 0;
     this.world?.setQuality(q);
     this.npcs?.setQuality(q);
+    this.animals?.setQuality(q);
     this.cars.detailRange = q === 'dusuk' ? 26 : q === 'orta' ? 45 : 65;
     this.cars.setShadows(q !== 'dusuk');
     this.cars.best = q !== 'dusuk';
@@ -1048,7 +1076,9 @@ export class Game {
       else if (this.chair) this.standUp();
       else {
         const s = this.freeChair();
-        if (s && s.d < this.closest().d) this.sitDown(s.at);
+        const pet = this.pet();
+        if (pet) this.animals!.pet(pet.id);
+        else if (s && s.d < this.closest().d) this.sitDown(s.at);
         else this.ask('surucu');
       }
     }
@@ -1343,6 +1373,35 @@ export class Game {
     return null;
   }
 
+  /** Animals find a place once everybody else has one: people, tables and the vehicles one may take. */
+  private zoo(): Animals {
+    const w = this.world;
+    const animals = createAnimals({
+      data: w.data, groundAt: w.groundAt, collide: w.collide, kerb: w.kerb ?? (() => 9), center: this.center, quality: ui.settings.value.quality,
+      ...(w.stand ? { cars: w.stand.cars, trees: w.stand.trees, yards: w.stand.yards } : {}), benches: (w.fittings ?? []).filter((f) => f.kind === 'bank'), odd: oddHouses(),
+      taken: () => (this.npcs?.ready ? [...this.npcs.scene.people.map((p) => ({ x: p.x, z: p.z, r: 0.5 })), ...this.npcs.scene.things.map((t) => ({ x: t.x, z: t.z, r: 0.75 })), ...[...this.vehs.values()].flatMap((v) => (v.home ? shapeOf(SPECS[v.kind]).at.map((f) => ({ x: v.home!.x - Math.sin(v.home!.yaw) * f, z: v.home!.z - Math.cos(v.home!.yaw) * f, r: SPECS[v.kind].width / 2 + 0.3 })) : []))] : null),
+      cry: (c) => this.sound.animal(c),
+    });
+    this.scene.add(animals.group);
+    this.sound.wild = true;
+    return animals;
+  }
+  /** An animal one stands beside, if no seat and no car is nearer. */
+  private pet() {
+    const a = this.animals?.reach(this.me.x, this.me.z, this.me.y) ?? null;
+    return a && a.d < this.closest().d + 0.3 && a.d < (this.freeChair()?.d ?? 9) ? a : null;
+  }
+  private moveAnimals(dt: number, server: number, hour: number, coming: ReadonlyMap<object, Threat>): void {
+    if (!this.animals) return;
+    const c = this.camera.position;
+    const near = (v: { x: number; z: number }) => Math.abs(v.x - c.x) < 45 && Math.abs(v.z - c.z) < 45;
+    const still: Threat[] = [];
+    for (const v of this.vehs.values()) if (near(v) && !coming.has(v)) still.push({ x: v.x, z: v.z, vx: 0, vz: 0, r: SPECS[v.kind].width / 2, body: { id: v, yaw: v.yaw, l: SPECS[v.kind].length / 2, w: 0 } });
+    for (const t of this.taxis) if (t.near && near(t.spot) && !coming.has(t)) still.push({ x: t.spot.x, z: t.spot.z, vx: 0, vz: 0, r: SPECS[t.loop.kind].width / 2, body: { id: t, yaw: t.yaw, l: SPECS[t.loop.kind].length / 2, w: 0 } });
+    const people = this.playing && !this.ride ? [{ x: this.me.x, y: this.me.y, z: this.me.z, v: Math.hypot(this.me.vx, this.me.vz), own: true }] : [];
+    for (const f of this.friends.values()) if (f.shown && !this.seatOf(f.info.id)) people.push({ x: f.s.x, y: f.s.y, z: f.s.z, v: f.speed, own: false });
+    this.animals.update(dt, server, hour, this.camera, [...coming.values()], still, people, (x, z) => [...(this.crowd?.beside(x, z) ?? []), ...(this.npcs?.near(x, z, 2) ?? [])]);
+  }
   private people(dt: number, server: number, hour: number): void {
     const c = this.camera.position;
     // What drives, seen as a whole; both kinds of people look at the same.
@@ -1371,6 +1430,7 @@ export class Game {
       for (const f of this.friends.values()) if (f.shown && !this.seatOf(f.info.id)) guests.push({ id: f.info.id, x: f.s.x, z: f.s.z });
       this.world.rooms?.visitors(guests);
     }
+    this.moveAnimals(dt, server, hour, coming);
     if (!this.crowd) return;
     const threats: Threat[] = [...coming.values()];
     if (this.playing && !this.ride) threats.push({ x: this.me.x, z: this.me.z, vx: 0, vz: 0, r: 0.28 });
@@ -1583,6 +1643,7 @@ export class Game {
 
     for (const q of this.crowd?.seen ?? []) if (q.d < 24) this.footing.add(q.x, q.y, q.z, 0);
     for (const q of this.npcs?.near(c.x, c.z, 24) ?? []) this.footing.add(q.x, q.y, q.z, 0);
+    this.animals?.feet((x, y, z, yaw, size) => this.footing.add(x, y, z, yaw, 0, size));
     this.footing.flush();
 
     // Own headlights are a real lamp, the others' only draw their light on the road.
@@ -1757,6 +1818,8 @@ export class Game {
       }
       const s = this.freeChair();
       if (s && s.d < c.d) hint = 'F  Otur';
+      const pet = this.pet();
+      if (pet) hint = `F  ${pet.cins === 'kedi' ? 'Kediyi' : pet.cins === 'kopek' ? 'Köpeği' : 'Eşeği'} sev`;
     }
     ui.hint.value = hint;
     const far = (x: number, z: number) => Math.round(Math.hypot(x - o.x, z - o.z));

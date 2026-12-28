@@ -37,7 +37,8 @@ export class Speech {
     if (!ABOARD.has(konu) && this.people.some((p) => now - p.at < SAME && (kim.id !== undefined ? p.id === kim.id : Math.hypot(p.x - at.x, p.z - at.z) < 4))) return null;
     const all = Object.entries(this.bank.list).filter(([, e]) => e.konu === konu && (!e.tur || !kim.tur || e.tur === kim.tur) && (!e.saat || (hour >= e.saat[0] && hour < e.saat[1])));
     if (kim.tur && konu === 'esnaf' && !all.some(([, e]) => e.tur === kim.tur)) return null;
-    let list = all.filter(([, e]) => this.fits(e, kim));
+    const own = konu === 'selam' ? this.greeting(all, kim) : null;
+    let list = own ?? all.filter(([, e]) => this.fits(e, kim));
     // A shopkeeper may sound older than he looks, but a man never like a woman; on the street the age has to fit too.
     if (!list.length && SHARED.has(konu)) list = all.filter(([, e]) => this.fits(e, { ...kim, yasli: undefined }));
     if (!list.length) return null;
@@ -63,6 +64,11 @@ export class Speech {
     this.people = this.people.filter((p) => now - p.at < SAME);
     this.people.push({ id: kim.id, x: at.x, z: at.z, at: now });
     this.said.set(name, ++this.turn);
+  }
+  /** What somebody of a kind says is said by that kind only; whoever has nothing of his own greets like everybody else, but children and pupils do not. */
+  private greeting(all: [string, Entry][], kim: Kim): [string, Entry][] {
+    const own = kim.tur ? all.filter(([, e]) => e.tur === kim.tur && (kim.tur === 'cocuk' || this.fits(e, kim))) : [];
+    return own.length || kim.tur === 'cocuk' || kim.tur === 'okul' ? own : all.filter(([, e]) => !e.tur && this.fits(e, kim));
   }
   private fits(e: Entry, kim: Kim): boolean {
     const v = e.ses ?? '';

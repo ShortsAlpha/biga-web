@@ -3,7 +3,7 @@
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import zlib from 'node:zlib';
 import { ROOT, CONFIG, BOUNDS, PLAY, inPlay, setDensity, setStreets, bbox, inPoly, polyDist, toLat, r1, zoneAt, segDist, centroid, inBox } from './lib/geo.mjs';
 import { interArea } from './lib/clip.mjs'; import { readRaw, editRoads, shortBridges } from './lib/raw.mjs'; import { streetName, streetKey } from './lib/text.mjs';
-import { mosaic } from './steps/sat.mjs'; import { loadOsm, loadMl, carve, closeGaps } from './steps/buildings.mjs'; import { areas as mkAreas, water as mkWater } from './steps/areas.mjs';
+import { mosaic } from './steps/sat.mjs'; import { loadOsm, loadMl, carve, closeGaps } from './steps/buildings.mjs'; import { geriAl } from './steps/geri.mjs'; import { areas as mkAreas, water as mkWater } from './steps/areas.mjs';
 import { buildRoads, buildGraph, corridors } from './steps/roads.mjs'; import { luminance, shifts, roof } from './steps/roofs.mjs'; import { loadPlaces, inferNames } from './steps/places.mjs';
 import { retype } from './steps/turler.mjs'; import { assign, style, surfaces } from './steps/mahalle.mjs'; import { kinds, fronts, floors, shops } from './steps/attrs.mjs'; import { terrain } from './steps/terrain.mjs'; import { blockers, trees, spawns, satOut } from './steps/extra.mjs';
 
@@ -14,8 +14,14 @@ const over = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/overrides.json'),
 
 // sokak gezisi notlarından üretilen duraklar (tools/notlar.mjs) elle yazılanlara eklenir
 const GZ = path.join(ROOT, 'tools/gozlem.json'); if (fs.existsSync(GZ)) for (const e of JSON.parse(fs.readFileSync(GZ, 'utf8'))) { const S = over.observed.streets, h = S.find(s => s.street === e.street && s.side === e.side); if (!h) { S.push({ ...e, kismi: true }); continue; } const d = h.stops.length > 1 && h.stops.at(-1).at < h.stops[0].at ? -1 : 1; h.stops.push(...e.stops); h.stops.sort((a, b) => (a.at - b.at) * d); }
+// cephe kayıtları (tools/cepheler/derle.mjs): kat sayısı, yükseklik ve soldan sağa dükkânlar haritaya geçer
+const KY = path.join(ROOT, 'client/src/world/cepheler.json'); if (fs.existsSync(KY)) for (const [id, K] of Object.entries(JSON.parse(fs.readFileSync(KY, 'utf8')))) {
+  const o = over.addBuildings.find(b => b.id === id) ?? (over.buildings[id] ??= {}), hx = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), ADSIZ = new Set(['apartman', 'pasaj', 'bos', 'duvar']), H = k => (k.zh ?? K[0].zh ?? 3.6) + (k.asma ? 2.2 : 0) + ((k.kat ?? K[0].kat ?? o.f ?? 2) - 1) * (k.kh ?? K[0].kh ?? 2.95);
+  const kat = Math.max(...K.map(k => k.kat ?? 0)); if (kat) { o.f = kat; o.h = +Math.max(...K.map(H)).toFixed(1); } o.dukkan = {}; o.pay = {};
+  for (const k of K) { const D = k.dukkan ?? []; if (!D.length) continue; const y = `n${k.n.join('_')}`, P = k.parca ?? [0, 1], T = D.reduce((s, d) => s + d.pay, 0); (o.dukkan[y] ??= []).push(...D.map(d => d.ad && !ADSIZ.has(d.tur) ? { name: d.ad, cat: d.tur, ...(d.tabela?.[0]?.zemin ? { sign: { bg: hx(d.tabela[0].zemin), fg: hx(d.tabela[0].harf) } } : {}) } : { empty: true })); (o.pay[y] ??= []).push(...D.map(d => (d.pay / T) * (P[1] - P[0]))); }
+}
 const satP = mosaic(CACHE); satP.catch(() => {}); const raw = readRaw(RAW); editRoads(raw, over.roadEdit); const kb = shortBridges(raw); if (kb) log('dolguya çevrilen uzun köprü ' + kb); log('ham veri okundu');
-setStreets(raw.ways.filter(w => w.tags?.highway).map(w => [(n => Array.isArray(n) ? n[0].name : n?.name || n)(over.roadNames?.['w' + w.id]) || w.tags.name, raw.line(w)])); const osm = loadOsm(raw, over); setDensity(osm.list.map(b => centroid(b.p))); rep.osm = osm.list.length; log(`OSM bina ${osm.list.length}, üst üste binen ${osm.dup}`);
+setStreets(raw.ways.filter(w => w.tags?.highway).map(w => [(n => Array.isArray(n) ? n[0].name : n?.name || n)(over.roadNames?.['w' + w.id]) || w.tags.name, raw.line(w)])); const osm = loadOsm(raw, over); geriAl(osm.list, log); setDensity(osm.list.map(b => centroid(b.p))); rep.osm = osm.list.length; log(`OSM bina ${osm.list.length}, üst üste binen ${osm.dup}`);
 const { roads, nodesOf, pos, turn } = buildRoads(raw, osm.list, over.obstacles), g = buildGraph(roads, nodesOf, pos); rep.graph = g.st; log(`yol ${roads.length}, sınır dönüşü ${turn}, graf`, g.st);
 const water = mkWater(raw), areas = mkAreas(raw, over.areas), terP = terrain(RAW, water, roads); terP.catch(() => {});
 const sat = await satP, L = luminance(sat); log('uydu hazır'); const satOutP = satOut(sat, path.join(CACHE, 'sat-yeni')); satOutP.catch(() => {});

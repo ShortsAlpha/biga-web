@@ -5,6 +5,7 @@ import { COACH_IDS, isCoach, standing } from '../client/src/game/birlik';
 import { Border, heart, playArea } from '../client/src/game/border';
 import { shapeOf } from '../client/src/game/car';
 import { buildFleet, type Home } from '../client/src/game/fleet';
+import { minibusHome } from '../client/src/game/lines';
 import { lookOf } from '../client/src/game/models/vehicles/signs';
 import { SPECS } from '../client/src/game/specs';
 import { PERIOD, place, type Spot } from '../client/src/game/traffic';
@@ -54,7 +55,9 @@ describe.skipIf(!existsSync(dir + 'world.json'))('vehicles left standing in the 
   });
   it('they stand on the street or in a car park with their whole footprint, not on sidewalks, medians, crossings, junctions or before gates', () => {
     const platform = new Set(standing(town).filter((c) => c.x < -1000).map((c) => c.id));
-    expect(fleet.filter((c) => !WANTED.includes(c.kind) && !platform.has(c.id) && !parking.fits(c.x, c.z, c.yaw, SPECS[c.kind].width / 2, SPECS[c.kind].length / 2)).map(name)).toEqual([]);
+    // The town's minibus waits at the head of the long stop, as in the picture; that is nearer to the corner than one would park.
+    const head = (c: Home) => c.kind === 'belediye' && Math.hypot(c.x - minibusHome().x, c.z - minibusHome().z) < 0.1;
+    expect(fleet.filter((c) => !WANTED.includes(c.kind) && !head(c) && !platform.has(c.id) && !parking.fits(c.x, c.z, c.yaw, SPECS[c.kind].width / 2, SPECS[c.kind].length / 2)).map(name)).toEqual([]);
     const golf = fleet.find((c) => c.kind === 'golf8')!;
     for (const q of parts(golf)) expect(s.near(q.x, q.z).c).toBeLessThan(-0.8);
   });

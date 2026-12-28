@@ -37,6 +37,11 @@ const says = (text: string, name: string) => {
   return word(name) || word(name.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`));
 };
 
+/** The only file where such a word may also belong to a real sign in the street, and only as the whole text of that sign: name, then trade. */
+const SIGNS = 'client/src/world/cepheler.json';
+const TRADES = ['Apt', 'Et Lokantası', 'Kuyumculuk'];
+const reveals = (file: string, text: string, name: string) => says(file === SIGNS ? TRADES.reduce((t, trade) => t.replaceAll(`"${name} ${trade}"`, '""'), text) : text, name);
+
 describe('a guest', () => {
   it('gets in with a name only and receives nothing personal', async () => {
     const f = await friend('Arkadaş');
@@ -72,11 +77,20 @@ describe('a guest', () => {
     if (existsSync('data/ref/ikikapili')) expect(names.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('lets a shop sign keep its name in the list of house fronts, and nothing else', () => {
+    const on = (file: string, text: string) => reveals(file, text, 'Zühtü');
+    expect(on(SIGNS, '{"ad":"Zühtü Kuyumculuk"},{"ad":"Zühtü Apt"}')).toBe(false);
+    // The bare name, the name in a sentence, another word behind it, and one more beside a proper sign.
+    for (const t of ['"Zühtü"', '"Zühtü bey"', '"Zühtü Aptal"', '"Zühtü Kuyumculuk önünde"', 'Zühtü Apt', '"Zühtü Kuyumculuk","Zühtü"']) expect(on(SIGNS, t)).toBe(true);
+    // Nowhere else, not even as a sign.
+    expect(on('client/src/game/game.ts', '"Zühtü Kuyumculuk"')).toBe(true);
+  });
+
   it('finds no personal words in the code that goes to every browser', () => {
     const plates = lines('data/ref/golf-plaka.txt');
-    const files = ['client/src', 'shared', 'worker'].flatMap((d) => readdirSync(d, { recursive: true, encoding: 'utf8' }).filter((n) => /\.(ts|tsx|css|html|json)$/.test(n) && !/(^|[\\/])(ozel|node_modules)[\\/]/.test(n)).map((n) => `${d}/${n}`));
+    const files = ['client/src', 'shared', 'worker'].flatMap((d) => readdirSync(d, { recursive: true, encoding: 'utf8' }).filter((n) => /\.(ts|tsx|css|html|json)$/.test(n) && !/(^|[\\/])(ozel|node_modules)[\\/]/.test(n)).map((n) => `${d}/${n.replaceAll('\\', '/')}`));
     expect(files.length).toBeGreaterThan(50);
-    const found = files.filter((f) => { const text = readFileSync(f, 'utf8'); return plates.some((s) => holds(text, s)) || names.some((n) => says(text, n)); });
+    const found = files.filter((f) => { const text = readFileSync(f, 'utf8'); return plates.some((s) => holds(text, s)) || names.some((n) => reveals(f, text, n)); });
     expect(found).toEqual([]);
   });
 

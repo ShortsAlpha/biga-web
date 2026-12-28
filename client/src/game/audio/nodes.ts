@@ -3,7 +3,7 @@ import { clamp, smooth } from '../math';
 
 export type Ground = 'asfalt' | 'parke' | 'cim' | 'toprak';
 export interface Point { x: number; z: number }
-export interface Shot { sound: string; volume: number; rate?: number; at?: Point; ref?: number; echo?: number; to?: AudioNode }
+export interface Shot { sound: string; volume: number; rate?: number; at?: Point; ref?: number; echo?: number; to?: AudioNode; /** Seconds in which it comes and goes, for a piece out of a loop. */ fade?: number }
 
 /** What the parts of the sound share. */
 export interface Desk {

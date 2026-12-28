@@ -1,0 +1,31 @@
+{
+  "sokak": "İstiklal Caddesi", "yan": "batı", "yon": "D",
+  "kaynak": "data/ref/meydan/sv-sadirvandan-istiklale.jpg (Ağustos 2024)",
+  "binalar": [
+    {
+      "bina": "w1323975211", "kat": 5, "zemin_h": 3.6, "kat_h": 2.9, "kaplama": "siva", "renk": "beyaz",
+      "katlar": ["G", "G", "F", "G"], "pencere": { "dograma": "beyaz" }, "sacak": { "tip": "parapet", "renk": "beyaz" }, "cati": { "tip": "duz" },
+      "dukkanlar": [
+        { "ad": "Pehlivan Pasta-Dondurma", "tur": "pastane", "tabela": { "tip": "kutu", "yazi": "Pehlivan", "zemin": "pembe", "harf": "beyaz", "bicim": "elyazi", "h": 0.8 }, "dograma": "pembe", "ayak": { "renk": "pembe", "en": 0.3 }, "onu": ["dolap"] }
+      ],
+      "ust_tabela": [
+        { "yazi": "NESRİN KUAFÖR", "kat": 1, "yer": [0.05, 0.95], "dy": 1.9, "h": 0.6, "zemin": "açık pembe", "harf": "bordo" },
+        { "yazi": ["JANSET İLHAN", "İÇ MİMARLIK"], "kat": 3, "yer": [0.0, 1.0], "dy": 2.2, "h": 0.8, "zemin": "antrasit", "harf": "beyaz", "bicim": "duz" }
+      ],
+      "klima": [[1, 0.15], [1, 0.85]],
+      "yan_sol": { "renk": "beyaz" }
+    },
+    {
+      "bina": "w1323975235", "kat": 3, "zemin_h": 3.6, "kat_h": 2.9, "kaplama": "eski-siva", "renk": "kahve",
+      "katlar": ["P S P", "G G"], "pencere": { "dograma": "beyaz" }, "cati": { "tip": "teras-kat" }, "canak": 1,
+      "dukkanlar": [
+        { "pay": 1, "tur": "apartman" },
+        { "pay": 5, "ad": "Ada Kuyumculuk", "tur": "kuyumcu", "tabela": { "tip": "kutu", "yazi": "ADA KUYUMCULUK", "zemin": "beyaz", "harf": "siyah", "h": 0.9, "isaret": { "sekil": "daire", "renk": "siyah", "yazi": "A", "harf": "beyaz" } }, "ayak": { "renk": "tuğla", "kaplama": "tugla", "en": 0.4 }, "kapi": "sol", "dograma": "siyah" }
+      ],
+      "ust_tabela": [
+        { "yazi": ["YAZGAN", "OTO LASTİK"], "kat": 1, "yer": [0.02, 0.98], "dy": 1.7, "h": 2.4, "zemin": "kırmızı", "harf": "beyaz" }
+      ],
+      "klima": [[1, 0.1], [1, 0.8]]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "sokak": "Muammer Aksoy Caddesi", "yan": "batı", "yon": 93,
+  "kaynak": "Google Street View, Ağustos 2024 (data/ref/carsi-sokaklar/sv/); gezgin K, 2026-12-27",
+  "binalar": [
+    {"bina":"w1258522292","yon":93,"kat":2,"zemin_h":3.8,"kat_h":3.4,"kaplama":"siva","renk":"#dedac8","katlar":["S P P S"],"pencere":{"dograma":"beyaz"},"sacak":{"tip":"parapet","renk":"#dedac8"},"cati":{"tip":"kirma","renk":"kiremit"},"not":"Doğu yüz: ortası yüksek, iki yana BASAMAK BASAMAK inen (6-7 basamak) kalkan duvar, basamak üstleri koyu harpuştalı. Zeminde siyah T.C. BİGA İLÇE SAĞLIK MÜDÜRLÜĞÜ levhası, bayrak direği. Önünde üç-dört fıstık çamı (gövdeleri beyaz boyalı, taçları birleşik), altında mavi-beyaz çizgili tenteli ayakkabı/terlik tezgâhı ve kırmızı simit arabası. Elle yapılmış, karşılaştırma için."},
+    {"bina":"m658009c1b8","yon":93,"kat":1,"zemin_h":4.4,"kaplama":"siva","renk":"#d3c5a1","sacak":{"tip":"parapet","renk":"#c9bb98"},"cati":{"tip":"besik","renk":"#b9ad92"},"dukkanlar":[{"pay":4,"ad":"Uludağ Elektrik","tur":"duvar","tabela":{"tip":"pano","yazi":" ","zemin":"#274a56","harf":"beyaz","h":2.8}},{"pay":2.6,"tur":"duvar","tabela":{"tip":"yok"},"vitrin":"cam","dograma":"kahve"},{"pay":3,"ad":"Uludağ Elektrik","tur":"duvar","tabela":{"tip":"pano","yazi":["ULUDAĞ","ELEKTRİK"],"zemin":"#7cc3d6","harf":"beyaz","h":3}}],"not":"Düz bej cephe, iki dev duvar bezi (soldaki koyu yeşil-lacivert tasarruf ilanı, sağdaki açık mavi abonelik ilanı) arasında turuncu-kahve ahşap üç gözlü pencere. Sağ üstte dik mavi-beyaz ULUDAĞ ELEKTRİK levhası, duvarda mavi MUAMMER AKSOY sokak levhası. Oyunda duvarda boş pencere ve düz sıva var."}
+  ]
+}

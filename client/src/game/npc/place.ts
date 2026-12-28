@@ -1,8 +1,9 @@
 import type { Building, WorldData } from '@shared/world';
 import { edgeRoom, roadGap } from '../../world/buildings/roadGap';
 import { OPEN } from '../../world/interiors/open';
+import { PIECES } from '../../world/carsi';
 import { DIKIM_MASA } from '../../world/dikim';
-import { LANDMARKS, PIDE_TABLES, TEA_TABLES } from '../../world/places';
+import { KAHVE_MASA, LANDMARKS, PIDE_TABLES, TEA_TABLES } from '../../world/places';
 import { inside, lerp, pick, random, yawOf } from '../math';
 import { PART } from './body';
 import { FISH_LANE, frontOf, type Front } from './doors';
@@ -11,6 +12,8 @@ import type { Curve } from './hours';
 import { anyone, dressed, man, oldMan, woman, type Outfit, type Someone } from './looks';
 import type { Clip } from './poses';
 import type { Piece } from './furniture';
+import { onRoute, roomAt } from './routes';
+import { civilians, type Shopfront, type Walk } from './siviller';
 
 export type Konu = 'selam' | 'esnaf' | 'muavin' | 'taksi' | 'kahve' | 'minibus';
 /** Where somebody is on a walk that repeats for ever; `wait` seconds at each place, `clip` while waiting, `away` = indoors. */
@@ -20,10 +23,10 @@ export interface Person extends Someone {
   /** Seated people do not step aside for walkers. */
   sit: boolean; lift: number; phase: number;
   /** Present while the place is fuller than `rank` (0..1). */
-  curve: Curve; rank: number; kind: Kind; stops?: Stop[];
+  curve: Curve; rank: number; kind: Kind; stops?: Stop[]; /** Goes along a pavement for ever; `x`, `z` say nothing then. */ walk?: Walk;
 }
 export interface Thing { piece: Piece; x: number; z: number; yaw: number; curve: Curve; rank: number }
-export type Kind = 'esnaf' | 'misafir' | 'cayci' | 'cayevi' | 'kafe' | 'muavin' | 'yolcu' | 'taksici' | 'simitci' | 'sergici' | 'boyaci' | 'bank' | 'durak' | 'minibus' | 'atm' | 'balikci';
+export type Kind = 'esnaf' | 'misafir' | 'cayci' | 'cayevi' | 'kafe' | 'muavin' | 'yolcu' | 'taksici' | 'simitci' | 'sergici' | 'boyaci' | 'bank' | 'durak' | 'minibus' | 'atm' | 'balikci' | 'sivil';
 /** Things of the world people use: benches, bus shelters, the taxi kiosk. */
 /** `minibus`: a stop of the municipal minibuses. */
 export interface Fitting { kind: 'bank' | 'durak' | 'taksi' | 'minibus'; x: number; z: number; yaw: number }
@@ -62,7 +65,7 @@ const toYaw = (from: { x: number; z: number }, to: { x: number; z: number }) => 
 const ahead = (p: { x: number; z: number }, yaw: number, f: number, r = 0) => ({ x: p.x - Math.sin(yaw) * f + Math.cos(yaw) * r, z: p.z - Math.cos(yaw) * f - Math.sin(yaw) * r });
 
 /** Decides who is where. The same data gives the same people on every computer; yields so that it can run in slices. */
-export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittings: Fitting[] }, out: Scene): Generator<void> {
+export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittings: Fitting[]; /** Metres to the carriageway as it is drawn: with it the people of the streets come as well. */ road?: (x: number, z: number) => number }, out: Scene): Generator<void> {
   const { data, plan } = o;
   const add = (s: Someone, p: { x: number; z: number }, yaw: number, clip: Clip, konu: Konu, kind: Kind, curve: Curve, rank: number, r: () => number, more: Partial<Person> = {}) => {
     const one: Person = { ...s, id: out.people.length + 1, x: p.x, z: p.z, yaw, clip, konu, kind, curve, rank, sit: clip.startsWith('ot') || clip === 'boya', lift: 0, phase: r(), ...more };
@@ -98,7 +101,7 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
   };
 
   // Every way in stays free, so all doors come before all people.
-  for (const [x, z, r] of KEEP_FREE) plan.take(x, z, r);
+  for (const [x, z, r] of KEEP_FREE) plan.take(x, z, r, true);
   const gap = roadGap(data.roads);
   const fronts = new Map<object, { f: Frame; front: Front }>();
   for (const b of data.buildings) {
@@ -111,7 +114,7 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
       for (const d of [0.25, 0.7, 1.2, 1.8, 2.6, 3.6, 5, 7]) if ([0.1, 0.5, 0.9].some((t) => { const p = f.at(f.length * t, d); return plan.wall(p.x, p.z) < 0; })) { clear = d; break; }
       const front = frontOf(b, s, f.length, place, clear, edgeRoom(gap, b.p, s.edge));
       if (!front) continue;
-      for (const d of [0.1, 0.7, 1.3]) { const p = f.at(front.door + front.doorWidth / 2, d); plan.take(p.x, p.z, 0.4); }
+      for (const d of [0.1, 0.7, 1.3]) { const p = f.at(front.door + front.doorWidth / 2, d); plan.take(p.x, p.z, 0.4, true); }
       fronts.set(s, { f, front });
     }
     yield;
@@ -156,6 +159,8 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
       if (!known) continue;
       const { f, front } = known;
       const place = data.places[s.place]!;
+      // The coffee house in the yard has its people further down (KAHVE_MASA); Murat Balık Evi has only a shut depot on this corner, no door.
+      if (b.id === 'e15' || place.name === 'Murat Balık Evi') continue;
       const trade = TRADES[place.cat];
       const tea = place.cat === 'cayevi';
       if (place.cat === 'banka') {
@@ -311,6 +316,37 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
         add(who, p, toYaw(p, { x, z }), clip, i < TEA_TABLES.length ? 'kahve' : 'selam', i < TEA_TABLES.length ? 'cayevi' : 'misafir', i < TEA_TABLES.length ? 'kahve' : 'lokanta', lerp(0.05, 0.92, ((i * 3 + q * 4) % 10) / 10), r);
       }
     });
+    // The waiter walks up and down between the tables and the arcade with his tray.
+    const w = dressed('garson', r);
+    (w.body.top = 0xf4f3ee), (w.body.extra = 0x1d1f24), (w.body.mask = (w.body.mask & ~PART.onluk) | PART.yelek | PART.tepsi);
+    for (const x of [7.4, 7.1, 6.8, 2.6, 2.3, 2.9]) {
+      const at = [77, 80, 83.4].map((z, k): Stop => ({ x, z, yaw: x > 5 ? Math.PI / 2 : -Math.PI / 2, wait: k ? 6 : 24, clip: 'tepsi' }));
+      const round = [...at, { ...at[1]!, wait: 5 }];
+      if (!onFoot(round) || at.some((q) => plan.wall(q.x, q.z) < 0.3)) continue;
+      add(w, at[0]!, at[0]!.yaw, 'tepsi', 'kahve', 'cayci', 'kahve', 0.02, r, { stops: round });
+      break;
+    }
+    yield;
+  }
+
+  // --- the coffee house in the yard behind Kasaplar Sokak: old men at nearly every table, tea and games, a waiter in the aisle
+  {
+    const r = random(SEED * 47);
+    // The house itself (a tea house in the list of shops) may have put guests there already.
+    const before = out.people.filter((p) => Math.abs(p.x - 33) < 9 && Math.abs(p.z - 15) < 9);
+    KAHVE_MASA.forEach(([x, z, turn], i) => {
+      plan.take(x, z, 0.9);
+      for (let q = 0, n = i % 4 === 3 ? 4 : 2 + (i % 2); q < n; q++) {
+        const a = turn + ((q + i) * Math.PI) / 2, p = { x: x + Math.cos(a) * 0.66, z: z + Math.sin(a) * 0.66 }, who = r() < 0.65 ? oldMan(r) : man(r), clip: Clip = pick(r, ['otCay', 'otAnlat', 'otOkey', 'otCay', 'otur'] as const);
+        if (before.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 0.5)) continue;
+        if (clip === 'otCay') who.body.mask |= PART.bardak;
+        add(who, p, toYaw(p, { x, z }), clip, 'kahve', 'cayevi', 'kahve', lerp(0.05, 0.92, ((i * 3 + q * 4) % 10) / 10), r);
+      }
+    });
+    const w = dressed('garson', r);
+    (w.body.top = 0xf4f3ee), (w.body.extra = 0x1d1f24), (w.body.mask = (w.body.mask & ~PART.onluk) | PART.yelek | PART.tepsi);
+    const at = [36.4, 33.0, 30.2].map((x, k): Stop => ({ x, z: 16.36, yaw: k % 2 ? 0 : Math.PI, wait: k ? 7 : 22, clip: 'tepsi' })), round = [...at, { ...at[1]!, wait: 5 }];
+    if (onFoot(round) && at.every((q) => plan.wall(q.x, q.z) > 0.3)) add(w, at[0]!, at[0]!.yaw, 'tepsi', 'kahve', 'cayci', 'kahve', 0.02, r, { stops: round });
     yield;
   }
 
@@ -511,18 +547,34 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
   for (const [i, q] of o.fittings.filter((f) => f.kind === 'durak').entries()) {
     const r = random(SEED * 23 + i * 7919);
     for (let k = 0, n = 1 + Math.floor(r() * 4); k < n; k++) {
-      const p = ahead(q, q.yaw, -0.05 + r() * 0.15, -1.2 + k * 0.8);
-      if (plan.kerb(p.x, p.z) < 0.35) continue;
+      // In the glass shelters a bench stands before the pane: there one waits between it and the kerb.
+      const glass = PIECES.some(([what, x, z]) => what === 'camdurak' && Math.hypot(x - q.x, z - q.z) < 1);
+      const p = ahead(q, q.yaw, glass ? 0.72 + r() * 0.3 : -0.05 + r() * 0.15, -1.2 + k * 0.8);
+      if (plan.kerb(p.x, p.z) < 0.35 || (glass && plan.blocked(p.x, p.z, 0.2, plan.height(p.x, p.z)))) continue;
+      plan.take(p.x, p.z, 0.25);
       const who = luggage(anyone(r), r);
       add(who, p, q.yaw + (r() - 0.5) * 0.9, who.body.mask & (PART.posetL | PART.posetR) ? 'dur' : pick(r, ['dur', 'kollar', 'arka', 'dur'] as const), 'selam', 'durak', 'durak', lerp(0.08, 0.97, r()), r);
     }
   }
+  // --- everybody else in the streets takes the room that is left
+  if (o.road) yield* civilians({ data, plan, road: o.road, fittings: o.fittings, add, vendor, fronts: [...fronts.values()].map(({ f, front }): Shopfront => ({ at: f.at, out: f.out, u0: front.u0, u1: front.u1, door: front.door, doorWidth: front.doorWidth })) });
 }
 
 export interface Where { x: number; z: number; yaw: number; clip: Clip; walk: boolean; away: boolean }
 const PACE = 1.05;
 /** Follows a person's round at a moment of the shared clock. */
 export function whereAt(p: Person, seconds: number, out: Where): Where {
+  if (p.walk) {
+    const { r, at, side, row, v } = p.walk;
+    const s = seconds * v + at;
+    // Where the pavement is narrow they fall in behind each other.
+    const room = roomAt(r, s);
+    onRoute(r, s - (1 - room) * row * 0.74, side * lerp(0.2, 1, room), out);
+    out.clip = p.clip;
+    out.walk = true;
+    out.away = false;
+    return out;
+  }
   const s = p.stops;
   out.x = p.x;
   out.z = p.z;

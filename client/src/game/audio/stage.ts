@@ -143,6 +143,14 @@ export class Stage {
       (out === to ? g : out).connect(e);
       chain.push(e);
     }
+    if (s.fade) {
+      // k-rate is fine here: a second of it has hundreds of steps.
+      const [from, end] = [ctx.currentTime, ctx.currentTime + buffer.duration / (s.rate ?? 1)];
+      g.gain.setValueAtTime(0, from);
+      g.gain.linearRampToValueAtTime(volume, from + s.fade);
+      g.gain.setValueAtTime(volume, Math.max(from + s.fade, end - s.fade - 0.12));
+      g.gain.linearRampToValueAtTime(0, end - 0.1);
+    }
     this.playing++;
     once(ctx, buffer, g, s.rate).onended = () => {
       this.playing--;
@@ -166,6 +174,20 @@ export class Stage {
       this.shot(inside ? { sound: line.name, volume: 0.8, echo: 0, to: this.cars } : { sound: line.name, volume: 1, at, ref: 9, echo: 0.12, to: this.people });
     });
     return { text: line.text, sure: line.sure };
+  }
+  /** An animal (game/hayvan/). Its recording is fetched when one of its kind is near for the first time; then the voice may come a moment late, but not more. */
+  animal(c: { sound: string; x: number; z: number; volume: number; ref: number; fade?: number; echo?: number }): void {
+    const { ctx, ear } = this.desk;
+    if (Math.hypot(c.x - ear.x, c.z - ear.z) > c.ref * 9) return;
+    const now = ctx.currentTime;
+    const sound = this.bank.any(c.sound);
+    void this.bank.need(sound).then((b) => {
+      if (b && ctx.currentTime - now < 0.7) this.shot({ sound, volume: c.volume, rate: 0.95 + Math.random() * 0.1, at: c, ref: c.ref, echo: c.echo ?? 0.06, to: this.nature, ...(c.fade ? { fade: c.fade } : {}) });
+    });
+  }
+  /** Real animals are about: the ambience does not add any in the neighbourhood by chance. */
+  set wild(on: boolean) {
+    this.around.wild = on;
   }
   step(run: boolean, at?: Point): void {
     const on = at ? this.groundAt(at.x, at.z) : this.ground;

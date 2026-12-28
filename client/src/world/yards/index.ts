@@ -1,3 +1,4 @@
+import type { Horizon } from '../ufuk';
 import { inGrounds, poleFree } from '../stadyum';
 import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
@@ -18,7 +19,7 @@ interface File {
   tur: string[]; esya: string[]; duvar: number[]; kapi: number[]; yol: number[]; nesne: number[]; havuz: number[][]; sera: number[][]; seraBina: string[]; kaba: { id: string; p: number[]; f: number; cati?: number }[];
   direk: number[]; hat: number[]; ev: number[]; kule: number[]; kuleHat: number[]; agac: number[];
 }
-export interface Yards { group: THREE.Group; colliders: { p: number[]; h?: number }[]; trees: number[]; update(dt: number, camera: THREE.Camera, night: number): void; setQuality(q: Quality): void; dispose(): void }
+export interface Yards { /** The data itself: animals look for walls and coops in it. */ plan: { tur: string[]; esya: string[]; duvar: number[]; nesne: number[] }; group: THREE.Group; colliders: { p: number[]; h?: number }[]; trees: number[]; update(dt: number, camera: THREE.Camera, night: number, horizon?: Horizon): void; setQuality(q: Quality): void; dispose(): void }
 
 const LEVEL = { dusuk: { wall: 110, small: 36, big: 170, wire: 110, pole: 0.5, shadow: 0 }, orta: { wall: 170, small: 65, big: 300, wire: 180, pole: 0.75, shadow: 40 }, yuksek: { wall: 220, small: 72, big: 340, wire: 250, pole: 1, shadow: 60 } } as const;
 /** Plaster colours seen on garden walls, then on railings. */
@@ -87,7 +88,7 @@ export async function createYards(o: { renderer?: THREE.WebGLRenderer; data: Wor
   await pause(); o.onProgress?.(0.7);
 
   // --- everything else: one mesh per square, built when the camera comes near
-  interface Sq { x: number; z: number; jobs: ((k: Kit) => void)[]; mesh: THREE.Mesh | null; done: boolean } const small = new Map<string, Sq>(), big = new Map<string, Sq>();
+  interface Sq { x: number; z: number; jobs: ((k: Kit) => void)[]; mesh: THREE.Mesh | null; done: boolean; on?: boolean; top?: number } const small = new Map<string, Sq>(), big = new Map<string, Sq>();
   const square = (m: Map<string, Sq>, C: number, x: number, z: number, job: (k: Kit) => void) => { const i = Math.floor(x / C), j = Math.floor(z / C), k = i + ',' + j; let s = m.get(k); if (!s) m.set(k, (s = { x: (i + 0.5) * C, z: (j + 0.5) * C, jobs: [], mesh: null, done: false })); s.jobs.push(job); };
   /** Copies a model into the square, turned to direction `a` and tilted with the ground. */
   const place = (k: Kit, m: KitData, x: number, z: number, a: number, s: number, tilt: number) => { const c = Math.cos(a), q = Math.sin(a), y = heightAt(x, z), e = tilt || 1, sx = tilt ? (heightAt(x + c * e, z + q * e) - heightAt(x - c * e, z - q * e)) / (2 * e) : 0, sz = tilt ? (heightAt(x - q * e, z + c * e) - heightAt(x + q * e, z - c * e)) / (2 * e) : 0; for (let i = 0; i < m.pos.length; i += 3) { const u = m.pos[i]! * s, v = m.pos[i + 2]! * s, nu = m.nrm[i]!, nv = m.nrm[i + 2]!; k.pos.push(x + u * c - v * q, y + m.pos[i + 1]! * s + u * sx + v * sz, z + u * q + v * c); k.nrm.push(nu * c - nv * q, m.nrm[i + 1]!, nu * q + nv * c); k.col.push(m.col[i]!, m.col[i + 1]!, m.col[i + 2]!); } };
@@ -110,15 +111,17 @@ export async function createYards(o: { renderer?: THREE.WebGLRenderer; data: Wor
 
   const pos = new THREE.Vector3(), rot = new THREE.Quaternion(), dump = new THREE.Vector3(), lastPos = new THREE.Vector3(1e9, 0, 0), lastRot = new THREE.Quaternion(0, 0, 0, 0), wide = new THREE.PerspectiveCamera(), view = new THREE.Frustum(), m4 = new THREE.Matrix4(); let dirty = true, wait = true;
   const buildSquares = (m: Map<string, Sq>, C: number, reach: number, shadow: boolean, until: number) => { let left = false; const todo: { s: Sq; d: number }[] = [];
-    for (const s of m.values()) { const d = Math.max(0, Math.hypot(s.x - pos.x, s.z - pos.z) - C * 0.6), on = d < reach; if (s.mesh) { s.mesh.visible = on; if (d > reach * 2 + 150) { group.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; s.done = false; } } if (on && !s.done) todo.push({ s, d }); } todo.sort((a, b) => a.d - b.d);
-    for (const { s } of todo) { if (performance.now() > until) { left = true; break; } const k = new Kit(); for (const j of s.jobs) j(k); s.done = true; if (!k.pos.length) continue; const d = k.done(); for (let i = 0; i < d.pos.length; i += 3) { d.pos[i]! -= s.x; d.pos[i + 2]! -= s.z; } const q = new THREE.Mesh(geo(d), mat); q.position.set(s.x, 0, s.z); q.matrixAutoUpdate = false; q.updateMatrix(); q.castShadow = shadow; q.receiveShadow = true; s.mesh = q; group.add(q); }
+    for (const s of m.values()) { const d = Math.max(0, Math.hypot(s.x - pos.x, s.z - pos.z) - C * 0.6), on = (s.on = d < reach); if (s.mesh) { s.mesh.visible = on; if (d > reach * 2 + 150) { group.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; s.done = false; } } if (on && !s.done) todo.push({ s, d }); } todo.sort((a, b) => a.d - b.d);
+    for (const { s } of todo) { if (performance.now() > until) { left = true; break; } const k = new Kit(); for (const j of s.jobs) j(k); s.done = true; if (!k.pos.length) continue; const d = k.done(); for (let i = 0; i < d.pos.length; i += 3) { d.pos[i]! -= s.x; d.pos[i + 2]! -= s.z; } const q = new THREE.Mesh(geo(d), mat); q.position.set(s.x, 0, s.z); q.matrixAutoUpdate = false; q.updateMatrix(); q.castShadow = shadow; q.receiveShadow = true; s.mesh = q; group.add(q); let top = -1e9; for (let i = 1; i < d.pos.length; i += 3) top = Math.max(top, d.pos[i]!); s.top = top; seenAt = -1; }
     return left; };
+  /** Squares that lie completely behind houses rest; close by they stay, for their shadows. */
+  let seenAt = -1; const rest = (h: Horizon) => { if (h.turn === seenAt) return; seenAt = h.turn; for (const [m, C] of [[small, CELL], [big, BIG]] as const) for (const s of m.values()) if (s.mesh && s.on) s.mesh.visible = Math.hypot(s.x - pos.x, s.z - pos.z) < C + 40 || !h.hidesAt(s.x, s.z, C * 0.55, s.top ?? 1e9); };
   return {
-    group, colliders, trees: Y.agac.map((v) => v / 10), 
-    update(_dt, camera) {
-      camera.matrixWorld.decompose(pos, rot, dump); const L = LEVEL[quality]; if (!dirty && !wait && lastPos.distanceToSquared(pos) < 9 && Math.abs(lastRot.dot(rot)) > 0.9995) return; dirty = false; lastPos.copy(pos); lastRot.copy(rot);
+    plan: { tur: Y.tur, esya: Y.esya, duvar: Y.duvar, nesne: Y.nesne }, group, colliders, trees: Y.agac.map((v) => v / 10), 
+    update(_dt, camera, _night, horizon) {
+      camera.matrixWorld.decompose(pos, rot, dump); if (horizon) rest(horizon); const L = LEVEL[quality]; if (!dirty && !wait && lastPos.distanceToSquared(pos) < 9 && Math.abs(lastRot.dot(rot)) > 0.9995) return; dirty = false; lastPos.copy(pos); lastRot.copy(rot);
       const c = camera as THREE.PerspectiveCamera; if (c.isPerspectiveCamera) { wide.fov = Math.min(120, c.fov + 7); wide.aspect = c.aspect; wide.near = c.near; wide.far = 3000; wide.updateProjectionMatrix(); m4.multiplyMatrices(wide.projectionMatrix, c.matrixWorldInverse); lines.size.value = high.size.value = (2 * Math.tan((c.fov * Math.PI) / 360)) / Math.max(400, innerHeight); } else m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); view.setFromProjectionMatrix(m4);
-      const until = performance.now() + 5, a = walls.update(pos, view, L.wall, L.shadow, until), b = wires.update(pos, view, L.wire, 0, until), d = buildSquares(small, CELL, L.small, L.shadow > 0, until + 2), e = buildSquares(big, BIG, L.big, L.shadow > 0, until + 3); wait = a || b || d || e; for (const i of many) i.update(pos, view, L.pole, L.shadow);
+      const until = performance.now() + 5, a = walls.update(pos, view, L.wall, L.shadow, until), b = wires.update(pos, view, L.wire, 0, until), d = buildSquares(small, CELL, L.small, L.shadow > 0, until + 2), e = buildSquares(big, BIG, L.big, L.shadow > 0, until + 3); wait = a || b || d || e; for (const i of many) i.update(pos, view, L.pole, L.shadow, horizon); if (horizon) { seenAt = -1; rest(horizon); }
     },
     setQuality(q) { quality = q; dirty = true; },
     dispose() { for (const m of [small, big]) for (const s of m.values()) if (s.mesh) s.mesh.geometry.dispose(); for (const t of trash) t.dispose(); group.removeFromParent(); },

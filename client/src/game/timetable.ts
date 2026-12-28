@@ -53,6 +53,7 @@ export class Book {
 
 const scratch = [0, 1, 2, 3].map(() => new Float32Array(4000));
 const NONE = new Uint8Array(4500);
+let work = { V: new Float32Array(3000), T: new Float64Array(3000), keep: new Float32Array(3000) };
 const frees = new WeakMap<Track, Float64Array>();
 /** Times if every light were green: the same for every departure. */
 function free0(t: Track): Float64Array {
@@ -105,8 +106,12 @@ export function bare(t: Track): number {
  */
 export function schedule(t: Track, phase: number, period: number, book: Book, yard?: Yard): { loop: Loop; entries: { list: Booking[]; b: Booking }[] } | null {
   const { n, far } = t;
-  const V = t.v.slice();
-  const T = free0(t).slice();
+  // Tried a hundred thousand times in a build, so the arrays are not made anew each time; `compose` copies what is kept.
+  if (work.V.length < n + 1) work = { V: new Float32Array(n + 500), T: new Float64Array(n + 500), keep: new Float32Array(n + 500) };
+  const V = work.V.subarray(0, n + 1);
+  const T = work.T.subarray(0, n + 1);
+  V.set(t.v);
+  T.set(free0(t));
   const holds = new Map<number, number>();
   const len = SPECS[t.kind].length;
   const run = (from: number, to: number) => {
@@ -162,15 +167,19 @@ export function schedule(t: Track, phase: number, period: number, book: Book, ya
       const end = mine + j.green[gate.g] + 1;
       if (target > end) continue;
       if (after.some((b) => target > mine + b.arr - APART)) return null;
-      const keep = V.slice();
+      // Nothing changes before the last light, nor further on than a car needs to be at full speed again.
+      const keep = work.keep.subarray(0, Math.min(n, g0 + 140) + 1 - low);
+      for (let i = 0; i < keep.length; i++) keep[i] = V[low + i]!;
       let stop = -1;
       if (target - free > 0.05) {
         // A little late or early: rolls up slowly. The window begins where the last light no longer matters.
         let a = g0;
         for (let d = 0; a > low + 2 && d < 130; a--) d += far[a - 1]!;
-        let [slow, quick] = [2.4, Math.max(...V.subarray(a, g0 + 1))];
+        let slow = 2.4;
+        let quick = 0;
+        for (let i = a; i <= g0; i++) quick = Math.max(quick, V[i]!);
         const reached = (c: number) => {
-          V.set(keep);
+          V.set(keep, low);
           limit(Math.min(g0, a + Math.ceil((g0 - a) * 0.35)), g0, c);
           run(low, g0);
           return T[g0]!;
@@ -185,7 +194,7 @@ export function schedule(t: Track, phase: number, period: number, book: Book, ya
         } else {
           // Stops: at the line, or behind those who are there already.
           if (gate.inner && standing.length >= INNER_MAX) return null;
-          V.set(keep);
+          V.set(keep, low);
           stop = g0;
           for (let d = 0; d < back && stop > low; ) d += far[--stop]!;
           if (stop <= low) return null;
@@ -206,9 +215,6 @@ export function schedule(t: Track, phase: number, period: number, book: Book, ya
           }
           target = stop === g0 ? leave : T[g0]!;
           if (target > end) {
-            holds.delete(stop);
-            V.set(keep);
-            run(low, n);
             // Not in this green any more; the next one is a whole cycle away, and nobody waits that long here.
             return null;
           }
@@ -218,7 +224,12 @@ export function schedule(t: Track, phase: number, period: number, book: Book, ya
       entries.push({ list, b: { arr: arr - mine, cross: target - mine, back: stop >= 0 ? back : 0, len, stop: stop >= 0 } });
       gates.push({ gate, stop, from: low });
       low = g0;
-      run(Math.max(0, Math.min(stop < 0 ? g0 : stop, g0) - 1), n);
+      // Further on than that it drives as before, only so much later.
+      const far1 = Math.min(n, g0 + 140);
+      const was = T[far1]!;
+      run(Math.max(0, Math.min(stop < 0 ? g0 : stop, g0) - 1), far1);
+      const shift = T[far1]! - was;
+      if (shift) for (let i = far1 + 1; i <= n; i++) T[i] = T[i]! + shift;
       done = true;
     }
     if (!done) return null;
@@ -287,7 +298,7 @@ export function schedule(t: Track, phase: number, period: number, book: Book, ya
   // What the last piece has to take up is rounding, nothing more.
   if (Math.abs(T[n]! - period) > 0.05) return null;
   // The end is the beginning again.
-  if (Math.abs(V[0]! - V[n]!) > 0.08) return null;
+  if (Math.abs(V[0]! - V[n]!) > 0.05) return null;
   // Two lights close together may ask for more than brakes can do.
   for (let i = 0; i < n; i++) if (V[i]! ** 2 - V[i + 1]! ** 2 > 2 * BRAKE * 1.2 * far[i]! + 0.2) return null;
   const loop: Loop = { ...compose(n, true), phase, period, pace: bare(t) / period };
@@ -407,8 +418,15 @@ export class Roads {
   }
   private each(l: Loop, f: (k: number, b: Body) => boolean | void): boolean {
     const half = SPECS[l.kind].length / 2 - R;
-    let k = Math.ceil(-l.phase / this.step);
-    for (let i = 0; i < l.t.length - 1; i++) for (; k * this.step + l.phase < l.t[i + 1]!; k++) if (f(k, bodyOf(place(l, k * this.step, this.spot, i), half))) return true;
+    const first = Math.ceil(-l.phase / this.step);
+    // Two who meet are together for a second or more: every fourth moment first, and most of those who cannot go are found out soon.
+    for (const from of [0, 2, 1, 3])
+      for (let i = 0, k = first + from; i < l.t.length - 1; i++)
+        for (; k * this.step + l.phase < l.t[i + 1]!; k += 4) {
+          if (f(k, bodyOf(place(l, k * this.step, this.spot, i), half))) return true;
+          // On a roundabout also where it will be within the next second: nobody drives in right before it.
+          if (this.spot.ring) for (const s of [0.45, 0.9]) if (f(k, bodyOf(place(l, k * this.step + s, this.spot), 0.3))) return true;
+        }
     return false;
   }
   hits(l: Loop): boolean {

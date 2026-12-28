@@ -106,6 +106,8 @@ const hook = {
   lines: () => ui.lines2.value,
   fixed: () => game.fixedRounds(),
   folk: () => game.folkNear(),
+  /** Animals (game/hayvan/); null while they are switched off. */
+  wild: () => game.wild,
   /** Is a place inside the play area? */
   inside: (x: number, z: number) => game.border.contains(x, z, 5),
 };

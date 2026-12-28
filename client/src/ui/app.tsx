@@ -217,7 +217,7 @@ function SettingsPanel({ game, close }: { game: Game; close: () => void }) {
 }
 
 const KEYS: [string, [string, string][]][] = [
-  ['Yaya', [['W A S D', 'Yürü'], ['Shift', 'Koş'], ['Boşluk', 'Zıpla'], ['F', 'En yakın araca bin'], ['G', 'Yolcu koltuğuna otur']]],
+  ['Yaya', [['W A S D', 'Yürü'], ['Shift', 'Koş'], ['Boşluk', 'Zıpla'], ['F', 'En yakın araca bin, otur, hayvanı sev'], ['G', 'Yolcu koltuğuna otur']]],
   ['Araçta', [['W S', 'Gaz, fren ve geri'], ['A D', 'Direksiyon'], ['Boşluk', 'El freni'], ['H', 'Korna'], ['L', 'Farlar'], ['F', 'İn']]],
   ['Her yerde', [['Fare', 'Etrafa bak'], ['Tekerlek', 'Yaklaş, uzaklaş'], ['C', 'Kamerayı değiştir'], ['R', 'En yakın yola dön'], ['B', 'Baktığın binayı düzelt'], ['M', 'Harita'], ['T', 'Sohbet'], ['K', 'Karakterin'], ['P', 'Ayarlar'], ['F1', 'Tuşlar']]],
 ];

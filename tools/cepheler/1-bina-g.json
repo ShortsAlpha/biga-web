@@ -1,0 +1,394 @@
+{
+ "sokak": "Çan Caddesi, güney devamı",
+ "yan": "doğu",
+ "yon": "B",
+ "kaynak": "sv/sv-hasan-x-21-z250-*, hasan-ozden-guney.json notu",
+ "gezgin": "bina G",
+ "binalar": [
+  {
+   "bina": "can-talip",
+   "kat": 4,
+   "zemin_h": 4,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#ece6e2",
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#a35a62",
+     "yer": [
+      0,
+      0.12
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a35a62",
+     "yer": [
+      0.45,
+      0.57
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a35a62",
+     "yer": [
+      0.88,
+      1
+     ]
+    }
+   ],
+   "katlar": [
+    "P P",
+    "B P",
+    "B P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Talip GSM",
+     "tur": "telefon",
+     "tabela": {
+      "tip": "harf",
+      "yazi": "TALİP GSM",
+      "zemin": "#7f8b80",
+      "harf": "beyaz",
+      "bicim": "serif",
+      "h": 1.1
+     },
+     "vitrin": "cam"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974491",
+   "yon": "D",
+   "kat": 5,
+   "zemin_h": 4,
+   "kat_h": 2.9,
+   "kaplama": "mozaik",
+   "renk": "#7c8a68",
+   "katlar": [
+    "K G P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#7c8a68",
+    "kapama": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Öncü Döner",
+     "tur": "doner",
+     "tabela": {
+      "tip": "pano",
+      "yazi": "ÖNCÜ DÖNER",
+      "zemin": "#d2232d",
+      "harf": "beyaz",
+      "h": 0.8
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "Kuaför Esra Adalı",
+     "kat": 1,
+     "yer": [
+      0.2,
+      1
+     ],
+     "dy": 0,
+     "h": 0.8,
+     "zemin": "#33353a",
+     "harf": "beyaz",
+     "bicim": "elyazi"
+    }
+   ],
+   "kaynak": "sv/sv-hasan-x-21-z250-h203.jpg"
+  },
+  {
+   "bina": "can-talip",
+   "kat": 4,
+   "zemin_h": 4,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#ece6e2",
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#a35a62",
+     "yer": [
+      0,
+      0.12
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a35a62",
+     "yer": [
+      0.45,
+      0.57
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a35a62",
+     "yer": [
+      0.88,
+      1
+     ]
+    }
+   ],
+   "katlar": [
+    "P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Talip GSM",
+     "tur": "telefon",
+     "tabela": {
+      "tip": "harf",
+      "yazi": "TALİP GSM",
+      "zemin": "#7f8b80",
+      "harf": "beyaz",
+      "bicim": "serif",
+      "h": 1.1
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "yon": 341
+  },
+  {
+   "bina": "w1323974593",
+   "yon": "D",
+   "kat": 2,
+   "zemin_h": 3.7,
+   "kat_h": 3.2,
+   "kaplama": "siva",
+   "renk": "#f0efec",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "desen": [
+    {
+     "tip": "kat-bandi",
+     "renk": "#b8606a"
+    }
+   ],
+   "katlar": [
+    "P P P P P"
+   ],
+   "sacak": {
+    "tip": "genis",
+    "renk": "beyaz",
+    "d": 0.6
+   },
+   "cati": {
+    "tip": "sac",
+    "renk": "açık gri"
+   },
+   "klima": [
+    [
+     1,
+     0.3
+    ],
+    [
+     1,
+     0.5
+    ],
+    [
+     1,
+     0.68
+    ],
+    [
+     1,
+     0.85
+    ]
+   ],
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "ofis",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "yarim",
+     "dograma": "beyaz",
+     "etek": {
+      "h": 1,
+      "renk": "#b8606a"
+     },
+     "kapi": "sag"
+    },
+    {
+     "pay": 3,
+     "tur": "ofis",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "yarim",
+     "dograma": "beyaz",
+     "etek": {
+      "h": 1,
+      "renk": "#b8606a"
+     },
+     "kapi": "yok"
+    },
+    {
+     "pay": 3,
+     "tur": "ofis",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "yarim",
+     "dograma": "beyaz",
+     "etek": {
+      "h": 0.6,
+      "renk": "#b8606a"
+     },
+     "kapi": "yok"
+    }
+   ],
+   "kaynak": "sv/sv-bayram-x-84-z231-h293.jpg: beyaz iki katlı resmî yapı, dibi gül kurusu, önü rampa"
+  },
+  {
+   "bina": "w1323974653",
+   "yon": "D",
+   "kat": 3,
+   "zemin_h": 3.8,
+   "kat_h": 3.1,
+   "kaplama": "siva",
+   "renk": "#f0efec",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "katlar": [
+    "P P P P"
+   ],
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "cam"
+    },
+    {
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ],
+   "kaynak": "sv/sv-bayram-x-84-z231-h293.jpg, arkadaki beyaz yapı"
+  },
+  {
+   "bina": "w1323974514",
+   "yon": "D",
+   "kat": 5,
+   "zemin_h": 4.2,
+   "kat_h": 2.9,
+   "kaplama": "tugla",
+   "renk": "#a4614a",
+   "katlar": [
+    "K G"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e8e4dc",
+    "kapama": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Arm Home",
+     "tur": "mobilya",
+     "tabela": {
+      "tip": "harf",
+      "yazi": "ARM HOME",
+      "zemin": "#26272b",
+      "harf": "beyaz",
+      "bicim": "kalin",
+      "h": 1.8
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    }
+   ],
+   "kaynak": "sv/sv-bayram-x-84-z231-h293.jpg"
+  },
+  {
+   "bina": "w1323974514",
+   "yon": "K",
+   "kat": 5,
+   "zemin_h": 4.2,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#e4e2dc",
+   "katlar": [
+    "S P S"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "tur": "duvar"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974508",
+   "yon": 293,
+   "kat": 5,
+   "zemin_h": 4,
+   "kat_h": 2.9,
+   "kaplama": "cam",
+   "renk": "#4a78a8",
+   "katlar": [
+    "C C C"
+   ],
+   "pencere": {
+    "dograma": "gri"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Bosch",
+     "tur": "beyazesya",
+     "tabela": {
+      "tip": "harf",
+      "yazi": "BOSCH",
+      "zemin": "#eeeeef",
+      "harf": "#d2232d",
+      "bicim": "kalin",
+      "h": 1.2
+     },
+     "vitrin": "cam",
+     "dograma": "gri"
+    }
+   ],
+   "kaynak": "sv/sv-bayram-x-84-z231-h113.jpg"
+  }
+ ]
+}

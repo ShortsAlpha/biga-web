@@ -1,4 +1,5 @@
 import type { WorldData } from '@shared/world';
+import { LIT } from '../world/isiklar';
 import { JUNCTIONS } from '../world/kavsak';
 
 /**
@@ -17,21 +18,28 @@ export type Group = 0 | 1;
 export interface StopLine { x: number; z: number; dx: number; dz: number; w: number; group: Group; inner: boolean }
 /** A crossing over one carriageway, from kerb to kerb; (dx, dz) is the way one walks. `group`: the cars that have to stand meanwhile. */
 export interface Walk { x: number; z: number; dx: number; dz: number; len: number; group: Group }
-export interface Junction { id: string; name: string; x: number; z: number; r: number; ring: boolean; lines: StopLine[]; walks: Walk[]; /** Seconds of green for the two groups, and where in the cycle the first begins. */ green: readonly [number, number]; start: number }
+export interface Junction { id: string; name: string; x: number; z: number; r: number; ring: boolean; lines: StopLine[]; walks: Walk[]; /** Seconds of green for the two groups, and where in the cycle the first begins. */ green: readonly [number, number]; start: number; /** Seconds after both in which all cars stand and people cross wherever they like; 0: they cross while the other street drives. */ people: number; /** Its heads count the seconds. */ count: boolean }
 
 /** Green for the two groups; with yellow and clearing after each they fill the cycle. */
 const EVEN = [25, 25] as const;
 /** From docs/gezi: the street view shows lights there. `r`: nodes this close to the middle belong to it. */
-const SITES: { id: string; name: string; x: number; z: number; r: number; ring?: boolean; green?: readonly [number, number]; start: number }[] = [
+const SITES: { id: string; name: string; x: number; z: number; r: number; ring?: boolean; green?: readonly [number, number]; start: number; people?: number }[] = [
   { id: 'hastane', name: 'Hastane kavşağı', x: 1336, z: -752.5, r: 24, ring: true, start: 0 },
   { id: 'otogar', name: 'Otogar kavşağı', x: -1405, z: -1857, r: 14, start: 20 },
   { id: 'inonu', name: 'D200, İnönü Caddesi', x: -494, z: -1127, r: 11, start: 40 },
   { id: 'ustgecit', name: 'D555, üst geçidin güneyi', x: 1223, z: -1519, r: 24, start: 10 },
   { id: 'sirintepe', name: 'D200, Kıbrıs Şehitleri', x: 2638, z: -1913, r: 24, start: 35 },
   { id: 'hosgor', name: 'D555, Necdet Hoşgör Caddesi', x: 880, z: 156, r: 26, start: 50 },
-  // A crossing in the middle of a street: long green for the cars, a short one for the people.
-  { id: 'istiklal', name: 'İstiklal Caddesi yaya geçidi', x: -2, z: -106, r: 0, green: [40, 10], start: 25 },
 ];
+
+/**
+ * Times for the lights whose posts and lines are read off pictures (world/isiklar.ts). Kasaplar: İstiklal, then Kasaplar, then everybody on
+ * foot. Uğur Mumcu, forty metres before it, begins a little earlier, so that one gets through both.
+ */
+const TIMES: Record<string, { green: readonly [number, number]; start: number; people: number }> = {
+  kasaplar: { green: [25, 11], start: 25, people: 14 },
+  ugurmumcu: { green: [36, 14], start: 20, people: 0 },
+};
 
 const mod = (t: number) => ((t % CYCLE) + CYCLE) % CYCLE;
 /** Seconds since the green of a group began, 0..CYCLE. */
@@ -43,11 +51,19 @@ export function light(j: Junction, g: Group, seconds: number): Colour {
 }
 /** May people cross the carriageway whose cars belong to `g`? Ends early enough for the last one to reach the other side. */
 export function walkLight(j: Junction, g: Group, seconds: number): boolean {
+  if (j.people) return mod(seconds - walkStart(j, g)) < j.people - 6;
   const o = (1 - g) as Group;
   return since(j, o, seconds) < Math.max(4, j.green[o] - 6);
 }
 /** Second of the cycle at which people may set out. */
-export const walkStart = (j: Junction, g: Group): number => j.start + (g ? 0 : j.green[0] + YELLOW + CLEAR);
+export const walkStart = (j: Junction, g: Group): number => j.start + (j.people ? j.green[0] + j.green[1] + 2 * (YELLOW + CLEAR) : g ? 0 : j.green[0] + YELLOW + CLEAR);
+/** Seconds until the light of the cars changes between go and stop, and that of the people: what the heads count. Yellow counts as stop. */
+export function countdown(j: Junction, g: Group, seconds: number): { cars: number; people: number } {
+  const s = since(j, g, seconds);
+  const w = mod(seconds - walkStart(j, g));
+  const free = j.people ? j.people - 6 : Math.max(4, j.green[(1 - g) as Group] - 6);
+  return { cars: s < j.green[g] ? j.green[g] - s : CYCLE - s, people: w < free ? free - w : CYCLE - w };
+}
 /** Seconds until a driver may go over the line: 0 on green and in the first moment of yellow. */
 export function goWait(j: Junction, g: Group, seconds: number): number {
   const s = since(j, g, seconds);
@@ -73,10 +89,9 @@ export function signalsOf(data: WorldData): Junction[] {
   // The stand-in town of the tests has other streets at these places.
   if (data.meta.generated === 'stub') return all;
   for (const s of SITES) {
-    const j: Junction = { id: s.id, name: s.name, x: s.x, z: s.z, r: s.r, ring: !!s.ring, lines: [], walks: [], green: s.green ?? EVEN, start: s.start };
+    const j: Junction = { id: s.id, name: s.name, x: s.x, z: s.z, r: s.r, ring: !!s.ring, lines: [], walks: [], green: s.green ?? EVEN, start: s.start, people: s.people ?? 0, count: false };
     const drawn = JUNCTIONS.find((q) => q.id === s.id);
-    if (!s.r) midway(data, j);
-    else if (drawn && data.roads.some((r) => (r as { round?: boolean }).round)) {
+    if (drawn && data.roads.some((r) => (r as { round?: boolean }).round)) {
       // Traced by hand: lines, lamps and paint are where the picture has them.
       for (const a of drawn.arms) {
         j.lines.push({ x: a.x, z: a.z, dx: a.dx, dz: a.dz, w: a.w, group: a.phase, inner: a.inner });
@@ -95,6 +110,12 @@ export function signalsOf(data: WorldData): Junction[] {
       arms(data, j, inside, (road) => !!ringed && isRing(road));
     }
     if (j.lines.length) all.push(j);
+  }
+  for (const q of LIT) {
+    const t = TIMES[q.id];
+    // Only where the street of that name still is.
+    if (!t || !edges.some((e) => e.p.some((x, i) => i % 2 === 0 && Math.hypot(x - q.x, e.p[i + 1]! - q.z) < 12))) continue;
+    all.push({ id: q.id, name: q.name, x: q.x, z: q.z, r: 7, ring: false, lines: q.lines.map((l) => ({ ...l, inner: false })), walks: q.walks.map((w) => ({ ...w })), ...t, count: q.poles.some((p) => p.heads.some((h) => h.count)) });
   }
   return all;
 }
@@ -175,33 +196,6 @@ function arms(data: WorldData, j: Junction, inside: Set<number>, ring: (road: nu
   }
 }
 
-/** The crossing in the middle of the nearest street. */
-function midway(data: WorldData, j: Junction): void {
-  let best = 6;
-  for (const e of data.graph.edges) {
-    const r = data.roads[e.road]!;
-    if (!r.car || /service|track/.test(r.cls)) continue;
-    for (let i = 0; i + 3 < e.p.length; i += 2) {
-      const [ax, az] = [e.p[i]!, e.p[i + 1]!];
-      const l = Math.hypot(e.p[i + 2]! - ax, e.p[i + 3]! - az);
-      if (l < 1) continue;
-      const [ux, uz] = [(e.p[i + 2]! - ax) / l, (e.p[i + 3]! - az) / l];
-      const t = (j.x - ax) * ux + (j.z - az) * uz;
-      const d = Math.abs((j.x - ax) * uz - (j.z - az) * ux);
-      if (t < 0 || t > l || d > best) continue;
-      best = d;
-      const [mx, mz] = [ax + ux * t, az + uz * t];
-      j.lines = [];
-      for (const s of [1, -1]) {
-        if (e.oneway && e.oneway !== s) continue;
-        const [dx, dz] = [ux * s, uz * s];
-        const off = e.oneway ? 0 : r.w / 4;
-        j.lines.push({ x: mx - dx * 2.6 - dz * off, z: mz - dz * 2.6 + dx * off, dx, dz, w: e.oneway ? r.w : r.w / 2, group: 0, inner: false });
-      }
-      j.walks = [{ x: mx, z: mz, dx: -uz, dz: ux, len: r.w, group: 0 }];
-    }
-  }
-}
 function lengthOf(p: number[]): number {
   let s = 0;
   for (let i = 2; i < p.length; i += 2) s += Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!);

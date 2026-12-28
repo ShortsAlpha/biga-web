@@ -3,6 +3,8 @@ import { HASTANE, JUNCTIONS, measure } from './kavsak';
 import { TOPIARY } from './dogankent';
 import { Kit, made, rgb, type Rgb, type V3 } from './kit';
 import { signalsOf } from '../game/signals';
+import { LIT } from './isiklar';
+import { Counters } from './sayac';
 import { kitGeometry } from './models';
 import { lampLit, U } from './shared';
 import type { Surface } from './surface';
@@ -18,7 +20,7 @@ export interface SignalArm {
   /** Middle of the stop line, direction of travel, width of the line. */
   x: number; z: number; dx: number; dz: number; w: number;
 }
-export interface Signals { arms: readonly SignalArm[]; set(id: string, lamp: Lamp, walk?: 'yesil' | 'kirmizi'): void }
+export interface Signals { arms: readonly SignalArm[]; set(id: string, lamp: Lamp, walk?: 'yesil' | 'kirmizi', count?: { cars: number; people: number }): void }
 
 const STEEL = made(0x8f9a98, 'steel'), DARK = made(0x16181a, 'plastic'), GOLD = made(0xb3a02c, 'leaf'), WOOD = made(0x6b5a45, 'wood'), WHITE = rgb(0xeeeeea);
 const RED: V3 = [1, 0.07, 0.04], AMBER: V3 = [1, 0.5, 0.05], GREEN: V3 = [0.08, 1, 0.42];
@@ -28,13 +30,15 @@ export class Junctions implements Signals {
   readonly group = new THREE.Group(); readonly arms: SignalArm[] = [];
   /** Trunks and posts nobody can walk or drive through: x, z, radius. */
   readonly posts: [number, number, number][] = [];
+  private readonly counters: Counters;
   private readonly on: Float32Array; private readonly uOn: { value: Float32Array }; private readonly trash: { dispose(): void }[] = []; private driven = false; private readonly index = new Map<string, number>(); private last = -1;
 
   constructor(private readonly s: Surface, props: THREE.Material) {
     const k = new Kit(), lens: number[] = [], tint: number[] = [], no: number[] = [], halo: number[] = [], hTint: number[] = [], hNo: number[] = [];
     for (const j of JUNCTIONS) for (const a of j.arms) this.arms.push({ id: a.id, junction: j.id, phase: a.phase, inner: a.inner, x: a.x, z: a.z, dx: a.dx, dz: a.dz, w: a.w });
     for (const j of signalsOf(s.data)) if (!JUNCTIONS.some((q) => q.id === j.id)) j.lines.forEach((l, i) => this.arms.push({ id: `${j.id}/${i + 1}`, junction: j.id, phase: l.group, inner: l.inner, x: l.x, z: l.z, dx: l.dx, dz: l.dz, w: l.w })); // the other junctions with lights, worked out from the streets
-    this.arms.forEach((a, i) => this.index.set(a.id, i)); this.on = new Float32Array(this.arms.length * 5).fill(0.05); this.uOn = { value: this.on };
+    this.arms.forEach((a, i) => this.index.set(a.id, i)); this.counters = new Counters(this.arms.length);
+    this.on = new Float32Array(this.arms.length * 5).fill(0.05); this.uOn = { value: this.on };
 
     const light = (p: V3, dx: number, dz: number, r: number, c: V3, n: number) => { // disc that looks back at the driver
       const N = 14, at = (q: number): V3 => { const a = (q / N) * 6.2832, u = Math.cos(a) * r, v = Math.sin(a) * r; return [p[0] - dz * u, p[1] + v, p[2] + dx * u]; };
@@ -55,11 +59,11 @@ export class Junctions implements Signals {
     const hm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uOn: this.uOn, uNight: U.uNight, uH: { value: 720 } },
       vertexShader: `attribute float no; attribute vec3 tint; uniform float uOn[${n}]; uniform float uNight; uniform float uH; varying vec3 c; void main(){ float on=uOn[int(no+.5)]; vec4 p=modelViewMatrix*vec4(position,1.); float d=max(-p.z,.1),s=projectionMatrix[1][1]*uH*.5*mix(.5,.85,uNight)/d; c=tint*mix(.45,1.,uNight)*min(1.,s/3.)*smoothstep(1.5,6.,d); gl_PointSize=clamp(s,3.,72.); gl_Position=on>.5&&d<700.?projectionMatrix*p:vec4(0.,0.,9.,1.); }`,
       fragmentShader: 'varying vec3 c; void main(){ float r=length(gl_PointCoord-.5)*2.,q=max(0.,1.-r); gl_FragColor=vec4(c*(q*q*.7+pow(q,8.)*2.),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
-    const hp = new THREE.Points(hg, hm), size = new THREE.Vector2(); hp.renderOrder = 6; hp.onBeforeRender = (r) => { const q = r.getRenderTarget(); hm.uniforms.uH!.value = q ? q.height : r.getDrawingBufferSize(size).y; }; this.group.add(hp); t.push(hg, hm);
+    const hp = new THREE.Points(hg, hm), size = new THREE.Vector2(); hp.renderOrder = 6; hp.onBeforeRender = (r) => { const q = r.getRenderTarget(); hm.uniforms.uH!.value = q ? q.height : r.getDrawingBufferSize(size).y; }; this.group.add(hp); t.push(hg, hm); this.group.add(this.counters.done()); t.push(this.counters);
   }
 
   private head: (x: number, y: number, z: number, dx: number, dz: number, arm: number, walk?: boolean) => void = () => {};
-  set(id: string, lamp: Lamp, walk?: 'yesil' | 'kirmizi') { this.driven = true; this.show(id, lamp, walk); }
+  set(id: string, lamp: Lamp, walk?: 'yesil' | 'kirmizi', count?: { cars: number; people: number }) { this.driven = true; this.show(id, lamp, walk); const i = this.index.get(id); if (count && i !== undefined) this.counters.set(i, lamp === 'sari' ? -1 : count.cars, lamp !== 'yesil'); }
   private show(id: string, lamp: Lamp, walk: 'yesil' | 'kirmizi' = lamp === 'kirmizi' ? 'yesil' : 'kirmizi') { const i = this.index.get(id); if (i === undefined) return; const o = i * 5, v = this.on; v[o] = lamp.startsWith('kirmizi') ? 1 : 0; v[o + 1] = lamp.endsWith('sari') ? 1 : 0; v[o + 2] = lamp === 'yesil' ? 1 : 0; v[o + 3] = lamp !== 'kapali' && walk === 'kirmizi' ? 1 : 0; v[o + 4] = lamp !== 'kapali' && walk === 'yesil' ? 1 : 0; }
   /** Until the game takes over, the lamps follow the clock: 27 s green, 3 s amber, 2 s all red. */
   update() { if (this.driven) return; const t = Math.floor((Date.now() / 1000) % 64); if (t === this.last) return; this.last = t; for (const a of this.arms) { const q = (t + (a.phase ? 32 : 0)) % 64; this.show(a.id, q < 27 ? 'yesil' : q < 30 ? 'sari' : q >= 63 ? 'kirmizi-sari' : 'kirmizi'); } }
@@ -78,7 +82,14 @@ export class Junctions implements Signals {
       let v = 0; while (v < 4 && s.near(x - a.dx * 2.2 - a.dz * side * v, z - a.dz * 2.2 + a.dx * side * v).c < 0.35) v += 0.15; const wx = x - a.dx * 2.2 - a.dz * side * v, wz = z - a.dz * 2.2 + a.dx * side * v, wy = post(wx, wz, 2.3, 0.04); boards.add(wx - a.dx * 0.07, wy + 1.95, wz - a.dz * 0.07, a.dx, a.dz, 0.74, 0.74, 'yaya'); // zebra sign before the crossing
     };
     const white = rgb(0xd6d5cd), bar = (a: SignalArm) => { const n = Math.ceil(a.w / 1.5), h = a.w / 2 - 0.4, P = (u: number, f: number): V3 => { const x = a.x - a.dz * u + a.dx * f, z = a.z + a.dx * u + a.dz * f; return [x, Y(x, z) + 0.016, z]; }; for (let i = 0; i < n; i++) { const u = -h + (2 * h * i) / n, v = -h + (2 * h * (i + 1)) / n; k.quad(P(u, -0.2), P(v, -0.2), P(v, 0.2), P(u, 0.2), white); } }; // stop line
-    this.arms.forEach((a, i) => { if (a.junction !== J.id) { bar(a); mast(a, i, 1, Math.min(4.4, a.w * 0.5)); if (a.w > 6.4) mast(a, i, -1, 3.2); return; }
+    // The shopping district: plain posts exactly where the pictures have them, an eye with the seconds on top, those for people at the side.
+    const read = new Set<string>(); for (const q of LIT) { if (!this.index.has(`${q.id}/1`)) continue; read.add(q.id); const arm = (g: number) => this.index.get(`${q.id}/${Math.max(0, q.lines.findIndex((l) => l.group === g)) + 1}`)!;
+      for (const p of q.poles) { const cars = p.heads.some((h) => h.line !== undefined), y = post(p.x, p.z, cars ? 3.6 : 2.7, 0.05); let level = 2.05;
+        for (const h of p.heads) { const { dx, dz } = h, yaw = Math.atan2(-dx, -dz) + Math.PI, bx = p.x - dx * 0.17, bz = p.z - dz * 0.17; if (h.line !== undefined) { const i = this.index.get(`${q.id}/${h.line + 1}`)!; this.head(bx, y + 2.76, bz, dx, dz, i);
+            if (h.count) { k.box(bx, y + 3.43, bz, 0.34, 0.32, 0.2, DARK, yaw, true); this.counters.add(i, (u, v) => [bx - dz * u - dx * 0.106, y + 3.43 + v, bz + dx * u - dz * 0.106]); } }
+          else { this.head(bx, y + level, bz, dx, dz, arm(q.walks[h.walk!]!.group), true); level -= 0.02; } }
+        if (cars) k.box(p.x + 0.1, y + 1.35, p.z, 0.16, 0.24, 0.12, DARK, 0, true); } }
+    this.arms.forEach((a, i) => { if (read.has(a.junction)) return; if (a.junction !== J.id) { bar(a); mast(a, i, 1, Math.min(4.4, a.w * 0.5)); if (a.w > 6.4) mast(a, i, -1, 3.2); return; }
       if (!a.inner) { mast(a, i, 1, a.w > 11 ? 4.6 : 4); mast(a, i, -1, 3.6); return; }
       // low posts for those who go round: one on the island, one on the outer edge if an island or a kerb is there
       const ix = J.x + (a.x - J.x) * (8.9 / 15.4), iz = J.z + (a.z - J.z) * (8.9 / 15.4), y = post(ix, iz, 3.3, 0.06); this.head(ix - a.dx * 0.2, y + 2.7, iz - a.dz * 0.2, a.dx, a.dz, i);

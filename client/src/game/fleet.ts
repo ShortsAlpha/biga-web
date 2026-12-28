@@ -83,7 +83,8 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     // Köy otobüslerinin alanında: kendi noktasına en yakın boş uzun yer.
     const from = (g: { x: number; z: number }) => Math.hypot(g.x - c.x, g.z - c.z);
     const bays = (way.gaps ?? []).filter((g) => g.hl > 3.5 && from(g) < 70 && !toTurn(g)).sort((a, b) => from(a) - from(b));
-    for (const g of bays) if (put(c.kind, COACH_WHITE, g.x, g.z, g.yaw, 0.2, false, c.id)) break;
+    const back = c.back ?? 0;
+    for (const g of bays) if (put(c.kind, COACH_WHITE, g.x + Math.sin(g.yaw) * back, g.z + Math.cos(g.yaw) * back, g.yaw, 0.2, false, c.id)) break;
   }
   const coaches = out.filter((c) => isCoach(c.kind)).length;
 
@@ -139,7 +140,9 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   {
     const at = minibusHome();
     n = reserved + BUSES - 1;
-    near('belediye', '#f2f3f1', at.x, at.z, 420);
+    // Where the street is wide enough for its stop, exactly there; the lines pull in behind it.
+    const wide = data.roads.some((r) => r.car && r.w >= 10 && r.name === 'İnönü Caddesi' && r.p.some((x, i) => i % 2 === 0 && Math.hypot(x - at.x, r.p[i + 1]! - at.z) < 12));
+    if (!wide || !put('belediye', '#f2f3f1', at.x, at.z, at.yaw, 0, true)) near('belediye', '#f2f3f1', at.x, at.z, 420);
   }
   // One delivery van of İkikapılı on the empty lot: where the world keeps a place, else wherever there is room.
   const kept = slots.find((s) => s.kind === VAN);

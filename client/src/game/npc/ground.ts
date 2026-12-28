@@ -15,9 +15,10 @@ export function reach(x: number, z: number, ax: number, az: number, bx: number, 
 export class Plan {
   private readonly roads = new Map<number, number[]>(); // ax, az, bx, bz, half width, distance of the walking line, its half width
   private readonly walls = new Map<number, number[][]>();
-  private readonly rivers: number[][] = [];
+  private readonly rivers = new Map<number, number[]>(); // ax, az, bx, bz, half width
   private readonly mine = new Map<number, number[]>(); // x, z, r
-  constructor(private readonly data: WorldData, private readonly collide?: (x: number, z: number, r: number, y: number) => { hit: boolean }, private readonly groundAt?: (x: number, z: number) => number) {
+  private readonly doors = new Map<number, number[]>(); // the same: nobody stands there, but one may walk by
+  constructor(private readonly data: WorldData, private readonly collide?: (x: number, z: number, r: number, y: number) => { hit: boolean; x?: number; z?: number }, private readonly groundAt?: (x: number, z: number) => number) {
     for (const r of data.roads) {
       const wide = r.car && !r.bridge && !r.oneway ? WIDE_STREETS.find((w) => r.name === w.name) : undefined;
       const half = Math.max(r.w, wide?.w ?? 0) / 2;
@@ -37,7 +38,10 @@ export class Plan {
       for (let x = Math.floor((box[0]! - 3) / CELL); x <= Math.floor((box[2]! + 3) / CELL); x++)
         for (let z = Math.floor((box[1]! - 3) / CELL); z <= Math.floor((box[3]! + 3) / CELL); z++) (this.walls.get(x * 65536 + z) ?? this.walls.set(x * 65536 + z, []).get(x * 65536 + z)!).push(b.p);
     }
-    for (const w of data.water) for (let i = 0; i + 3 < w.p.length; i += 2) this.rivers.push([w.p[i]!, w.p[i + 1]!, w.p[i + 2]!, w.p[i + 3]!, w.w / 2 + 3]);
+    for (const w of data.water) for (let i = 0; i + 3 < w.p.length; i += 2) {
+      const s = [w.p[i]!, w.p[i + 1]!, w.p[i + 2]!, w.p[i + 3]!, w.w / 2 + 3];
+      this.spread(this.rivers, s, s[4]!, s);
+    }
   }
   /** Files a line's numbers into every square it may matter for. */
   private spread(m: Map<number, number[]>, [ax, az, bx, bz]: number[], pad: number, what: number[]): void {
@@ -73,7 +77,9 @@ export class Plan {
     return m;
   }
   wet(x: number, z: number): boolean {
-    return this.rivers.some((r) => Math.abs(r[0]! - x) < 400 && reach(x, z, r[0]!, r[1]!, r[2]!, r[3]!) < r[4]!);
+    const a = this.rivers.get(key(x, z));
+    if (a) for (let i = 0; i < a.length; i += 5) if (reach(x, z, a[i]!, a[i + 1]!, a[i + 2]!, a[i + 3]!) < a[i + 4]!) return true;
+    return false;
   }
   /** Room for a thing of radius `r`: off the street, off the walking band, away from walls, furniture and what already stands here. */
   open(x: number, z: number, r: number, o: { lane?: number; wall?: number } = {}): boolean {
@@ -89,17 +95,35 @@ export class Plan {
     for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]] as const) if (Math.abs(this.groundAt(x + a, z + b) - y) > 0.16) return false;
     return !this.collide?.(x, z, r, y).hit;
   }
-  taken(x: number, z: number, r: number): boolean {
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++) {
-        const a = this.mine.get(key(x + i * CELL, z + j * CELL)) ?? [];
-        for (let k = 0; k < a.length; k += 3) if (Math.hypot(a[k]! - x, a[k + 1]! - z) < r + a[k + 2]!) return true;
-      }
+  height(x: number, z: number): number {
+    return this.groundAt?.(x, z) ?? 0;
+  }
+  /** Whether something of the world stands in the way of somebody whose feet are at height `y`. */
+  blocked(x: number, z: number, r: number, y: number): boolean {
+    return !!this.collide?.(x, z, r, y).hit;
+  }
+  /** The same place, moved out of what it touches. */
+  beside(x: number, z: number, r: number, y: number): { x: number; z: number } {
+    const q = this.collide?.(x, z, r, y);
+    return q?.hit && q.x !== undefined && q.z !== undefined ? { x: q.x, z: q.z } : { x, z };
+  }
+  inPlay(x: number, z: number): boolean {
+    return !this.data.meta.play?.length || inside(this.data.meta.play, x, z);
+  }
+  /** `walking`: for somebody who only passes by, so a doorway is no obstacle. */
+  taken(x: number, z: number, r: number, walking = false): boolean {
+    for (const m of walking ? [this.mine] : [this.mine, this.doors])
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) {
+          const a = m.get(key(x + i * CELL, z + j * CELL));
+          if (a) for (let k = 0; k < a.length; k += 3) if (Math.hypot(a[k]! - x, a[k + 1]! - z) < r + a[k + 2]!) return true;
+        }
     return false;
   }
-  take(x: number, z: number, r: number): void {
+  take(x: number, z: number, r: number, door = false): void {
     const k = key(x, z);
-    (this.mine.get(k) ?? this.mine.set(k, []).get(k)!).push(x, z, r);
+    const m = door ? this.doors : this.mine;
+    (m.get(k) ?? m.set(k, []).get(k)!).push(x, z, r);
   }
   /** The nearest open place around a point, tried in widening rings. */
   search(x: number, z: number, r: number, far: number, ok: (x: number, z: number) => boolean = () => true): { x: number; z: number } | null {

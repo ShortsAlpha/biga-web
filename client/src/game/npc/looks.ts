@@ -78,6 +78,48 @@ export const anyone = (r: Rnd): Someone => {
   return q < 0.3 ? man(r) : q < 0.45 ? man(r, true) : q < 0.65 ? oldMan(r) : q < 0.85 ? woman(r) : woman(r, true);
 };
 
+const SCHOOL = ['#26365a', '#7a2e2e', '#2f5d45', '#3a3f45'].map(n);
+const PACK = ['#c23b32', '#2f6fb5', '#23262b', '#2f5d45', '#d9772e', '#6a4a7d', '#c06a86', '#4b5563'].map(n);
+const BRIGHT = ['#c23b32', '#e0b03c', '#2f6fb5', '#5f7a5a', '#d9772e', '#c06a86', '#7fa9c9', '#6a4a7d'].map(n);
+/** A child of 4 to 11 years; `age` 0..1. */
+export function child(r: Rnd, age = r()): Someone {
+  const girl = r() < 0.5;
+  const b = base(r, lerp(0.58, 0.8, age), lerp(1.12, 1.04, age));
+  (b.style = girl ? 1 : 0), (b.hair = pick(r, FAIR)), (b.top = pick(r, BRIGHT));
+  b.mask |= r() < 0.5 ? PART.kazak : PART.mont;
+  b.mask |= PART.kot;
+  b.bottom = pick(r, JEANS);
+  if (r() < 0.15) (b.mask |= PART.bere), (b.style = 0), (b.extra = pick(r, BRIGHT));
+  return { body: b, kadin: girl, yasli: false };
+}
+/** Pupils of one school wear the same jumper; `school` picks its colour. */
+export function pupil(r: Rnd, school: number, big: boolean): Someone {
+  const s = big ? (r() < 0.5 ? woman(r) : man(r, true)) : child(r, lerp(0.55, 1, r()));
+  const b = s.body;
+  if (big) (b.h = lerp(0.86, 1.0, r())), (b.w = lerp(0.9, 1.0, r()));
+  b.mask = (b.mask & ~(PART.etek | PART.mont | PART.kot | PART.biyik | PART.bere)) | PART.kazak | PART.cantaSirt;
+  if (b.style === 2 && !big) b.style = 1;
+  b.top = SCHOOL[school % SCHOOL.length]!;
+  b.bottom = 0x4b5563;
+  b.extra = pick(r, PACK);
+  return s;
+}
+export function student(r: Rnd): Someone {
+  const s = r() < 0.5 ? woman(r) : man(r, true);
+  s.body.mask = (s.body.mask & ~PART.etek) | PART.cantaSirt | PART.kot;
+  (s.body.bottom = pick(r, JEANS)), (s.body.extra = pick(r, PACK));
+  return s;
+}
+/** Building worker or municipal sweeper: signal waistcoat over what he has on. */
+export function worker(r: Rnd, what: 'insaat' | 'belediye'): Someone {
+  const s = man(r);
+  const b = s.body;
+  b.mask = (b.mask & ~(PART.mont | PART.gozluk)) | PART.yelek;
+  (b.extra = 0xe8701c), (b.bottom = 0x2a3a55);
+  if (what === 'insaat') b.mask |= PART.baret;
+  else (b.top = 0x2f4f6b), (b.style = 3), (b.hair = 0x24405a);
+  return s;
+}
 export type Outfit = 'usta' | 'kasap' | 'manav' | 'doktor' | 'berber' | 'garson' | 'onluk' | 'sade' | 'takim' | 'kadinsatici' | 'kadinasci';
 export function dressed(outfit: Outfit, r: Rnd): Someone {
   const s = outfit === 'kadinsatici' || outfit === 'kadinasci' ? woman(r) : outfit === 'doktor' ? (r() < 0.75 ? woman(r) : man(r)) : man(r, outfit === 'garson');

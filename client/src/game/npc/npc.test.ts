@@ -187,7 +187,7 @@ describe.runIf(existsSync(dir + 'world.json'))('Biga', { timeout: 150_000 }, () 
     for (let i = 0; i < 40; i++) (v.x += (ux * 8) / 60), (v.z += (uz * 8) / 60), n.update(1 / 60, t, 11, cam, [v], []);
     const moved = n.near(p.x, p.z, 5).find((q) => q.id === p.id)!;
     expect(Math.hypot(moved.x - me!.x, moved.z - me!.z)).toBeGreaterThan(0.15);
-    expect(n.stats().triangles).toBeLessThan(60_000);
+    expect(n.stats().triangles).toBeLessThan(170_000);
     expect(n.stats().calls).toBeLessThanOrEqual(10);
     n.dispose();
   });

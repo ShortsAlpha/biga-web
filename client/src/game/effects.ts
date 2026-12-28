@@ -139,10 +139,10 @@ export class Footing {
     this.mesh.renderOrder = 1;
     this.mesh.count = 0;
   }
-  /** `lift`: how high the feet are above the ground; the spot fades by growing. */
-  add(x: number, y: number, z: number, yaw: number, lift = 0): void {
+  /** `lift`: how high the feet are above the ground; the spot fades by growing. `size`: against that of a person. */
+  add(x: number, y: number, z: number, yaw: number, lift = 0, size = 1): void {
     if (this.n >= this.max || lift > 1) return;
-    const s = 1 - lift * 0.7;
+    const s = (1 - lift * 0.7) * size;
     this.m.makeRotationY(yaw).scale(new THREE.Vector3(0.62 * s, 1, 0.74 * s)).setPosition(x, y + 0.012, z);
     this.mesh.setMatrixAt(this.n++, this.m);
   }

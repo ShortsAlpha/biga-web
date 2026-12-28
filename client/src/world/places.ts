@@ -8,6 +8,8 @@ const FLOOR_E = [290, 462, 278, 432, 245, 405, 212, 380, 180, 345, 157, 300, 142
 const RIM_W = [-42, -372, -22, -345, 2, -300, 30, -262, 62, -222, 80, -180, 88, -140, 91, -95, 91, -35, 88, 0, 85, 40, 84.5, 60, 81, 78, 78, 90, 78, 130, 68, 190, 64, 240, 64, 285, 75, 330, 92, 362, 122, 392, 160, 424, 198, 446, 215, 480, 240, 508];
 const RIM_E = [300, 490, 305, 450, 282, 415, 245, 385, 215, 352, 235, 320, 222, 290, 205, 250, 190, 205, 178, 150, 174, 110, 180, 84, 182, 52, 192, 18, 200, -20, 214, -90, 224, -140, 222, -165, 205, -195, 164, -258, 136, -308, 112, -348, 92, -350, 60, -340, 28, -368, -20, -405];
 export const FLOOR = [...FLOOR_W, ...FLOOR_E], RIM = [...RIM_W, ...RIM_E];
+/** The town side of the car parks from Kasaplar Sokak to Hasan Özden Sokak is as high as the head of the main bridge right up to the edge; the coarse height file sags there towards the river. From x eastwards to the rim, over z0..z1. */
+export const SHELF = { x: 58, z0: -70, z1: 320, y: 26.9 };
 export const floorLevel = (z: number) => 24.1 + z * 0.0005;
 
 /** Where the shopping streets' own furniture and paving belong: bollards, banded slabs with the yellow strip, curled lamps, shop boards. Elsewhere sidewalks are plain. */
@@ -15,7 +17,7 @@ export const CORE = { minX: -330, maxX: 470, minZ: -262, maxZ: 500 };
 /** Streets that keep that look beyond the core. */
 export const CORE_STREETS = ['İstiklal Caddesi', 'İnönü Caddesi', 'Kıbrıs Şehitleri Caddesi', 'Kevser Özengil Caddesi'];
 /** Side streets inside the town are block paving (docs/gezi/*.md); these are the exceptions. */
-export const ASPHALT_STREETS = ['Çan Caddesi', 'Muammer Aksoy Caddesi', 'Açıkgöz Caddesi', '501. Sokak', 'Gölmeşe Sokak'];
+export const ASPHALT_STREETS = ['Çan Caddesi', 'Açıkgöz Caddesi', '501. Sokak', 'Gölmeşe Sokak'];
 /** Kerbs painted yellow and white. */
 export const YELLOW_KERBS = ['İstiklal Caddesi', 'Kıbrıs Şehitleri Caddesi', 'Köprü Sokak', 'İnönü Caddesi', 'Kevser Özengil Caddesi', 'Aşir Atlı Paşa Caddesi', 'Barış Manço Caddesi', '451. Sokak', 'Çan - Biga Yolu'];
 /** Streets seen in Street View to have grey block paving: 2 = in the çarşı only, 1 = in the whole centre. */
@@ -61,7 +63,7 @@ export const PATCHES: { c: number; p: number[] }[] = [
 ];
 function circle(x: number, z: number, r: number) { const o: number[] = []; for (let i = 0; i < 24; i++) o.push(x + Math.cos((i / 24) * 6.2832) * r, z + Math.sin((i / 24) * 6.2832) * r); return o; }
 /** Small squares missing from the map: around the great plane tree on İstiklal, and the mosque's forecourt with the şadırvan. */
-export const PLAZAS = [[-37, 50, -22, 52, -21, 62, -26, 76, -33, 84, -37, 82], [-176, -130, -205, -99, -196, -93, -168, -84, -158, -74, -150, -62, -139, -64, -134, -72, -122, -82, -104, -84, -104, -90, -122, -93, -137, -97, -139, -122, -146, -135, -165, -131]];
+export const PLAZAS = [[-176, -130, -205, -99, -196, -93, -168, -84, -158, -74, -150, -62, -139, -64, -134, -72, -122, -82, -104, -84, -104, -90, -122, -93, -137, -97, -139, -122, -146, -135, -165, -131]];
 /** Small roundabouts the map does not have: island radius r, outer edge R. */
 export const ROUNDABOUTS = [{ x: 373.3, z: 64.8, r: 5.2, R: 13.4 }];
 /** Direction signs seen on the ring road (docs/gezi/cevre-yolu.md). `yon`: the way the traffic that reads them drives. */
@@ -83,7 +85,7 @@ export const TREE_ROWS = ['Çan - Biga Yolu'];
 export const SIDE_PARKING = [{ x: 190, z: -247, z0: -345, z1: -190, sx: 240, sz: -290 }];
 /** Single hand-made props: kind, place (moved to the nearest free spot of that radius), heading. */
 export const LANDMARKS: { kind: 'anitcesme' | 'cesme' | 'ulucinar' | 'taksi' | 'bayrak' | 'palmiye' | 'bank' | 'kemer' | 'oyun' | 'isik' | 'koprutabela'; x: number; z: number; r: number; yaw?: number; scale?: number }[] = [
-  { kind: 'ulucinar', x: -27.5, z: 66, r: 1.9 }, { kind: 'anitcesme', x: -31.5, z: 74.5, r: 1.7 }, { kind: 'cesme', x: -21.5, z: 253, r: 1.1, yaw: 1.57 }, { kind: 'taksi', x: 405, z: 73, r: 1.7, yaw: 0.6, scale: 0.01 },
+  { kind: 'ulucinar', x: -26.5, z: 64, r: 0.6 }, { kind: 'anitcesme', x: -28.2, z: 70.8, r: 0.6 }, { kind: 'cesme', x: -21.5, z: 253, r: 1.1, yaw: 1.57 }, { kind: 'taksi', x: 405, z: 73, r: 1.7, yaw: 0.6, scale: 0.01 }, { kind: 'taksi', x: 57.4, z: 18, r: 1.7, yaw: -1.57, scale: 0.01 },
   { kind: 'koprutabela', x: -2, z: -290, r: 0.4, yaw: 0.95 }, { kind: 'kemer', x: 187, z: -281, r: 0.5, yaw: -1.06 }, { kind: 'oyun', x: 191, z: -322, r: 3.5, yaw: 0.4 }, { kind: 'oyun', x: 1400.5, z: -555.5, r: 3, yaw: 0.7 }, { kind: 'bank', x: 1400.5, z: -588.5, r: 0.9, yaw: 2.3 }, { kind: 'bank', x: 1429.5, z: -588.5, r: 0.9, yaw: 3.9 }, { kind: 'bank', x: 1414.5, z: -564, r: 0.9, yaw: 0 }, { kind: 'bank', x: 1409.5, z: -551, r: 0.9, yaw: 1.2 }, { kind: 'oyun', x: 185, z: 272, r: 3.5, yaw: 1.4 }, { kind: 'oyun', x: 141, z: 151, r: 3.2 },
   ...[[418, 74], [414, 61], [441, 63], [444, 75]].map(([x, z]) => ({ kind: 'palmiye' as const, x: x!, z: z!, r: 0.5, scale: 0.9 })),
   ...[0, 1, 2, 3, 4].map((i) => ({ kind: 'bayrak' as const, x: -186 + i * 3.2, z: -99.5 + i * 1.1, r: 0.2, yaw: 0.6 })),
@@ -120,26 +122,28 @@ export const GREY_KERBS = [-14, 40, 69, 62] as const;
 export const KEEP_CLEAR = [-9, 43.7, 25.5, 45, 25.5, 40.5, 54, 41.5, 54, 24, 66.6, 24, 66.6, 60, 68, 60, 68.6, 126, 44, 121, 30.8, 118.5, 6, 114, -9, 109.5, -9, 58, -12.5, 52.5];
 /** Tables on Tevfik Güremen Sokak: x, z, turn; four chairs 0,68 m from the middle. Drawn by buildings/meydan.ts, people sit there (game/npc/place.ts). */
 export const TEA_TABLES = [[5.78, 76.92, 0.0], [5.31, 79.07, 0.12], [5.01, 81.35, 0.24], [4.51, 77.81, 0.0], [4.16, 80.08, 0.12], [4.56, 83.61, 0.24], [3.82, 82.36, 0.0]] as const;
+/** Tables of the nameless coffee house in the yard off Kasaplar Sokak (buildings/kahve.ts): x, z, turn. The first ones stand in the yard, the others under the roof. */
+export const KAHVE_MASA = [[35.2, 10.9, 0.1], [35.4, 13.3, 0], [30.6, 12.9, 0.15], [35.9, 15.1, 0], [33.8, 15.2, 0.06], [31.8, 15.1, 0], [29.8, 15.2, 0.1], [35.7, 17.6, 0.05], [33.6, 17.6, 0], [31.5, 17.6, 0.08], [29.4, 17.6, 0]] as const;
 export const PIDE_TABLES = [[-1.24, 81.37, 0], [-1.65, 83.74, 0], [-2.48, 88.47, 0]] as const;
-export const PLACED_TREES: { kind: 'sedir' | 'cam' | 'fistikcami' | 'ladin' | 'cinar' | 'akcaagac' | 'zeytin' | 'palmiye' | 'ihlamur'; x: number; z: number; h: number; r: number; kirec?: boolean }[] = [
+export const PLACED_TREES: { kind: 'sedir' | 'cam' | 'fistikcami' | 'ladin' | 'cinar' | 'akcaagac' | 'zeytin' | 'palmiye' | 'ihlamur'; x: number; z: number; h: number; r: number; kirec?: boolean; /** Lean: metres sideways (x, z) per metre of height. */ egim?: readonly [number, number] }[] = [
   { kind: 'sedir', x: 59.4, z: 86, h: 20, r: 7.4, kirec: true }, { kind: 'cam', x: 59.9, z: 94.4, h: 12, r: 4.4, kirec: true }, { kind: 'fistikcami', x: 61, z: 68.2, h: 12.5, r: 5.8, kirec: true }, { kind: 'fistikcami', x: 57.2, z: 64.6, h: 12, r: 5.4 }, { kind: 'zeytin', x: 61.2, z: 101.4, h: 5.6, r: 2.6 },
   { kind: 'ladin', x: 54.6, z: 63.2, h: 4.6, r: 1.6 }, { kind: 'akcaagac', x: 51.6, z: 63.4, h: 5, r: 1.3 }, { kind: 'ihlamur', x: 40.6, z: 93.4, h: 8.5, r: 3 }, { kind: 'akcaagac', x: 47.2, z: 97.2, h: 8, r: 3 }, { kind: 'zeytin', x: 53, z: 100.4, h: 5.4, r: 2.6 }, { kind: 'zeytin', x: 37.4, z: 101.6, h: 5, r: 2 },
-  { kind: 'fistikcami', x: 57, z: 41, h: 12.5, r: 6.6 }, { kind: 'fistikcami', x: 59.6, z: 36.4, h: 12, r: 6 }, { kind: 'palmiye', x: 27.6, z: 44.3, h: 4.4, r: 1.5 }, { kind: 'ihlamur', x: 11, z: 38.6, h: 5.5, r: 2.4 },
-  { kind: 'cinar', x: -0.73, z: 84.0, h: 9.5, r: 4.2 },
+  { kind: 'fistikcami', x: 57, z: 41, h: 12.5, r: 6.6 }, { kind: 'fistikcami', x: 59.6, z: 36.4, h: 12, r: 6 }, { kind: 'palmiye', x: 28.2, z: 43.2, h: 4.4, r: 1.5 }, { kind: 'cam', x: 33.4, z: 43.9, h: 5.8, r: 1.6 }, { kind: 'ihlamur', x: 11, z: 38.6, h: 5.5, r: 2.4 },
+  { kind: 'cinar', x: -0.73, z: 84.0, h: 9.5, r: 4.2 }, { kind: 'cinar', x: 32.1, z: 11.6, h: 9.2, r: 5, kirec: true, egim: [0.42, 0.1] },
 ];
 export const PLACED: { kind: 'top' | 'sarmal' | 'bank' | 'cop' | 'moto' | 'cift' | 'bayrak'; x: number; z: number; yaw?: number; tint?: number; dy?: number }[] = [
   { kind: 'top', x: 49.6, z: 62.7, dy: 0.42 }, { kind: 'top', x: 50.9, z: 62.9, dy: 0.42 }, { kind: 'top', x: 47.4, z: 62.4, dy: 0.42 }, { kind: 'top', x: 56.3, z: 63.4, dy: 0.42 }, { kind: 'top', x: 53.2, z: 62.9, dy: 0.42 }, { kind: 'top', x: 54, z: 76.4, dy: 0.42 }, { kind: 'top', x: 53.8, z: 79.6, dy: 0.42 }, { kind: 'top', x: 53.3, z: 87.2, dy: 0.42 }, { kind: 'top', x: 56.8, z: 68.6, dy: 0.42 }, { kind: 'top', x: 55.2, z: 71.4, dy: 0.42 }, { kind: 'top', x: 51, z: 95.5, dy: 0.42 }, { kind: 'sarmal', x: 46.2, z: 62.3, dy: 0.42 }, { kind: 'top', x: 50.8, z: 97.4, dy: 0.42 }, { kind: 'top', x: 51.2, z: 65.6, dy: 0.42 }, { kind: 'top', x: 53.6, z: 66.4, dy: 0.42 },
   { kind: 'bank', x: 55.1, z: 87.2, yaw: -1.57 }, { kind: 'bank', x: 52.9, z: 97, yaw: -1.57 }, { kind: 'bank', x: 54.3, z: 78.3, yaw: -1.57 }, { kind: 'bank', x: 49.5, z: 64.3, yaw: 3.05 }, { kind: 'bank', x: 46.4, z: 63.9, yaw: 3.05 }, { kind: 'bank', x: 53.1, z: 68.8, yaw: 1.9 }, { kind: 'cop', x: 45.4, z: 60.6 }, { kind: 'cop', x: 24.2, z: 56.4 },
-  { kind: 'moto', x: 10.6, z: 52.62, yaw: 3.79, tint: 0xb01e22 }, { kind: 'moto', x: 12.02, z: 52.75, yaw: 3.91, tint: 0xe8e8e8 }, { kind: 'moto', x: 13.44, z: 52.88, yaw: 4.04, tint: 0x9e1b1b }, { kind: 'moto', x: 14.86, z: 53.01, yaw: 3.79, tint: 0x202225 }, { kind: 'moto', x: 16.28, z: 53.14, yaw: 3.91, tint: 0x1d3fae }, { kind: 'moto', x: 17.7, z: 53.27, yaw: 4.04, tint: 0xededea }, { kind: 'moto', x: 19.12, z: 53.4, yaw: 3.79, tint: 0x2b2d30 }, { kind: 'moto', x: 20.54, z: 53.53, yaw: 3.91, tint: 0xe8e8e8 }, { kind: 'moto', x: 21.96, z: 53.66, yaw: 4.04, tint: 0xededea },
+  { kind: 'moto', x: 10.6, z: 52.62, yaw: 3.79, tint: 0xb01e22 }, { kind: 'moto', x: 33.6, z: 8.9, yaw: 2.5, tint: 0x1d3a8e }, { kind: 'moto', x: 34.7, z: 8.5, yaw: 2.6, tint: 0x8e1b1b }, { kind: 'moto', x: 38.4, z: 8.2, yaw: 0.2, tint: 0x202225 }, { kind: 'moto', x: 12.02, z: 52.75, yaw: 3.91, tint: 0xe8e8e8 }, { kind: 'moto', x: 13.44, z: 52.88, yaw: 4.04, tint: 0x9e1b1b }, { kind: 'moto', x: 14.86, z: 53.01, yaw: 3.79, tint: 0x202225 }, { kind: 'moto', x: 16.28, z: 53.14, yaw: 3.91, tint: 0x1d3fae }, { kind: 'moto', x: 17.7, z: 53.27, yaw: 4.04, tint: 0xededea }, { kind: 'moto', x: 19.12, z: 53.4, yaw: 3.79, tint: 0x2b2d30 }, { kind: 'moto', x: 20.54, z: 53.53, yaw: 3.91, tint: 0xe8e8e8 }, { kind: 'moto', x: 21.96, z: 53.66, yaw: 4.04, tint: 0xededea },
   { kind: 'moto', x: 3.35, z: 58.02, yaw: 1.2, tint: 0x1d3a8e }, { kind: 'moto', x: 3.04, z: 59.18, yaw: 1.5, tint: 0x202225 }, { kind: 'moto', x: 2.74, z: 60.35, yaw: 1.35, tint: 0xe8e8e8 },
-  { kind: 'cift', x: 6.43, z: 63.93, yaw: -1.74 }, { kind: 'cift', x: 1.89, z: 70.75, yaw: 1.4 }, { kind: 'cift', x: 3.76, z: 79.2, yaw: -1.74 }, { kind: 'cift', x: -0.69, z: 85.53, yaw: 1.4 }, { kind: 'cift', x: 1.18, z: 93.98, yaw: -1.74 }, { kind: 'cift', x: -3.27, z: 100.3, yaw: 1.4 }, { kind: 'bayrak', x: 26.4, z: 44.9 }, { kind: 'bayrak', x: 16.6, z: 45 },
+  { kind: 'cift', x: 6.43, z: 63.93, yaw: -1.74 }, { kind: 'cift', x: 1.89, z: 70.75, yaw: 1.4 }, { kind: 'cift', x: 3.76, z: 79.2, yaw: -1.74 }, { kind: 'cift', x: -0.69, z: 85.53, yaw: 1.4 }, { kind: 'cift', x: 1.18, z: 93.98, yaw: -1.74 }, { kind: 'cift', x: -3.27, z: 100.3, yaw: 1.4 }, { kind: 'bayrak', x: 16.6, z: 45 },
   // bus terminal: sidewalks before the entrance and at the platforms, lamps along the lawn
   { kind: 'bank', x: -1357.9, z: -1738.2, yaw: -0.784 }, { kind: 'bank', x: -1362.5, z: -1742.8, yaw: -0.784 }, { kind: 'bank', x: -1375.6, z: -1755.9, yaw: -0.784 }, { kind: 'bank', x: -1380.2, z: -1760.5, yaw: -0.784 }, { kind: 'cop', x: -1360.2, z: -1740.4 }, { kind: 'cop', x: -1377.9, z: -1758.1 }, { kind: 'bank', x: -1417.1, z: -1731.1, yaw: 2.36 }, { kind: 'bank', x: -1412.9, z: -1726.9, yaw: 2.36 }, { kind: 'cop', x: -1414.9, z: -1729.1 }, { kind: 'cift', x: -1338.7, z: -1744.7, yaw: 0.784 }, { kind: 'cift', x: -1350.8, z: -1756.7, yaw: 0.784 }, { kind: 'cift', x: -1362.8, z: -1768.7, yaw: 0.784 }, { kind: 'cift', x: -1374.1, z: -1780.0, yaw: 0.784 },
 ];
 /** Stop signs: end of the street that gives way. The corner by the triangular building, and the slip lanes of the D200 junction (sirintepe-guney.md). */
 export const DUR_SIGNS: { x: number; z: number; road?: string }[] = [{ x: -86.4, z: 234.8, road: 'Cengiz Topel Caddesi' }, { x: 1332, z: -694.3 }];
 /** Warm lights that belong to hand-made places (metres above the ground): the fish restaurants' alley. */
-export const EXTRA_LIGHTS = [{ x: 42, z: 13.2, h: 3 }, { x: 48, z: 13.9, h: 3 }, { x: 54, z: 14.5, h: 3 }, { x: 6, z: 45.8, h: 7.2 }, { x: 20, z: 47.1, h: 7.2 }, { x: 34, z: 48.4, h: 7.2 }, { x: 48, z: 49.7, h: 7.2 }, { x: 46, z: 74, h: 6 }, { x: 48, z: 88, h: 6 }, { x: 30, z: 60.6, h: 3 }, { x: 40, z: 90, h: 3 }]; // and the corner by Halkbank
+export const EXTRA_LIGHTS = [{ x: 34.6, z: 16.4, h: 2.5 }, { x: 30.6, z: 15.8, h: 2.5 }, { x: 42, z: 13.2, h: 3 }, { x: 48, z: 13.9, h: 3 }, { x: 54, z: 14.5, h: 3 }, { x: 6, z: 45.8, h: 7.2 }, { x: 20, z: 47.1, h: 7.2 }, { x: 34, z: 48.4, h: 7.2 }, { x: 48, z: 49.7, h: 7.2 }, { x: 46, z: 74, h: 6 }, { x: 48, z: 88, h: 6 }, { x: 30, z: 60.6, h: 3 }, { x: 40, z: 90, h: 3 }]; // and the corner by Halkbank
 /** Trees seen around known places: share and species inside a circle. Pines around public buildings, planes on the squares, cypress and round shrubs elsewhere. */
 export const GROVES: { x: number; z: number; r: number; mix: [number, 'cinar' | 'fistikcami' | 'cam' | 'sedir' | 'ladin' | 'servi' | 'palmiye' | 'akcaagac' | 'ihlamur'][] }[] = [
   { x: 978, z: -392, r: 50, mix: [[1, 'fistikcami']] }, { x: 1140, z: -556, r: 16, mix: [[1, 'cinar']] },
@@ -155,7 +159,7 @@ export const BUS_STOPS: { name: string; lat: number; lon: number; cam?: boolean 
 /** Streets whose median is planted and fenced as in the photo of the town minibus. */
 export const DRESSED_MEDIANS = ['Kıbrıs Şehitleri Caddesi'];
 /** Yellow taxis waiting by the kiosk at the roundabout. */
-export const TAXIS = [[400.1, 76.4, 1.45], [406.1, 76.9, 1.45], [412.1, 76.9, 1.45], [66.4, -3, 0], [68.6, 3, 0], [68.6, 9, 0], [68.6, 15, 0], [68.6, 21, 0], [-1369.9, -1761.6, 0.787], [-1374.5, -1766.2, 0.787], [-1379.1, -1770.8, 0.787]] as const; // the last three: rank before the bus terminal
+export const TAXIS = [[400.1, 76.4, 1.45], [406.1, 76.9, 1.45], [412.1, 76.9, 1.45], [63.9, 7.6, -0.5], [63.1, 17.4, -0.24], [63.3, 24.8, -0.42], [63.2, 30.1, -0.3], [63.1, 35.4, -0.22], [-1369.9, -1761.6, 0.787], [-1374.5, -1766.2, 0.787], [-1379.1, -1770.8, 0.787]] as const; // the last three: rank before the bus terminal
 
 /** Painted map of the municipality square, metres. */
 export const SQUARE = { x: 282, z: 86, w: 112, h: 84 };

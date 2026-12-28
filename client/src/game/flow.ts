@@ -56,6 +56,8 @@ export class Flow {
   pace = 0;
   private aside = 0;
   private drift = 0;
+  /** Direction of the road by which `side` is measured. */
+  slant = NaN;
   /** m/s that are allowed until the next picture, see `heed`. */
   private most = Infinity;
   private readonly here: Spot = { x: 0, z: 0, yaw: 0, v: 0, bridge: false };
@@ -178,6 +180,7 @@ export class Flow {
     let safe = Infinity;
     let hard = false;
     let still = false;
+    let brake = EASE;
     /** Something of a player's is in the way, not a light or the queue before it. */
     let odd = false;
     this.by = -1;
@@ -196,7 +199,11 @@ export class Flow {
         if (s + h >= g.go) safe = 0;
       } else {
         const d = metres(l, s, g.c);
-        if ((this.u * this.u) / (2 * 3.4) <= d + 0.4) safe = d < 0.5 ? 0 : Math.sqrt(2 * EASE * 0.7 * (d - 0.3));
+        if ((this.u * this.u) / (2 * 3.4) <= d + 0.4) {
+          safe = d < 0.5 ? 0 : Math.sqrt(2 * EASE * 0.7 * (d - 0.3));
+          // Having decided to stop it brakes as hard as that takes; braking less it would have to change its mind right before the line.
+          brake = clamp((this.u * this.u) / (2 * Math.max(0.3, d - 0.2)), EASE, 5);
+        }
       }
     }
     if (this.stun > 0) {
@@ -213,7 +220,7 @@ export class Flow {
     const next = this.side < -0.05 ? this.beside(blockers) : null;
     // Past something that stands; whoever drives beside it is let go, and it falls in behind.
     const wish = Math.min(v0, safe, next === 'drives' ? 1.5 : this.side < -0.2 ? 4.5 : Infinity);
-    if (wish < this.u) this.u = Math.max(wish, this.u - (hard ? HARD : EASE) * h);
+    if (wish < this.u) this.u = Math.max(wish, this.u - (hard ? HARD : brake) * h);
     else this.u = Math.min(wish, this.u + PULL * h);
     this.braking = wish < v0 - 0.3 && (this.u > wish + 0.05 || this.u < 0.3);
 
@@ -242,11 +249,12 @@ export class Flow {
     const reach = half + 7 + this.u + (this.u * this.u) / (2 * EASE);
     const { x: hx, z: hz } = this.here;
     const [hs, hc] = [Math.sin(this.here.yaw), Math.cos(this.here.yaw)];
-    // Beside the rear or behind: driving on does not hurt them.
-    const close = blockers.filter((b) => Math.hypot(b.x - hx, b.z - hz) < reach + b.r + 3 && -(b.x - hx) * hs - (b.z - hz) * hc > 0.3);
+    const close = blockers.filter((b) => Math.hypot(b.x - hx, b.z - hz) < reach + b.r + 3);
     const r = { speed: Infinity, hard: false, still: false, odd: false, who: -1 };
     if (!close.length) return r;
     const found = new Set<Blocker>();
+    /** Beside the rear or behind: driving on does not hurt them, unless the way turns round and comes back to them. */
+    const past = new Set(close.filter((b) => -(b.x - hx) * hs - (b.z - hz) * hc <= 0.3));
     const p = this.probe;
     let ahead = 0;
     for (let s = 0; s < reach && found.size < close.length; s += 1.2) {
@@ -261,7 +269,12 @@ export class Flow {
       const [cos, sin] = [Math.cos(p.yaw), Math.sin(p.yaw)];
       const [x, z] = [p.x + cos * this.side, p.z - sin * this.side];
       for (const b of close) {
-        if (found.has(b) || Math.hypot(b.x - x, b.z - z) >= b.r + HALF + 0.25) continue;
+        if (found.has(b)) continue;
+        if (Math.hypot(b.x - x, b.z - z) >= b.r + HALF + 0.25) {
+          past.delete(b);
+          continue;
+        }
+        if (past.has(b)) continue;
         found.add(b);
         // Its nearest edge, seen along the lane.
         const gap = Math.max(0, s + (b.x - x) * -sin + (b.z - z) * -cos - b.r - half) - GAP;
@@ -300,9 +313,15 @@ export class Flow {
     for (const b of blockers) {
       const [dx, dz] = [b.x - this.here.x, b.z - this.here.z];
       const along = -dx * sin - dz * cos;
-      if (Math.abs(dx * cos - dz * sin) > b.r + HALF + 0.3 || along < -7 || along > 12) continue;
-      if (Math.hypot(b.vx, b.vz) < 1) return 'stands';
-      if (b.car && along > -5 && along < 4) r = 'drives';
+      if (Math.abs(dx * cos - dz * sin) > b.r + HALF + 0.3 || along < -22 || along > 12) continue;
+      const v = Math.hypot(b.vx, b.vz);
+      if (v < 1) {
+        if (along > -7) return 'stands';
+        continue;
+      }
+      // Nor right before somebody who could not brake for it any more.
+      const more = Math.max(0, v - this.pace);
+      if (b.car && along > -5 - (more * more) / (2 * EASE) - more * 0.5 && along < 4) r = 'drives';
     }
     return r;
   }
@@ -418,7 +437,7 @@ export const AWARE = DRAWN;
 /** Further away from everybody than this a car may take up its timetable again: nobody sees it leap. */
 export const UNSEEN = DRAWN + 15;
 
-interface Told { at: number; lag: number; rate: number; side: number; /** m/s, where it drives faster than the timetable has it there: a light that turned out green. */ fast: number; /** Who says so, and how far from the car he was. */ by: number; d: number }
+interface Told { at: number; lag: number; rate: number; side: number; /** m/s, where it drives faster than the timetable has it there: a light that turned out green. */ fast: number; /** How `rate` changes, per second. */ trend: number; /** Who says so, and how far from the car he was. */ by: number; d: number }
 
 /**
  * All cars around the players. Whoever is nearest to a car decides what it does and tells the others, so that everybody sees it at the
@@ -437,6 +456,8 @@ export class Street {
   /** What I have said last about each car, and messages I may still send out of turn. */
   private readonly said = new Map<number, { at: number; lag: number; rate: number; side: number }>();
   private spare = 3;
+  /** Those near a player that are late. */
+  private behind: readonly number[] = [];
   /** When each car was last late. */
   private readonly late = new Map<number, number>();
   /** Where the own player was last, and when he came there out of the blue: then everything around him is new to him. */
@@ -449,6 +470,8 @@ export class Street {
   step(now: number, dt: number, me: number, eyes: readonly Eye[], blockers: readonly Blocker[], skip: (i: number) => boolean): void {
     this.own.clear();
     const near: number[] = [];
+    /** All there are, also those somebody else decides on: they are in the way just the same. */
+    const around: number[] = [];
     const eye = eyes.find((e) => e.id === me);
     const was = this.stood;
     if (!was !== !eye || (was && eye && (Math.hypot(was.x - eye.x, was.z - eye.z) > 40 || !(now - was.at < FRESH)))) this.landed = now;
@@ -483,7 +506,7 @@ export class Street {
         this.led.set(i, heard.by);
         this.follow(c, heard, now, dt);
         // Whatever the other one says: nobody is driven over before my eyes.
-        if (best <= AWARE) c.flow.heed(c.loop, blockers);
+        if (best <= AWARE) c.flow.heed(c.loop, blockers), around.push(i);
         continue;
       }
       // Late already when it came to me; the one who saw it before has told me.
@@ -498,27 +521,35 @@ export class Street {
       }
       // Mine, or nobody else speaks of it.
       this.own.add(i);
-      this.led.delete(i);
-      if (best <= AWARE) near.push(i);
+      // Taken over from somebody: at the speed at which it was last seen here, or it would judge its way to the next light wrongly.
+      if (this.led.delete(i) && !c.flow.fresh(now)) c.flow.u = c.flow.pace;
+      if (best <= AWARE) near.push(i), around.push(i);
       else c.flow.rest();
     }
+    this.behind = around.filter((i) => this.cars[i]!.flow.lag > 0.2);
     for (const i of near) {
       const c = this.cars[i]!;
-      c.flow.update(now, c.loop, this.ahead(now, i, near, blockers), this.open(c), this.lights);
+      c.flow.update(now, c.loop, this.ahead(now, i, around, blockers), this.open(c), this.lights);
     }
     for (let i = 0; i < this.cars.length; i++) {
       const c = this.cars[i]!;
       if (skip(i)) continue;
       c.flow.tame(now, c.loop);
-      this.put(c, now - c.flow.lag);
+      this.put(c, now - c.flow.lag, clamp(dt, 0, 0.5));
     }
   }
 
   /** Where it is by its timetable, and as far beside its lane as it has pulled out. */
-  private put(c: Mover, at: number): void {
+  private put(c: Mover, at: number, dt = 0): void {
     place(c.loop, at, c.spot);
-    c.spot.x += Math.cos(c.spot.yaw) * c.flow.side;
-    c.spot.z -= Math.sin(c.spot.yaw) * c.flow.side;
+    const f = c.flow;
+    // The side it is on turns with the road, but not at once: a metre or two out, a kink in the line would throw it across. Standing it stays.
+    const turn = Math.min(1, f.pace / 3) * dt;
+    if (!f.side) f.slant = NaN;
+    else f.slant = Number.isNaN(f.slant) ? c.spot.yaw : f.slant + clamp(wrap(c.spot.yaw - f.slant), -turn, turn);
+    const yaw = f.side ? f.slant : 0;
+    c.spot.x += Math.cos(yaw) * f.side;
+    c.spot.z -= Math.sin(yaw) * f.side;
   }
 
   /** Does the word of `a` count for `b`? It stays with whoever has it until the other one is clearly nearer. */
@@ -538,17 +569,20 @@ export class Street {
   private follow(c: Mover, t: Told, now: number, dt: number): void {
     const f = c.flow;
     const since = clamp(now - t.at, 0, 2);
-    let want = t.lag + since * (1 - t.rate);
+    // Whoever is braking goes on braking until the next word, and so does whoever pulls away.
+    const turn = Math.min(since, 0.6);
+    const rate = clamp(t.rate + t.trend * turn, 0, 1);
+    let want = t.lag + since - (turn * (t.rate + rate)) / 2 - (since - turn) * rate;
     if (t.fast) want = Math.min(want, now - (t.at - t.lag) - along(c.loop, t.at - t.lag, t.fast * since));
     want = Math.max(0, want);
     const at = f.reached(now);
     // Compared in metres, not in seconds: whoever goes over a light with others skips a wait, and is a minute less late at the same place.
-    const speed = Math.max(t.fast, place(c.loop, now - want, { ...c.spot }).v * t.rate);
+    const speed = Math.max(t.fast, place(c.loop, now - want, { ...c.spot }).v * rate);
     const off = f.fresh(now) || !(dt > 0) ? 0 : (now - want < at ? -apart(c.loop, now - want, at) : apart(c.loop, at, now - want)) - speed * dt;
     if (Math.abs(off) < 0.03) f.lag = want;
     else {
       // As fast as over there, and a little faster or slower until it is at the same place; not by turns too fast and too slow.
-      const pace = clamp(speed + clamp(off * 0.9, -speed, 6), f.pace - HARD * dt, f.pace + PULL_MAX * dt);
+      const pace = clamp(speed + clamp(off * (off < 0 ? 1.5 : 0.9), -speed, 6), f.pace - HARD * dt, f.pace + PULL_MAX * dt);
       f.lag = Math.max(0, now - at - along(c.loop, at, Math.max(0, pace) * dt));
     }
     f.owe = 0;
@@ -565,24 +599,23 @@ export class Street {
     const { x, z, yaw } = c.spot;
     const [fx, fz] = [-Math.sin(yaw), -Math.cos(yaw)];
     const far = 16 + c.spot.v * 5;
-    const list = blockers.filter((b) => Math.abs(b.x - x) < far && Math.abs(b.z - z) < far && (b.x - x) * fx + (b.z - z) * fz > -8);
+    const list = blockers.filter((b) => Math.abs(b.x - x) < far && Math.abs(b.z - z) < far && (b.x - x) * fx + (b.z - z) * fz > -16);
     const late = c.flow.lag > 0.2;
-    for (const j of near) {
+    // Two cars on time meet nobody; that has been seen to when the timetable was made.
+    for (const j of late ? near : this.behind) {
       if (j === i) continue;
       const o = this.cars[j]!;
       const [dx, dz] = [o.spot.x - x, o.spot.z - z];
       if (Math.abs(dx) > far || Math.abs(dz) > far) continue;
       const otherLate = o.flow.lag > 0.2;
-      // Two cars on time meet nobody; that has been seen to when the timetable was made.
-      if (!late && !otherLate) continue;
       const along = dx * fx + dz * fz;
       const same = Math.cos(o.spot.yaw - yaw);
-      if ((late || (otherLate && o.spot.ring && !c.spot.ring)) && along > -9 && same > -0.5) this.merging(now, i, j, along, same, dx * fz - dz * fx, list);
+      if ((late || (otherLate && o.spot.ring && !c.spot.ring)) && along > -9 - o.spot.v * 2 && same > -0.95) this.merging(now, i, j, along, same, dx * fz - dz * fx, list);
       // Oncoming ones have their own lane, unless one is just passing something or turns off before the other.
       const passing = o.flow.side < -0.8;
       if (same < -0.5 && !passing && along > 12) continue;
       // Behind it only for whoever wants back into the lane.
-      if (along < 0.5 && !(c.flow.side < -0.3 && along > -9 && same > 0.5)) continue;
+      if (along < 0.5 && !(c.flow.side < -0.3 && along > -24 && same > 0.5)) continue;
       // Crossing: whoever is in the way already is waited for; who goes first is seen to in `merging`.
       if (Math.abs(same) < 0.5 && along > 15) continue;
       const v = o.flow.moves(o.spot);
@@ -632,12 +665,20 @@ export class Street {
     const p = this.soon;
     // From the side it is let past; beside each other one falls in behind it.
     const w = same > 0.85 && along > 1 ? v : 0;
+    const soon: Blocker[] = [];
+    let [ax, az] = [o.spot.x, o.spot.z];
     for (const s of [0.7, 1.4, 2.1, 2.8, 3.5]) {
       place(o.loop, at + s * rate, p);
+      // Its way leads through the very place where `i` is: it comes from behind in the same lane and will keep its distance itself.
+      const [dx, dz] = [p.x - ax, p.z - az];
+      const f = clamp(((c.spot.x - ax) * dx + (c.spot.z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (along < 0 && Math.hypot(ax + dx * f - c.spot.x, az + dz * f - c.spot.z) < 1.1) return;
+      [ax, az] = [p.x, p.z];
       const [sin, cos] = [Math.sin(p.yaw), Math.cos(p.yaw)];
-      for (const f of [-half, half]) list.push({ x: p.x - sin * f, z: p.z - cos * f, r: HALF, vx: -sin * w, vz: -cos * w, still: false, car: true, who: j });
+      // With half a metre to spare: on another screen either of them may stand a little further on.
+      for (const f of [-half, half]) soon.push({ x: p.x - sin * f, z: p.z - cos * f, r: same < -0.5 ? HALF - 0.25 : HALF + 0.45, vx: -sin * w, vz: -cos * w, still: false, car: true, who: j });
     }
-    void c;
+    list.push(...soon);
   }
 
   /** Is the other half of the street free for passing? */
@@ -649,7 +690,12 @@ export class Street {
       const along = (o.spot.x - c.spot.x) * fx + (o.spot.z - c.spot.z) * fz;
       const same = Math.cos(o.spot.yaw - c.spot.yaw);
       // Somebody who goes the same way is stuck out there already.
-      if (same > 0.5) return o.flow.side < -0.3 && along > -3 && along < 30 && o.flow.moves(o.spot) < 2;
+      if (same > 0.5) {
+        if (o.flow.side < -0.3 && along > -3 && along < 30 && o.flow.moves(o.spot) < 2) return true;
+        // Or somebody comes up from behind in the lane beside it.
+        const left = (o.spot.x - c.spot.x) * fz - (o.spot.z - c.spot.z) * fx;
+        return left > 1.2 && left < 5.5 && along < 4 && along > -8 - o.flow.moves(o.spot) * 3;
+      }
       if (same > -0.5) return false;
       // It takes about seven seconds to get past and back.
       return along > -4 && along < 25 + o.flow.moves(o.spot) * 7 && Math.abs((o.spot.x - c.spot.x) * fz - (o.spot.z - c.spot.z) * fx) < 7;
@@ -713,7 +759,9 @@ export class Street {
         const v = apart(c.loop, old.at - old.lag, at - lag) / (at - old.at);
         fast = Math.min(v, allowed(c.loop, second(c.loop, at - lag)));
       }
-      this.told.set(i, { at, lag, rate: clamp(rate, 0, 100) / 100, side: clamp(side, -300, 0) / 100, fast, by: teller.id, d });
+      const share = clamp(rate, 0, 100) / 100;
+      const trend = old && old.by === teller.id && at > old.at + 0.1 && at < old.at + 0.8 ? clamp((share - old.rate) / (at - old.at), -1.5, 0.4) : 0;
+      this.told.set(i, { at, lag, trend, rate: clamp(rate, 0, 100) / 100, side: clamp(side, -300, 0) / 100, fast, by: teller.id, d });
     }
   }
 }

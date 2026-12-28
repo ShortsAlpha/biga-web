@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { U } from '../shared';
 import type { Quality } from '../types';
-import { FRAG_HEAD, FRAG_MAP, FRAG_NORMAL, VERT_BODY, VERT_FAR, VERT_HEAD } from './glsl';
+import { FRAG_HEAD, FRAG_MAP, FRAG_NORMAL, VERT_BODY, VERT_HEAD } from './glsl';
 import type { PbrBind } from './pbrMap';
 import { LAYER, LAYER_NAMES, ROOM_COUNT, SIZE, SURFACE_COUNT } from './layers';
 
 type Uni<T> = { value: T };
 export interface Shared {
   uTex: Uni<THREE.DataArrayTexture | null>; uRel: Uni<THREE.DataArrayTexture | null>; uSdf: Uni<THREE.Texture | null>;
-  uNight: Uni<number>; uDusk: Uni<number>; uLitFrac: Uni<number>; uClock: Uni<number>; uSky: Uni<THREE.Color>; uHorizon: Uni<THREE.Color>; uNearMask: Uni<THREE.DataTexture | null>;
+  uNight: Uni<number>; uDusk: Uni<number>; uLitFrac: Uni<number>; uClock: Uni<number>; uSky: Uni<THREE.Color>; uHorizon: Uni<THREE.Color>;
 }
 export type Kind = 'near' | 'far' | 'cut' | 'text';
 
@@ -22,7 +22,7 @@ export function makeMaterial(kind: Kind, q: Quality, sh: Shared, bind: PbrBind |
   if (kind === 'text') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, sh, { uLamp: U.uLamp, uLampBox: U.uLampBox, uLampColor: U.uLampColor }, pbr ? bind!.uniforms : {});
-    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY).replace('#include <fog_vertex>', '#include <fog_vertex>\n' + VERT_FAR);
+    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY);
     s.fragmentShader = (pbr ? bind!.glsl : '') + FRAG_HEAD + s.fragmentShader.replace('#include <map_fragment>', FRAG_MAP)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)

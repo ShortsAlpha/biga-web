@@ -1,5 +1,6 @@
 // Köşe yazıcı: bütün binalar tek köşe düzenini paylaşır (36 bayt), malzeme başına tek çizim.
 import { LAYER, MODE, SIZE, type LayerName } from './layers';
+import { SAVING } from '../ufuk';
 import type { RGB } from './rng';
 
 export type V3 = [number, number, number];
@@ -15,9 +16,11 @@ export interface Surf {
 export interface RawGeo {
   position: Float32Array<ArrayBuffer>; normal: Int8Array<ArrayBuffer>; uv: Float32Array<ArrayBuffer>;
   aColor: Uint8Array<ArrayBuffer>; aData: Uint8Array<ArrayBuffer>; aFac: Uint8Array<ArrayBuffer>; index: Uint32Array<ArrayBuffer>;
-  aCell?: Uint16Array<ArrayBuffer>; // yalnız uzak düzey: tepe noktasının ait olduğu hücre
+  rows?: Float32Array<ArrayBuffer>; // bina (yakın) ya da hücre (uzak) başına bir satır: `arrange`; uzakta sonuna hücre numarası eklenir
 }
 const WHITE: RGB = [255, 255, 255];
+/** Baktığı yöne göre öbek sayısı ve `arrange` satırının boyu. */
+export const GROUPS = 9, ROW = 1 + GROUPS * 2 + 5;
 
 export class Geo {
   private cap = 4096; private icap = 8192;
@@ -62,6 +65,26 @@ export class Geo {
     this.vert(d[0], d[1], d[2], nx, ny, nz, t[6]!, t[7]!, s, o[3]);
     this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3);
   }
+  /**
+   * `from`dan sonraki üçgenleri öbekler ve yazdığı satırı döndürür: [ilk dizin, öbek boyları..., x0, z0, x1, z1, üst] (ROW).
+   * Öbekler: önce gölge düşürecek kadar büyük yüzler, sonra ince iş; ikisi de baktığı yöne göre (8 yön, sonra yatay ve eğik yüzler).
+   */
+  arrange(from: number): number[] {
+    const n = this.ni - from, { ix, p, nn } = this, old = ix.slice(from, this.ni), at = new Uint8Array(n / 3), size = new Array<number>(GROUPS * 2).fill(0); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, top = -1e9;
+    for (let i = 0; i < n; i += 3) {
+      const a = old[i]!, b = old[i + 1]!, c = old[i + 2]!, ax = p[a * 3]!, ay = p[a * 3 + 1]!, az = p[a * 3 + 2]!, bx = p[b * 3]!, by = p[b * 3 + 1]!, bz = p[b * 3 + 2]!, cx = p[c * 3]!, cy = p[c * 3 + 1]!, cz = p[c * 3 + 2]!;
+      x0 = Math.min(x0, ax, bx, cx); x1 = Math.max(x1, ax, bx, cx); z0 = Math.min(z0, az, bz, cz); z1 = Math.max(z1, az, bz, cz); top = Math.max(top, ay, by, cy);
+      const nx = nn[a * 4]! + nn[b * 4]! + nn[c * 4]!, ny = nn[a * 4 + 1]! + nn[b * 4 + 1]! + nn[c * 4 + 1]!, nz = nn[a * 4 + 2]! + nn[b * 4 + 2]! + nn[c * 4 + 2]!, ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, wx = cx - bx, wy = cy - by, wz = cz - bz;
+      const long = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, wx * wx + wy * wy + wz * wz), kx = uy * vz - uz * vy, ky = uz * vx - ux * vz, kz = ux * vy - uy * vx, twice = kx * kx + ky * ky + kz * kz; // boyun karesi; alanın iki katının karesi
+      const g = (ny * ny > 0.0025 * (nx * nx + ny * ny + nz * nz) + 1e-9 ? GROUPS - 1 : (Math.round((Math.atan2(nz, nx) / Math.PI) * 4) + 8) % 8) + (long >= 0.64 && twice >= 0.0256 * long ? 0 : GROUPS); const q = SAVING ? g : GROUPS - 1; at[i / 3] = q; size[q] = size[q]! + 3; // off: one group that is always drawn and always casts, in the old order
+    }
+    const to = size.map((_, g) => from + size.slice(0, g).reduce((q, v) => q + v, 0)); for (let i = 0; i < n; i += 3) { const g = at[i / 3]!, t = to[g]!; ix[t] = old[i]!; ix[t + 1] = old[i + 1]!; ix[t + 2] = old[i + 2]!; to[g] = t + 3; }
+    return [from, ...size, x0, z0, x1, z1, top];
+  }
+  /** Baştan yazılabilir; ölçümde aynı yer yeniden kullanılır. */
+  clear(): void { this.n = this.ni = 0; }
+  /** Kopyalamadan bakmak için; yalnız ilk `n` köşe ve `ni` dizin geçerlidir. */
+  view(): { position: Float32Array; normal: Int8Array; index: Uint32Array; n: number; ni: number } { return { position: this.p, normal: this.nn, index: this.ix, n: this.n, ni: this.ni }; }
   raw(): RawGeo {
     return {
       position: this.p.slice(0, this.n * 3), normal: this.nn.slice(0, this.n * 4), uv: this.t.slice(0, this.n * 2),
@@ -69,7 +92,7 @@ export class Geo {
     };
   }
 }
-export function buffersOf(g: RawGeo): ArrayBuffer[] { return [g.position.buffer, g.normal.buffer, g.uv.buffer, g.aColor.buffer, g.aData.buffer, g.aFac.buffer, g.index.buffer, ...(g.aCell ? [g.aCell.buffer] : [])]; }
+export function buffersOf(g: RawGeo): ArrayBuffer[] { return [g.position.buffer, g.normal.buffer, g.uv.buffer, g.aColor.buffer, g.aData.buffer, g.aFac.buffer, g.index.buffer, ...(g.rows ? [g.rows.buffer] : [])]; }
 
 /** Bir hücrenin çıktısı: dolu yüzler, kesik (alfa sınamalı) yüzler, yazılar. */
 export interface Out { solid: Geo; cut: Geo; text: Geo }

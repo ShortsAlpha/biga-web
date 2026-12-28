@@ -47,7 +47,7 @@ export const AHEAD = 2.4;
 export const SOON = 1.2;
 /** Whoever decides where to go wants to be out of its way until it has gone by. */
 export const PAST = 5;
-/** A wheel this far over the kerb is still a car that hugs it. */
+/** A wheel this far over the kerb is still a car that hugs it; for one that drives on the sidewalk already the kerb is no border any more. */
 const OVER = 0.15;
 /** Corners of a body are round. */
 const ROUND = 0.4;
@@ -179,7 +179,7 @@ export class Course {
       if (!road) {
         if (s > soon + 0.01) continue;
         const f = Math.max(0, d) / Math.max(1e-6, d + c);
-        if (kerb(P.x - (ux * ea - uz * eb) * f, P.z - (uz * ea + ux * eb) * f) <= OVER) continue;
+        if (kerb(P.x - (ux * ea - uz * eb) * f, P.z - (uz * ea + ux * eb) * f) <= OVER && !this.out(kerb)) continue;
       }
       best.d = d;
       most = d + c;

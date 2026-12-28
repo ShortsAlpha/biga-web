@@ -94,6 +94,8 @@ const around = (near: number, far: number) => (x: number, z: number): Point => {
 /** The town around the listener: what is there, at this hour. */
 export class Ambience {
   places: Places | null = null;
+  /** The animals one sees have their own voices (game/hayvan/). */
+  wild = false;
   place: Place = NOWHERE;
   private look = 0;
   private now = 0;
@@ -103,15 +105,17 @@ export class Ambience {
   private readonly next: number[] = [];
 
   constructor(private readonly desk: Desk, private readonly shot: (s: Shot) => boolean) {
-    this.beds = Object.fromEntries(['carsi', 'trafik', 'cevreyolu', 'dere', 'gece-dere', 'kuslar', 'ruzgar', 'kahvehane', 'sanayi', 'otobus-alani', 'okul', 'gece'].map((n) => [n, new Bed(desk, n)]));
+    this.beds = Object.fromEntries(['carsi', 'carsi-ugultu', 'trafik', 'cevreyolu', 'dere', 'gece-dere', 'kuslar', 'ruzgar', 'kahvehane', 'sanayi', 'otobus-alani', 'okul', 'gece'].map((n) => [n, new Bed(desk, n)]));
     this.callers = [
       { sound: 'cay-kasigi', volume: 0.3, much: (p, h) => h.tea * p.shops, rest: [6, 24], where: (x, z) => this.places?.table(x, z) ?? null, ref: 7 },
       { sound: 'zar', volume: 0.32, much: (p, h) => h.tea * (1 - smooth(18, 34, p.tea.d)), rest: [7, 26], where: () => this.place.tea, ref: 7 },
       { sound: 'kepenk', volume: 0.45, much: (p, h) => h.shutter * p.shops, rest: [16, 60], where: around(15, 60), ref: 13 },
-      { sound: 'kedi', volume: 0.3, much: (p) => p.town, rest: [50, 170], where: around(8, 30), ref: 10 },
+      { sound: 'kedi', volume: 0.3, much: (p) => (this.wild ? 0 : p.town), rest: [50, 170], where: around(8, 30), ref: 10 },
       { sound: 'kopek', volume: 0.8, much: (p, h) => (0.12 + 0.88 * h.dark) * (1 - 0.7 * p.shops), rest: [20, 80], where: around(120, 300), ref: 60 },
+      { sound: 'kopek-uzak', volume: 0.7, much: (p, h) => (this.wild ? h.dark * (1 - 0.6 * p.shops) : 0), rest: [35, 130], where: around(140, 320), ref: 60 },
+      { sound: 'kedi-kavga', volume: 0.5, much: (p, h) => (this.wild ? h.dark * p.town : 0), rest: [110, 380], where: around(45, 110), ref: 26 },
       { sound: 'horoz', volume: 0.7, much: (p, h) => h.dawn * (1 - p.shops) * smooth(0.02, 0.3, p.town), rest: [18, 70], where: around(80, 220), ref: 60 },
-      { sound: 'guvercin', volume: 0.35, much: (p, h) => (1 - h.dark) * p.town * (0.3 + 0.7 * p.shops), rest: [40, 130], where: around(10, 30), ref: 12 },
+      { sound: 'guvercin', volume: 0.35, much: (p, h) => (this.wild ? 0 : (1 - h.dark) * p.town * (0.3 + 0.7 * p.shops)), rest: [40, 130], where: around(10, 30), ref: 12 },
       { sound: 'uzak-korna', volume: 0.6, much: (p, h) => h.cars * p.town, rest: [22, 90], where: around(90, 220), ref: 60 },
       { sound: 'can', volume: 0.5, much: (p, h) => (1 - h.dark) * p.open, rest: [14, 60], where: around(70, 190), ref: 50 },
     ];
@@ -133,6 +137,8 @@ export class Ambience {
     const fall = (d: number, ref: number, end: number) => (d < end ? (1 - smooth(end * 0.5, end, d)) / (1 + (d / ref) ** 1.4) : 0);
 
     b['carsi']!.set(dt, 0.62 * p.shops * h.shops * (1 - 0.85 * p.works));
+    // People talking and strolling, on top of the bustle, where the shops stand close.
+    b['carsi-ugultu']!.set(dt, 0.55 * smooth(0.35, 0.85, p.shops) * h.shops * (1 - p.works));
     b['trafik']!.set(dt, 0.42 * p.town * h.cars * (1 - 0.35 * p.shops));
     b['cevreyolu']!.set(dt, 0.75 * h.cars * (1 - smooth(40, 650, p.road.d)) ** 1.5, 1200 + 9000 / (1 + p.road.d / 60), pan(p.road));
     const night = h.dark * (1 - smooth(40, 90, p.water.d));

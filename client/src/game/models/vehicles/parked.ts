@@ -4,6 +4,7 @@ import { buildCar, type CarModel } from '../carbody';
 import { parkedVariant, shellMaterial } from '../shell';
 import type { Level } from './body';
 import { Shade } from './shade';
+import { SAVING } from '../../../world/ufuk';
 import { hurry, order } from './shop';
 import { Signs } from './signs';
 import { buildWheel, disc, type WheelStyle } from './wheels';
@@ -25,8 +26,14 @@ export const PARKED_STRIDE = 6;
 const BEST = 2;
 const NEAR = 15;
 const NEAR_MOST = 9;
-const MID = 58;
+const MID = SAVING ? 44 : 58;
 const SHADE = 48;
+/** From here on a car is some forty pixels long: a thinned version of the simplest model, corners merged in a grid of so many metres. */
+const FAR = SAVING ? 85 : Infinity;
+const GRID = 0.3;
+/** And from here on, some twenty pixels long, a coarser one. */
+const FARTHER = 150;
+const COARSE = 0.5;
 /** So long after the first better model was asked for, when the town stands, the others follow in the background. */
 const REST_MS = 12_000;
 const WHITE = new THREE.Color(1, 1, 1);
@@ -79,6 +86,34 @@ function join(parts: [THREE.BufferGeometry, THREE.Matrix4 | null][]): THREE.Buff
   return out.setIndex(new THREE.BufferAttribute(index, 1));
 }
 
+/** Merges the corners that fall into one cell and drops the triangles that vanish by it. Paint and glass stay apart. */
+function thinned(g: THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
+  const p = g.getAttribute('position'), look = g.getAttribute('aCol'), stuff = g.getAttribute('aStuff'), from = g.index!;
+  const cells = new Map<string, number>(), first: number[] = [], sum: number[][] = [], of = new Uint32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    const key = [Math.round(p.getX(i) / cell), Math.round(p.getY(i) / cell), Math.round(p.getZ(i) / cell), Math.round(look.getX(i) * 4), Math.round(look.getY(i) * 4), Math.round(stuff.getX(i) * 2)].join();
+    let k = cells.get(key);
+    if (k === undefined) cells.set(key, (k = first.push(i) - 1)), sum.push([0, 0, 0, 0]);
+    const q = sum[k]!;
+    (q[0]! += p.getX(i)), (q[1]! += p.getY(i)), (q[2]! += p.getZ(i)), q[3]!++;
+    of[i] = k;
+  }
+  const spot = (k: number) => sum[k]!.slice(0, 3).map((v) => Math.round(v / sum[k]![3]! / 0.01)).join();
+  const index: number[] = [];
+  for (let i = 0; i < from.count; i += 3) {
+    const [a, b, c] = [of[from.getX(i)]!, of[from.getX(i + 1)]!, of[from.getX(i + 2)]!];
+    if (a !== b && b !== c && a !== c && spot(a) !== spot(b) && spot(b) !== spot(c) && spot(a) !== spot(c)) index.push(a, b, c);
+  }
+  const out = new THREE.BufferGeometry();
+  for (const name of NAMES) {
+    const a = g.getAttribute(name) as THREE.BufferAttribute, n = a.itemSize, to = new (a.array.constructor as Float32ArrayConstructor)(first.length * n);
+    first.forEach((i, k) => { for (let q = 0; q < n; q++) to[k * n + q] = name === 'position' ? sum[k]![q]! / sum[k]![3]! : a.array[i * n + q]!; });
+    out.setAttribute(name, new THREE.BufferAttribute(to, n, a.normalized));
+  }
+  g.dispose();
+  return out.setIndex(index);
+}
+
 /** Shadows are cast by simpler models than the ones one sees, and far away by none. */
 class Bodies extends THREE.BatchedMesh {
   swaps: { id: number; seen: number; shade: number }[] = [];
@@ -91,6 +126,8 @@ class Bodies extends THREE.BatchedMesh {
   }
 }
 
+/** world/ufuk.ts: is something out of sight behind the houses? */
+interface Hider { hidesAt(x: number, z: number, r: number, top: number): boolean }
 interface One { kind: CarKind; x: number; y: number; z: number; r: number; d: number; seen: boolean; level: Level; body: number; glass: number; m: THREE.Matrix4; name: string }
 
 /**
@@ -113,7 +150,7 @@ export class ParkedCars {
   private readonly close: One[] = [];
   private since = 0;
   /** What `update` was last called with. */
-  private last: { cam: THREE.Vector3; frustum: THREE.Frustum; reach: number; keep: number; to: number } | null = null;
+  private last: { cam: THREE.Vector3; frustum: THREE.Frustum; reach: number; keep: number; to: number; horizon: Hider | undefined } | null = null;
   private due = 0;
   private readonly sphere = new THREE.Sphere();
 
@@ -143,7 +180,11 @@ export class ParkedCars {
     this.bodies.castShadow = true;
     this.glass.renderOrder = 1;
     this.group.add(this.signs.mesh, this.shade.mesh);
-    for (const kind of kinds) this.build(kind, 0, buildCar(kind, 0));
+    for (const kind of kinds) {
+      this.build(kind, 0, buildCar(kind, 0));
+      this.ids.set(kind + 'far', this.put(this.bodies, thinned(whole(kind, 0, this.models.get(kind + 0)!), GRID)));
+      this.ids.set(kind + 'farther', this.put(this.bodies, thinned(whole(kind, 0, this.models.get(kind + 0)!), COARSE)));
+    }
     // The simple bodies have no windows of their own; without any shape the shader of the glass would be translated only when the first good model comes.
     this.put(this.glass, join([[disc(), null]]));
 
@@ -179,7 +220,7 @@ export class ParkedCars {
     this.due = window.setTimeout(() => {
       this.due = 0;
       const l = this.last;
-      if (l) this.update(l.cam, l.frustum, l.reach, l.keep, l.to);
+      if (l) this.update(l.cam, l.frustum, l.reach, l.keep, l.to, l.horizon);
     }, 16);
   }
   private put(batch: Pick<THREE.BatchedMesh, 'unusedVertexCount' | 'unusedIndexCount' | 'geometry' | 'setGeometrySize' | 'addGeometry'>, g: THREE.BufferGeometry): number {
@@ -199,11 +240,11 @@ export class ParkedCars {
    * Once per frame. `reach` scales the distances with the quality, `keep`: this close they stay behind the camera too, for
    * their shadows. The same arguments as `Instances.update`.
    */
-  update(cam: THREE.Vector3, frustum: THREE.Frustum, reach: number, keep: number, to = 380): void {
-    this.last ??= { cam: new THREE.Vector3(), frustum: new THREE.Frustum(), reach, keep, to };
+  update(cam: THREE.Vector3, frustum: THREE.Frustum, reach: number, keep: number, to = 380, horizon?: Hider): void {
+    this.last ??= { cam: new THREE.Vector3(), frustum: new THREE.Frustum(), reach, keep, to, horizon };
     this.last.cam.copy(cam);
     this.last.frustum.copy(frustum);
-    Object.assign(this.last, { reach, keep, to });
+    Object.assign(this.last, { reach, keep, to, horizon });
     const next = this.arrived.shift();
     if (next) this.build(...next);
     if (this.arrived.length) this.soon();
@@ -219,7 +260,7 @@ export class ParkedCars {
       const s = this.sphere;
       s.center.set(o.x, o.y + 1, o.z);
       s.radius = o.r;
-      o.seen = d < to * reach && (d < keep || frustum.intersectsSphere(s));
+      o.seen = d < to * reach && (d < keep || (frustum.intersectsSphere(s) && !horizon?.hidesAt(o.x, o.z, o.r, o.y + 2.2)));
       o.level = o.seen && d - o.r < MID * k ? 1 : 0;
       if (o.level && d - o.r < NEAR * k) this.close.push(o);
     }
@@ -238,7 +279,7 @@ export class ParkedCars {
       else if (pane >= 0 && this.glass.getGeometryIdAt(o.glass) !== pane) this.glass.setGeometryIdAt(o.glass, pane);
       if (!seen) continue;
       const low = this.ids.get(o.kind + 0)!;
-      const id = this.ids.get(o.kind + level)!;
+      const id = this.ids.get(!level && d > FAR * k ? o.kind + (d > FARTHER * k ? 'farther' : 'far') : o.kind + level)!;
       if (this.bodies.getGeometryIdAt(o.body) !== id) this.bodies.setGeometryIdAt(o.body, id);
       const shade = level > 1 ? this.ids.get(o.kind + 1)! : d < SHADE ? low : -1;
       if (shade !== id) this.bodies.swaps.push({ id: o.body, seen: id, shade });

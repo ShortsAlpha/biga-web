@@ -31,8 +31,12 @@ export interface Npcs {
   stats(): { people: number; shown: number; triangles: number; calls: number; ms: number };
 }
 
-const LEVEL = { dusuk: { near: 0, mid: 3, low: 22, range: 45, things: 40 }, orta: { near: 1, mid: 4, low: 34, range: 62, things: 80 }, yuksek: { near: 2, mid: 6, low: 56, range: 80, things: 130 } } as const;
-const BUDGET = 56_000;
+/** How many are drawn at which distance level, how far, and how many triangles tables and people may have together. */
+const LEVEL = {
+  dusuk: { near: 0, mid: 3, low: 14, far: 26, range: 46, things: 40, budget: 40_000 },
+  orta: { near: 2, mid: 7, low: 24, far: 60, range: 68, things: 80, budget: 90_000 },
+  yuksek: { near: 5, mid: 14, low: 40, far: 130, range: 92, things: 130, budget: 170_000 },
+} as const;
 const CELL = 32;
 const key = (x: number, z: number) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
 
@@ -50,15 +54,18 @@ export function createNpcs(o: {
   /** World.slots: the drivable village buses. */
   slots?: Slot[];
   fittings?: Fitting[];
+  /** The people of the streets (siviller.ts) as well as those of shops, tables and stops. */
+  streets?: boolean;
 }): Npcs {
   const group = new THREE.Group();
   group.name = 'insanlar';
   const scene: Scene = { people: [], things: [] };
   const plan = new Plan(o.data, o.collide, o.groundAt);
-  const work = arrange({ data: o.data, plan, slots: o.slots ?? [], fittings: o.fittings ?? [] }, scene);
+  const work = arrange({ data: o.data, plan, slots: o.slots ?? [], fittings: o.fittings ?? [], ...(o.streets ? { road: o.kerb ?? kerbOf(o.data) } : {}) }, scene);
   const meshes = buildMeshes();
   const goods = new Furniture(LEVEL.yuksek.things);
-  group.add(meshes.men.mesh, meshes.women.mesh, meshes.mid.mesh, meshes.low.mesh, goods.mesh);
+  const crowds = [meshes.men, meshes.women, meshes.mid, meshes.low, meshes.far];
+  group.add(...crowds.map((q) => q.mesh), goods.mesh);
 
   let level: (typeof LEVEL)[Quality] = LEVEL[o.quality];
   let ready = false;
@@ -66,6 +73,9 @@ export function createNpcs(o: {
   let filedThings = 0;
   const people = new Map<number, Live[]>();
   const byId = new Map<number, Live>();
+  /** Those on their way are nowhere at home: few enough to ask every one where he is. */
+  const walkers: Live[] = [];
+  let seconds = 0;
   const things = new Map<number, (Thing & { y: number })[]>();
   let live: Live[] = [];
   let tick = 0;
@@ -92,6 +102,10 @@ export function createNpcs(o: {
       const p = scene.people[filed]!;
       const l: Live = { p, w: { x: p.x, z: p.z, yaw: p.yaw, clip: p.clip, walk: false, away: false }, d: 0, y: NaN, yx: 1e9, yz: 1e9, ox: 0, oz: 0, head: 0, nod: 0, yaw: p.yaw, fear: 0, step: null, talk: 0, here: false, seen: -1 };
       byId.set(p.id, l);
+      if (p.walk) {
+        walkers.push(l);
+        continue;
+      }
       const k = key(p.x, p.z);
       (people.get(k) ?? people.set(k, []).get(k)!).push(l);
     }
@@ -125,16 +139,26 @@ export function createNpcs(o: {
     const list: (Thing & { y: number; d: number })[] = [];
     const [cx, cz] = [Math.floor(at.x / CELL), Math.floor(at.z / CELL)];
     const n = Math.ceil(level.range / CELL);
+    const consider = (l: Live) => {
+      if (l.d > level.range) return;
+      const due = share(l.p.curve, hour) > l.p.rank;
+      // Nobody appears or vanishes before one's eyes, unless the clock was set.
+      if (due !== l.here && (jump || l.seen < 0 || clock - l.seen > 0.6 || l.d > 45)) l.here = due;
+      if (l.here) next.push(l);
+    };
+    for (const l of walkers) {
+      whereAt(l.p, seconds, l.w);
+      l.d = Math.hypot(l.w.x - at.x, l.w.z - at.z);
+      // Gone from here and back some other time: he comes with the hour then.
+      if (l.d > level.range + 12) l.seen = -1;
+      consider(l);
+    }
     for (let i = -n; i <= n; i++)
       for (let j = -n; j <= n; j++) {
         const k = (cx + i) * 65536 + cz + j;
         for (const l of people.get(k) ?? []) {
           l.d = Math.hypot(l.p.x - at.x, l.p.z - at.z);
-          if (l.d > level.range) continue;
-          const due = share(l.p.curve, hour) > l.p.rank;
-          // Nobody appears or vanishes before one's eyes, unless the clock was set.
-          if (due !== l.here && (jump || l.seen < 0 || clock - l.seen > 0.6 || l.d > 45)) l.here = due;
-          if (l.here) next.push(l);
+          consider(l);
         }
         for (const t of things.get(k) ?? []) {
           const d = Math.hypot(t.x - at.x, t.z - at.z);
@@ -172,7 +196,12 @@ export function createNpcs(o: {
     const about = (t: { x: number; z: number }) => Math.abs(t.x - l.w.x) < 45 && Math.abs(t.z - l.w.z) < 45;
     const list: Threat[] = threats.filter((t) => about(t) && (!l.p.sit || t.vx * t.vx + t.vz * t.vz > 0.7));
     if (!l.p.sit) for (const q of players) if (Math.abs(q.x - l.w.x) < 4 && Math.abs(q.z - l.w.z) < 4) list.push({ x: q.x, z: q.z, vx: 0, vz: 0, r: 0.3 });
-    const v = l.w.walk ? 1.05 : 0;
+    if (!list.length && !l.step) {
+      l.ox = l.oz = 0;
+      l.fear -= dt;
+      return;
+    }
+    const v = l.w.walk ? (l.p.walk?.v ?? 1.05) : 0;
     l.step = sidestep(l.step, l.w.x, l.w.z, -Math.sin(l.w.yaw) * v, -Math.cos(l.w.yaw) * v, dt, list, !o.collide || Number.isNaN(l.y) ? () => false : walls(l.w.x, l.w.z, (x, z) => o.collide!(x, z, 0.24, l.y)), { kerb: ((x, z) => road(x, z, l.y)) satisfies Kerb, others: (x, z) => [...beside(x, z, l), ...(o.others?.(x, z) ?? [])], ...(l.w.walk ? { ahead: (t, out) => (whereAt(l.p, seconds + t, soon), (out.x = soon.x), (out.z = soon.z)) } : {}) });
     const s = l.step;
     l.ox = s?.x ?? 0;
@@ -203,7 +232,7 @@ export function createNpcs(o: {
     update(dt, serverTime, hour, camera, cars, players) {
       const start = performance.now();
       if (!ready) build(3);
-      const seconds = serverTime / 1000;
+      seconds = serverTime / 1000;
       clock += dt;
       camera.updateMatrixWorld();
       at.setFromMatrixPosition(camera.matrixWorld);
@@ -242,10 +271,10 @@ export function createNpcs(o: {
 
       m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       view.setFromProjectionMatrix(m);
-      for (const q of [meshes.men, meshes.women, meshes.mid, meshes.low]) q.begin();
-      let [near, mid, low] = [0, 0, 0];
+      for (const q of crowds) q.begin();
+      let [near, mid, low, far] = [0, 0, 0, 0];
       // Whatever the tables and the people close by leave of the budget goes to those further away.
-      let left = BUDGET - furniture;
+      let left = level.budget - furniture;
       for (const l of live) {
         whereAt(l.p, seconds, l.w);
         if (l.w.away) {
@@ -291,20 +320,22 @@ export function createNpcs(o: {
         let [mask, lift] = [l.p.body.mask, l.p.lift];
         if (l.fear > 0) (clip = 'elkaldir'), (lift = 0);
         else if (l.step && Math.abs(l.step.s) > 0.25) (clip = 'yuru'), (lift = 0);
-        else if (l.w.walk) clip = l.p.kind === 'cayci' ? 'tepsiYuru' : 'yuru';
+        else if (l.w.walk) clip = l.p.walk ? l.p.clip : l.p.kind === 'cayci' ? 'tepsiYuru' : 'yuru';
         else if (off > 0.3 && l.p.sit) (clip = 'dur'), (lift = 0);
         else if (talks) clip = l.p.konu === 'muavin' ? 'cagir' : (SPEAKING[clip] ?? clip);
         // What belongs to an activity is put down with it.
         if (clip !== l.p.clip) mask &= ~(512 | 8192 | 16384 | (clip === 'otAnlat' || clip === 'konus' || clip === 'yuru' || clip === 'elkaldir' || clip === 'dur' ? 128 : 0));
         const body = mask === l.p.body.mask ? l.p.body : { ...l.p.body, mask };
-        const phase = l.w.walk ? (seconds * 1.05) / stride(1.05) / 1 + l.p.phase : seconds / CLIPS[clip].sec + l.p.phase * 7;
+        const pace = l.p.walk?.v ?? 1.05;
+        const phase = l.w.walk ? (seconds * pace) / (stride(pace) * (l.p.walk ? body.h : 1)) + l.p.phase : seconds / CLIPS[clip].sec + l.p.phase * 7;
         const fine = l.p.kadin ? meshes.women : meshes.men;
         if (l.d < 9 && near < level.near) near++, (left -= fine.triangles), fine.add(x, y + lift, z, l.yaw, body, clip, phase, l.head, l.nod);
-        else if (l.d < 22 && mid < level.mid && left > meshes.mid.triangles) mid++, (left -= meshes.mid.triangles), meshes.mid.add(x, y + lift, z, l.yaw, body, clip, phase, l.head, l.nod);
-        else if (low < level.low && left > meshes.low.triangles) low++, (left -= meshes.low.triangles), meshes.low.add(x, y + lift, z, l.yaw, body, clip, phase, l.head, l.nod);
+        else if (l.d < 24 && mid < level.mid && left > meshes.mid.triangles) mid++, (left -= meshes.mid.triangles), meshes.mid.add(x, y + lift, z, l.yaw, body, clip, phase, l.head, l.nod);
+        else if (l.d < 46 && low < level.low && left > meshes.low.triangles) low++, (left -= meshes.low.triangles), meshes.low.add(x, y + lift, z, l.yaw, body, clip, phase, l.head, l.nod);
+        else if (far < level.far && left > meshes.far.triangles) far++, (left -= meshes.far.triangles), meshes.far.add(x, y + lift, z, l.yaw, body, clip, phase, l.head, l.nod);
       }
       shown = 0;
-      for (const q of [meshes.men, meshes.women, meshes.mid, meshes.low]) shown += q.end();
+      for (const q of crowds) shown += q.end();
       const took = performance.now() - start;
       if (ready) ms += (took - ms) * 0.02;
     },
@@ -320,12 +351,12 @@ export function createNpcs(o: {
       goods.mesh.castShadow = q === 'yuksek';
     },
     stats() {
-      const all = [meshes.men, meshes.women, meshes.mid, meshes.low];
+      const all = crowds;
       return { people: scene.people.length, shown, triangles: all.reduce((a, q) => a + q.mesh.count * q.triangles, 0) + furniture, calls: all.filter((q) => q.mesh.visible).length + (goods.mesh.visible ? 1 : 0), ms };
     },
     dispose() {
       gone = true;
-      for (const q of [meshes.men, meshes.women, meshes.mid, meshes.low]) q.dispose();
+      for (const q of crowds) q.dispose();
       meshes.bones.dispose();
       goods.dispose();
       group.removeFromParent();

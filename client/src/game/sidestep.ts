@@ -67,6 +67,9 @@ const ROOM = 0.6;
 const EDGE = 0.15;
 /** Seconds until he believes it. */
 const SURE = 0.12;
+/** Metres he keeps from others where he makes way, and with how much he makes do rather than be run over. */
+const ELBOW = 0.55;
+const SQUEEZE = 0.38;
 const CALM = 1.3;
 /** Making room, running, and the leap of the last moment. */
 const PACES = [2.3, 3.6, 5.2];
@@ -144,7 +147,8 @@ export function sidestep(s: Step | null, x: number, z: number, vx: number, vz: n
   s.x = s.lx + s.nx * s.o;
   s.z = s.lz + s.nz * s.o;
   // On the way home there may be something as well: then he waits until his way has got past it.
-  if (back && s.hold > -4 && blocked(x + s.x, z + s.z) && !blocked(x + ox, z + oz)) (s.s = 0), (s.x = s.lx = ox), (s.z = s.lz = oz), (s.o = 0);
+  const corner = () => !s!.road && kerb(x, z) > 0 && kerb(x + s!.x, z + s!.z) < Math.min(0.05, kerb(x + ox, z + oz));
+  if (back && s.hold > -4 && ((blocked(x + s.x, z + s.z) && !blocked(x + ox, z + oz)) || corner())) (s.s = 0), (s.x = s.lx = ox), (s.z = s.lz = oz), (s.o = 0);
   if (back) {
     s.want = s.o;
     if (Math.hypot(s.x, s.z) < 0.02 && s.warn <= 0) return null;
@@ -274,7 +278,7 @@ function choose(s: Step, x: number, z: number, vx: number, vz: number, t: Threat
   const [ax, az] = keep ? [s.nx, s.nz] : [-t.vz / v, t.vx / v];
   /** Where he can get to at a pace; his own way goes on meanwhile. */
   const reach = (pace: number) => {
-    const open: { nx: number; nz: number; d: number; end: number }[] = [];
+    const open: { nx: number; nz: number; d: number; end: number; tight: boolean }[] = [];
     for (let k = 0; k < (keep ? 1 : 16); k++) {
       const a = (k * Math.PI) / 8;
       const [nx, nz] = [ax * Math.cos(a) - az * Math.sin(a), ax * Math.sin(a) + az * Math.cos(a)];
@@ -289,8 +293,12 @@ function choose(s: Step, x: number, z: number, vx: number, vz: number, t: Threat
         }
         wayAt(d / pace, R);
         const [px, pz] = [R.x + s.x + nx * d, R.z + s.z + nz * d];
-        if (folk.some((q) => { const e = Math.hypot(q.x - px, q.z - pz); return e < 0.55 && e < Math.hypot(q.x - cx, q.z - cz); })) continue;
-        open.push({ nx, nz, d, end: last });
+        let room = Infinity;
+        for (const q of folk) {
+          const e = Math.hypot(q.x - px, q.z - pz);
+          if (e < room && e < Math.hypot(q.x - cx, q.z - cz)) room = e;
+        }
+        if (room >= SQUEEZE) open.push({ nx, nz, d, end: last, tight: room < ELBOW });
       }
     }
     return open;
@@ -298,10 +306,12 @@ function choose(s: Step, x: number, z: number, vx: number, vz: number, t: Threat
   const all = reach(PACES[2]!);
   let best: Way | null = null;
   // Whoever only has to stop needs his own pace for it.
-  for (const pace of [Math.max(CALM, w * 1.05), ...PACES]) {
+  const calm = Math.max(CALM, w * 1.05);
+  for (const [pace, tight] of [[calm, false], [PACES[0]!, false], [PACES[1]!, false], [PACES[2]!, false], [PACES[2]!, true]] as const) {
     const open = w > 0.1 && pace !== PACES[2] ? reach(pace) : all;
     let least = Infinity;
     for (const q of open) {
+      if (q.tight !== tight) continue;
       // On the carriageway the near edge draws him, and whoever is crossing goes on or waits rather than walking along in front of the car.
       let cost = q.d * (1 + 0.6 * Math.abs(q.nx * t.vx + q.nz * t.vz) / v);
       if (!beside) cost += 0.6 * Math.max(0, -q.end) + (w > 0.1 ? 0.5 * Math.abs(q.nx * vz - q.nz * vx) / w : 0);

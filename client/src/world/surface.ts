@@ -1,11 +1,12 @@
 import type { Road, WorldData } from '@shared/world';
 import { bbox, clamp, Grid, inPoly, lerp, lineAt, lineLen, polyDist, resample, segDist, smooth } from './geo';
 import { COBBLED, GREENS, inQuarter, TWO_BANDS } from './dogankent';
+import { APRONS, CARSI, inCarsi, LAWNS, lookOf, POCKETS, runOf } from './carsi';
 import { BARE_MIDDLE, EAST_BANK, inHead, lowAt, LOW_PATH, onCrossing, onQuay, onStop, QUAY_EDGE, onZigzag, WALL, WALLED_FROM } from './kibris';
 import { junctionAt, JUNCTIONS, kerbAt, measure } from './kavsak';
 import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, MEDIAN_TOWN, PLAZA_RUN, RAMP, rampAt, ROUND } from './kerbs';
 import { standLift } from './stadyum';
-import { ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
+import { ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SHELF, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
 
 /** Where the ground is. One description of terrain, kerbs, river channel and bridge decks, used by the mesh worker, by physics and by placement. */
 
@@ -47,6 +48,8 @@ export interface Shape { grid: HeightGrid; decks: Deck[]; flats: Float32Array; r
 const FLAT = 10, OWN = 1e5; // from this number on: a street of its own, not a slip road
 export interface Near { c: number; s: number; pl: number; k: number } // signed distances: carriageway, outer sidewalk edge, plaza; full height of the kerb here
 
+/** Lay-bys first, then forecourts (carsi.ts), by place. */
+const YARD = [...POCKETS.map((q) => q.p), ...APRONS], YARD_IDX = new Grid(20); YARD.forEach((p, i) => { const b = bbox(p); YARD_IDX.add(b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8, i); });
 export class Surface {
   readonly grid: HeightGrid;
   readonly channels: Channel[] = [];
@@ -156,6 +159,7 @@ export class Surface {
       const x = minX + i * CELL, z = minZ + j * CELL, j0 = AZ.o[j]!; let h = 0; for (let q = 0; q < 4; q++) h += AZ.w[j * 4 + q]! * mid[clamp(j0 + q - 1, 0, t.rows - 1) * cols + i]!;
       if (x > rim[0] && x < rim[2] && z > rim[1] && z < rim[3]) {
         const dO = -polyDist(x, z, RIM);
+        if (x > SHELF.x - 6 && x < 100 && z > SHELF.z0 - 30 && z < SHELF.z1 + 30) h = lerp(h, SHELF.y, smooth(SHELF.x - 6, SHELF.x + 4, x) * (1 - smooth(2, 9, dO)) * smooth(SHELF.z0 - 30, SHELF.z0, z) * (1 - smooth(SHELF.z1 - 20, SHELF.z1 + 30, z)));
         if (dO > 0) {
           const dI = polyDist(x, z, FLOOR); let k = dI <= 0 ? 1 : dO / (dO + dI); k = k * k * (3 - 2 * k);
           for (let e = 0; e < entries.length; e += 2) k = Math.min(k, Math.hypot(x - entries[e]!, z - entries[e + 1]!) / 38);
@@ -437,6 +441,7 @@ export class Surface {
     if (c < 0 && this.cuts.size) { const q = this.inCut(x, z); if (q > 0) (c = q), (s = Math.min(s, -q)); } // side streets end at the strip
     for (let i = 0; i < this.plazas.length; i++) { const b = this.plazaBB[i]!; if (x > b[0] - 8 && x < b[2] + 8 && z > b[1] - 8 && z < b[3] + 8) pl = Math.min(pl, polyDist(x, z, this.plazas[i]!)); }
     for (const q of ROUNDABOUTS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.R + 8) { c = d < q.r + 2 ? q.r - d : Math.min(c, d - q.R); if (d < q.r) s = Math.min(s, -1); } }
+    if (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) { for (const i of YARD_IDX.at(x, z)) { const d = polyDist(x, z, YARD[i]!); if (i < POCKETS.length) c = Math.min(c, d); else s = Math.min(s, d); } } // lay-bys are street, forecourts sidewalk
     const j = junctionAt(x, z); if (j) { const m = measure(j, x, z); c = Math.max(Math.min(c, m.out), -m.isle); s = Math.min(s, m.isle < 0 ? m.isle - 1 : m.out - j.walk); const q = 0.3 + Math.max(0, m.out), v = 1 / (q * q * q); sum += v; all += v * KERB_MAIN; } // asphalt = outline and streets, less the islands
     return { c, s, pl, k: sum > 0 ? all / sum : KERB };
   }
@@ -447,6 +452,7 @@ export class Surface {
       const o = k * 7, wide = this.walkOf(k, x, z); if (!wide) continue; const d = this.dist(k, x, z); s = Math.min(s, d - wide); if (d >= c) continue; c = d;
       const dx = q[o + 2]! - q[o]!, dz = q[o + 3]! - q[o + 1]!, l = Math.hypot(dx, dz) || 1; const r = this.data.roads[q[o + 6]!]!; main = YELLOW_KERBS.includes(r.name ?? '') && (this.zoneAt(x, z) > 0 || this.quarter(x, z)) && !(x > GREY_KERBS[0] && x < GREY_KERBS[2] && z > GREY_KERBS[1] && z < GREY_KERBS[3]); bold = r.name === 'İstiklal Caddesi'; run = this.from[k]! + clamp(((x - q[o]!) * dx + (z - q[o + 1]!) * dz) / l, 0, l);
     }
+    if (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) { for (const i of YARD_IDX.at(x, z)) { const d = polyDist(x, z, YARD[i]!); if (i < POCKETS.length) c = Math.min(c, Math.max(0, d)); else s = Math.min(s, d); } const l = this.lookAt(x, z); if (l) { main = !!l.kerb && this.along(x, z).lat > 0; bold = false; run = runOf(l.name, x, z) ?? run; } }
     if (main && x > WALLED_FROM && inHead(x, z) && (onZigzag(x, z) || this.medianH(x, z, 0.6) || (x > 640 && this.eastbound(x, z)))) main = false;
     if (main && onStop(x, z)) (main = false), (blue = true);
     for (const q of ROUNDABOUTS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r + 0.6) { main = false; blue = true; run = 1 + (Math.atan2(z - q.z, x - q.x) + Math.PI) * q.r; } }
@@ -455,12 +461,18 @@ export class Surface {
   }
   /** Shopping streets with their banded sidewalks, bollards and curled lamps. */
   coreAt(x: number, z: number) { if (this.zoneAt(x, z) !== 2) return false; if (inHead(x, z)) { const q = this.roadAt(x, z); if (q.r >= 0 && inHead(x, z, this.data.roads[q.r]!.name ?? '')) return false; } if (x > CORE.minX && x < CORE.maxX && z > CORE.minZ && z < CORE.maxZ) return true; const r = this.roadAt(x, z); return r.r >= 0 && r.c < 5 && CORE_STREETS.includes(this.data.roads[r.r]!.name ?? '') && x < 740 && z > -720; }
+  /** The written look of the street at this place (carsi.ts), if it has one. */
+  lookAt(x: number, z: number) { if (x < CARSI[0] || x > CARSI[2] || z < CARSI[1] || z > CARSI[3]) return undefined; const q = this.roadAt(x, z); return q.r < 0 || q.c > 9 ? undefined : lookOf(this.data.roads[q.r]!.name, x, z); }
+  /** On a side street of the shopping quarter? */
+  sideStreet(x: number, z: number) { const q = this.roadAt(x, z); if (q.r < 0 || q.c > 0.3) return false; let v = this.side.get(q.r); if (v === undefined) { const p = this.data.roads[q.r]!.p, m = lineAt(p, lineLen(p) / 2); this.side.set(q.r, (v = inCarsi(m[0], m[1]))); } return v; }
+  private readonly side = new Map<number, boolean>();
   private eastbound(x: number, z: number) { const r = this.data.roads[this.roadAt(x, z).r]; return !!r?.oneway && (r.p[r.p.length - 2]! - r.p[0]!) * r.oneway > 0; }
   redStrip(x: number, z: number) { return this.quarter(x, z) || RED_STRIP.some((q) => Math.hypot(q.x - x, q.z - z) < q.r); }
   /** Position on the nearest street: metres along it and to its right. */
   along(x: number, z: number) {
     let c = 1e3, run = 0, lat = 0, half = 0; const q = this.seg;
     for (const k of this.segs.at(x, z)) { const d = this.dist(k, x, z); if (d >= c) continue; c = d; const o = k * 7, dx = q[o + 2]! - q[o]!, dz = q[o + 3]! - q[o + 1]!, l = Math.hypot(dx, dz) || 1; run = this.from[k]! + ((x - q[o]!) * dx + (z - q[o + 1]!) * dz) / l; lat = (-(x - q[o]!) * dz + (z - q[o + 1]!) * dx) / l; half = q[o + 4]!; }
+    if (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) { const l = this.lookAt(x, z); if (l) run = runOf(l.name, x, z) ?? run; }
     return { run, lat, half };
   }
   /** Nearest carriageway: its road and the distance to its edge. */
@@ -477,7 +489,8 @@ export class Surface {
   medianH(x: number, z: number, tol = 0): number {
     const j = junctionAt(x, z); if (j) { const m = measure(j, x, z); if (m.isle < tol) return ISLE[j.isles[m.k]!.kerb]; }
     for (const q of ROUNDABOUTS) if (Math.hypot(x - q.x, z - q.z) < q.r + tol) return ROUND;
-    let top = 0; const q = this.strip; if (x > 1390 && x < 1712 && z < -865 && z > -1345) for (const g of GREENS) if (inPoly(x, z, g.p) || (tol > 0 && Math.abs(polyDist(x, z, g.p)) < tol)) return g.h;
+    let top = 0; const q = this.strip; if ((x > 40 && x < 85 && z > 65 && z < 240) || (x > -91 && x < -80 && z > 211 && z < 225)) for (const g of LAWNS) if (inPoly(x, z, g.p) || (tol > 0 && Math.abs(polyDist(x, z, g.p)) < tol)) return g.h;
+    if (x > 1390 && x < 1712 && z < -865 && z > -1345) for (const g of GREENS) if (inPoly(x, z, g.p) || (tol > 0 && Math.abs(polyDist(x, z, g.p)) < tol)) return g.h;
     for (const k of this.strips.at(x, z)) { const o = k * 8, ax = q[o]!, az = q[o + 1]!, dx = q[o + 2]! - ax, dz = q[o + 3]! - az, l = Math.hypot(dx, dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / l; if (t < -0.03 - tol || t > l + 0.03 + tol) continue; const u = clamp(t / l, 0, 1); if (Math.abs((x - ax) * dz - (z - az) * dx) / l > lerp(q[o + 4]!, q[o + 5]!, u) + tol) continue; top = Math.max(top, lerp(q[o + 6]!, q[o + 7]!, u)); }
     return top;
   }

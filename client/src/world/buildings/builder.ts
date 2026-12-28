@@ -19,6 +19,8 @@ export interface BuilderInit { buildings: Building[]; places: Place[]; roads: Ro
 /** Üç yapı grubu (yakın 0, orta 1, uzak 2) aynı karardan çizilir; bu sınıf işçide de testte de çalışır. */
 export class Builder {
   readonly prep: Prep[];
+  /** Kapalı duvarlar (duvar.ts), hazırlık dosyadan geldiyse. */
+  get walls(): Int16Array | null { return this.ready?.walls ?? null; }
   private readonly road = new Set<number>();
   private asked: { h: Set<number>; road: Set<[number, number]> } | null = null;
   /** `ready`: hazırlık dosyadan geldi (hazir.ts), hesaplanmaz. */
@@ -47,12 +49,14 @@ export class Builder {
   }
   /** Tek bir bozuk bina bütün hücreyi (ve yüklemeyi) durdurmaz. */
   private safe(o: Out, k: number, lod: number, sink?: Kati[]): void { try { this.one(o, k, lod, sink); } catch (e) { console.warn('bina çizilemedi', this.prep[k]?.b.id, lod, e); } }
-  near(o: Out, list: number[], lod: number): void { for (const k of list) this.safe(o, k, lod); }
-  /** Uzak düzey; dönen dizi her köşenin ait olduğu yakın hücreyi söyler (gölgelendirici orada gizler). */
-  far(o: Out, list: number[]): Uint16Array<ArrayBuffer> {
-    const S = this.i.cell, m = this.i.hm, out: number[] = [];
-    for (const k of list) { this.safe(o, k, 2); const P = this.prep[k]!, cx = Math.max(0, Math.floor((P.cx - m.minX) / S)), cz = Math.max(0, Math.floor((P.cz - m.minZ) / S)); while (out.length < o.solid.n * 2) out.push(cx, cz); }
-    return new Uint16Array(out);
+  /** Dönen satırlar bina başınadır (`Geo.arrange`). */
+  near(o: Out, list: number[], lod: number): number[] { const rows: number[] = []; for (const k of list) { const from = o.solid.ni; this.safe(o, k, lod); if (o.solid.ni > from) rows.push(...o.solid.arrange(from)); } return rows; }
+  /** Uzak düzey; satırlar yakın hücre başınadır, sonlarında hücrenin sıra ve sütunu durur: yakını çizilen hücre uzaktan çizilmez. */
+  far(o: Out, list: number[]): number[] {
+    const S = this.i.cell, m = this.i.hm, by = new Map<number, number[]>(), rows: number[] = [];
+    for (const k of list) { const P = this.prep[k]!, c = Math.max(0, Math.floor((P.cz - m.minZ) / S)) * 65536 + Math.max(0, Math.floor((P.cx - m.minX) / S)), a = by.get(c); if (a) a.push(k); else by.set(c, [k]); }
+    for (const [c, ks] of by) { const from = o.solid.ni; for (const k of ks) this.safe(o, k, 2); if (o.solid.ni > from) rows.push(...o.solid.arrange(from), c % 65536, Math.floor(c / 65536)); }
+    return rows;
   }
   colliders(): Kati[] {
     if (this.ready) return this.ready.colliders;

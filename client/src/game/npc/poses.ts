@@ -15,7 +15,7 @@ const UPPER = 0.2845;
 const FORE = 0.336;
 
 /** Puts a hand (−1 left, 1 right) at a point given in the resting body; `ex, ey, ez` is where the elbow points. */
-function hand(p: Pose, m: -1 | 1, x: number, y: number, z: number, ex = m, ey = -0.8, ez = 0.25): void {
+function hand(p: Pose, m: -1 | 1, x: number, y: number, z: number, ex: number = m, ey = -0.8, ez = 0.25): void {
   const s = va.set(m * 0.185, 1.415, 0.01);
   const d = vb.set(x, y, z).sub(s);
   const l = Math.min(UPPER + FORE - 0.004, Math.max(0.14, d.length()));
@@ -165,6 +165,18 @@ const DEFS = {
       hand(p, -1, -0.24, 1.2, -0.32);
     },
   },
+  // Hand in hand: the child on the left reaches up with its right hand, the grown-up lets the left one hang out a little.
+  elele: { n: 24, sec: 1, pose: (p, w) => (poseOf('yuru', w, p), hand(p, 1, 0.42, 1.2 + 0.015 * Math.sin(2 * w), -0.02, 0.6, -0.6, 0.6)) },
+  elDur: { n: 24, sec: 7, pose: (p, w) => (stand(p, w), turn(p, B.torso, 0, Math.sin(2 * w) * 0.2, Math.sin(w) * 0.05), turn(p, B.head, 0.12 + 0.1 * Math.sin(3 * w), Math.sin(2 * w + 1) * 0.5), hand(p, 1, 0.42, 1.2, -0.02, 0.6, -0.6, 0.6)) },
+  tutar: { n: 24, sec: 1, pose: (p, w) => (poseOf('yuru', w, p), hand(p, -1, -0.31, 0.83, -0.03, -1, -0.2, 0.6)) },
+  tutarDur: { n: 16, sec: 9, pose: (p, w) => (stand(p, w), hand(p, -1, -0.31, 0.83, -0.02, -1, -0.2, 0.6)) },
+  // Trunk upright and hips still, or the pram would swing about.
+  puset: { n: 24, sec: 1, pose: (p, w) => { poseOf('yuru', w, p); turn(p, B.hips, 0); turn(p, B.torso, -0.05); p.hip[0] = p.hip[2] = 0; p.hip[1] = -0.012; hand(p, -1, -0.17, 1.0, -0.4); hand(p, 1, 0.17, 1.0, -0.4); } },
+  pusetDur: { n: 24, sec: 6, pose: (p, w) => { stand(p, w); turn(p, B.hips, 0); p.hip[1] = -0.004; turn(p, B.head, -0.2, Math.sin(w) * 0.12); hand(p, -1, -0.17, 1.0, -0.4); hand(p, 1, 0.17, 1.0, -0.4); } },
+  telefon: { n: 32, sec: 12, pose: (p, w) => { stand(p, w); turn(p, B.torso, 0.01, Math.sin(w) * 0.22); turn(p, B.head, 0.03 + 0.03 * Math.sin(5 * w), Math.sin(w) * 0.22, 0.09); hand(p, 1, 0.115, 1.575, -0.045, 1, -0.7, 0.1); hand(p, -1, -0.22 - 0.05 * Math.max(0, Math.sin(3 * w)), 1.0 + 0.16 * Math.max(0, Math.sin(3 * w)), -0.17); } },
+  telYuru: { n: 24, sec: 1, pose: (p, w) => (poseOf('yuru', w, p), turn(p, B.head, 0.03, 0, 0.09), hand(p, 1, 0.115, 1.575, -0.045, 1, -0.7, 0.1)) },
+  // Looks at a shop window, one hand at the chin, then points at something.
+  vitrin: { n: 40, sec: 14, pose: (p, w, t) => { const k = visit(t, 0.45, 0.52, 0.66, 0.74); stand(p, w); turn(p, B.torso, -0.04, Math.sin(w) * 0.08); turn(p, B.head, -0.14, Math.sin(2 * w) * 0.28, 0.05); hand(p, -1, -0.02, 1.17, -0.19, -0.6, -0.9, 0.1); hand(p, 1, 0.05 + 0.06 * k, 1.47 - 0.17 * k, -0.15 - 0.36 * k, 0.8, -0.8, 0.1); } },
   otur: { n: 16, sec: 10, pose: (p, w) => sit(p, w) },
   otCay: {
     n: 32, sec: 14, pose: (p, w, t) => {
@@ -220,7 +232,7 @@ const DEFS = {
 export type Clip = keyof typeof DEFS;
 export const CLIPS = Object.fromEntries(Object.entries(DEFS).map(([k, d]) => [k, { start: 0, n: d.n, sec: d.sec }])) as Record<Clip, { start: number; n: number; sec: number }>;
 /** The same activity while talking to somebody. */
-export const SPEAKING: Partial<Record<Clip, Clip>> = { dur: 'konus', kollar: 'konus', arka: 'konus', bel: 'konus', yasla: 'konus', supur: 'konus', cay: 'konus', hizmet: 'konus', cagir: 'cagir', otur: 'otAnlat', otCay: 'otAnlat', otTavla: 'otAnlat', otOkey: 'otAnlat', otBaston: 'otAnlat', otGazete: 'otAnlat' };
+export const SPEAKING: Partial<Record<Clip, Clip>> = { telefon: 'konus', vitrin: 'konus', dur: 'konus', kollar: 'konus', arka: 'konus', bel: 'konus', yasla: 'konus', supur: 'konus', cay: 'konus', hizmet: 'konus', cagir: 'cagir', otur: 'otAnlat', otCay: 'otAnlat', otTavla: 'otAnlat', otOkey: 'otAnlat', otBaston: 'otAnlat', otGazete: 'otAnlat' };
 
 /** One row per moment, three texels (a 3×4 matrix) per bone, as crowdMesh.ts does it. */
 export function bake(): THREE.DataTexture {

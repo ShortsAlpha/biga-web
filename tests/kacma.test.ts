@@ -2,10 +2,10 @@ import { existsSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Approach, type Threat } from '../client/src/game/approach';
 import { sidestep, type Step } from '../client/src/game/sidestep';
-import { NEW, none, pass, plus, rides, town, townsfolk, offRoad, type Count, type Town } from './kacma';
+import { NEW, none, notAtOnce, pass, plus, rides, through, town, townsfolk, offRoad, type Count, type Town } from './kacma';
 
 const real = existsSync('client/public/world/world.json');
-const short = (c: Count) => `${c.people} kişi, yolundan çıkan ${c.left} (koşan ${c.ran}), yola inen ${c.onto}, çarpılan ${c.hit}, duvarda ${c.inWall}, başkasının içinde ${c.inOther}, en çok ${c.turns} yön değişimi, sıçrama ${c.jumps}; karşıya geçen ${c.crossing} (yolunu değiştiren ${c.crossingMoved}, çarpılan ${c.crossingHit})`;
+const short = (c: Count) => `${c.people} kişi, yolundan çıkan ${c.left} (koşan ${c.ran}), yola inen ${c.onto}, önünde kalan ${c.due}, çarpılan ${c.hit}, duvarda ${c.inWall}, başkasının içinde ${c.inOther}, en çok ${c.turns} yön değişimi, sıçrama ${c.jumps}; karşıya geçen ${c.crossing} (yolunu değiştiren ${c.crossingMoved}, çarpılan ${c.crossingHit})`;
 
 describe.skipIf(!real)('kaldırımdaki yayalar', () => {
   let T: Town;
@@ -27,16 +27,32 @@ describe.skipIf(!real)('kaldırımdaki yayalar', () => {
     expect(all.turns).toBeLessThanOrEqual(1);
   }, 240_000);
 
-  // At most so many are touched; before, when everybody ran from every car, it was 2, 9 and 17. Those who are left stand a step from the kerb where it
-  // is crossed, or where a narrow sidewalk ends.
-  it.each([[20, 8], [40, 4], [60, 4]])('kaldırıma çıkan araç, %i km/sa: yer olan yerde herkes çekilir', (kmh, most) => {
+  // Counted against those who would be knocked down if they stayed on their way, however many live in the town. When everybody still ran from every car
+  // 1.1, 1.6 and 2.4 % of them were touched. Those who are left stand a step from the kerb where it is crossed, or where a narrow sidewalk ends.
+  const FEW = 0.02;
+  it.each([20, 40, 60])('kaldırıma çıkan araç, %i km/sa: yer olan yerde herkes çekilir', (kmh) => {
     let all = none();
     for (const r of offRoad(T, kmh / 3.6)) all = plus(all, pass(T, r, townsfolk(T, r.at, 5000), NEW, false));
-    console.log(`${kmh} km/sa: ${short(all)}\n${all.bad.filter((b) => b.startsWith('çarptı')).join('\n')}`);
+    console.log(`${kmh} km/sa: ${short(all)}\n${all.bad.filter((b) => /^(çarptı|yola|duvarda)/.test(b)).join('\n')}`);
     expect(all.left).toBeGreaterThan(100);
-    expect(all.hit).toBeLessThanOrEqual(most);
+    expect(all.due).toBeGreaterThan(100);
+    expect(all.hit / all.due).toBeLessThan(FEW);
     expect(all.onto).toBe(0);
     expect(all.inWall).toBe(0);
+    expect(all.jumps).toBe(0);
+    expect(all.turns).toBeLessThanOrEqual(1);
+  }, 240_000);
+
+  it.each([20, 60])('kalabalığın içinden geçen araç, %i km/sa: kimse kimsenin yolunu kapatmaz', (kmh) => {
+    let all = none();
+    for (const r of through(T, kmh / 3.6)) all = plus(all, pass(T, r, notAtOnce(r, townsfolk(T, r.at, 5000)), NEW, false));
+    console.log(`kalabalık ${kmh} km/sa: ${short(all)}\n${all.bad.filter((b) => /^(çarptı|yola|duvarda)/.test(b)).join('\n')}`);
+    expect(all.due).toBeGreaterThan(200);
+    expect(all.hit / all.due).toBeLessThan(FEW / 2);
+    // On the way back, seconds later, one or the other has to go round a corner of the street; from every car it was a third of them.
+    expect(all.onto / all.due).toBeLessThan(0.005);
+    // Who has to stand closer to somebody than he would like, rather than be run over
+    expect(all.inOther / all.due).toBeLessThan(0.03);
     expect(all.jumps).toBe(0);
     expect(all.turns).toBeLessThanOrEqual(1);
   }, 240_000);

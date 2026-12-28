@@ -4,7 +4,7 @@ import { BONES, MAP_GLSL, crowdGeometry, lampOnPeople, painted } from '../models
 import { bake, CLIPS, type Clip } from './poses';
 
 /** The shared body plus what people of a trade wear and carry; each person shows the parts of his `mask`. */
-export const PART = { onluk: 1, etek: 2, ceket: 4, yelek: 8, bone: 16, biyik: 32, sakal: 64, bardak: 128, tepsi: 256, supurge: 512, posetR: 1024, posetL: 2048, cuval: 4096, baston: 8192, gazete: 16384, havlu: 32768, gozluk: 65536, /** No garment: the painted face of an old person. */ yasli: 131072, /** Which cloth is drawn on shirt and trousers; plain shirt and pressed trousers without. */ kazak: 262144, mont: 524288, kot: 1048576, atki: 2097152, bere: 4194304, hasir: 8388608 } as const;
+export const PART = { onluk: 1, etek: 2, ceket: 4, yelek: 8, bone: 16, biyik: 32, sakal: 64, bardak: 128, tepsi: 256, supurge: 512, posetR: 1024, posetL: 2048, cuval: 4096, baston: 8192, gazete: 16384, havlu: 32768, gozluk: 65536, /** No garment: the painted face of an old person. */ yasli: 131072, /** Which cloth is drawn on shirt and trousers; plain shirt and pressed trousers without. */ kazak: 262144, mont: 524288, kot: 1048576, atki: 2097152, bere: 4194304, hasir: 8388608, /** From here on filed beside the head wear, see `add`. */ cantaSirt: 2 ** 24, telefon: 2 ** 25, puset: 2 ** 26, baret: 2 ** 27 } as const;
 export interface Body { skin: number; top: number; bottom: number; hair: number; extra: number; style: 0 | 1 | 2 | 3 | 4; mask: number; h: number; w: number }
 
 const B = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<(typeof BONES)[number], number>;
@@ -216,7 +216,33 @@ function wear(c: Cloth, n: number, women: boolean, men: boolean): Cloth {
     // Tea glass, upright when the forearm points forwards.
     c.rod([0.262, 0.785, -0.015], [0.262, 0.785, -0.085], 0.02, FIXED, PART.bardak, B.foreR, 0xa63a14, 0.027, 6).rod([0.262, 0.785, -0.012], [0.262, 0.785, -0.02], 0.045, FIXED, PART.bardak, B.foreR, 0xf1efe8, 0.045, 7);
   }
+  {
+    // Rucksack with its two straps, telephone in the right hand, hard hat, pram.
+    const t2 = on(B.torso);
+    c.tube([[1.0, 0.115, 0.05, t2, 0, 0.17], [1.03, 0.14, 0.082, t2, 0, 0.175], [1.3, 0.135, 0.08, t2, 0, 0.172], [1.41, 0.095, 0.05, t2, 0, 0.15]], n > 10 ? 10 : 7, EXTRA, PART.cantaSirt);
+    c.box([0, 1.12, 0.262], [0.17, 0.14, 0.035], EXTRA, PART.cantaSirt, B.torso);
+    for (const m of [-1, 1]) c.box([m * 0.1, 1.3, -0.118], [0.032, 0.26, 0.014], FIXED, PART.cantaSirt, B.torso, 0x2b2d31, new THREE.Euler(-0.16, 0, m * 0.07));
+    c.box([0.272, 0.775, -0.03], [0.014, 0.075, 0.145], FIXED, PART.telefon, B.foreR, 0x16181c);
+    const head = on(B.head);
+    c.tube([[1.7, 0.118, 0.145, head, 0, -0.006], [1.708, 0.118, 0.145, head, 0, -0.006], [1.71, 0.1, 0.12, head], [1.77, 0.09, 0.108, head], [1.812, 0.045, 0.055, head]], n, FIXED, PART.baret, { colour: 0xe8b21e });
+    pram(c, n > 10 ? 8 : 6);
+  }
   return c;
+}
+/** Pushed at arm's length; it hangs on the hips, which keep still while somebody pushes. */
+function pram(c: Cloth, n: number): void {
+  const h = on(B.hips);
+  c.tube([[0.5, 0.15, 0.24, h, 0, -0.82], [0.56, 0.2, 0.33, h, 0, -0.82], [0.78, 0.215, 0.36, h, 0, -0.82], [0.79, 0.19, 0.33, h, 0, -0.82]], n, EXTRA, PART.puset);
+  // Hood over the head end, towards whoever pushes.
+  c.tube([[0.78, 0.216, 0.2, h, 0, -0.65], [0.93, 0.205, 0.19, h, 0, -0.65], [1.03, 0.12, 0.11, h, 0, -0.63]], n, EXTRA, PART.puset);
+  c.box([0, 0.8, -0.98], [0.3, 0.05, 0.34], FIXED, PART.puset, B.hips, 0xe9e4d8);
+  for (const m of [-1, 1]) {
+    c.rod([m * 0.2, 0.62, -0.56], [m * 0.2, 1.0, -0.4], 0.011, FIXED, PART.puset, B.hips, 0x3a3d40, 0.011, 4);
+    c.rod([m * 0.19, 0.55, -0.6], [m * 0.19, 0.13, -1.06], 0.011, FIXED, PART.puset, B.hips, 0x3a3d40, 0.011, 4);
+    c.rod([m * 0.19, 0.55, -1.02], [m * 0.19, 0.13, -0.56], 0.011, FIXED, PART.puset, B.hips, 0x3a3d40, 0.011, 4);
+    for (const z of [-1.06, -0.56]) c.rod([m * 0.185, 0.115, z], [m * 0.225, 0.115, z], 0.11, FIXED, PART.puset, B.hips, 0x24262a, 0.11, n);
+  }
+  c.rod([-0.2, 1.0, -0.4], [0.2, 1.0, -0.4], 0.013, FIXED, PART.puset, B.hips, 0x24262a, 0.013, 4);
 }
 /** A person at a distance: about 500 triangles with everything he might wear. */
 function small(): Cloth {
@@ -247,6 +273,35 @@ function small(): Cloth {
   c.rod([0.06, 1.34, -0.24], [0.31, 0.12, -0.9], 0.016, FIXED, PART.supurge, B.torso, 0xb98a4e, 0.08, 3);
   c.box([0.275, 0.52, 0], [0.12, 0.3, 0.28], FIXED, PART.posetR, B.foreR, 0xe7e4dc).box([-0.275, 0.52, 0], [0.12, 0.3, 0.28], FIXED, PART.posetL, B.foreL, 0x3f6f9e);
   c.box([-0.42, 0.24, 0], [0.32, 0.48, 0.3], FIXED, PART.cuval, B.footL, 0xcdbd97).box([0, 1.3, -0.345], [0.47, 0.36, 0.01], FIXED, PART.gazete, B.torso, 0xd9d6cc);
+  c.box([0, 1.2, 0.18], [0.27, 0.38, 0.16], EXTRA, PART.cantaSirt, B.torso);
+  c.tube([[1.7, 0.115, 0.14, d], [1.72, 0.095, 0.115, d], [1.81, 0.04, 0.05, d]], 5, FIXED, PART.baret, { colour: 0xe8b21e, caps: false });
+  cot(c);
+  return c;
+}
+function cot(c: Cloth): void {
+  c.box([0, 0.66, -0.82], [0.4, 0.26, 0.68], EXTRA, PART.puset, B.hips).box([0, 0.9, -0.64], [0.4, 0.24, 0.3], EXTRA, PART.puset, B.hips).box([0, 0.28, -0.82], [0.4, 0.34, 0.5], FIXED, PART.puset, B.hips, 0x2b2d31);
+}
+/** Far down the street: about 200 triangles, what one still recognises there. */
+function tiny(): Cloth {
+  const c = new Cloth();
+  const [h, t, d] = [on(B.hips), on(B.torso), on(B.head)];
+  c.tube([[0.9, 0.17, 0.115, h], [1.36, 0.185, 0.122, t], [1.48, 0.06, 0.06, t]], 5, TOP, 0, { caps: false });
+  for (const m of [-1, 1]) {
+    const [l, s, f, a, e] = m < 0 ? [B.legL, B.shinL, B.footL, B.armL, B.foreL] : [B.legR, B.shinR, B.footR, B.armR, B.foreR];
+    c.tube([[0.95, 0.088, 0.1, [B.hips, l, 0.4], m * 0.086], [0.5, 0.062, 0.068, [l, s, 0.5], m * 0.093], [0.06, 0.054, 0.062, on(s), m * 0.095]], 3, BOTTOM, 0, { caps: false });
+    c.box([m * 0.098, 0.04, -0.04], [0.085, 0.08, 0.24], 3, 0, f);
+    c.tube([[1.43, 0.046, 0.055, [B.torso, a, 0.6], m * 0.17, 0.01], [1.135, 0.044, 0.048, [a, e, 0.5], m * 0.234, 0.015], [0.86, 0.034, 0.037, on(e), m * 0.256, 0]], 3, TOP, 0, { caps: false });
+  }
+  c.tube([[1.46, 0.05, 0.054, t], [1.6, 0.068, 0.086, d], [1.76, 0.045, 0.055, d]], 5, SKIN, 0, { caps: false });
+  const hair = (style: number, r: Ring[]) => c.tube([...r, [r.at(-1)![0] + 0.004, 1e-4, 1e-4, d]], 4, HAIR, 0, { style, caps: false });
+  hair(0, [[1.62, 0.072, 0.062, d, 0, 0.05], [1.72, 0.09, 0.104, d, 0, 0.012], [1.785, 0.045, 0.055, d]]);
+  hair(1, [[1.4, 0.082, 0.036, t, 0, 0.1], [1.7, 0.094, 0.1, d, 0, 0.018], [1.79, 0.045, 0.055, d]]);
+  for (const style of [2, 4]) hair(style, [[1.39, 0.16, 0.118, t], [1.52, 0.082, 0.08, d, 0, 0.008], [1.7, 0.092, 0.09, d, 0, 0.024], [1.785, 0.042, 0.05, d]]);
+  hair(3, [[1.7, 0.1, 0.135, d, 0, -0.02], [1.78, 0.07, 0.09, d]]);
+  c.tube([[0.5, 0.215, 0.185, h], [1.06, 0.17, 0.121, [B.hips, B.torso, 0.5]]], 5, EXTRA, PART.etek, { caps: false, fit: 0.008, w: skirt });
+  c.box([0, 1.2, 0.18], [0.27, 0.38, 0.16], EXTRA, PART.cantaSirt, B.torso);
+  c.box([0.275, 0.52, 0], [0.12, 0.3, 0.28], FIXED, PART.posetR, B.foreR, 0xe7e4dc);
+  cot(c);
   return c;
 }
 
@@ -264,15 +319,27 @@ mat4 npcPose() {
   float r0 = iAnim.x + i, r1 = iAnim.x + mod(i + 1.0, iAnim.y);
   return (boneAt(aBone.x, r0) * (1.0 - t) + boneAt(aBone.x, r1) * t) * (1.0 - aBone.z) + (boneAt(aBone.y, r0) * (1.0 - t) + boneAt(aBone.y, r1) * t) * aBone.z;
 }
+// Children have larger heads for their size; grown-up people are 1.
+float npcSmall() {
+#ifdef USE_INSTANCING
+  return max(0.0, 0.86 - length(instanceMatrix[1].xyz)) * 0.75;
+#else
+  return 0.0;
+#endif
+}
 // The head looks at somebody: turned about the neck before the pose is applied.
 mat3 npcLook() {
   float w = (abs(aBone.x - ${B.head}.0) < 0.5 ? 1.0 - aBone.z : 0.0) + (abs(aBone.y - ${B.head}.0) < 0.5 ? aBone.z : 0.0);
   float a = iMore.z * w, p = iMore.w * w, c = cos(a), s = sin(a), d = cos(p), e = sin(p);
-  return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c) * mat3(1.0, 0.0, 0.0, 0.0, d, e, 0.0, -e, d);
+  return (1.0 + w * npcSmall()) * mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c) * mat3(1.0, 0.0, 0.0, 0.0, d, e, 0.0, -e, d);
 }
+// Head wear in the low three bits, the parts for which the mask has no room above them.
+float npcStyle() { return mod(floor(iAnim.w + 0.5), 8.0); }
 bool npcHidden() {
-  if (aSlot.y > -0.5 && abs(aSlot.y - iAnim.w) > 0.5) return true;
-  return aSlot.z > 0.5 && ((int(iMore.y + 0.5) >> int(aSlot.z - 0.5)) & 1) == 0;
+  if (aSlot.y > -0.5 && abs(aSlot.y - npcStyle()) > 0.5) return true;
+  if (aSlot.z < 0.5) return false;
+  int part = int(aSlot.z - 0.5);
+  return ((part < 24 ? int(iMore.y + 0.5) >> part : int(iAnim.w + 0.5) >> (part - 21)) & 1) == 0;
 }`;
 const NECK = 'vec3(0.0, 1.49, 0.005)';
 
@@ -302,7 +369,7 @@ export class NpcMesh {
       // The face of a man, a woman or somebody old: neighbours in the picture.
       s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
         if (aSlot.x < 0.5 && uv.y > ${(1024 / HIGH).toFixed(6)}) {
-          float face = ((int(iMore.y + 0.5) >> 17) & 1) == 1 ? ${FACE.yasli}.0 : (iAnim.w > 0.5 && iAnim.w < 2.5) || iAnim.w > 3.5 ? ${FACE.kadin}.0 : ${FACE.erkek}.0;
+          float face = ((int(iMore.y + 0.5) >> 17) & 1) == 1 ? ${FACE.yasli}.0 : (npcStyle() > 0.5 && npcStyle() < 2.5) || npcStyle() > 3.5 ? ${FACE.kadin}.0 : ${FACE.erkek}.0;
           vMapUv.x += (face - (uWoman > 0.5 ? ${FACE.kadin}.0 : ${FACE.erkek}.0)) * ${(STEP.face / WIDE).toFixed(6)};
           vNormalMapUv = vMapUv;
         }
@@ -346,9 +413,9 @@ export class NpcMesh {
     const w = b.h * b.w;
     this.m.set(c * w, 0, s * w, x, 0, b.h, 0, y, -s * w, 0, c * w, z, 0, 0, 0, 1).toArray(this.mesh.instanceMatrix.array, i * 16);
     const k = CLIPS[clip];
-    this.attr.iAnim.setXYZW(i, k.start, k.n, phase - Math.floor(phase), b.style);
+    this.attr.iAnim.setXYZW(i, k.start, k.n, phase - Math.floor(phase), b.style + (b.mask >>> 24) * 8);
     this.attr.iCol.setXYZW(i, b.skin, b.top, b.bottom, b.hair);
-    this.attr.iMore.setXYZW(i, b.extra, b.mask, head, nod);
+    this.attr.iMore.setXYZW(i, b.extra, b.mask & 0xffffff, head, nod);
   }
   end(): number {
     this.mesh.count = this.n;
@@ -370,13 +437,14 @@ export class NpcMesh {
 }
 
 /** Close by men and women apart, so that nobody carries the other's hair; then a middle and a small figure. */
-export function buildMeshes(): { men: NpcMesh; women: NpcMesh; mid: NpcMesh; low: NpcMesh; bones: THREE.DataTexture } {
+export function buildMeshes(): { men: NpcMesh; women: NpcMesh; mid: NpcMesh; low: NpcMesh; far: NpcMesh; bones: THREE.DataTexture } {
   const bones = bake();
   return {
     bones,
     men: new NpcMesh(6, wear(new Cloth().take(crowdGeometry(true), [0, 3]), 14, false, true).done(), bones),
-    women: new NpcMesh(4, wear(new Cloth().take(crowdGeometry(true, true), [1, 2, 4]), 14, true, false).done(), bones, true),
-    mid: new NpcMesh(12, wear(new Cloth().take(crowdGeometry(false), [0, 1, 2, 3, 4]), 8, true, true).done(), bones),
-    low: new NpcMesh(70, small().done(), bones),
+    women: new NpcMesh(6, wear(new Cloth().take(crowdGeometry(true, true), [1, 2, 4]), 14, true, false).done(), bones, true),
+    mid: new NpcMesh(16, wear(new Cloth().take(crowdGeometry(false), [0, 1, 2, 3, 4]), 8, true, true).done(), bones),
+    low: new NpcMesh(60, small().done(), bones),
+    far: new NpcMesh(140, tiny().done(), bones),
   };
 }

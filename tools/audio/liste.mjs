@@ -5,7 +5,7 @@
  *   first  loaded before the game starts                 cut   longest length of a single sound, s
  *   hp     low cut, Hz           even  level out a loop that should be constant
  *   from   uses a take of another sound (its number is in secim.json) and costs nothing
- *   part   several short sounds in one recording: how many to cut out of it
+ *   part   several short sounds in one recording: how many to cut out of it (animals: between silences; `onset`: at every new blow, like steps)
  */
 /** Recordings that sit almost entirely below 250 Hz. */
 const BOOMY = new Set(['eski-ralanti', 'motor-ralanti', 'motor-orta']);
@@ -85,6 +85,28 @@ export const SOUNDS = [
   one('guvercin', 'olay', 2, 'Pigeons suddenly taking off, wings flapping', {}),
   one('uzak-korna', 'olay', 1.5, 'Car horn honking twice briefly, far away in a town street, echo', {}),
   one('can', 'olay', 3, 'Sheep bells clinking softly from a grazing flock in the distance', {}),
+
+  // Animals (client/src/game/hayvan/): fetched only when one of them is near. Several takes of a call are cut out of one recording.
+  one('kedi-miyav', 'hayvan', 8, 'Six separate short meows of one adult street cat, each different, clear silence between them, close, dry, outdoors, no other sounds', { part: 6, cut: 1.1, lufs: -21, hp: 150 }),
+  one('kedi-mirnav', 'hayvan', 6, 'Four separate soft high-pitched begging meows of a small young cat, clear silence between them, close, dry, no other sounds', { part: 4, cut: 1.0, lufs: -22, hp: 180 }),
+  loop('kedi-mir', 'hayvan', 6, 'A content cat purring steadily, very close, soft rumble with breathing rhythm, no other sounds, seamless loop', { keep: 5, lufs: -26 }),
+  ...['a calm adult tomcat asking for food', 'a curious female cat greeting somebody', 'a sleepy cat that is being stroked, very short and soft', 'a cat complaining, drawn out'].map((who, i) => one(`kedi-miyav-${i + 4}`, 'hayvan', 1.4, `One single meow of ${who}, close, dry, outdoors, no other sounds`, { cut: 1.3, lufs: -21, hp: 150 })),
+  one('kedi-kavga', 'hayvan', 4, 'Two cats hissing and yowling at each other in the distance at night, outdoors', { lufs: -22 }),
+  one('kopek-hav', 'hayvan', 7, 'Five separate single deep barks of one large calm dog, clear silence between them, close, dry, outdoors, no other sounds', { part: 5, cut: 0.6, lufs: -19, hp: 90 }),
+  one('kopek-uzak', 'hayvan', 6, 'Large dog barking far away across a quiet town at night, irregular, slight echo', { lufs: -22 }),
+  one('kopek-uluma', 'hayvan', 6, 'One long lonely dog howl far away at night, slight echo, then silence', { lufs: -22 }),
+  loop('kopek-soluk', 'hayvan', 5, 'Large friendly dog panting calmly, close, dry, steady rhythm, no other sounds, seamless loop', { keep: 4, lufs: -27 }),
+  one('kopek-mir', 'hayvan', 2, 'Large friendly dog giving one short soft happy whine through the nose, close, dry', { lufs: -23 }),
+  one('guvercin-gu', 'hayvan', 8, 'Town pigeon cooing, three separate phrases of rolling coo with clear silence between them, close, dry, no other sounds', { part: 3, cut: 2.4, lufs: -24 }),
+  one('guvercin-suru', 'hayvan', 4, 'Large flock of pigeons suddenly taking off from a town square, many flapping wings, fading into the distance, no voices', { lufs: -19 }),
+  one('kanat', 'hayvan', 4, 'Four separate short wing flutters of a single pigeon taking off, clear silence between them, close, dry', { part: 4, cut: 0.9, lufs: -23, onset: true }),
+  one('marti', 'hayvan', 9, 'Seagull calls, five separate calls of one gull flying overhead, clear silence between them, outdoors, no waves, no other sounds', { part: 5, cut: 1.7, lufs: -21, hp: 200 }),
+  loop('serce', 'hayvan', 9, 'Small group of house sparrows chirping in a bush, close, lively, no other birds, no other sounds, seamless loop', { keep: 8, lufs: -26 }),
+  one('karga', 'hayvan', 7, 'Hooded crow cawing, five separate caws with clear silence between them, outdoors, no other sounds', { part: 5, cut: 0.9, lufs: -21, hp: 200 }),
+  loop('tavuk', 'hayvan', 10, 'A few hens clucking softly and scratching in a yard, calm, close, no rooster, no other sounds, seamless loop', { keep: 9, lufs: -25 }),
+  one('horoz-yakin', 'hayvan', 3.5, 'Rooster crowing once, loud, close, outdoors in a village yard, no other sounds', { lufs: -19 }),
+  one('esek', 'hayvan', 5, 'Donkey braying, one full bray, outdoors in a village, medium distance', { lufs: -19 }),
+  place('carsi-ugultu', 'Pedestrian shopping street of a small Turkish town on a busy Saturday, warm murmur of many people chatting and strolling, a child laughing far away, shop doors, no intelligible words, no vehicles', { lufs: -27 }),
 
   one('ui-katildi', 'arayuz', 1, 'Soft friendly two-note rising marimba notification, clean interface sound', { lufs: -22 }),
   one('ui-ayrildi', 'arayuz', 1, 'Soft two-note falling marimba notification, clean interface sound', { lufs: -22 }),

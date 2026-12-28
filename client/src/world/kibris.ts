@@ -1,3 +1,4 @@
+import { STONE_CROSSINGS } from './isiklar';
 import { inPoly } from './geo';
 
 /**
@@ -16,6 +17,7 @@ export const CROSSINGS: number[][] = [
   [225.2, 60.4, 230.2, 60.5, 229.4, 84.0, 224.0, 83.9],
   [418.9, 27.4, 423.1, 25.1, 434.6, 46.7, 429.8, 49.4],
   [559.0, -74.5, 562.9, -78.0, 579.4, -59.1, 575.4, -55.7],
+  ...STONE_CROSSINGS,
 ];
 export const onCrossing = (x: number, z: number) => CROSSINGS.some((p) => inPoly(x, z, p));
 /** New striped sidewalk along the shops, from the mosque on: white bars every 1.62 m between dark and brick blocks (measured on the satellite picture: too narrow for parking bays, and the cars stand beside it), and a yellow guiding strip that zigzags beside the kerb, which is not painted. In two parts, the mouth of 309. Sokak between them. */
@@ -61,18 +63,20 @@ export const onQuay = (x: number, z: number) => x > 78.5 && x < 86.3 && z > 37.5
 /** Cars stand slanting before that wall. */
 export const QUAY_CARS: number[] = [41.5, 76.5, 79.4, 85.2, 88.1, 91, 96.8, 99.7, 105.5, 108.4, 111.3, 117.1, 120];
 /** The lattice railing goes on round the corner towards İnönü Caddesi, from the end of the inner railing. */
-export const CORNER: number[] = [76.9, 50.9, 75.7, 49, 75.25, 46.8, 75.2, 44.6, 75.2, 42.4];
+export const CORNER: number[] = [80, 51, 78.7, 49.6, 78, 48];
 /** Before the mosque: tall palms behind the sidewalk (x, z, height, radius of the crown) and the big dark conifer by the taxi stand. */
 export const MOSQUE_PALMS: [number, number, number, number][] = [[407.5, 66.2, 8.4, 2.5], [412.3, 63.6, 9.6, 2.7], [417.9, 60.8, 8.0, 2.4], [427.9, 56.2, 7.4, 2.3]];
 export const MOSQUE_CEDAR = [401.4, 71.6];
 /** The two whitewashed conifers at the west corner of the bridge, their trunks bare far above the kiosk. */
-export const CORNER_CEDARS: [number, number, number, number][] = [[76.5, 45.2, 12.5, 4.4], [76.1, 37.8, 14, 4.8]];
+export const CORNER_CEDARS: [number, number, number, number][] = [[79.8, 45, 12.5, 4.4], [80, 34.9, 14, 4.8]];
 /** The town's white kiosk behind that railing: middle, half width of its front (which looks west) and half length. */
-export const KIOSK = { x: 78.7, z: 41.5, w: 1.2, l: 1.9 };
+export const KIOSK = { x: 80.2, z: 39.6, w: 1.35, l: 1.1 };
 /** East of the river the bank lies low beside the bridge, so that the last three arches stand clear on it: metres along the deck, and how far the ground is under the road there. Up to `flat` metres beside the bridge, then it rises with `slope`. */
 export const EAST_BANK = { at: [[30, 4.8], [52, 4.6], [61, 3.9], [70, 2.9], [79, 1.7]] as const, flat: 9, slope: 0.055 };
 /** Stop of the Biga Birlik buses before their office: free kerb, painted blue and white, grey and dark red tiles. */
 export const STOP: number[] = [281.1, 62.9, 287.7, 62.7, 294.3, 62.0, 301.3, 61.3, 300.9, 57.6, 294.0, 58.3, 287.5, 59.0, 281.1, 59.2];
 export const onStop = (x: number, z: number, m = 0) => x > 282 - m && x < 304 + m && z > 56 - m && z < 66 + m;
 /** Öndeki otobüsün (burnu batıda) önünde de on beş metre kadar kaldırım kenarı boş: geri gitmeden yola çıksın. */
-export const beforeStop = (x: number, z: number) => x > 266 && x < 282 && z > 56 && z < 66;
+/** The same at two more stops (minibuses pull in to the kerb there), and one place where a parked car would stand in the way. */
+const STOP_GAPS = [[318, 81, 12], [408, 34, 12], [690.4, -190.5, 2]] as const;
+export const beforeStop = (x: number, z: number) => (x > 266 && x < 282 && z > 56 && z < 66) || STOP_GAPS.some(([a, b, r]) => Math.hypot(a - x, b - z) < r);

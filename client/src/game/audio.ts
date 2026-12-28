@@ -27,6 +27,7 @@ export class Sound {
   private level = 0.7;
   private parts: Mix = { vehicle: 1, ambience: 1, people: 1, ui: 1 };
   private quiet = 0;
+  private tame = true;
   private clock: (() => number) | null = null;
 
   /** Browsers allow sound only after a click or key. */
@@ -43,6 +44,7 @@ export class Sound {
     stage.volume(this.level);
     stage.mix(this.parts);
     if (this.clock) stage.speech.clock = this.clock;
+    stage.wild = !this.tame;
     if (this.world) stage.town(this.world.data, this.world.slots);
     // Without recordings the game stays playable, only silent.
     stage.bank.load().then(() => stage.bank.rest()).catch((e: unknown) => console.warn('Sesler yüklenemedi', e));
@@ -74,6 +76,15 @@ export class Sound {
   /** docs/sesler.md: the game reports what happened, here it is decided whether somebody comments on it. */
   say(konu: Konu, at: { x: number; y: number; z: number }, kim?: Kim, seed?: number): { text: string; sure: number } | null {
     return this.live?.say(konu, at, kim, seed) ?? null;
+  }
+  /** Voice of an animal at its place. */
+  animal(c: Parameters<Stage['animal']>[0]): void {
+    this.live?.animal(c);
+  }
+  /** Animals are about; see Stage.wild. */
+  set wild(on: boolean) {
+    this.tame = !on;
+    if (this.stage) this.stage.wild = on;
   }
   /** `at` for the feet of somebody else, or for the ground under the own ones. */
   step(run: boolean, at?: Point): void {

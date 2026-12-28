@@ -1,0 +1,8 @@
+{
+  "sokak": "Atatürk Caddesi", "yan": "İstiklal köşeleri", "yon": 15,
+  "kaynak": "Google Street View, Ağustos 2024 (data/ref/carsi-sokaklar/sv/); gezgin K, 2026-12-27",
+  "binalar": [
+    {"bina":"w1323975365","yon":15,"kat":3,"zemin_h":3.8,"kat_h":2.8,"kaplama":"siding","renk":"#4c5257","katlar":["S P S","S P S"],"pencere":{"dograma":"beyaz","sove":"#8c4f35"},"desen":[{"tip":"alan","renk":"#9c6a48","yer":[0.36,0.64],"kat":[1,1],"kaplama":"ahsap"}],"sacak":{"tip":"parapet","renk":"#4c5257"},"dukkanlar":[{"ad":"Lider Ayakkabı","tur":"ayakkabi","tabela":{"tip":"bant","yazi":"LİDER","zemin":"#3f464a","harf":"#b98d74","h":1.4,"bicim":"serif"},"vitrin":"cam","onu":["ayakkabi*8","koli*6"]}],"not":"Batısında bitişik 5 katlı sıvasız-gri bina, zemininde ikinci Garançer Kundura (üç küçük pembe-beyaz tabela)."},
+    {"bina":"w1323975427","yon":195,"kat":5,"zemin_h":3.6,"kat_h":2.8,"kaplama":"siva","renk":"#dedad4","katlar":["P G","P G","P G","P G"],"pencere":{"dograma":"beyaz"},"sacak":{"tip":"genis","renk":"beyaz","d":0.6},"cikma":0.9,"canak":0,"dukkanlar":[{"pay":2,"ad":"Bade'm Büfe","tur":"bufe","tabela":{"tip":"kutu","yazi":"BADE'M BÜFE","zemin":"#1f3f8f","harf":"beyaz","h":0.8},"vitrin":"acik","onu":["dolap*2"]},{"pay":3,"ad":"Garançer Kundura","tur":"ayakkabi","tente":{"renk":"#b8a997","d":1,"tip":"egik"},"vitrin":"cam","dograma":"gri","onu":["ayakkabi*6","koli*4"]}],"ust_tabela":[{"yazi":"SİGORTA HANE","kat":1,"yer":[0.65,1],"dy":-0.4,"h":1,"zemin":"beyaz","harf":"#d9533f"}],"klima":[[2,0.5],[1,0.4]],"not":"Duvara takılı iki çanak anten (1. ve 2. kat). Batısı bu turda yakından gezilmedi."}
+  ]
+}

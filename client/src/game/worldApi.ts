@@ -38,6 +38,10 @@ export interface World {
   rooms?: Interiors | null;
   /** Inside a building one can walk into; the camera comes closer there. */
   indoors?(x: number, z: number, y: number): boolean;
+  /** What animals sit on and under: cars parked for good, trees, garden walls and coops. */
+  stand?: { cars: { hatch?: Float32Array; suv?: Float32Array }; trees: readonly { x: number; y: number; z: number; h: number; r: number }[]; yards?: { tur: string[]; esya: string[]; duvar: number[]; nesne: number[] } | undefined };
+  /** Running water; by the server's clock everybody sees the same leaf at the same place. */
+  stream?: { clock: () => number };
   /** Street furniture people sit on or stand at. */
   fittings?: Fitting[];
 }

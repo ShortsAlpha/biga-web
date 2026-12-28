@@ -3,7 +3,7 @@ import { Border, heart, playArea } from '../client/src/game/border';
 import { Flow, Street, type Blocker, type Mover } from '../client/src/game/flow';
 import { Lamps, type LampHeads } from '../client/src/game/lamps';
 import { buildPeople, strollerAt } from '../client/src/game/people';
-import { CYCLE, goWait, light, signalsOf, walkLight, type Junction } from '../client/src/game/signals';
+import { CYCLE, countdown, goWait, light, signalsOf, walkLight, type Junction } from '../client/src/game/signals';
 import { SPECS } from '../client/src/game/specs';
 import { PERIOD, kerb, place, type Loop, type Spot } from '../client/src/game/traffic';
 import { HASTANE, measure } from '../client/src/world/kavsak';
@@ -33,7 +33,7 @@ describe.skipIf(!real)('traffic lights', () => {
   it('never give way to both streets, and come round once a minute', () => {
     expect(junctions.map((j) => j.id)).toContain('hastane');
     // The one by the mall is a roundabout without lights in reality (docs/gezi/kibris-bas.md).
-    expect(junctions.length).toBeGreaterThanOrEqual(7);
+    expect(junctions.length).toBeGreaterThanOrEqual(8);
     expect(PERIOD % CYCLE).toBe(0);
     for (const j of junctions) {
       const seen = { yesil: 0, sari: 0, kirmizi: 0, hazir: 0 };
@@ -47,6 +47,29 @@ describe.skipIf(!real)('traffic lights', () => {
       expect(seen.sari).toBeCloseTo(30, -1);
       expect(seen.yesil / 10).toBeGreaterThanOrEqual(24);
     }
+  });
+
+  it('count down to the moment they change, and let people over İstiklal and Kasaplar while all cars stand', () => {
+    const j = junctions.find((q) => q.id === 'kasaplar')!;
+    expect(j.count).toBe(true);
+    // İstiklal comes from the north only, Kasaplar from the river.
+    expect(j.lines.filter((l) => l.group === 0)).toHaveLength(1);
+    expect(j.lines.find((l) => l.group === 0)!.dz).toBeGreaterThan(0.7);
+    expect(j.lines.some((l) => l.group === 1 && l.dx < -0.5)).toBe(true);
+    let both = 0;
+    for (const q of junctions)
+      for (const g of [0, 1] as const)
+        for (let t = 4000.05; t < 4000 + CYCLE; t += 0.5) {
+          const { cars, people } = countdown(q, g, t);
+          const go = (s: number) => light(q, g, s) === 'yesil';
+          expect(go(t + cars - 0.01)).toBe(go(t));
+          expect(go(t + cars + 0.01)).toBe(!go(t));
+          expect(walkLight(q, g, t + people - 0.01)).toBe(walkLight(q, g, t));
+          expect(walkLight(q, g, t + people + 0.01)).toBe(!walkLight(q, g, t));
+          if (q === j && walkLight(j, 0, t)) both += Number(walkLight(j, 1, t) && goWait(j, 0, t) > 5 && goWait(j, 1, t) > 5);
+        }
+    // Eight seconds of every minute for everybody on foot.
+    expect(both).toBe(2 * 16);
   });
 
   it('switch the lamps alike on two screens', () => {
@@ -150,8 +173,9 @@ describe.skipIf(!real)('traffic lights', () => {
     expect(Math.max(...queue.values())).toBeGreaterThanOrEqual(3);
   });
 
-  it('are obeyed by cars that a player has held up as well, on every screen the same', () => {
-    // Somebody stands on the lane before the hospital's line for more than a minute, then walks away; another one looks on.
+  it.each([['hastane', 40], ['kasaplar', 20], ['ugurmumcu', 15]] as const)('are obeyed by cars that a player has held up as well, on every screen the same: %s', (id, some) => {
+    const big = junctions.find((j) => j.id === id)!;
+    // Somebody stands on the lane before the line for more than a minute, then walks away; another one looks on.
     const near = all.filter((l) => l.x.some((x, i) => Math.hypot(x - big.x, l.z[i]! - big.z) < 60));
     // In the lane that most cars use at that time, whatever today's map and rounds are.
     const p = spot();
@@ -197,10 +221,10 @@ describe.skipIf(!real)('traffic lights', () => {
       last = now;
     }
     const still = screens[0]!.filter((c) => c.flow.lag > 1 && Math.hypot(c.spot.x - big.x, c.spot.z - big.z) < 80).length;
-    console.log(`geçen ${over}, kırmızıda ${red}; en çok ${late.toFixed(0)} sn gecikme, sonunda ${still} gecikmeli; en dar ${least.toFixed(2)} m; iki ekran en çok ${apart.toFixed(1)} m, 1 m üstü %${((wide / frames) * 100).toFixed(2)}; en hızlı ${top.toFixed(0)} km/sa`);
+    console.log(`${id}: geçen ${over}, kırmızıda ${red}; en çok ${late.toFixed(0)} sn gecikme, sonunda ${still} gecikmeli; en dar ${least.toFixed(2)} m; iki ekran en çok ${apart.toFixed(1)} m, 1 m üstü %${((wide / frames) * 100).toFixed(2)}; en hızlı ${top.toFixed(0)} km/sa`);
     expect(late).toBeGreaterThan(15);
     expect(red).toBe(0);
-    expect(over).toBeGreaterThan(40);
+    expect(over).toBeGreaterThan(some);
     expect(least).toBeGreaterThan(-0.3);
     expect(wide / frames).toBeLessThan(0.01);
     expect(top).toBeLessThan(90);
@@ -230,12 +254,13 @@ describe.skipIf(!real)('traffic lights', () => {
     expect(wrong).toBe(0);
     expect(rest).toBe(0);
     expect(walking).toBeGreaterThan(500);
-    // Nobody else goes over the big junction where he likes.
+    // Every junction with a crossing has its own people, and nobody else goes over there where he likes.
+    for (const j of junctions) if (j.walks.length) expect(here.some((s) => s.light!.j.id === j.id), j.id).toBe(true);
     for (const s of people.strollers) {
       if (s.light) continue;
       for (let t = 0; t < 600; t += 4) {
         const f = strollerAt(s, t, { x: 0, z: 0, yaw: 0, v: 0 });
-        if (Math.hypot(f.x - big.x, f.z - big.z) < 30) expect(road(f.x, f.z)).toBeGreaterThan(0);
+        if (junctions.some((j) => Math.hypot(f.x - j.x, f.z - j.z) < (j.ring ? 30 : 16))) expect(road(f.x, f.z)).toBeGreaterThan(0);
       }
     }
   }, 60_000);

@@ -14,7 +14,7 @@ export type Req =
   | { t: 'cell'; id: number; list: number[]; lod: number };
 export type Res =
   | { t: 'tex'; i: number; data: Uint8Array; relief: Uint8Array | null }
-  | { t: 'ready'; colliders: Kati[] }
+  | { t: 'ready'; colliders: Kati[]; walls: Int16Array | null }
   | { t: 'yok' } // hazır dosya kullanılamıyor
   | { t: 'geo'; id: number; solid: RawGeo; cut: RawGeo | null; text: RawGeo | null };
 
@@ -31,10 +31,10 @@ async function prepared(file: string, world: string): Promise<Builder | null> {
 self.onmessage = (ev: MessageEvent<Req>) => {
   const m = ev.data;
   if (m.t === 'tex') { for (let i = m.from; i < LAYER_COUNT; i += m.step) { const d = paintLayer(i, m.size), n = i < SURFACE_COUNT ? reliefLayer(i, m.size, d) : null; post({ t: 'tex', i, data: d, relief: n }, n ? [d.buffer, n.buffer] : [d.buffer]); } return; }
-  if (m.t === 'hazir') { void prepared(m.file, m.world).then((q) => { b = q; post(q ? { t: 'ready', colliders: q.colliders() } : { t: 'yok' }, []); }); return; }
-  if (m.t === 'init') { b = new Builder(m); post({ t: 'ready', colliders: b.colliders() }, []); return; }
+  if (m.t === 'hazir') { void prepared(m.file, m.world).then((q) => { b = q; post(q ? { t: 'ready', colliders: q.colliders(), walls: q.walls } : { t: 'yok' }, []); }); return; }
+  if (m.t === 'init') { b = new Builder(m); post({ t: 'ready', colliders: b.colliders(), walls: null }, []); return; }
   if (!b) return;
-  const o = newOut(), far = m.t === 'far', cells = far ? b.far(o, m.list) : undefined; if (!far) b.near(o, m.list, m.lod);
-  const solid = o.solid.raw(), cut = !far && o.cut.ni ? o.cut.raw() : null, text = !far && o.text.ni ? o.text.raw() : null; if (cells) solid.aCell = cells;
+  const o = newOut(), far = m.t === 'far', rows = far ? b.far(o, m.list) : b.near(o, m.list, m.lod);
+  const solid = o.solid.raw(), cut = !far && o.cut.ni ? o.cut.raw() : null, text = !far && o.text.ni ? o.text.raw() : null; solid.rows = new Float32Array(rows);
   post({ t: 'geo', id: m.id, solid, cut, text }, [solid, cut, text].flatMap((g) => (g ? buffersOf(g) : [])));
 };

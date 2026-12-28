@@ -79,7 +79,7 @@ export function findRamps(s: Surface): Float32Array {
     for (let i = 0; i < o.length; i += RAMP) if (Math.hypot(o[i]! - x, o[i + 1]! - z) < hw + fl + o[i + 4]! + o[i + 5]! + 0.1) return;
     o.push(x, z, nx, nz, hw, fl, Math.min(1.3, d));
   };
-  for (const p of CROSSINGS) for (const e of [0, 4]) { const mx = (p[e]! + p[e + 2]!) / 2, mz = (p[e + 1]! + p[e + 3]!) / 2; put(mx, mz, 4, 0.8); }
+  for (const p of CROSSINGS) for (const e of [0, 4]) { const mx = (p[e]! + p[e + 2]!) / 2, mz = (p[e + 1]! + p[e + 3]!) / 2; const narrow = Math.hypot(p[0]! - p[2]!, p[1]! - p[3]!) < 4; put(mx, mz, narrow ? 2 : 4, narrow ? 0.5 : 0.8); }
   const c = s.crossings; for (const z of c.zebras) if (c.drawn(z)) for (const g of [-1, 1]) put(z.x - z.dz * (z.w / 2) * g, z.z + z.dx * (z.w / 2) * g, 2.8, 0.7);
   for (let i = 0; i < ENTRANCES.length; i += 3) put(ENTRANCES[i]! / 10, ENTRANCES[i + 1]! / 10, ENTRANCES[i + 2]! / 10, 0.5);
   return Float32Array.from(o);

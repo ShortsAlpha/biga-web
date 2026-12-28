@@ -44,6 +44,10 @@ export interface Spot { x: number; z: number; yaw: number; v: number; bridge: bo
 export interface Way { edge: Edge; from: number; to: number; p: number[]; w: number; cls: string; /** m/s one drives here where nothing slows one down. */ pace: number; out: number; back: number }
 
 const BIG = /^(motorway|trunk|primary|secondary|tertiary)/;
+/** Where everybody passes by day, whatever the map calls the street. */
+const MAIN = /^(Kıbrıs Şehitleri|İnönü|İstiklal|Çan) Caddesi$/;
+/** In turn, so that a short street gets as many as a long one; '' is the roundabout by the mall. */
+const TURNS = ['İnönü', '', 'Kıbrıs Şehitleri', 'İnönü', 'İstiklal', '', 'Çan', 'İnönü'];
 
 /** Speed limits of a small town, km/h, by the class of the street. */
 const LIMIT: Record<string, number> = { motorway: 82, trunk: 80, motorway_link: 45, trunk_link: 45, primary: 47, primary_link: 35, secondary: 42, secondary_link: 35, tertiary: 40, tertiary_link: 30, unclassified: 36, residential: 28 };
@@ -181,7 +185,7 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
   const { ways, next, degree } = net;
   const usable = ways.map((_, i) => i).filter((i) => next[ways[i]!.from]!.includes(i));
   if (!usable.length) return [];
-  const wide = (w: Way) => (BIG.test(w.cls) ? 3 : 1) * clamp(w.w / 6, 0.3, 1.6);
+  const wide = (w: Way) => (BIG.test(w.cls) ? 3 : 1) * clamp(w.w / 6, 0.3, 1.6) * (MAIN.test(data.roads[w.edge.road]!.name ?? '') || data.roads[w.edge.road]!.round ? 2.4 : 1);
   const far = (n: number) => Math.hypot(data.graph.nodes[n * 2]! - center.x, data.graph.nodes[n * 2 + 1]! - center.z);
 
   // Starting places: mostly the middle of the town and its larger roads.
@@ -217,18 +221,22 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
     const w = ways[i]!;
     return !data.roads[w.edge.road]!.round && !!data.roads[ways[next[w.to]![0]!]!.edge.road]!.round && Math.hypot(w.p.at(-2)! - big.x, w.p.at(-1)! - big.z) < 40;
   });
+  const main = TURNS.map((t) => usable.filter((i) => (t ? data.roads[ways[i]!.edge.road]!.name === `${t} Caddesi` : data.roads[ways[i]!.edge.road]!.round) && far(ways[i]!.from) < 450));
   const loops: Loop[] = [];
-  for (let n = 0; n < count; n++) {
+  // Whoever finds no place at any moment is left out, and the next one tries.
+  for (let n = 0; loops.length < count && n < count * 1.5; n++) {
     const rnd = random(SEED + n * 7919);
-    const kind = pick(rnd, ['hatchback', 'hatchback', 'hatchback', 'sedan', 'sedan', 'sedan', 'suv', 'suv', 'ticari', 'ticari', 'ticari', 'eski', 'eski', 'pikap', 'taksi', 'minibus', 'traktor'] as const);
+    const kind = MIX[(n * 7) % MIX.length]!;
     const colour = paint(rnd, kind, n);
     let best: { loop: Loop; entries: Entries; meets: number } | null = null;
     // Another round if none of the departures works out: somebody would always be in the way at a light.
-    for (let start = 0; start < 20 && !best; start++) {
+    for (let start = 0; start < 5 && !best; start++) {
       let r = rnd() * total;
       let first = usable[0]!;
-      // Every fifth car comes through the big junction by the hospital, as people from the villages do.
-      const via = n % 5 === 2 && plan.gate.length ? plan.gate[Math.floor(rnd() * plan.gate.length)]! : -1;
+      // Every fifth car comes through the big junction by the hospital, as people from the villages do, and two along the main
+      // streets of the centre.
+      const gate = n % 5 === 2 ? plan.gate : n % 5 === 4 || n % 5 === 1 ? main[Math.floor(n / 2) % main.length]! : [];
+      const via = gate.length ? gate[Math.floor(rnd() * gate.length)]! : -1;
       if (via >= 0) r = Infinity;
       if (via >= 0) first = via;
       for (let i = 0; i < usable.length; i++) if ((r -= weights[i]!) <= 0) {
@@ -238,8 +246,10 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
       let until = PERIOD * 0.6;
       let track: Track | null = null;
       let fits = 0;
+      /** What a round really takes, as a share of what `cost` says. */
+      let known = 1;
       // Wanders for a bit less than the period, then goes home; tried until it fills the period at its proper speed, or a little below.
-      for (let tries = 0; tries < 7; tries++) {
+      for (let tries = 0, drawn = 0; tries < 16 && drawn < 5; tries++) {
         const route = [first];
         let spent = cost(ways[first]!);
         while (spent < until) {
@@ -259,6 +269,13 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
         }
         const back = cheapest(net, route.at(-1)!, first);
         if (!back) continue;
+        // How long it will take is known roughly before it is drawn, and drawing is the dear part.
+        const rough = route.concat(back).reduce((s, i) => s + cost(ways[i]!), 0) / PERIOD;
+        if (drawn && (rough * known > 1.03 || rough * known < Math.max(fits, 0.72))) {
+          until *= clamp(0.95 / (rough * known), 0.5, 1.6);
+          continue;
+        }
+        drawn++;
         const one = trace(`t${n}`, route.concat(back).map((i) => ways[i]!), data, degree, kind, colour, [], rnd());
         // A corner too tight for this one, a turn on the spot in a narrow street, or nearly all the way round the island, from one red light to the next.
         if (one.over > 0.55 || one.kink > 1.7 || one.gates.some((g, i) => g.inner && one.gates[i + 1]?.inner && one.gates[i + 2]?.inner)) {
@@ -267,6 +284,7 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
         }
         // A light costs a quarter of a minute now and then.
         const share = (bare(one) + one.gates.length * 13) / PERIOD;
+        known = share / rough;
         if (share <= 1 && share > fits) (track = one), (fits = share);
         if (fits > 0.88) break;
         until *= clamp(0.95 / share, 0.5, 1.6);
@@ -276,8 +294,12 @@ export async function buildTraffic(data: WorldData, count: number, center: { x: 
       const from = Math.floor(rnd() * PERIOD);
       // Departures all over the period at which nobody is in the way; of the first few the one with the most room around it.
       let good = 0;
-      for (let k = 0; k < PERIOD && good < 3; k++) {
-        const s = schedule(track, (from + k * 37) % PERIOD, PERIOD, plan.book, plan.yard);
+      let same = null as ReturnType<typeof schedule>;
+      for (let k = 0; k < PERIOD / 2 && good < 3; k++) {
+        const phase = (from + k * 37) % PERIOD;
+        // Without a light on its way it drives the same at any moment.
+        const s: ReturnType<typeof schedule> = same ? { loop: { ...same.loop, phase }, entries: [] } : schedule(track, phase, PERIOD, plan.book, plan.yard);
+        if (!track.gates.length) same ??= s;
         if (!s) continue;
         if (plan.yard.hits(s.loop) || plan.roads.hits(s.loop)) continue;
         const m = meets(s.loop, best?.meets);
@@ -307,6 +329,12 @@ export function settle(plan: Plan, s: { loop: Loop; entries: Entries }): void {
   plan.roads.add(s.loop);
 }
 
+/** Kinds in the traffic, in turn, so that every handful of cars has a taxi, a van or a scooter among them. */
+const MIX = [
+  'hatchback', 'sedan', 'motor', 'ticari', 'suv', 'taksi', 'sedan', 'eski', 'hatchback', 'minibus', 'ticari', 'sedan', 'motor', 'hatchback', 'pikap', 'suv',
+  'taksi', 'sedan', 'ticari', 'hatchback', 'eski', 'motor', 'suv', 'hatchback', 'taksi', 'sedan', 'minibus', 'ticari', 'hatchback', 'sedan', 'traktor',
+] as const satisfies readonly Kind[];
+
 /** White leads, then greys and black; red and blue are seen at every corner too. */
 const PAINTS = ['#e9e9e6', '#8e1f22', '#c4c8cb', '#1f2226', '#2f5d8a', '#e9e9e6', '#8f959a', '#a8262a', '#1f2226', '#1f3b66', '#e9e9e6', '#4b4f55', '#b9a98a', '#c4c8cb', '#6b2b2b', '#3f5a45'];
 /** With `turn` the colours come one after the other, so that a few cars in a row are never all white. */
@@ -315,6 +343,7 @@ export function paint(rnd: () => number, kind: Kind, turn?: number): string {
   if (kind === 'taksi') return '#f2b705';
   if (kind === 'traktor') return '#b3261e';
   if (kind === 'minibus') return pick(rnd, ['#eceae4', '#eceae4', '#7fa6c9']);
+  if (kind === 'motor') return pick(rnd, ['#1f2226', '#a8262a', '#e9e9e6', '#1f3b66', '#4b4f55']);
   return c;
 }
 
@@ -424,6 +453,8 @@ function keepOnRoad(x: Float32Array, z: Float32Array, n: number, data: WorldData
     for (let i = 0; i < n; i++) (x[i] = x[i]! + sx[i]! * 0.45), (z[i] = z[i]! + sz[i]! * 0.45);
   }
 }
+const rings = new WeakMap<WorldData, Edge[]>();
+const ringsOf = (data: WorldData): Edge[] => rings.get(data) ?? (rings.set(data, data.graph.edges.filter((e) => data.roads[e.road]!.round)), rings.get(data)!);
 /** From the middle of a passing vehicle to the middle of the one at the kerb, m. */
 const CLEAR = 2.45;
 /** Metres right of the middle of a one-way street for cars that keep to a lane; 0 where one just drives. */
@@ -436,9 +467,13 @@ function lanesFor(route: Way[], data: WorldData, coin: number): { lane: Lane; of
   const n = route.length;
   const junctions = signalsOf(data);
   const out = route.map((w) => ({ lane: 0 as Lane, off: w.edge.oneway ? Math.min(0.6, w.w * 0.08) : clamp(w.w / 4, 0.5, data.roads[w.edge.road]!.lanes > 2 ? w.w * 0.36 : 2.1) }));
+  // Two lanes side by side in a really wide street, and room for whoever stops at the right.
+  route.forEach((w, i) => {
+    if (w.edge.oneway && w.w >= 11 && data.roads[w.edge.road]!.lanes > 1 && !data.roads[w.edge.road]!.round) out[i] = (coin * 3) % 1 < 0.6 ? { lane: 1, off: w.w / 12 } : { lane: -1, off: -w.w / 4 };
+  });
   const round = (i: number) => !!data.roads[route[(i + n) % n]!.edge.road]!.round;
   /** Metres once round the island, and its lanes by the width of the ring: made for the eleven metres before the hospital. */
-  const ring = (w: Way) => data.graph.edges.reduce((s, e) => s + (data.roads[e.road]!.round && Math.hypot(e.p[0]! - w.p[0]!, e.p[1]! - w.p[1]!) < 45 ? e.len : 0), 0);
+  const ring = (w: Way) => ringsOf(data).reduce((s, e) => s + (Math.hypot(e.p[0]! - w.p[0]!, e.p[1]! - w.p[1]!) < 45 ? e.len : 0), 0);
   const take = (i: number, lane: Lane) => {
     const w = route[(i + n) % n]!;
     if (w.edge.oneway && w.w >= 7.5 && data.roads[w.edge.road]!.lanes > 1 && !round(i)) out[(i + n) % n] = { lane, off: (lane * w.w) / 4 };
@@ -771,11 +806,11 @@ export function mend(l: Loop): Loop {
 }
 
 /** One car for so many metres of street, more would be a jam in the middle and more work for everybody. */
-export const trafficFor = (data: WorldData) => clamp(Math.round(data.graph.edges.reduce((s, e) => s + e.len, 0) / 750), 10, 230);
+export const trafficFor = (data: WorldData) => clamp(Math.round(data.graph.edges.reduce((s, e) => s + e.len, 0) / 550), 10, 350);
 
 /** How many of the cars are out at this time of day; the hour is the real one, so it is the same for everybody. */
 export function outNow(count: number, unixMs: number): number {
   const hour = (unixMs / 3.6e6 + 3) % 24;
-  const share = hour < 6 ? 0.3 : hour < 8 ? 0.65 : hour < 20 ? 1 : hour < 23 ? 0.75 : 0.45;
+  const share = hour < 6 ? 0.18 : hour < 8 ? 0.6 : hour < 20 ? 1 : hour < 23 ? 0.65 : 0.33;
   return Math.round(count * share);
 }

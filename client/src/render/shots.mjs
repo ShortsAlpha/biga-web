@@ -11,6 +11,8 @@ import { browser, sleep } from './tarayici.mjs';
 export const VIEWS = JSON.parse(readFileSync(new URL('./views.json', import.meta.url), 'utf8'));
 const args = process.argv.slice(2), opt = (k) => { const a = args.find((q) => q === `--${k}` || q.startsWith(`--${k}=`)); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : null; };
 const [dir = 'shots', ...want] = args.filter((a) => !a.startsWith('--')); mkdirSync(dir, { recursive: true });
+// --yer=name,x,z,yaw in degrees,0,hour;...: places that are in no list
+for (const q of String(opt('yer') ?? '').split(';').filter(Boolean)) { const [n, ...at] = q.split(','); VIEWS[n] = { at: at.map(Number) }; want.push(n); }
 const out = join(dir, '.sayfa'), root = process.cwd();
 if (!opt('nobuild')) { const r = spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--config', 'client/src/render/vite.config.ts', '--logLevel', 'error'], { stdio: 'inherit', env: { ...process.env, OUT: resolve(out) } }); if (r.status) process.exit(1); console.log('kuruldu', new Date().toTimeString().slice(0, 8)); }
 const TYPE = { html: 'text/html', js: 'text/javascript', json: 'application/json', css: 'text/css', wasm: 'application/wasm', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
@@ -37,7 +39,9 @@ try {
   let told = 0; const tell = () => { const e = [...new Set(p.errors)].filter((x) => !/GPU stall/.test(x)); for (; told < Math.min(e.length, 8); told++) console.log('KONSOL', e[told].slice(0, 1800)); };
   tell(); if (opt('view')) await p.run(game ? `__goruntu.setQuality('${opt('view')}')` : `__v.world.setQuality('${opt('view')}'); __v.view.setQuality('${opt('view')}')`); if (opt('eval')) console.log('eval', JSON.stringify(await p.run(opt('eval'))));
   if (game) { // through the entry form, as a player does it
-    await p.run(`(() => { const e = document.querySelector('input[name=ad]'); e.value = 'Deneme'; e.dispatchEvent(new Event('input', { bubbles: true })); e.form.querySelector('button:not([type=button])')?.click(); e.form.requestSubmit?.(); })()`);
+    await p.until(`document.querySelector('.gate .go')`, 20_000);
+    await p.run(`(() => { const e = document.querySelector('input[name=ad]'); if (!e) return; /* it knows us already */ e.value = 'Deneme'; e.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(400); // the form takes the name in a moment later
+    await p.run(`document.querySelector('.gate .go').click()`); await p.until(`!document.querySelector('.gate .go')`, 20_000); // or it would be the entry screen that is measured
     await sleep(2500);
   }
   // --sur=<x,z,saat;...>: into a car that stands at a kerb in the çarşı, set down on each street in turn, off, picture at speed
@@ -61,7 +65,7 @@ try {
   }
   if (game) for (const name of want[0] === '-' ? [] : want.length ? want : Object.keys(VIEWS)) {
     const [x, z, yaw, , h] = VIEWS[name].at; await p.run(`__biga.setHour(${h}); __biga.teleport(${x}, ${z}, ${(yaw * Math.PI) / 180})`); await sleep(5000);
-    await p.run('__goruntu.timer.on=true; __goruntu.timer.clear()'); await sleep(2500); console.log(name, JSON.stringify(await p.run('({ ...__biga.stats(), gpu: __goruntu.timer.report() })'))); await p.run('__goruntu.timer.on=false');
+    await p.run('__goruntu.timer.on=true; __goruntu.timer.clear()'); await sleep(2500); console.log(name, JSON.stringify(await p.run('({ ...__biga.stats(), kisi: __biga.kisi?.(), gpu: __goruntu.timer.report() })'))); await p.run('__goruntu.timer.on=false');
     await p.shot(join(dir, `oyun-${opt('quality') ?? 'yuksek'}-${name}.png`)); tell();
   } else for (const name of want.length ? want : Object.keys(VIEWS)) {
     const v = VIEWS[name]; if (opt('devam') && statSync(join(dir, `${name}.png`), { throwIfNoEntry: false })) continue; // --devam: only what is still missing

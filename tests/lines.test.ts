@@ -4,7 +4,7 @@ import type { WorldData } from '@shared/world';
 import { Border, heart, playArea } from '../client/src/game/border';
 import { buildFleet } from '../client/src/game/fleet';
 import { FRIEND, friendPlace } from '../client/src/game/friend';
-import { laidOut } from './laidout';
+import { laidOut, posts } from './laidout';
 import { LOT, SHOP, VAN, buildLines } from '../client/src/game/lines';
 import { wrap } from '../client/src/game/math';
 import { shapeOf } from '../client/src/game/car';
@@ -19,7 +19,8 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
   const border = new Border(playArea(town));
   const allowed = (x: number, z: number) => border.contains(x, z, 3);
   const t0 = performance.now();
-  const { loops, lines } = buildLines(town, allowed);
+  // With the posts of the prepared ground, as they are published.
+  const { loops, lines } = buildLines(town, allowed, posts);
   const took = performance.now() - t0;
 
   it('drives three lines with two or three vehicles, every few minutes', () => {
@@ -31,7 +32,7 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
       expect(l.minutes).toBeGreaterThanOrEqual(2);
       expect(l.minutes).toBeLessThanOrEqual(9);
     }
-    expect(loops).toEqual(buildLines(structuredClone(town), allowed).loops);
+    expect(loops).toEqual(buildLines(structuredClone(town), allowed, posts).loops);
   });
 
   it('halts at every stop for 5 to 8 seconds, close to the kerb where people wait, and rests at the first one', () => {
@@ -68,13 +69,16 @@ describe.skipIf(!existsSync(file))('municipal minibuses on the real map', () => 
     let since = 0;
     let longest = 0;
     let passes = 0;
+    // Each van by itself: one may rest at the door while the next one comes by.
+    const away = vans.map(() => 0);
     for (let s = 0; s < 3600; s += 1) {
-      const here = vans.some((l) => {
+      vans.forEach((l, i) => {
         const p = place(l, s, spot());
-        return Math.hypot(p.x - SHOP.x, p.z - SHOP.z) < 35;
+        const here = Math.hypot(p.x - SHOP.x, p.z - SHOP.z) < 35;
+        if (here && away[i]! > 20) passes++;
+        away[i] = here ? 0 : away[i]! + 1;
       });
-      if (here && since > 20) passes++;
-      since = here ? 0 : since + 1;
+      since = away.includes(0) ? 0 : since + 1;
       longest = Math.max(longest, since);
     }
     console.log(`servis aracı: saatte ${passes} geçiş, en uzun ara ${longest} sn, tur ${vans.map((v) => Math.round(v.period)).join(' ')} sn`);

@@ -29,6 +29,8 @@ export class Crowd {
   private fleeing = new Set<object>();
   /** People this class does not know, near a place. */
   others: (x: number, z: number) => readonly { x: number; z: number }[] = () => [];
+  /** People who sit on the scooters of the traffic: the game says where. */
+  riders: (add: (x: number, y: number, z: number, yaw: number, look: Look) => void) => void = () => {};
   private readonly kerb: NonNullable<World['kerb']>;
   get counts() {
     return { strollers: this.people.strollers.length, seen: this.near.mesh.count + this.far.mesh.count };
@@ -107,6 +109,10 @@ export class Crowd {
             out.z = this.g.z;
           });
         }
+    this.riders((x, y, z, yaw, l) => {
+      const d = Math.hypot(x - cam.x, z - cam.z);
+      if (d < this.range && (d < 8 || (x - cam.x) * look.x + (z - cam.z) * look.z > -4)) (d < 13 ? this.near : this.far).add(x, y, z, yaw, l, 'binek', 0);
+    });
     for (const k of this.aside.keys()) if (!seen.has(k)) this.aside.delete(k);
     this.fleeing = fleeing;
     this.near.end();

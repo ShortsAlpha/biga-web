@@ -1,7 +1,8 @@
 // Arazi: yükseklik karolarından ızgara, yumuşatma, dere yatağı, köprü başları, üst geçit rampaları.
-import path from 'node:path'; import sharp from 'sharp';
-import { CONFIG, BOUNDS, toLon, toLat, bbox, segDist, clamp, lineLen, lineAt, segHit } from '../lib/geo.mjs';
-export async function terrain(rawDir, water, roads) {
+import fs from 'node:fs'; import path from 'node:path'; import sharp from 'sharp';
+import { ROOT, CONFIG, BOUNDS, toLon, toLat, bbox, segDist, clamp, lineLen, lineAt, segHit } from '../lib/geo.mjs';
+/** Yumuşatılmış ham ızgara. Karolar yüzey modelidir (çatılar dahil); çarşıdaki fazlalık arazi-duzeltme.json ile düşülür. */
+export async function rawGrid(rawDir) {
   const cell = CONFIG.terrain.cell, cols = Math.ceil((BOUNDS.maxX - BOUNDS.minX) / cell) + 1, rows = Math.ceil((BOUNDS.maxZ - BOUNDS.minZ) / cell) + 1, { minX, minZ } = BOUNDS;
   const { zoom, tiles } = CONFIG.dem, x0 = Math.min(...tiles.map(t => t[0])), x1 = Math.max(...tiles.map(t => t[0])), y0 = Math.min(...tiles.map(t => t[1])), y1 = Math.max(...tiles.map(t => t[1])), W = 256 * 2 ** zoom, T = new Map();
   await Promise.all(tiles.map(async ([x, y]) => T.set(x + ',' + y, await sharp(path.join(rawDir, 'dem', `${zoom}_${x}_${y}.png`)).removeAlpha().raw().toBuffer())));
@@ -14,6 +15,11 @@ export async function terrain(rawDir, water, roads) {
   const blur = (src, m) => { const sig = m / cell, r = Math.ceil(sig * 3), k = []; let s = 0; for (let i = -r; i <= r; i++) { k.push(Math.exp(-i * i / 2 / sig / sig)); s += k.at(-1); } const pass = (a, di, dj) => { const o = new Float64Array(a.length); for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { let v = 0; for (let q = -r; q <= r; q++) v += k[q + r] * a[clamp(j + q * dj, 0, R - 1) * C + clamp(i + q * di, 0, C - 1)]; o[j * C + i] = v / s; } return o; }; return pass(pass(src, 1, 0), 0, 1); };
   const A = blur(H, 32), B = blur(H, 60), g = new Float64Array(cols * rows); // düz yerde daha çok yumuşat (yüzey modeli binaları da içeriyor)
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = (j + pad) * C + i + pad, sl = Math.hypot(B[k + 1] - B[k - 1], B[k + C] - B[k - C]) / (2 * cell), t = clamp((sl - .04) / .08, 0, 1); g[j * cols + i] = A[k] * t + B[k] * (1 - t); }
+  return { g, cols, rows };
+}
+export async function terrain(rawDir, water, roads) {
+  const cell = CONFIG.terrain.cell, { minX, minZ } = BOUNDS, { g, cols, rows } = await rawGrid(rawDir);
+  { const q = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/arazi-duzeltme.json'), 'utf8')); for (let j = 0; j < q.m; j++) for (let i = 0; i < q.n; i++) g[(q.j0 + j) * cols + q.i0 + i] += q.d[j * q.n + i] / 100; } // çarşı ovası (tools/arazi-duzelt.mjs)
   const base = Float64Array.from(g);
   const at = (a, x, z) => { const u = clamp((x - minX) / cell, 0, cols - 1.001), v = clamp((z - minZ) / cell, 0, rows - 1.001), i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, k = j * cols + i; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + cols] * (1 - p) + a[k + cols + 1] * p) * q; };
   const near = (p, r, fn) => { const b = bbox(p, r); for (let j = Math.max(0, Math.ceil((b[1] - minZ) / cell)); j <= Math.min(rows - 1, (b[3] - minZ) / cell); j++) for (let i = Math.max(0, Math.ceil((b[0] - minX) / cell)); i <= Math.min(cols - 1, (b[2] - minX) / cell); i++) fn(j * cols + i, minX + i * cell, minZ + j * cell); };

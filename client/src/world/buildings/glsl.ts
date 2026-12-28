@@ -2,18 +2,9 @@
 export const VERT_HEAD = /* glsl */ `
 attribute vec4 aColor; attribute vec4 aData; attribute vec4 aFac;
 varying vec4 bCol; flat varying vec3 bDat; varying float bAo; flat varying vec4 bFac; varying vec2 bUv; varying vec3 bPos; varying vec3 bNor;
-#ifdef FAR
-uniform sampler2D uNearMask; attribute vec2 aCell;
-#endif
 `;
 export const VERT_BODY = /* glsl */ `
 bCol = aColor; bDat = aData.xyz; bAo = aData.w / 255.0; bFac = aFac; bUv = uv; bPos = (modelMatrix * vec4(position, 1.0)).xyz; bNor = normal;
-`;
-/** Yakın sürümü çizilen hücrelerin uzak binaları tepe noktasında yok edilir. */
-export const VERT_FAR = /* glsl */ `
-#ifdef FAR
-if (texelFetch(uNearMask, ivec2(aCell + 0.5), 0).r > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 0.0);
-#endif
 `;
 export const FRAG_HEAD = /* glsl */ `
 precision highp sampler2DArray;

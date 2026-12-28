@@ -1,3 +1,4 @@
+import { SAVING } from '../ufuk';
 import * as THREE from 'three';
 import { LAMP_GLSL, U } from '../shared';
 import type { Sheets } from './doku';
@@ -45,7 +46,7 @@ const MESH_PARS = /* glsl */ `attribute vec4 dat; uniform highp sampler2D uInst;
 const mesh = (shadow: boolean) => /* glsl */ `vec3 transformed=position; {
   int id=int(getIndirectIndex(gl_DrawID)); ivec2 at=ivec2((id%64)*2,id/64); vec4 A=texelFetch(uInst,at,0), B=texelFetch(uInst,at+ivec2(1,0),0);
   float light=step(31.5,dat.w), layer=dat.w-32.*light, leaf=step(layer,18.5), ph=dat.z/255.; vT=uv; vAo=dat.x/255.;
-  float d=distance(uCam,A.xyz+vec3(0.,4.*A.w,0.))/A.w, t0=clamp((uLod.x-d)/(uLod.x*.2),0.,1.), t1=clamp((uLod.y-d)/(uLod.y*.14),0.,1.), n=leaf*(.004+.99*fract(ph*37.7+B.x*3.1)); // twig by twig, the wood last
+  float d=distance(uCam,A.xyz+vec3(0.,4.*A.w,0.))/A.w, fx=uLod.x${SAVING ? '/max(1.,A.w*.85)' : ''}, t0=clamp((fx-d)/(fx*.2),0.,1.), t1=clamp((uLod.y-d)/(uLod.y*.14),0.,1.), n=leaf*(.004+.99*fract(ph*37.7+B.x*3.1)); // twig by twig, the wood last
   bool on=${shadow ? 'n<(uLod.z-d)/(uLod.z*.2)' : 'light<.5?n<t0:n>=t0&&n<t1'};
   float c=cos(B.w), s=sin(B.w); vec3 w=windAt(A.xyz+position*.3,dat.y/255.,leaf*uv.y,ph,min(2.5,B.z*7.)); transformed+=vec3(c*w.x-s*w.z,w.y,s*w.x+c*w.z); if(!on) transformed=vec3(0.,-1e5,0.);
   vI=vec4(layer,B.x,ph,0.); vLime=B.y>.5&&leaf<.5?position.y*B.z:9.; vWp=(batchingMatrix*vec4(transformed,1.)).xyz; }`;

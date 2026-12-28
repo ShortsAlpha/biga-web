@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { awkward } from './awkward';
+import { heart } from '../client/src/game/border';
 import { SPECS } from '../client/src/game/specs';
 import { PERIOD, buildTraffic, place, trafficFor, type Loop, type Spot } from '../client/src/game/traffic';
 import { laidOut, real, town } from './laidout';
@@ -76,9 +77,32 @@ describe('cars on time', () => {
       expect(entries).toBeGreaterThan(20);
       expect({ wrong, rude }).toEqual({ wrong: 0, rude: 0 });
     });
-    it('are as many as before', () => {
-      expect(all.filter((l) => !l.fixed).length).toBeGreaterThan(trafficFor(town) * 0.96);
-      expect(all.filter((l) => l.fixed).length).toBeGreaterThanOrEqual(10);
+    it('are half as many again as on 26 December, most of them in the centre, of every kind', () => {
+      const free = all.filter((l) => !l.fixed);
+      expect(trafficFor(town)).toBeGreaterThanOrEqual(345);
+      expect(free.length).toBeGreaterThanOrEqual(trafficFor(town) * 0.98);
+      expect(all.length - free.length).toBeGreaterThanOrEqual(10);
+      const share = (...kinds: string[]) => free.filter((l) => kinds.includes(l.kind)).length / free.length;
+      expect(share('taksi')).toBeGreaterThan(0.07);
+      expect(share('motor')).toBeGreaterThan(0.07);
+      expect(share('ticari', 'pikap', 'minibus')).toBeGreaterThan(0.15);
+      expect(share('hatchback', 'sedan', 'suv', 'eski')).toBeGreaterThan(0.45);
+      // Cars at once within so many metres, on average; the last number is what it was before.
+      const h = heart(town);
+      const places: [string, number, number, number, number][] = [['merkez', h.x, h.z, 500, 49.5], ['çarşı', -10, 90, 180, 10.9], ['köprü-AVM', 230, 65, 170, 8], ['AVM kavşağı', 373, 65, 60, 3.2], ['İnönü başı', 70, -60, 110, 3.6]];
+      const p: Spot = { x: 0, z: 0, yaw: 0, v: 0, bridge: false };
+      const seen = places.map(() => 0);
+      let stand = 0;
+      for (let t = 0; t < PERIOD; t += 4)
+        for (const l of all) {
+          place(l, t, p);
+          if (p.v < 0.3) stand++;
+          places.forEach(([, x, z, r], i) => Math.hypot(p.x - x, p.z - z) < r && seen[i]!++);
+        }
+      console.log(places.map(([n, , , , was], i) => `${n} ${((seen[i]! * 4) / PERIOD).toFixed(1)} (${was})`).join(', '), `duran %${((stand * 400) / PERIOD / all.length).toFixed(1)}`);
+      places.forEach(([n, , , , was], i) => expect((seen[i]! * 4) / PERIOD, n).toBeGreaterThan(was * 1.35));
+      // They flow: hardly anybody stands, and only at lights and stops.
+      expect((stand * 4) / PERIOD / all.length).toBeLessThan(0.05);
     });
   });
 

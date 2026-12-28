@@ -5,6 +5,7 @@ import { square, zones } from './quarter';
 import { CYCLE, signalsOf, walkStart, type Group, type Junction } from './signals';
 import { kerb, offset } from './traffic';
 import { HASTANE, measure } from '../world/kavsak';
+import { walked } from './npc/siviller';
 import type { Border } from './border';
 import type { Ground } from './worldApi';
 
@@ -24,7 +25,7 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
     if (len < 25) return;
     const mid = { x: 0, z: 0, dx: 0, dz: 0 };
     along(r.p, len / 2, mid);
-    if (!border.contains(mid.x, mid.z, 15)) return;
+    if (!border.contains(mid.x, mid.z, 15) || walked(r.name, mid.x, mid.z)) return;
     const near = zone(mid.x, mid.z);
     // An asphalted walk is there for going for a walk.
     const w = len * (!r.car && r.surface === 'asphalt' ? 7 : near === 'carsi' ? 22 : near === 'merkez' ? 1 : 0.12) * (r.car ? 1 : 1.8) * (Math.hypot(mid.x - center.x, mid.z - center.z) < 350 ? 1.6 : 1);

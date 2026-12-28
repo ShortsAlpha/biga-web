@@ -27,6 +27,9 @@ const LINES = 3;
 const FIRST = ['adim-tas', 'carsi', 'adim-cim', 'kapi', 'mars', 'benzin', 'yol'];
 const rank = (name: string) => (FIRST.findIndex((f) => name.startsWith(f)) + FIRST.length + 1) % (FIRST.length + 1);
 
+/** Kinds of recordings that wait until their place is near. */
+const FAR = new Set(['ortam', 'hayvan']);
+
 export class Bank {
   private busy = 0;
   private readonly queue: (() => void)[] = [];
@@ -51,9 +54,9 @@ export class Bank {
     const once = names.filter((n) => this.list[n]!.once).sort((a, b) => rank(a) - rank(b));
     await Promise.all(once.map((n) => this.need(n, false)));
   }
-  /** Fetches what is left, two files at a time, long ambiences only when their place is near. */
+  /** Fetches what is left, two files at a time. Long ambiences, animals and what the people of a trade say only come when one is near. */
   async rest(): Promise<void> {
-    const left = Object.keys(this.list).filter((n) => !this.packed.has(n) && this.list[n]!.g !== 'ortam');
+    const left = Object.keys(this.list).filter((n) => !this.packed.has(n) && !FAR.has(this.list[n]!.g) && !(this.list[n]!.konu === 'selam' && this.list[n]!.tur));
     const work = async () => {
       for (let n = left.shift(); n; n = left.shift()) await this.fetch(n, false).catch(() => undefined);
     };

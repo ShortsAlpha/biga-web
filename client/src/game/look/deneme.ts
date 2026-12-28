@@ -4,7 +4,9 @@ import { CrowdMesh } from '../crowdMesh';
 import { random } from '../math';
 import { randomLook as passerBy } from '../models/human';
 import { PART, buildMeshes } from '../npc/body';
-import { woman, oldMan } from '../npc/looks';
+import { child, man, oldMan, pupil, student, woman, worker } from '../npc/looks';
+import type { Clip } from '../npc/poses';
+import { SHOW } from './sahne';
 
 /** Sheets of looks for inspection: /src/game/look/deneme.html, then __look.sheet(...) from shots.mjs. */
 const list = document.querySelector<HTMLDivElement>('#liste')!;
@@ -20,7 +22,7 @@ const SETS: Record<string, () => Item[]> = {
 /** Every choice of one field on a man or a woman. */
 for (const t of TABS) for (const f of t.fields) for (const [g, base] of [['e', 0], ['k', 5]] as const) SETS[`${f.key}-${g}`] = () => f.options.map((o) => [o.ad, write(READY[base]!.look, f.key, o.v)]);
 /** People drawn many at a time, with their own shaders: townspeople near, middle and far, then passers-by. */
-async function people(): Promise<void> {
+async function people(what: string): Promise<void> {
   const canvas = document.createElement('canvas');
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setSize(1320, 880, false);
@@ -45,15 +47,29 @@ async function people(): Promise<void> {
     mesh.end();
     scene.add(mesh.mesh);
   }
+  if (what === 'sivil') {
+    // Situations of the street, each near and as seen from some metres off.
+    for (const q of [m.women, m.mid, m.low, m.men]) q.begin();
+    SHOW(rnd, { child, man, oldMan, pupil, student, woman, worker }).forEach((s, i) => {
+      const [x, z] = [((i % 9) - 4) * 0.66 * (i < 9 ? 1 : 1.12), i < 9 ? 0 : 2.4];
+      (i < 9 ? (s.who.kadin ? m.women : m.men) : m.mid).add(-x, 0, z, s.yaw ?? 0.35, s.who.body, s.clip as Clip, s.at ?? 0.2, 0, 0);
+    });
+    for (const q of [m.women, m.mid, m.low, m.men]) q.end();
+    scene.add(m.men.mesh);
+    camera.position.set(0, 2.1, -9.5);
+    camera.fov = 26;
+    camera.updateProjectionMatrix();
+    camera.lookAt(0, 1.0, 0.8);
+  }
   crowd.begin();
-  for (let i = 0, n = 0; n < 6 && i < 900; i++) {
+  for (let i = 0, n = 0; n < (what === 'sivil' ? 0 : 6) && i < 900; i++) {
     const l = passerBy(random(i));
     if (l.style !== [2, 4, 0, 2, 1, 3][n]) continue;
     crowd.add((n++ - 2.5) * 0.72, 0, -3.4, 0.25, l, 'yuru', 0.1);
   }
   crowd.end();
   scene.add(crowd.mesh);
-  camera.position.y = 2.6;
+  if (what !== 'sivil') camera.position.y = 2.6;
   r.render(scene, camera);
   const f = document.createElement('figure');
   const img = new Image(1320, 880);
@@ -67,7 +83,7 @@ async function people(): Promise<void> {
 const hook = {
   sets: Object.keys(SETS),
   async sheet(set: string, kare: Kare, columns: number, width: number, height: number): Promise<number> {
-    if (set === 'halk') return people().then(() => 0);
+    if (set === 'halk' || set === 'sivil') return people(set).then(() => 0);
     list.style.gridTemplateColumns = `repeat(${columns}, ${width}px)`;
     const made: HTMLElement[] = [];
     const t = performance.now();

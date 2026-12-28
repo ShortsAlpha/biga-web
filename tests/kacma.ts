@@ -12,6 +12,8 @@ import { Border, heart, playArea } from '../client/src/game/border';
 import { makeCar, shapeOf, stepCar } from '../client/src/game/car';
 import { clamp, random, wrap, yawOf } from '../client/src/game/math';
 import { Plan } from '../client/src/game/npc/ground';
+import { share } from '../client/src/game/npc/hours';
+import { onRoute } from '../client/src/game/npc/routes';
 import { arrange, whereAt, type Person, type Scene, type Where } from '../client/src/game/npc/place';
 import { buildPeople, strollerAt, type Stroller } from '../client/src/game/people';
 import { sidestep, walls, type Step } from '../client/src/game/sidestep';
@@ -52,7 +54,9 @@ export async function town(): Promise<Town> {
   const { strollers } = await buildPeople(data, { groundAt: surface.groundAt.bind(surface), collide }, new Border(playArea(data)), heart(data), () => undefined);
   const scene: Scene = { people: [], things: [] };
   const slots = Array.from({ length: layout.slots.length / 3 }, (_, i) => ({ x: layout.slots[i * 3]!, z: layout.slots[i * 3 + 1]!, yaw: layout.slots[i * 3 + 2]! }));
-  for (const _ of arrange({ data, plan: new Plan(data, collide, floor), slots, fittings: [] }, scene)) void _;
+  for (const _ of arrange({ data, plan: new Plan(data, collide, floor), slots, fittings: [], ...(process.env.SIVILSIZ ? {} : { road: kerbLine(surface) }) }, scene)) void _;
+  // The people of the streets as they are together at five in the afternoon, when it is fullest: pupils of the morning and those who come from the noon prayer never meet.
+  scene.people = scene.people.filter((p) => p.kind !== 'sivil' || share(p.curve, 17) > p.rank);
   return { data, surface, solid, kerb: kerbLine(surface), floor, wall: (x, z) => solid.collide(x, z, 0.25, floor(x, z)).hit, strollers, scene };
 }
 
@@ -162,7 +166,9 @@ export function townsfolk(T: Town, path: { x: number; z: number }[], seconds: nu
     for (let t = 0; t < 40 && !is; t += 8) is = near(strollerAt(s, seconds + t, f).x, f.z);
     if (is) add('yaya', (t, o) => { const q = strollerAt(s, seconds + t, f); (o.x = q.x), (o.z = q.z), (o.yaw = q.yaw), (o.walk = q.v > 0), ((o as { v?: number }).v = q.v); });
   }
-  for (const p of T.scene.people as Person[]) if (near(p.x, p.z)) add(p.sit ? 'oturan' : p.kind, (t, o) => { whereAt(p, seconds + t, o); (o as { v?: number }).v = o.walk ? 1.05 : 0; });
+  const at = place();
+  const passes = (p: Person) => { for (let t = 0; t < 16; t += 4) if ((whereAt(p, seconds + t, at), near(at.x, at.z))) return true; return false; };
+  for (const p of T.scene.people as Person[]) if (p.walk ? passes(p) : near(p.x, p.z)) add(p.sit ? 'oturan' : p.kind, (t, o) => { whereAt(p, seconds + t, o); (o as { v?: number }).v = o.walk ? (p.walk?.v ?? 1.05) : 0; });
   if (!extra) return out;
   // And, so that every metre of the kerb is watched, one more every few metres: close to it, in the middle and at the wall.
   const rnd = random(path.length);
@@ -194,8 +200,8 @@ export function townsfolk(T: Town, path: { x: number; z: number }[], seconds: nu
   return out;
 }
 
-export interface Count { people: number; /** Beside the carriageway, and left their way. */ left: number; ran: number; /** From beside it onto it. */ onto: number; /** Knocked down. */ hit: number; inWall: number; inOther: number; /** Most changes of direction of anybody. */ turns: number; crossing: number; crossingHit: number; crossingMoved: number; jumps: number; who: string[]; /** Everything that should not happen, for a closer look. */ bad: string[]; ms: number }
-export const none = (): Count => ({ people: 0, left: 0, ran: 0, onto: 0, hit: 0, inWall: 0, inOther: 0, turns: 0, crossing: 0, crossingHit: 0, crossingMoved: 0, jumps: 0, who: [], bad: [], ms: 0 });
+export interface Count { people: number; /** Beside the carriageway, and left their way. */ left: number; ran: number; /** From beside it onto it. */ onto: number; /** Beside the carriageway and in the way of a car that has left it: knocked down if he stayed on his own way. */ due: number; /** Knocked down. */ hit: number; inWall: number; inOther: number; /** Most changes of direction of anybody. */ turns: number; crossing: number; crossingHit: number; crossingMoved: number; jumps: number; who: string[]; /** Everything that should not happen, for a closer look. */ bad: string[]; ms: number }
+export const none = (): Count => ({ people: 0, left: 0, ran: 0, onto: 0, due: 0, hit: 0, inWall: 0, inOther: 0, turns: 0, crossing: 0, crossingHit: 0, crossingMoved: 0, jumps: 0, who: [], bad: [], ms: 0 });
 export const plus = (a: Count, b: Count): Count => ({ ...(Object.fromEntries((Object.keys(a) as (keyof Count)[]).map((k) => [k, k === 'turns' ? Math.max(a.turns, b.turns) : k === 'who' || k === 'bad' ? [...a[k], ...b[k]] : (a[k] as number) + (b[k] as number)])) as unknown as Count) });
 
 /** One car goes by. `stays`: only counts what happens while it has been on the carriageway for the last and the next second and a half. */
@@ -212,7 +218,7 @@ export function pass(T: Town, ride: Ride, folk: Human[], decide: Decide, stays: 
   };
   const w = place() as Where & { v: number };
   const w2 = place() as Where & { v: number };
-  const met = folk.map(() => ({ seen: false, left: false, ran: false, onto: false, hit: false, wall: false, other: false, cross: false, crossMoved: false, turns: 0, idle: 0, dx: 0, dz: 0, was: null as { x: number; z: number } | null }));
+  const met = folk.map(() => ({ seen: false, left: false, ran: false, onto: false, due: false, hit: false, wall: false, other: false, cross: false, crossMoved: false, turns: 0, idle: 0, /** Whether he crosses a carriageway just now; not known yet. */ ways: -1, dx: 0, dz: 0, was: null as { x: number; z: number } | null }));
   const id = {};
   const until = at.length + 4 * FPS;
   for (let f = 0; f < until; f++) {
@@ -251,7 +257,7 @@ export function pass(T: Town, ride: Ride, folk: Human[], decide: Decide, stays: 
       const [x, z] = [w.x + (s?.x ?? 0), w.z + (s?.z ?? 0)];
       // The way itself has corners; what is asked is whether making way makes any.
       const off = s ? { x: s.x, z: s.z } : { x: 0, z: 0 };
-      if (m.was && Math.hypot(off.x - m.was.x, off.z - m.was.z) > 5.4 / FPS) c.jumps++;
+      if (m.was && Math.hypot(off.x - m.was.x, off.z - m.was.z) > (5.4 + w.v) / FPS) c.jumps++;
       // The way he makes room, seen from his own: another direction is another decision.
       if (s && s.hold > 0 && Math.abs(s.s) > 0.3) {
         if ((m.dx || m.dz) && m.dx * s.nx + m.dz * s.nz < 0.5) m.turns++, tell('döndü', f, h);
@@ -262,14 +268,22 @@ export function pass(T: Town, ride: Ride, folk: Human[], decide: Decide, stays: 
       h.out.z = z;
       if (Math.hypot(w.x - p.x, w.z - p.z) > 45) continue;
       m.seen = true;
-      const beside = T.kerb(w.x, w.z) > 0;
-      let crosses = !beside;
-      if (beside && w.v) for (let t = 0.3; t <= 2.7 && !crosses; t += 0.3) h.way(f / FPS + t, w2), (crosses = T.kerb(w2.x, w2.z) < 0);
+      // Ten times a second is often enough to know whether his way leads over the carriageway, and this is most of the work.
+      if (f % 6 === i % 6 || m.ways < 0) {
+        const beside = T.kerb(w.x, w.z) > 0;
+        let crosses = !beside;
+        if (beside && w.v) for (let t = 0.3; t <= 2.7 && !crosses; t += 0.3) h.way(f / FPS + t, w2), (crosses = T.kerb(w2.x, w2.z) < 0);
+        m.ways = +crosses;
+      }
+      const crosses = m.ways > 0;
       if (!gone) {
-        const [dx, dz] = [x - p.x, z - p.z];
-        const [a, b] = [Math.abs(dx * ux + dz * uz), Math.abs(-dx * uz + dz * ux)];
-        const d = Math.hypot(Math.max(0, a - SEDAN.length / 2), Math.max(0, b - SEDAN.width / 2));
-        if (d < 0.12) {
+        const touched = (x: number, z: number) => {
+          const [dx, dz] = [x - p.x, z - p.z];
+          const [a, b] = [Math.abs(dx * ux + dz * uz), Math.abs(-dx * uz + dz * ux)];
+          return Math.hypot(Math.max(0, a - SEDAN.length / 2), Math.max(0, b - SEDAN.width / 2)) < 0.12;
+        };
+        if (!m.due && touched(w.x, w.z)) m.due = true;
+        if (touched(x, z)) {
           if (!m.hit) tell('çarptı', f, h);
           (m.hit = true), (m.cross ||= crosses);
         }
@@ -294,7 +308,9 @@ export function pass(T: Town, ride: Ride, folk: Human[], decide: Decide, stays: 
         if (!m.onto) tell('yola', f, h);
         m.onto = true;
       }
-      if (moved > 0.05 && T.solid.collide(x, z, 0.2, y()).hit && !T.solid.collide(w.x, w.z, 0.2, y()).hit) {
+      // Some ways brush past a wall as it is: so do walls() in sidestep.ts, by three centimetres.
+      const deep = (x: number, z: number) => { const q = T.solid.collide(x, z, 0.2, y()); return q.hit ? Math.hypot(q.x - x, q.z - z) : 0; };
+      if (moved > 0.05 && deep(x, z) > 0.04 && deep(w.x, w.z) < 0.01) {
         if (!m.wall) tell('duvarda', f, h);
         m.wall = true;
       }
@@ -317,7 +333,7 @@ export function pass(T: Town, ride: Ride, folk: Human[], decide: Decide, stays: 
     c.people++;
     c.turns = Math.max(c.turns, m.turns);
     if (m.cross) c.crossing++, (c.crossingHit += +m.hit), (c.crossingMoved += +m.crossMoved);
-    else (c.left += +m.left), (c.ran += +m.ran), (c.onto += +m.onto), (c.hit += +m.hit);
+    else (c.left += +m.left), (c.ran += +m.ran), (c.onto += +m.onto), (c.due += +m.due), (c.hit += +m.hit);
     c.inWall += +m.wall;
     c.inOther += +m.other;
   }
@@ -342,6 +358,8 @@ export function roadFor(T: Town, street: string): { p: number[]; w: number; onew
   const by = (r: (typeof cars)[number], list: { x: number; z: number }[], reach: number) => list.filter((s) => { for (let i = 0; i < r.p.length; i += 2) if (Math.hypot(r.p[i]! - s.x, r.p[i + 1]! - s.z) < reach) return true; return false; }).length / long(r.p);
   if (q) return best((r) => (r.name === q[0] ? -Math.hypot(r.p[0]! - q[1], r.p[1]! - q[2]) : -1e9));
   if (street === 'dar sokak') return best((r) => (r.w <= 4.5 && long(r.p) > 90 && Math.hypot(r.p[0]!, r.p[1]!) < 450 ? by(r, T.scene.people, 9) : -1));
+  // Where most of the people walk who belong to no shop (npc/siviller.ts): in rows, families and pairs.
+  if (street === 'kalabalık') return best((r) => (r.w >= 4 ? by(r, folkAt(T), 9) : -1));
   if (street === 'kafeler') return best((r) => (r.w > 4.5 ? by(r, seats, 12) : -1));
   // The most turning within one street near the centre.
   return best((r) => {
@@ -352,6 +370,8 @@ export function roadFor(T: Town, street: string): { p: number[]; w: number; onew
     return most > 1.4 ? -1 : most;
   });
 }
+/** The civilians where they are when the car comes; those who walk have no place of their own. */
+const folkAt = (T: Town) => (T.scene.people as Person[]).filter((p) => p.kind === 'sivil').map((p) => { const w = place(); whereAt(p, 5000, w); return { x: w.x, z: w.z }; });
 /** In the lane, along the kerb, swaying, and by hand with the keys. */
 export function rides(T: Town, street: string, v: number): Ride[] {
   if (street === 'göbek') {
@@ -370,7 +390,7 @@ export function rides(T: Town, street: string, v: number): Ride[] {
 /** From the lane over the kerb onto the sidewalk, along it for a while: at many places where people are, at three angles. */
 export function offRoad(T: Town, v: number): Ride[] {
   const out: Ride[] = [];
-  for (const street of ['İstiklal', 'İstiklal güney', 'Kıbrıs Şehitleri', 'Çan Caddesi', 'İnönü', 'Kevser Özengil', 'kafeler']) {
+  for (const street of ['İstiklal', 'İstiklal güney', 'Kıbrıs Şehitleri', 'Çan Caddesi', 'İnönü', 'Kevser Özengil', 'kafeler', 'kalabalık']) {
     const r = roadFor(T, street);
     const path = lane(r.p, r.w / 4);
     [0.2, 0.45, 0.8].forEach((turn, k) => {
@@ -396,4 +416,42 @@ export function offRoad(T: Town, v: number): Ride[] {
     });
   }
   return out;
+}
+/**
+ * Along the pavement and the pedestrian streets, against the stream of those who walk there in rows and pairs: the fullest pieces of 40 m that
+ * are wide enough for a car. Here people are in each other's way.
+ */
+export function through(T: Town, v: number, many = 8): Ride[] {
+  const walkers = (T.scene.people as Person[]).filter((p) => p.walk);
+  const found: { n: number; path: Path[] }[] = [];
+  const w = place();
+  for (const r of new Set(walkers.map((p) => p.walk!.r))) {
+    const here = walkers.filter((p) => p.walk!.r === r).map((p) => (whereAt(p, 5002, w), { x: w.x, z: w.z }));
+    for (let s = 0; s < r.len; s += 12) {
+      const line: number[] = [];
+      for (let k = 0; k <= 40; k += 2) onRoute(r, s + 40 - k, 0, w), line.push(w.x, w.z);
+      const path = lane(line, 0);
+      // Where a route turns round no car can follow it.
+      if (path.some((q, i) => i > 9 && Math.abs(wrap(q.yaw - path[i - 10]!.yaw)) > 0.8)) continue;
+      if (path.some((q, i) => i % 3 === 0 && T.solid.collide(q.x, q.z, 0.95, T.floor(q.x, q.z)).hit)) continue;
+      const n = here.filter((h) => path.some((q, i) => i > 20 && i % 4 === 0 && Math.hypot(q.x - h.x, q.z - h.z) < 1.5)).length;
+      found.push({ n, path });
+    }
+  }
+  const out: Ride[] = [];
+  const taken: Path[] = [];
+  for (const q of found.sort((a, b) => b.n - a.n)) {
+    const mid = q.path[q.path.length >> 1]!;
+    if (out.length >= many) break;
+    if (taken.some((t) => Math.hypot(t.x - mid.x, t.z - mid.z) < 30)) continue;
+    taken.push(mid);
+    out.push(glide(T, `kalabalık ${mid.x.toFixed(0)},${mid.z.toFixed(0)}`, q.path, v));
+  }
+  return out;
+}
+/** Without those in front of whom a car would appear out of nothing. */
+export function notAtOnce(ride: Ride, folk: Human[]): Human[] {
+  const [a, w] = [ride.at[0]!, place()];
+  const r = 4 + 1.5 * Math.hypot(a.vx, a.vz);
+  return folk.filter((h) => (h.way(0, w), Math.hypot(w.x - a.x, w.z - a.z) > r));
 }

@@ -18,8 +18,8 @@ import { town } from './tarama';
 /** world/index.ts'deki SOLID ile aynı. */
 const POSTS: Partial<Record<Kind, number>> = { ulucinar: 1.75, anitcesme: 1.6, cesme: 1, taksi: 1.4, servili: 0.35, sarmal: 0.3, top: 0.4 };
 
-/** Sokaklar, direksiyondakinin karşılaştığı gibi: evler, duvarlar, direkler, ağaçlar, dekor arabaları ve bırakılmış araçlar. */
-export async function streets() {
+/** Katı olan her şey, araç filosu dışında: evler, dükkân önü eşyası, duvarlar, direkler, ağaçlar, dekor arabaları. Trafiği beklemez. */
+export function solids() {
   const { data, surface, solid, floorAt, heightAt } = town();
   const layout = buildLayout(surface);
   for (const f of [buildChannels(surface), ...surface.decks.map((d) => buildDeck(surface, d))]) {
@@ -65,6 +65,11 @@ export async function streets() {
     if (yards.direk[i + 3]! < 3 && !poleFree(x, z) && !inGrounds(x, z)) solid.post(x, z, yards.direk[i + 3] === 2 ? 0.34 : 0.14, heightAt(x, z) - 1, heightAt(x, z) + 8);
   }
   const ground = { groundAt: floorAt, collide: (x: number, z: number, r: number, y: number) => solid.collide(x, z, r, y) } as Ground;
+  return { data, surface, layout, ground };
+}
+/** Sokaklar, direksiyondakinin karşılaştığı gibi: katı olan her şey ve bırakılmış araçlar. */
+export async function streets() {
+  const { data, surface, layout, ground } = solids();
   const { loops, lines } = await laidOut();
   const slots: Slot[] = Array.from({ length: layout.slots.length / 3 }, (_, i) => ({ kind: 'otobus', x: layout.slots[i * 3]!, z: layout.slots[i * 3 + 1]!, yaw: layout.slots[i * 3 + 2]! }));
   for (const q of GRAVEL_LOTS) if (q.van) slots.push({ kind: 'ikikapili', ...q.van });

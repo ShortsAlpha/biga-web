@@ -1,9 +1,9 @@
-import { light, walkLight, type Colour, type Group, type Junction } from './signals';
+import { countdown, light, walkLight, type Colour, type Group, type Junction } from './signals';
 
 /** What the world shows; the same words as in world/signals.ts. */
 export interface LampHeads {
   arms: readonly { id: string; x: number; z: number; dx: number; dz: number }[];
-  set(id: string, lamp: 'kirmizi' | 'kirmizi-sari' | 'yesil' | 'sari' | 'kapali', walk?: 'yesil' | 'kirmizi'): void;
+  set(id: string, lamp: 'kirmizi' | 'kirmizi-sari' | 'yesil' | 'sari' | 'kapali', walk?: 'yesil' | 'kirmizi', /** Seconds on the counters, where there are any. */ count?: { cars: number; people: number }): void;
 }
 const WORDS = { kirmizi: 'kirmizi', hazir: 'kirmizi-sari', yesil: 'yesil', sari: 'sari' } as const satisfies Record<Colour, string>;
 
@@ -33,6 +33,15 @@ export class Lamps {
     for (const q of this.list) {
       const lamp = WORDS[light(q.j, q.g, seconds)];
       const walk = walkLight(q.j, q.g, seconds) ? 'yesil' : 'kirmizi';
+      if (q.j.count) {
+        const c = countdown(q.j, q.g, seconds);
+        const count = { cars: Math.ceil(c.cars), people: Math.ceil(c.people) };
+        const now = `${lamp}${walk} ${count.cars} ${count.people}`;
+        if (q.now === now) continue;
+        q.now = now;
+        this.heads.set(q.id, lamp, walk, count);
+        continue;
+      }
       if (q.now === lamp + walk) continue;
       q.now = lamp + walk;
       this.heads.set(q.id, lamp, walk);

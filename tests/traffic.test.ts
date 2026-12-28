@@ -89,6 +89,7 @@ describe('traffic', () => {
 
   it('thins out at night by the real clock', () => {
     expect(outNow(100, Date.UTC(2026, 0, 1, 9))).toBe(100);
-    expect(outNow(100, Date.UTC(2026, 0, 1, 0))).toBe(30);
+    expect(outNow(100, Date.UTC(2026, 0, 1, 0))).toBe(18);
+    expect(outNow(100, Date.UTC(2026, 0, 1, 18))).toBe(65);
   });
 });

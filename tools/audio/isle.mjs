@@ -3,6 +3,7 @@
  *
  *   node tools/audio/isle.mjs [--only a,b]
  *
+ * `perde` of a line: spoken that much higher and a little faster, for children (there is no child among the voices).
  * secim.json: { "<id>": take }  which take is used; without an entry it is the newest one.
  *
  * Loops are cut out of the steadiest part and faded into themselves. An MP3 starts with a gap of a few milliseconds that not
@@ -36,8 +37,8 @@ function ffmpeg(args, input) {
   if (r.status !== 0) throw new Error(`ffmpeg: ${String(r.stderr).slice(-400)}`);
   return r;
 }
-function decode(file, ch) {
-  const b = ffmpeg(['-i', file, '-f', 'f32le', '-ar', String(RATE), '-ac', String(ch), '-']).stdout;
+function decode(file, ch, how = []) {
+  const b = ffmpeg(['-i', file, ...how, '-f', 'f32le', '-ar', String(RATE), '-ac', String(ch), '-']).stdout;
   const x = new Float32Array(b.buffer, b.byteOffset, b.length >> 2);
   return Array.from({ length: ch }, (_, c) => Float32Array.from({ length: x.length / ch }, (_, i) => x[i * ch + c]));
 }
@@ -177,6 +178,24 @@ function split(x, want, longest) {
     return fade(x.slice(s, t), 0.06);
   }).filter((d) => d.length > 0.12 * RATE).slice(0, want);
 }
+/** Separate calls in one recording: what lies between two silences; the loudest ones, in their order. */
+function calls(x, want, longest) {
+  const e = envelope(x, 10);
+  const top = [...e].sort((a, b) => b - a)[Math.floor(e.length * 0.02)];
+  const found = [];
+  e.forEach((v, i) => {
+    if (v < top * 0.07) return;
+    const last = found.at(-1);
+    // Breath within a call is not its end.
+    if (last && i - last[1] < 13) last[1] = i;
+    else found.push([i, i]);
+  });
+  const loud = ([a, b]) => Math.max(...e.slice(a, b + 1));
+  return found.filter((f) => f[1] - f[0] > 9 && loud(f) > top * 0.2).sort((a, b) => loud(b) - loud(a)).slice(0, want).sort((a, b) => a[0] - b[0]).map(([a, b]) => {
+    const s = Math.max(0, Math.round((a * 0.01 - 0.02) * RATE));
+    return fade(x.slice(s, Math.min(x.length, Math.round((b * 0.01 + 0.06) * RATE), s + Math.round(longest * RATE))), 0.08);
+  });
+}
 /** Equal loudness, no peak above PEAK_DB, MP3. */
 function save(id, chs, target, kbit, pad) {
   let g = 10 ** ((target - lufs(chs)) / 20);
@@ -245,14 +264,14 @@ for (const s of SOUNDS) {
     olcum[s.id] = m;
     enter(s.id, { ...base, sure: +(len / RATE).toFixed(6), dongu: [PAD, +(PAD + len / RATE).toFixed(6)] });
   } else if (s.part) {
-    const all = split(chs[0], s.part, s.cut);
+    const all = (s.g === 'hayvan' && !s.onset ? calls : split)(chs[0], s.part, s.cut);
     all.forEach((d, i) => {
       const id = `${s.id}-${i + 1}`;
       const { len } = save(id, [d], s.lufs, 64);
       olcum[id] = { deneme: take.n, ...measure(id, 1, len, false) };
       enter(id, { ...base, sure: +(len / RATE).toFixed(3) });
     });
-    if (all.length < 4) console.log(`${s.id}: yalnız ${all.length} parça`);
+    if (all.length < Math.min(4, s.part)) console.log(`${s.id}: yalnız ${all.length} parça`);
   } else {
     const cut = trim(chs, 38, s.cut);
     const { len, wild } = save(s.id, cut, s.lufs, 72);
@@ -264,12 +283,13 @@ for (const l of lines) {
   if (only && !only.includes(l.id)) continue;
   const take = takeOf(l.id, '.wav');
   if (!take) { console.log(`${l.id}: kayıt yok`); continue; }
-  const cut = trim(decode(take.file, 1).map((d) => cutLow(d, 60)), 34, 12);
+  const cut = trim(decode(take.file, 1, l.perde ? ['-af', `asetrate=${Math.round(RATE * l.perde)},aresample=${RATE},atempo=${(1 / l.perde ** 0.6).toFixed(4)}`] : []).map((d) => cutLow(d, 60)), 34, 12);
   const { len } = save(l.id, cut, SPEECH_LUFS, 56);
   const sure = len / RATE;
   olcum[l.id] = { deneme: take.n, ...measure(l.id, 1, len, false), harfSn: +(l.metin.length / sure).toFixed(1) };
   const { id, ...rest } = l;
   delete rest.okunus;
+  delete rest.perde;
   enter(id, { g: 'replik', ...rest, sure: +sure.toFixed(3) });
 }
 const names = new Set(Object.keys(list));

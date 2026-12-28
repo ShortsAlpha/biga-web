@@ -64,7 +64,7 @@ function wild(loops: Loop[], seed: number, seconds: number): { over: number; pul
       if (Math.hypot(c.spot.x - middle.x, c.spot.z - middle.z) > DRAWN) return void (list.length = 0);
       const b = list.at(-1);
       // Beside its lane it swings a little wider in a bend.
-      const swing = b ? Math.abs(c.flow.side * wrap(c.spot.yaw - b.yaw)) / dt : 0;
+      const swing = b ? Math.abs(c.flow.side * wrap((Number.isNaN(c.flow.slant) ? c.spot.yaw : c.flow.slant) - b.yaw)) / dt : 0;
       const w = b ? Math.max(0, Math.hypot(c.spot.x - b.x, c.spot.z - b.z) / dt - swing) : 0;
       if (b && t - begun > 2) {
         r.frames++;
@@ -75,7 +75,7 @@ function wild(loops: Loop[], seed: number, seconds: number): { over: number; pul
         r.pull = Math.max(r.pull, (c.flow.pace - b.w) / dt);
         r.brake = Math.max(r.brake, (b.w - c.flow.pace) / dt);
       }
-      list.push({ x: c.spot.x, z: c.spot.z, yaw: c.spot.yaw, side: c.flow.side, w: c.flow.pace });
+      list.push({ x: c.spot.x, z: c.spot.z, yaw: Number.isNaN(c.flow.slant) ? c.spot.yaw : c.flow.slant, side: c.flow.side, w: c.flow.pace });
       if (list.length > 2) list.shift();
     });
   }
