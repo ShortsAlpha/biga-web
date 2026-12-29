@@ -1,6 +1,7 @@
 import { HAMDIBEY, HB_ISLE, HB_IST, inHamdibey } from './hamdibey';
 import { inPoly, lineAt } from './geo';
 import type { Kind, Species } from './layout';
+import { ADA_FENCES, ADA_FLOORS, ADA_PIECES } from './adapark';
 import { inTekel, TEKEL_BARK, TEKEL_BAY, TEKEL_BEDS, TEKEL_FLOORS, TEKEL_ISLES, TEKEL_OKUL, TEKEL_PIECES, TEKEL_STREET, TEKEL_TREES, TEKEL_UP, TEKEL_WALK } from './tekel';
 
 /**
@@ -64,7 +65,7 @@ export const LAWNS: { p: number[]; h: number }[] = [[[60, 149], [55.2, 195.5]], 
 /** Ground beside the streets, tones of the ground shader: 24 bare earth, 26 dry grass. */
 /** The strip under the cedars by the square is covered with bark. */
 export const BARK: number[][] = [...TEKEL_BARK, strip(MUK, 1, 3.2, 8.8, [65.8, 101.4], [66, 72.6], 0.2), [-82, 212.8, -83.6, 217.6, -84.6, 220, -86.4, 223.6, -87.4, 221.5, -88.4, 217.6, -89.4, 213.2]];
-export const GROUND: { c: number; p: number[] }[] = [...TEKEL_FLOORS, { c: 24, p: [-16.4, -2.4, -19.2, -3.4, -20.4, -1.6, -18.2, 0.4, -16.8, 0.2] }, { c: 24, p: [-25.6, 5.3, -23.9, 5, -23, 8, -23.6, 12, -22, 14.8, -24.5, 14.9, -25.7, 13.6] }, { c: 26, p: [-25.7, 7.4, -24.6, 7.8, -24.5, 11.6, -25.7, 12] }, { c: 24, p: [-14.4, 5.2, -15.8, 4.4, -17.6, 7, -19.4, 11.8, -20.6, 14.6, -19.5, 14.9] }, { c: 30, p: [-19.4, -5, -26.9, 4.8, -25.9, 5, -25.8, 14.4, -24.6, 15, -19.4, 15, -13.7, 5.9, -10.6, 0] }, // the car park beside VakıfBank: worn concrete with bare earth
+export const GROUND: { c: number; p: number[] }[] = [...TEKEL_FLOORS, ...ADA_FLOORS, { c: 24, p: [-16.4, -2.4, -19.2, -3.4, -20.4, -1.6, -18.2, 0.4, -16.8, 0.2] }, { c: 24, p: [-25.6, 5.3, -23.9, 5, -23, 8, -23.6, 12, -22, 14.8, -24.5, 14.9, -25.7, 13.6] }, { c: 26, p: [-25.7, 7.4, -24.6, 7.8, -24.5, 11.6, -25.7, 12] }, { c: 24, p: [-14.4, 5.2, -15.8, 4.4, -17.6, 7, -19.4, 11.8, -20.6, 14.6, -19.5, 14.9] }, { c: 30, p: [-19.4, -5, -26.9, 4.8, -25.9, 5, -25.8, 14.4, -24.6, 15, -19.4, 15, -13.7, 5.9, -10.6, 0] }, // the car park beside VakıfBank: worn concrete with bare earth
   { c: 34, p: [36.2, -13, 43, -13, 41.5, 11, 37.4, 12, 37.4, 19.3, 27.3, 19.3, 28.2, 14.5, 35.8, -5] }, { c: 24, p: [25.5, 264, 41.5, 265.2, 42.5, 277.6, 27.5, 271.5] }];
 
 /** Sidewalk patterns, as numbers the ground shader knows: grey slabs with a yellow strip and pinkish slabs (Park Sokak); the usual one with dark cross bands and a brick strip along the houses; dark slabs with cream bands (Bayram); pink and grey fields with slanting bands; pink blocks (both Muammer Aksoy). */
@@ -117,9 +118,10 @@ export const LOOKS: Look[] = [
 export const lookOf = (name: string | undefined, x: number, z: number): Look | undefined => (!name || !inside(x, z) ? undefined : LOOKS.find((q) => q.name === name && (!q.in || (x > q.in[0]! && x < q.in[2]! && z > q.in[1]! && z < q.in[3]!))));
 
 /** Rows along a line that is no road: the pierced concrete fence above the car park. */
-export const FENCES: { p: number[]; k?: 'moloz' }[] = [strip(MUA, 1, 9, 9, [60.2, 147.6], [51.2, 234.6]), strip(MUA, 1, 4.3, 4.3, [51.2, 234.6], [49.9, 276]), strip(MUA, 1, 4.3, 4.3, [65.6, 128], [60.4, 147.6]), strip(MUK, 1, 3.6, 3.6, [65.9, 125], [65.8, 101.5]), strip(MUK, 1, 8.7, 8.7, [65.8, 101.5], [66.1, 72])].map((p): { p: number[]; k?: 'moloz' } => ({ p: p.slice(0, p.length / 2) })).concat({ k: 'moloz', p: [84.3, 1, 84.1, 37, 82.4, 38.9] }); // the last: rubble wall behind the minibus stop
+export const FENCES: { p: number[]; k?: 'moloz' | 'halatcit' }[] = [...ADA_FENCES, ...[strip(MUA, 1, 9, 9, [60.2, 147.6], [51.2, 234.6]), strip(MUA, 1, 4.3, 4.3, [51.2, 234.6], [49.9, 276]), strip(MUA, 1, 4.3, 4.3, [65.6, 128], [60.4, 147.6]), strip(MUK, 1, 3.6, 3.6, [65.9, 125], [65.8, 101.5]), strip(MUK, 1, 8.7, 8.7, [65.8, 101.5], [66.1, 72])].map((p): { p: number[]; k?: 'moloz' } => ({ p: p.slice(0, p.length / 2) })).concat({ k: 'moloz', p: [84.3, 1, 84.1, 37, 82.4, 38.9] })]; // the last: rubble wall behind the minibus stop
 /** Loose pieces: kind, x, z, yaw, tint. */
 export const PIECES: readonly (readonly [Kind, number, number, number, number?])[] = [
+  ...ADA_PIECES,
   ...[0, 1, 2, 3].map((i) => ['raf', 36 + i * 1.95, 116.2 + i * 0.38, -0.19, 0xe9eaea] as const),
   ...[0xb23a30, 0x17191b, 0xcdbf9c, 0x17191b, 0x3c8a4a, 0xb23a30].map((tint, i) => ['camdurak', 80.85 - i * 0.215, 4.6 + i * 4.3, -1.62, tint] as const), ['duraklevha', 78.9, 32.3, Math.PI] as const, ['direk', 76.7, 42.6, 1.4] as const, ['direk', 79.9, 0.6, 1.62] as const,
   ...[[65.9, 10.2], [65.2, 20], [64.4, 31]].map(([x, z]) => ['trafikkoni', x!, z!, 0] as const), ['kova', 58.4, 21.6, 1.57] as const, ['kova', 59.2, 26.4, 1.57] as const, ['bank', 82.9, 32.8, 1.57] as const, ['bank', 82.9, 35.4, 1.57] as const,

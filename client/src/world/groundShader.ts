@@ -106,7 +106,11 @@ export const FRAG = /* glsl */ `
   else if(Lr==${L.square}) tA=texture2D(uSquare,(P-vec2(${SQUARE.x.toFixed(1)},${SQUARE.z.toFixed(1)}))/vec2(${SQUARE.w.toFixed(1)},${SQUARE.h.toFixed(1)})).rgb*(.86+macro*.24);
   else if(Lr==${L.grass}){ kA=${S.cim}; tA=mix(mix(${v3(0x4b6829)},${v3(0x70823a)},smoothstep(.32,.68,mid*.7+macro*.3)),${v3(0x8c8b49)},smoothstep(.48,.72,big)*.5); kB=${S.kuru_ot}; tB=mix(${v3(0x8b8750)},${v3(0xa59c68)},macro); wB=smoothstep(.54,.72,mid*.62+big*.38)*.62; kC=${S.toprak}; tC=${v3(0x87765c)}; wC=smoothstep(.62,.76,spot*.55+mid*.45)*.6*near1; leaves=.1; } // lawn in summer: paler and dry patches, a few bare spots
   else if(Lr==${L.rubber}&&vUse.x>19.5){ /* floors of the walk along the road to Çan and of Doğankent, tones in dogankent.ts */
-    if(vUse.x<20.5){ kA=${S.asfalt}; mA=.7; tA=mix(${v3(0x4a4a4b)},${v3(0x595957)},macro); leaves=.1; }
+    if(vUse.x>39.5){ float ac=floor(vUse.x+.5); bool ap=ac>45.5&&ac<51.5; oA=!ap; mA=ap?.8:.35; /* Adapark: rubber of the playgrounds, slabs of the plazas, paths, courts, mown lawn (adapark.ts) */
+      if(ap) kA=${S.parke_duz}; else kA=${S.asfalt};
+      tA=ac<40.5?${v3(0x567f8f)}:ac<41.5?${v3(0xb27a5e)}:ac<42.5?${v3(0x8ba393)}:ac<43.5?${v3(0xcdb78f)}:ac<44.5?${v3(0x8f5145)}:ac<45.5?${v3(0x2d3654)}:ac<46.5?${v3(0xc48e84)}:ac<47.5?${v3(0xd3cdbf)}:ac<48.5?${v3(0xa09a8f)}:ac<49.5?${v3(0x6f6d69)}:ac<50.5?${v3(0xc4c0b6)}:ac<51.5?${v3(0x8f7f70)}:ac<52.5?${v3(0x4c3f70)}:ac<53.5?${v3(0xd2a63e)}:ac<54.5?${v3(0x68829a)}:${v3(0x8a968a)}; tA*=.93+.14*mid; leaves=.02;
+      if(ac>55.5){ kA=${S.cim}; oA=true; mA=.5; tA=mix(${v3(0x4d6b2b)},${v3(0x6c8438)},macro*.7+mid*.3); kB=${S.kuru_ot}; tB=mix(${v3(0x7f8a45)},${v3(0x8f8a52)},mid); wB=smoothstep(.62,.8,big*.5+mid*.5)*.35; if(ac>56.5){ tA=mix(${v3(0x4c6f33)},${v3(0x587c3a)},mid)*(ac>57.5?.84:1.); wB=0.; } } }
+    else if(vUse.x<20.5){ kA=${S.asfalt}; mA=.7; tA=mix(${v3(0x4a4a4b)},${v3(0x595957)},macro); leaves=.1; }
     else if(vUse.x<21.5){ kA=${S.parke}; oA=false; mA=.8; tA=mix(${v3(0x85827c)},${v3(0x9b968d)},macro); leaves=.05; }
     else if(vUse.x<22.5){ kA=${S.parke_duz}; oA=false; float col=step(1286.6+(P.y+1416.)*-.03,P.x); tA=mix(${v3(0xaaa49b)},${v3(0x96665c)},mod(floor(P.y/2.62)+col,2.)); }
     else if(vUse.x<23.5){ kA=${S.parke_duz}; oA=false; tA=mix(${v3(0xa27468)},${v3(0xb18a7d)},mid); leaves=.08; }
