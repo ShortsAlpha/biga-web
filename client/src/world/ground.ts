@@ -47,7 +47,7 @@ export async function satellite(renderer: THREE.WebGLRenderer, data: WorldData, 
 
 /** The municipality square drawn from above: pale concrete, brick-red bands and patches, thin dark lines fanning out from the door. */
 export function squareTexture(): THREE.Texture {
-  const S = 1536, c = document.createElement('canvas'); c.width = S; c.height = Math.round((S * SQUARE.h) / SQUARE.w); const g = c.getContext('2d')!, k = S / SQUARE.w;
+  const S = TEL.on && TEL.kademe < 2 ? 768 : 1536, c = document.createElement('canvas'); c.width = S; c.height = Math.round((S * SQUARE.h) / SQUARE.w); const g = c.getContext('2d')!, k = S / SQUARE.w;
   g.setTransform(k, 0, 0, k, -SQUARE.x * k, -SQUARE.z * k);
   const poly = (p: number[], f: string) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i]!, p[i + 1]!); g.closePath(); g.fillStyle = f; g.fill(); }, line = (p: number[], w: number, f: string) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i]!, p[i + 1]!); g.lineWidth = w; g.strokeStyle = f; g.stroke(); };
   const PALE = '#c9c2b4', RED = '#a2715c', DARK = '#4a4744', LIGHT = '#d9d4c8';

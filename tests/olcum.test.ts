@@ -17,6 +17,12 @@ describe('a message', () => {
     // From a page that was opened before the donkey was no longer counted.
     expect(parse({ ...gitti(), esek: true })).toEqual(gitti());
   });
+  it('may say how loading went, on phones only and in the same steps', () => {
+    expect(parse(geldi({ a: [0, 1, 2, 3] }))).toEqual(geldi({ a: [0, 1, 2, 3] }));
+    expect(parse(gitti({ h: false, s: -1, f: -1, a: [0, 1, -1, -1] }))).toEqual(gitti({ h: false, s: -1, f: -1, a: [0, 1, -1, -1] }));
+    for (const a of [[0, 1, 2], [0, 1, 2, 9], [0, 1, 2, 3.5], [0, 1, 2, '3'], 'x', null]) expect(parse({ ...geldi(), a })).toBeNull();
+    expect(parse(geldi({ c: 'bilgisayar', a: [0, 0, 0, 0] }))).toBeNull();
+  });
   it('is refused when anything is nonsense', () => {
     for (const m of [null, [], 'x', { ...geldi(), t: 'x' }, { ...geldi(), b: 'Mozilla/5.0' }, { ...geldi(), y: 9 }, { ...geldi(), y: 1.5 }, { ...geldi(), k: 'x' }, { ...geldi(), v: '<b>' }, { ...gitti(), s: 99 }, { ...gitti(), foto: 1e6 }, { ...gitti(), foto: -1 }, { ...gitti(), arac: ['tank'] }, { ...gitti(), ara: 'x' }, { ...gitti(), ara: Array(6).fill('a b') }, { ...gitti(), h: false }]) expect(parse(m)).toBeNull();
     expect(ziyaretOku('{')).toBeNull();
@@ -63,6 +69,19 @@ describe('the counters', () => {
     kept = new Map();
     writes = 0;
     o = new Olcum(store());
+  });
+  it('count each step of loading for itself, and how far those came who left', async () => {
+    await o.say(geldi({ a: [0, 1, 2, 3] }), NOW);
+    await o.say(geldi({ a: [0, 2, 2, 4] }), NOW);
+    await o.say(gitti({ h: false, s: -1, f: -1, a: [0, 1, -1, -1] }), NOW);
+    await o.say(gitti({ h: false, s: -1, f: -1, a: [-1, -1, -1, -1] }), NOW);
+    await o.say(gitti({ h: false, s: -1, f: -1 }), NOW);
+    const { n, yarida } = await o.ozet(1, NOW);
+    expect(yarida).toBe(3);
+    expect(n['adim-tabela']).toEqual([{ ad: '0', n: 2 }]);
+    expect(n['adim-veri']).toEqual([{ ad: '1', n: 1 }, { ad: '2', n: 1 }]);
+    expect(n['adim-evler']).toEqual([{ ad: '2', n: 2 }]);
+    expect(n.kaldi).toEqual([{ ad: 'veri', n: 1 }, { ad: 'hic', n: 1 }]);
   });
   it('count visits, those who came through and those who left before', async () => {
     await o.say(geldi(), NOW);

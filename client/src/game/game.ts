@@ -286,6 +286,8 @@ export class Game {
       onProgress(0, 'Arabalar yola çıkıyor');
       // Nobody plays yet, so the pieces may be longer than a frame.
       const tick = later ? besides() : slicer(24);
+      if (!later) await world.late?.(tick);
+      await this.cars.models(tick);
       const plan = await traffic();
       await letter(tick);
       const signs = (world.fittings ?? []).filter((f) => f.kind === 'minibus');
@@ -438,6 +440,10 @@ export class Game {
     const pieces = uncover();
     // His first steps belong to him.
     await new Promise((r) => setTimeout(r, 1200));
+    adim('+geç gelenler');
+    await this.cars.models(besides());
+    await this.world.late?.(besides());
+    adim('-geç gelenler');
     adim('+öteki programlar');
     await this.view.warm();
     adim('-öteki programlar');

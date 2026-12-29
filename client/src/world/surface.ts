@@ -14,14 +14,15 @@ import { ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AR
 export const CELL = 5;          // terrain triangle grid, m
 export const CHUNK = 250;       // ground tile, m
 
-export interface HeightGrid { a: Float32Array; cols: number; rows: number; minX: number; minZ: number }
+/** `u`: metres per unit; phones keep the centimetres of the file, half the size. */
+export interface HeightGrid { a: Float32Array | Int16Array; u?: number; cols: number; rows: number; minX: number; minZ: number }
 
 /** Exact height of the triangle mesh drawn for the grid (cells split from (1,0) to (0,1)). */
 export function gridAt(g: HeightGrid, x: number, z: number): number {
   const fx = clamp((x - g.minX) / CELL, 0, g.cols - 1.0001), fz = clamp((z - g.minZ) / CELL, 0, g.rows - 1.0001);
-  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * g.cols + i, b = g.a[k + 1]!, c = g.a[k + g.cols]!;
-  if (u + v <= 1) { const a = g.a[k]!; return a + (b - a) * u + (c - a) * v; }
-  const d = g.a[k + g.cols + 1]!; return d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * g.cols + i, m = g.u ?? 1, b = g.a[k + 1]! * m, c = g.a[k + g.cols]! * m;
+  if (u + v <= 1) { const a = g.a[k]! * m; return a + (b - a) * u + (c - a) * v; }
+  const d = g.a[k + g.cols + 1]! * m; return d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 
 export type Profile = 'natural' | 'earth' | 'canal' | 'walled' | 'reed';
