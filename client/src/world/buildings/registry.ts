@@ -7,6 +7,9 @@ import { EVLER } from './evler';
 import { CARSI } from './carsi';
 import { VILLALAR } from './villalar';
 import { KIBRIS } from './kibris';
+import { KOSDERE } from './kosdere';
+import { kemerliGecit } from './gecit';
+import { otogarPetrol, yaySundurma } from './petrol';
 import { STADYUM } from './stadyum';
 import { ekli, ELLE_G } from './carsi-g';
 import { kayitli } from './kayit';
@@ -14,7 +17,9 @@ import { btm } from './btm';
 import { kahve } from './kahve';
 import type { Prep } from './prep';
 
+/** `w1323974183`: yol kenarındaki ev, D555'in yaya köprüsünü de çizer; `e70` market, sundurmalar ve tabelalar. */
+const YOL: Record<string, (c: Ctx) => void> = { w1323974183: kemerliGecit, e70: otogarPetrol, m7de3750355: yaySundurma };
 export function landmarkFor(P: Prep): ((c: Ctx) => void) | null {
   if (P.b.id === 'w1323975862') return btm; if (P.b.id === 'e15') return kahve;
-  return ELLE_G[P.b.id] ?? KIBRIS[P.b.id] ?? CARSI[P.b.id] ?? VILLALAR[P.b.id] ?? STADYUM[P.b.id] ?? LANDMARKS[P.b.id] ?? LANDMARKS2[P.b.id] ?? MEYDAN[P.b.id] ?? DOGANKENT[P.b.id] ?? EVLER[P.b.id] ?? ekli(P.b.id, kayitli(P.b.id)) ?? (P.b.kind === 'mosque' ? camii : null);
+  return ELLE_G[P.b.id] ?? KOSDERE[P.b.id] ?? YOL[P.b.id] ?? KIBRIS[P.b.id] ?? CARSI[P.b.id] ?? VILLALAR[P.b.id] ?? STADYUM[P.b.id] ?? LANDMARKS[P.b.id] ?? LANDMARKS2[P.b.id] ?? MEYDAN[P.b.id] ?? DOGANKENT[P.b.id] ?? EVLER[P.b.id] ?? ekli(P.b.id, kayitli(P.b.id)) ?? (P.b.kind === 'mosque' ? camii : null);
 }

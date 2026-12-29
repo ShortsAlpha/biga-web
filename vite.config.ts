@@ -49,6 +49,8 @@ const published = (): { folders: Record<string, Published>; plugin: Plugin; done
   process.once('exit', done); // also when the build fails
   // Tiles somebody is preparing at this moment (tools/bake.mjs) lie in a folder of their own until they are complete.
   cpSync(path('client/public'), open, { recursive: true, filter: (from) => !/-yarim-\d+/.test(from) });
+  // The satellite pictures for phones are not in git. Without them every phone sees blurred ground, and nothing else would tell.
+  for (const n of ['low', 'high']) if (existsSync(join(open, 'world')) && !existsSync(join(open, `world/sat/telefon-${n}.webp`))) throw new Error(`client/public/world/sat/telefon-${n}.webp eksik: önce cd tools && node telefon.mjs uydu`);
   const ready = join(dirname(open), 'hazir');
   const folders: Record<string, Published> = {};
   const add = (name: string, from: string) => {

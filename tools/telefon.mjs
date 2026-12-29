@@ -12,7 +12,7 @@ const { sat } = JSON.parse(readFileSync(join(dunya, 'world.json'), 'utf8'));
 const EN = 2048;
 const bitti = (f) => console.log(`${f.slice(acik.length)} ${(statSync(f).size / 1024).toFixed(0)} KB`);
 
-// `node telefon.mjs bitki`: yalnız yapraklar.
+// `node telefon.mjs bitki`: yalnız yapraklar; `node telefon.mjs uydu`: yalnız uydu (build.mjs her üretimin sonunda bunu koşar).
 for (const res of process.argv[2] === 'bitki' ? [] : ['low', 'high']) {
   const l = sat.filter((s) => s.res === res && existsSync(join(dunya, s.file)));
   if (!l.length) continue;
@@ -28,7 +28,7 @@ for (const res of process.argv[2] === 'bitki' ? [] : ['low', 'high']) {
   await sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(parca).webp({ quality: 74, alphaQuality: 90, effort: 5 }).toFile(f);
   bitti(f);
 }
-for (const n of ['yaprak', 'egim']) {
+for (const n of process.argv[2] === 'uydu' ? [] : ['yaprak', 'egim']) {
   const f = join(acik, `tex/bitki/${n}-kucuk.webp`), from = join(acik, `tex/bitki/${n}.webp`);
   const GOZ = 5, YENI = 256, m = await sharp(from).metadata(), en = m.width / GOZ;
   // Bölme bölme küçültülür: komşu yaprak kenardan sızmaz. Renk ile saydamlık ayrı: saydam yerin altındaki yeşil kaybolursa yaprakların

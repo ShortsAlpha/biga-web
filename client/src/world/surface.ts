@@ -8,7 +8,7 @@ import { BARE_MIDDLE, EAST_BANK, inHead, lowAt, LOW_PATH, onCrossing, onQuay, on
 import { junctionAt, JUNCTIONS, kerbAt, measure } from './kavsak';
 import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, MEDIAN_TOWN, PLAZA_RUN, RAMP, rampAt, ROUND } from './kerbs';
 import { standLift } from './stadyum';
-import { ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SHELF, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
+import { ARCH_BRIDGE, archParts, ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SHELF, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
 
 /** Where the ground is. One description of terrain, kerbs, river channel and bridge decks, used by the mesh worker, by physics and by placement. */
 
@@ -33,7 +33,7 @@ export interface Bank { edge: number[]; run: number[]; top: number[] }
 export interface Channel { p: number[]; nx: number[]; prof: Profile[]; banks: [Bank, Bank]; wet: number[]; off: number[]; berm: number[]; lip: number[]; level: number[]; river: boolean; step: number }
 export interface Median { p: number[]; w: number[]; h: number[]; cut?: boolean; road?: Road } // green strip between two one-way carriageways: centre line, widths and heights
 export interface DeckLane { a: number; b: number; road: number } // lateral range of a carriageway
-export interface Deck { p: number[]; n: number[]; s: number[]; y: number[]; l0: number; l1: number; lanes: DeckLane[]; ring: number[]; car: boolean; len: number; bb: [number, number, number, number]; thick: number; /** Footpaths beyond the inner railings, lower than the road (kibris.ts). */ low?: boolean; /** Its two ends across the lanes: no sidewalk runs along there. */ joints: number[][]; /** Where a street joins from the side (-1 at l0, 1 at l1), from a to b along the deck: no railing, no kerb. */ open: { g: 1 | -1; a: number; b: number }[] }
+export interface Deck { /** Part of the arched footbridge: openings in the railings as a car bridge has them, a railing across the ends if `shut`, its posts are drawn elsewhere. */ arch?: { shut: boolean }; p: number[]; n: number[]; s: number[]; y: number[]; l0: number; l1: number; lanes: DeckLane[]; ring: number[]; car: boolean; len: number; bb: [number, number, number, number]; thick: number; /** Footpaths beyond the inner railings, lower than the road (kibris.ts). */ low?: boolean; /** Its two ends across the lanes: no sidewalk runs along there. */ joints: number[][]; /** Where a street joins from the side (-1 at l0, 1 at l1), from a to b along the deck: no railing, no kerb. */ open: { g: 1 | -1; a: number; b: number }[] }
 
 /** Unit normals (left to right = +) of a polyline, averaged at the joints. */
 function normals(p: number[]): number[] {
@@ -108,7 +108,7 @@ export class Surface {
       }
     });
     this.mouths = mouths(data); for (const e of this.mouths.flats) { const i = roads.indexOf(e.r), n = e.r.p.length; for (let k = 0; k < this.from.length; k++) { const o = k * 7; if (this.seg[o + 6] === i && (e.start ? this.seg[o] === e.r.p[0] && this.seg[o + 1] === e.r.p[1] : this.seg[o + 2] === e.r.p[n - 2] && this.seg[o + 3] === e.r.p[n - 1])) this.flatOf.set(k, e); } } this.mouths.fills.forEach((q, i) => { const b = bbox(q.p); this.fillIdx.add(b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8, i); });
-    if (from instanceof Int16Array) { this.grid = this.buildGrid(from); this.buildDecks(); }
+    if (from instanceof Int16Array) { this.grid = this.buildGrid(from); this.buildDecks(); this.archBridge(); }
     else { this.grid = from.grid; this.decks = from.decks; this.useFlats(from.flats); }
     this.decks.forEach((d, k) => { const m = Math.max(-d.l0, d.l1) + 3; for (let i = 0; i < d.p.length - 2; i += 2) this.deckGrid.add(...pad(d.p[i]!, d.p[i + 1]!, d.p[i + 2]!, d.p[i + 3]!, m), k); });
     if (from instanceof Int16Array) { this.underpasses(); this.quayRoads(); this.eastBank(); this.slipRoads(); }
@@ -251,6 +251,18 @@ export class Surface {
       const joints = lanes.length ? [[0, 1], [N - 1, N - 2]].map(([e, i]) => { const a = lanes[0]!.a + 0.1, b = lanes[lanes.length - 1]!.b - 0.1, dx = px(e!, 0) - px(i!, 0), dz = pz(e!, 0) - pz(i!, 0), l = Math.hypot(dx, dz) || 1, at = (v: number, t: number) => [px(e!, v) + (dx / l) * t, pz(e!, v) + (dz / l) * t]; return [...at(a, -1), ...at(b, -1), ...at(b, 0.4), ...at(a, 0.4)]; }) : [];
       this.decks.push({ joints, p: axis, n, s, y: sm, l0, l1, lanes, ring, car, len: D, bb: bbox(ring), thick, open, ...(low ? { low } : {}) });
     }
+  }
+  /** The arched footbridge over the D555: span with two landings, two ramps and the stairs. */
+  private archBridge() {
+    const q = ARCH_BRIDGE, a = archParts(), top = q.top; if (this.decks.length < 2 || !this.data.roads.some((r) => r.id === 'w1577635266')) return; // the small towns of the tests have none
+    const deck = (line: number[], half: number, end: number | null, shut: boolean, open: Deck['open'], cuts: number[] = []) => { // `cuts`: a post stands there, so that the openings are as wide as what comes in
+      const full = lineLen(line), on = [0, full, ...cuts].sort((x, y) => x - y), p = cuts.length ? on.flatMap((t, i) => { const g = i ? t - on[i - 1]! : 0, k = Math.max(1, Math.round(g / 2.2)); return i ? Array.from({ length: k }, (_, j) => lineAt(line, on[i - 1]! + (g * (j + 1)) / k)).flatMap((q) => [q[0], q[1]]) : [line[0]!, line[1]!]; }) : resample(line, 2), n = normals(p), N = p.length / 2, s = [0], ring: number[] = []; for (let i = 1; i < N; i++) s.push(s[i - 1]! + Math.hypot(p[i * 2]! - p[i * 2 - 2]!, p[i * 2 + 1]! - p[i * 2 - 1]!)); const len = s[N - 1]!;
+      for (let i = 0; i < N; i++) ring.push(p[i * 2]! - n[i * 2]! * half, p[i * 2 + 1]! - n[i * 2 + 1]! * half); for (let i = N - 1; i >= 0; i--) ring.push(p[i * 2]! + n[i * 2]! * half, p[i * 2 + 1]! + n[i * 2 + 1]! * half);
+      this.decks.push({ arch: { shut }, joints: [], p, n, s, y: s.map((v) => (end === null ? top : lerp(top, end, v / len))), l0: -half, l1: half, lanes: [], ring, car: false, len, bb: bbox(ring), thick: 0.35, open });
+    };
+    const down = (p: number[]) => this.h(p[p.length - 2]!, p[p.length - 1]!) + 0.02, m = q.land + q.stairs.u, full = a.len + q.land * 2;
+    deck(a.span, q.half, null, true, [{ g: 1, a: 0, b: q.land }, { g: 1, a: full - q.land, b: full }, { g: -1, a: m - q.stairs.half, b: m + q.stairs.half }], [m - q.stairs.half, m + q.stairs.half, q.land, full - q.land]);
+    for (const r of a.ramps) deck(r, q.half, down(r), false, []); deck(a.stairs, q.stairs.half, down(a.stairs), false, []);
   }
   /** A long overpass is an earth bank with short openings where streets pass below, not a viaduct. */
   private embank(px: (i: number, l: number) => number, pz: (i: number, l: number) => number, s: number[], y: number[], l0: number, l1: number) {

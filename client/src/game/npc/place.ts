@@ -363,6 +363,7 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
         if (taken.some((s) => Math.abs(s.x - p.x) < 0.5 && Math.hypot(s.x - p.x, s.z - p.z) < 0.5)) continue;
         if (clip === 'otCay') who.body.mask |= PART.bardak;
         add(who, p, toYaw(p, { x, z }), clip, 'selam', 'misafir', 'lokanta', lerp(0.05, 0.94, r()), r);
+        taken.push(p);
       }
     });
     yield;
