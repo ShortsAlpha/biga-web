@@ -14,13 +14,13 @@ import { masaTakim } from './sira';
 import { FONT, putText, type FontId } from './text';
 
 const SIYAH: RGB = [38, 39, 42], LACI: RGB = [40, 52, 74], SARI: RGB = [240, 186, 44], KIRMIZI: RGB = [206, 44, 46], MAVI: RGB = [44, 116, 198], CIT: RGB = [38, 78, 62], AHSAP: Surf = { layer: 'WOOD', col: [150, 112, 76] }, BETON: Surf = { layer: 'PLASTER', col: [186, 183, 174] };
-const yaz = (c: Ctx, f: Frame, s: string, u: number, y: number, cap: number, w: number, d: number, cc: RGB, font: FontId = FONT.kalin): void => { if (c.lod < 2) putText(c.o.text, f, s, u, y, cap, w, d, { font, col: cc, lit: 0.004 }); };
-const disk = (c: Ctx, f: Frame, u: number, y: number, r: number, d: number, s: Surf, n = 14): void => { const q = (i: number): V3 => f.p(u + Math.cos((i / n) * 6.2832) * r, y + Math.sin((i / n) * 6.2832) * r, d); for (let i = 1; i + 1 < n; i += 2) c.o.solid.quad(q(0), q(i), q(i + 1), q(Math.min(i + 2, n - 1)), s); };
-const kati = (c: Ctx, f: Frame, a: number, b: number, d0: number, d1: number, y0?: number, y1?: number): void => c.solidRing(xz(f.p(a, 0, d0), f.p(a, 0, d1), f.p(b, 0, d1), f.p(b, 0, d0)), y0, y1);
+export const yaz = (c: Ctx, f: Frame, s: string, u: number, y: number, cap: number, w: number, d: number, cc: RGB, font: FontId = FONT.kalin): void => { if (c.lod < 2) putText(c.o.text, f, s, u, y, cap, w, d, { font, col: cc, lit: 0.004 }); };
+export const disk = (c: Ctx, f: Frame, u: number, y: number, r: number, d: number, s: Surf, n = 14): void => { const q = (i: number): V3 => f.p(u + Math.cos((i / n) * 6.2832) * r, y + Math.sin((i / n) * 6.2832) * r, d); for (let i = 1; i + 1 < n; i += 2) c.o.solid.quad(q(0), q(i), q(i + 1), q(Math.min(i + 2, n - 1)), s); };
+export const kati = (c: Ctx, f: Frame, a: number, b: number, d0: number, d1: number, y0?: number, y1?: number): void => c.solidRing(xz(f.p(a, 0, d0), f.p(a, 0, d1), f.p(b, 0, d1), f.p(b, 0, d0)), y0, y1);
 /** İki yüzlü dörtgen: ince levhalar arkadan da görünür. */
-const cift = (c: Ctx, a: V3, b: V3, e: V3, h: V3, s: Surf, t: Surf = s): void => { c.o.solid.quad(a, b, e, h, s); c.o.solid.quad(b, a, h, e, t); };
+export const cift = (c: Ctx, a: V3, b: V3, e: V3, h: V3, s: Surf, t: Surf = s): void => { c.o.solid.quad(a, b, e, h, s); c.o.solid.quad(b, a, h, e, t); };
 /** Belediyenin yuvarlak imi: beyaz levha, mavi halka ve göbek. */
-const im = (c: Ctx, f: Frame, u: number, y: number, r: number, d: number): void => { disk(c, f, u, y, r, d, board([244, 245, 246]), 16); if (c.lod) return; disk(c, f, u, y, r * 0.62, d + 0.006, board([44, 78, 152]), 12); disk(c, f, u, y, r * 0.24, d + 0.012, board([244, 245, 246]), 8); };
+export const im = (c: Ctx, f: Frame, u: number, y: number, r: number, d: number): void => { disk(c, f, u, y, r, d, board([244, 245, 246]), 16); if (c.lod) return; disk(c, f, u, y, r * 0.62, d + 0.006, board([44, 78, 152]), 12); disk(c, f, u, y, r * 0.24, d + 0.012, board([244, 245, 246]), 8); };
 /** İki nokta arasında boru; `r1` verilirse uca doğru açılır. */
 function boru(c: Ctx, a: V3, b: V3, r: number, s: Surf, r1 = r): void {
   const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, up: V3 = Math.abs(d[1]) > l * 0.9 ? [1, 0, 0] : [0, 1, 0], X = (p: V3, q: V3): V3 => { const v: V3 = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], m = Math.hypot(...v) || 1; return [v[0] / m, v[1] / m, v[2] / m]; }, u = X(d, up), v = X(d, u), n = c.lod === 2 ? 4 : c.lod ? 6 : 10;
@@ -29,7 +29,7 @@ function boru(c: Ctx, a: V3, b: V3, r: number, s: Surf, r1 = r): void {
 }
 const kure = (c: Ctx, x: number, y: number, z: number, r: number, s: Surf, ey = 1): void => { const n = c.lod === 2 ? 4 : c.lod ? 6 : 9; lathe(c.o.solid, x, z, Array.from({ length: n + 1 }, (_, i): [number, number] => [Math.max(0.001, Math.sin((i / n) * Math.PI) * r), y - Math.cos((i / n) * Math.PI) * r * ey]), c.lod === 2 ? 6 : c.lod ? 9 : 14, s); };
 /** Saha teli: ince ağ uzaktan görünmez, onun için direkler, yatay borular ve yakında seyrek tel çizilir. */
-function tel(c: Ctx, pts: P2[], h: number, step: number): void {
+export function tel(c: Ctx, pts: P2[], h: number, step: number): void {
   const g = c.o.solid, s = col(CIT), ip = col([84, 112, 98]); for (let i = 0; i + 1 < pts.length; i++) {
     const f = eksen(pts[i]!, pts[i + 1]!), n = Math.max(1, Math.round(f.len / step)), w = f.len / n, y = (u: number): number => c.hAt(...xy(f, u, 0)), at = (u: number, v: number): V3 => f.p(u, y(u) + v, 0); kati(c, f, 0, f.len, -0.08, 0.08);
     for (let k = 0; k <= n; k++) { const p = f.p(k * w, 0, 0); lathe(g, p[0], p[2], [[0.045, y(k * w) - 0.2], [0.045, y(k * w) + h]], c.lod ? 4 : 6, s); } for (let k = 0; k < n; k++) for (const v of c.lod === 2 ? [h] : [0.08, h / 2, h]) bar(c, at(k * w, v), at((k + 1) * w, v), 0.028, s);

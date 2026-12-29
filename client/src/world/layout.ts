@@ -3,6 +3,7 @@ import { bbox, clamp, Grid, hash2, inPoly, lineAt, lineLen, polyDist, rng, segDi
 import { wholeRoads } from './yollar';
 import { BEDS, FENCES, FLOW, inPocket, lookOf, OPEN_SPACE, PIECES, TREES as STANDING } from './carsi';
 import { inMemorial, MEMORIAL } from './sehitlik';
+import { FACILITY_TREES, HAZIRE, HAZIRE_TREES, inFacility, inHazire, ULU_TERRACE, ULU_TREES } from './sehitlikmah';
 import { BENCHES_ALONG, HEDGES, LAMPS_ALONG, OPEN, ROWS, TOPIARY } from './dogankent';
 import { HAMDIBEY_BEDS, HAMDIBEY_PIECES, HAMDIBEY_TREES, PARKS_CARS, PARKS_PIECES, PARKS_TREES } from './hamdibey';
 import { KAVAKLIK_CARS, KAVAKLIK_PIECES, KAVAKLIK_TREES, SK_BEDS, SK_PIECES, SK_TREES } from './sakarya';
@@ -58,7 +59,7 @@ export function buildLayout(s: Surface): Layout {
 
   const trees: number[] = [];
   /** Adds a tree of an ordinary size for its species; `big` 0..1 sets the size, otherwise it is drawn. */
-  const plant = (sp: Species, x: number, z: number, o: { big?: number; kirec?: boolean; h?: number; r?: number; own?: boolean } = {}) => { const j = o.own ? null : junctionAt(x, z); if (j && measure(j, x, z).out < 4) return; if (!o.own && PATCHES.some((q) => inPoly(x, z, q.p))) return; const g = GROWN[sp], t = o.big ?? hash2(z + 3.1, x), u = clamp(t + (hash2(x, z + 9) - 0.5) * 0.35, 0, 1); trees.push(SPECIES.indexOf(sp), x, s.groundAt(x, z, s.h(x, z) + 0.5), z, o.h ?? g[0] + (g[1] - g[0]) * t, o.r ?? g[2] + (g[3] - g[2]) * u, o.kirec ? 1 : 0, Math.floor(hash2(x, z) * 65536)); };
+  const plant = (sp: Species, x: number, z: number, o: { big?: number; kirec?: boolean; h?: number; r?: number; own?: boolean; /** Floor above the ground on which it stands. */ up?: number } = {}) => { const j = o.own ? null : junctionAt(x, z); if (j && measure(j, x, z).out < 4) return; if (!o.own && PATCHES.some((q) => inPoly(x, z, q.p))) return; const g = GROWN[sp], t = o.big ?? hash2(z + 3.1, x), u = clamp(t + (hash2(x, z + 9) - 0.5) * 0.35, 0, 1); trees.push(SPECIES.indexOf(sp), x, s.groundAt(x, z, s.h(x, z) + 0.5) + (o.up ?? 0), z, o.h ?? g[0] + (g[1] - g[0]) * t, o.r ?? g[2] + (g[3] - g[2]) * u, o.kirec ? 1 : 0, Math.floor(hash2(x, z) * 65536)); };
 
   const bg = new Grid(16); d.buildings.forEach((b, i) => { const q = bbox(b.p); bg.add(q[0], q[1], q[2], q[3], i); });
   const wall = (x: number, z: number, max: number) => { let m = max; for (const i of bg.near(x - max, z - max, x + max, z + max)) { const v = polyDist(x, z, d.buildings[i]!.p); if (v < m) m = v; } return m; };
@@ -80,7 +81,7 @@ export function buildLayout(s: Surface): Layout {
   const areas = d.areas.map((a) => ({ ...a, bb: bbox(a.p) })), areaAt = (x: number, z: number, re: RegExp) => areas.find((a) => re.test(a.kind) && x > a.bb[0] && x < a.bb[2] && z > a.bb[1] && z < a.bb[3] && inPoly(x, z, a.p));
 
   for (const q of KEEP_OUT) put(q.x, q.z, q.r);
-  for (let x = -503; x < -445; x += 2.5) for (let z = -266; z < -210; z += 2.5) if (inMemorial(x, z, 1)) put(x, z, 2); // no flagpole of the school next door, no bench, no bin
+  for (let x = -503; x < -445; x += 2.5) for (let z = -266; z < -210; z += 2.5) if (inMemorial(x, z, 1)) put(x, z, 2); for (let x = -351; x < -309; x += 2.5) for (let z = -46; z < -1; z += 2.5) if (inHazire(x, z, 1)) put(x, z, 2); // no flagpole of the school next door, no bench, no bin
   for (const [sp, x, z, h, r] of PLANTED) { plant(sp, x, z, { h, r, own: true }); put(x, z, 0.5); } for (const j of JUNCTIONS) put(j.x, j.z, j.r + 1); // the traced junction has its own plants, and signals.ts fills its island
   for (const q of PLACED_TREES) { plant(q.kind, q.x, q.z, { h: q.h, r: q.r, kirec: q.kirec ?? false, own: q.own ?? false }); put(q.x, q.z, 0.8); }
   for (const q of PLANTING) { plant(q.kind, q.x, q.z, { h: q.h, r: q.r, own: true }); put(q.x, q.z, 0.6); } // round the stadium
@@ -264,7 +265,8 @@ export function buildLayout(s: Surface): Layout {
   for (const [sp, x, z, h, r] of HAMDIBEY_TREES) { plant(sp, x, z, { h, r, own: true }); put(x, z, 0.8); }
   for (const [sp, x, z, h, r, kirec] of [...SK_TREES, ...KAVAKLIK_TREES, ...PARKS_TREES]) { plant(sp, x, z, { h, r, own: true, kirec: kirec ?? false }); put(x, z, 0.8); }
   for (const [sp, x, z, h, r, grate] of STANDING) { plant(sp, x, z, { h, r, kirec: !grate, own: true }); if (grate === 1) add('izgara', x, z); put(x, z, 0.5); }
-  for (const [sp, x, z, h, r] of ADA_TREES) { plant(sp, x, z, { h, r, own: true }); put(x, z, 0.5); }
+  for (const [sp, x, z, h, r] of ULU_TREES) { plant(sp, x, z, { h, r, own: true, up: s.lift(x, z) }); put(x, z, 0.5); } // on the terrace, not on the ground under it
+  for (const [sp, x, z, h, r] of [...ADA_TREES, ...HAZIRE_TREES, ...FACILITY_TREES]) { plant(sp, x, z, { h, r, own: true }); put(x, z, 0.5); }
   for (const p of [...BEDS, ...HAMDIBEY_BEDS, ...SK_BEDS]) for (let i = 0, n = p.length; i < n; i += 2) { const ax = p[i]!, az = p[i + 1]!, dx = p[(i + 2) % n]! - ax, dz = p[(i + 3) % n]! - az, l = Math.hypot(dx, dz); for (let t = 0.45; t < l - 0.2; t += 0.72) add('cit', ax + (dx / l) * t, az + (dz / l) * t, Math.atan2(-dz, dx), 0.5); }
   for (const { p, k = 'kafes' } of FENCES) for (let t = 1, L = lineLen(p); t < L; t += 2) { const [x, z, dx, dz] = lineAt(p, t); if (s.near(x, z).c > 0.3) add(k, x, z, Math.atan2(-dz, dx)); }
   const away = (dx: number, dz: number, g: number) => Math.atan2(dz * g, -dx * g);
@@ -322,7 +324,7 @@ export function buildLayout(s: Surface): Layout {
     const sp = speciesAt(x, z);
     for (let i = 0; i < 13; i++) { const r = i ? (i < 7 ? 1.3 : 2.6) : 0, a = i * 1.047, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!free(px, pz, gap, 0.45, 0.9)) continue; const n = s.near(px, pz), room = wall(px, pz, 7) + 0.6, g = GROWN[sp], big = hash2(pz, px), r0 = g[2] + (g[3] - g[2]) * big, k = clamp(room / r0, 0.45, 1); plant(sp, px, pz, { h: (g[0] + (g[1] - g[0]) * big) * (0.45 + 0.55 * k), r: r0 * k, kirec: s.zoneAt(px, pz) === 2 && n.s < 6 && sp !== 'palmiye' }); put(px, pz, gap); return; } // crowns stay clear of walls
   };
-  const open = [...OPEN, MEMORIAL].map((p) => ({ p, b: bbox(p) })), kept0 = (x: number, z: number) => TEKEL_OPEN(x, z) || inAdapark(x, z) || open.some(({ p, b }) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, p));
+  const open = [...OPEN, MEMORIAL, HAZIRE, ULU_TERRACE].map((p) => ({ p, b: bbox(p) })), kept0 = (x: number, z: number) => TEKEL_OPEN(x, z) || inAdapark(x, z) || inFacility(x, z) || open.some(({ p, b }) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, p));
   // these parks have their trees one by one
   const groves = areas.filter((a) => a.kind === 'park' && [...KAVAKLIK_TREES, ...PARKS_TREES].some(([, x, z]) => inPoly(x, z, a.p))), own = (x: number, z: number) => groves.some((a) => inPoly(x, z, a.p));
   for (let i = 0; i < d.trees.length; i += 2) if (!own(d.trees[i]!, d.trees[i + 1]!) && !kept0(d.trees[i]!, d.trees[i + 1]!) && !(s.lookAt(d.trees[i]!, d.trees[i + 1]!) && (s.near(d.trees[i]!, d.trees[i + 1]!).s < 0.5 || s.medianH(d.trees[i]!, d.trees[i + 1]!, 1) > 0))) tree(d.trees[i]!, d.trees[i + 1]!, 0.7);
@@ -373,7 +375,7 @@ export function buildLayout(s: Surface): Layout {
     const g = R() < 0.5 ? 1 : -1, p = walkSide(r, t, g, 0.75); if (inAdapark(p.x, p.z) || !areaAt(p.x, p.z, /^(park|plaza|grass)$/) || !free(p.x, p.z, 0.8, 0.4)) continue; const k: Kind = R() < 0.72 ? 'bank' : 'cop'; add(k, p.x, p.z, p.yaw + Math.PI); put(p.x, p.z, 0.9);
     const q = walkSide(r, t + 6, -g, 0.6); if (t % 38 < 19 && free(q.x, q.z, 0.3, 0.4)) lamp('lamba', q.x, q.z, 0);
   }
-  for (const b of d.buildings) if (/^(school|public)$/.test(b.kind) && b.front.length && inPlay(b.p[0]!, b.p[1]!) && !TEKEL_OPEN(b.p[0]!, b.p[1]!)) {
+  for (const b of d.buildings) if (/^(school|public)$/.test(b.kind) && b.front.length && inPlay(b.p[0]!, b.p[1]!) && !TEKEL_OPEN(b.p[0]!, b.p[1]!) && !inFacility(b.p[0]!, b.p[1]!)) {
     const e = b.front[0]! * 2, n = b.p.length, ax = b.p[e]!, az = b.p[e + 1]!, bx = b.p[(e + 2) % n]!, bz = b.p[(e + 3) % n]!, l = Math.hypot(bx - ax, bz - az) || 1, x = (ax + bx) / 2, z = (az + bz) / 2, nx = (bz - az) / l, nz = -(bx - ax) / l;
     for (const g of [1, -1]) { const px = x + nx * 3.2 * g, pz = z + nz * 3.2 * g; if (wall(px, pz, 1) >= 1 && free(px, pz, 0.3)) { add('bayrak', px, pz, 0.6); put(px, pz, 0.5); break; } }
   }
