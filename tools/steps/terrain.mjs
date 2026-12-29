@@ -18,6 +18,8 @@ export async function rawGrid(rawDir) {
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = (j + pad) * C + i + pad, sl = Math.hypot(B[k + 1] - B[k - 1], B[k + C] - B[k - C]) / (2 * cell), t = clamp((sl - .04) / .08, 0, 1); g[j * cols + i] = A[k] * t + B[k] * (1 - t); }
   return { g, cols, rows };
 }
+/** Başı caddeyle aynı düzlükte görülen köprüler: alttaki yolun kazısı oraya uzanmaz (Atatürk Köprüsü, docs/gezi/not-resimleri.md). Ana köprünün başını istemcideki raf (places.ts SHELF) tutar. */
+const LEVEL_HEADS = new Set(['w175022754']);
 export async function terrain(rawDir, water, roads) {
   const cell = CONFIG.terrain.cell, { minX, minZ } = BOUNDS, { g, cols, rows } = await rawGrid(rawDir);
   { const q = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/arazi-duzeltme.json'), 'utf8')); for (let j = 0; j < q.m; j++) for (let i = 0; i < q.n; i++) g[(q.j0 + j) * cols + q.i0 + i] += q.d[j * q.n + i] / 100; } // çarşı ovası (tools/arazi-duzelt.mjs)
@@ -39,8 +41,8 @@ export async function terrain(rawDir, water, roads) {
   }
   // şehir köprülerinin altından geçen dere kıyısı yolları: cadde yükselmez, alttaki yol 3,4 m iner
   for (const [X, Z, b, r] of cuts) {
-    st.underpass.push(b.id + ' altında ' + r.id); const near2 = roads.filter(q => q.car && !q.bridge && !/^(residential)$/.test(q.cls)), done = new Map();
-    near([X, Z], 62, (k, gx, gz) => { const s = Math.hypot(gx - X, gz - Z); let q = Infinity; for (const o of near2) { if (o.cls !== r.cls && o.id !== r.id) continue; for (let i = 2; i < o.p.length; i += 2) q = Math.min(q, segDist(gx, gz, o.p[i - 2], o.p[i - 1], o.p[i], o.p[i + 1])[0]); } const d = clamp(3.4 - Math.max(0, s - 10) * .075, 0, 3.4) * clamp((16 - q) / 9, 0, 1); if (d > 0) done.set(k, d); });
+    st.underpass.push(b.id + ' altında ' + r.id); const near2 = roads.filter(q => q.car && !q.bridge && !/^(residential)$/.test(q.cls)), done = new Map(); const upper = !LEVEL_HEADS.has(b.id) ? [] : roads.filter(q => q.car && !q.bridge && q !== r && !/^(service|track)$/.test(q.cls) && bbox(q.p, 80).every((v, i) => (i < 2 ? v < [X, Z][i] : v > [X, Z][i - 2])));
+    near([X, Z], 62, (k, gx, gz) => { const s = Math.hypot(gx - X, gz - Z); let q = Infinity; for (const o of near2) { if (o.cls !== r.cls && o.id !== r.id) continue; for (let i = 2; i < o.p.length; i += 2) q = Math.min(q, segDist(gx, gz, o.p[i - 2], o.p[i - 1], o.p[i], o.p[i + 1])[0]); } const d = clamp(3.4 - Math.max(0, s - 10) * .075, 0, 3.4) * clamp((16 - q) / 9, 0, 1); if (d > 0) { let u = Infinity; for (const o of upper) for (let i = 2; i < o.p.length; i += 2) u = Math.min(u, segDist(gx, gz, o.p[i - 2], o.p[i - 1], o.p[i], o.p[i + 1])[0] - o.w / 2); done.set(k, d * clamp((u - 1) / 9, 0, 1)); } }); // yukarıdaki cadde ve köprü başı kazıya kaymaz
     for (const [k, d] of done) lift[k] -= d;
   }
   g.set(lift);
