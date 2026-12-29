@@ -1,5 +1,6 @@
 import type { Road, WorldData } from '@shared/world';
-import { CARSI, OPEN_SPACE } from './carsi';
+import { CARSI, inside, OPEN_SPACE } from './carsi';
+import { HAMDIBEY, HB_PLAIN, HB_ROUND } from './hamdibey';
 import { bbox, polyDist } from './geo';
 import { STONE_CROSSINGS } from './isiklar';
 
@@ -22,11 +23,11 @@ interface Arm { r: Road; k: number; x: number; z: number; a: number }
 export function mouths(data: WorldData): Mouths {
   const at = new Map<string, { x: number; z: number; arms: Arm[] }>(), out: Mouths = { fills: [], zones: [], yields: [], flats: [] };
   for (const r of data.roads) if (r.car && !r.bridge) for (let k = 0; k < r.p.length; k += 2) {
-    const x = r.p[k]!, z = r.p[k + 1]!; if (x < CARSI[0] || x > CARSI[2] || z < CARSI[1] || z > CARSI[3]) continue;
+    const x = r.p[k]!, z = r.p[k + 1]!; if (!inside(x, z)) continue;
     const key = `${x.toFixed(1)},${z.toFixed(1)}`; let q = at.get(key); if (!q) at.set(key, (q = { x, z, arms: [] }));
     for (const g of [-2, 2]) { const t = ahead(r.p, k, g); if (t) q.arms.push({ r, k, x: t[0], z: t[1], a: Math.atan2(t[1], t[0]) }); }
   }
-  const houses = data.buildings.map((b) => ({ p: b.p, b: bbox(b.p) })).filter((q) => q.b[2] > CARSI[0] && q.b[0] < CARSI[2] && q.b[3] > CARSI[1] && q.b[1] < CARSI[3]);
+  const houses = data.buildings.map((b) => ({ p: b.p, b: bbox(b.p) })).filter((q) => [CARSI, HAMDIBEY].some((k) => q.b[2] > k[0] && q.b[0] < k[2] && q.b[3] > k[1] && q.b[1] < k[3]));
   const free = (x: number, z: number) => STEPS.every((q) => Math.hypot(q[0] - x, q[1] - z) > 1.7) && houses.every((q) => x < q.b[0] - CLEAR || x > q.b[2] + CLEAR || z < q.b[1] - CLEAR || z > q.b[3] + CLEAR || polyDist(x, z, q.p) >= CLEAR);
   for (const q of at.values()) {
     if (q.arms.length < 3) continue;
@@ -38,7 +39,7 @@ export function mouths(data: WorldData): Mouths {
     out.zones.push(arms.flatMap((a, i) => { const b = arms[(i + 1) % arms.length]!, m = meet(a, b), on = (o: Arm, g: number): [number, number] => [q.x - o.z * g * (o.r.w / 2), q.z + o.x * g * (o.r.w / 2)]; return m ? [q.x + m[0], q.z + m[1]] : [...on(a, 1), ...on(b, -1)]; }));
     arms.forEach((a, i) => { const b = arms[(i + 1) % arms.length]!; if (a.r.name && a.r.name === b.r.name) return; /* two carriageways of one street, or its bend */ if (APART.includes(a.r.name ?? '') || APART.includes(b.r.name ?? '')) return; const p = corner(q.x, q.z, a, b, free); if (p) out.fills.push({ p, stone: a.r.surface === 'paving' || b.r.surface === 'paving' }); });
   }
-  return out;
+  for (const p of HB_ROUND) out.fills.push({ p, stone: true }); out.zones.push(...HB_PLAIN); return out;
 }
 
 /** Direction of a line seven metres from one of its points. */

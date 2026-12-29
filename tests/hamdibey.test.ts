@@ -1,0 +1,31 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { inPoly } from '../client/src/world/geo';
+import { HAMDIBEY_PIECES, HAMDIBEY_TREES, HB_CROSSING, HB_ISLE, inHamdibey } from '../client/src/world/hamdibey';
+import { real, town, type Town } from './tarama';
+
+/** The square of Hamdibey: Kozpınar Caddesi goes round the island with the statue (client/src/world/hamdibey.ts, tools/overrides.json "hb"). */
+describe.skipIf(!real)('Hamdibey Meydanı', () => {
+  let T: Town;
+  beforeAll(() => { T = town(); }, 900_000);
+  /** Places every metre along a street. */
+  const along = (id: string) => { const p = T.data.roads.find((r) => r.id === id)!.p, o: [number, number, number, number][] = []; for (let i = 2; i < p.length; i += 2) { const ax = p[i - 2]!, az = p[i - 1]!, l = Math.hypot(p[i]! - ax, p[i + 1]! - az), dx = (p[i]! - ax) / l, dz = (p[i + 1]! - az) / l; for (let t = 0; t < l; t += 1) o.push([ax + dx * t, az + dz * t, dx, dz]); } return o; };
+  it('heykel adanın içinde, yolda hiçbir şey yok', () => {
+    const [, x, z] = HAMDIBEY_PIECES.find((q) => q[0] === 'heykel')!; expect(inPoly(x, z, HB_ISLE)).toBe(true); expect(T.solid.collide(x, z, 0.3, T.surface.groundAt(x, z, 99))).toBeTruthy();
+    expect([...HAMDIBEY_PIECES, ...HAMDIBEY_TREES].filter(([k, a, b]) => k !== 'duba' && T.surface.near(a, b).c < 0.1).map(([k, a, b]) => `${k} ${a} ${b}`)).toEqual([]);
+  });
+  it('ada yoldan yüksek, iki kol boydan boya boş', () => {
+    const y = (x: number, z: number) => T.surface.groundAt(x, z, 99), bad: string[] = []; expect(y(-477, -649) - y(-472.5, -645)).toBeGreaterThan(0.08);
+    // the eastern arm has flexible posts on its middle line, so cars keep to its two halves
+    for (const [id, offs] of [['w9000070', [-1.2, 0, 1.2]], ['w9000071', [-1.6, 1.6]], ['w9000072', [-1.4, 0, 1.4]]] as const) for (const [x, z, dx, dz] of along(id)) for (const o of offs) { const a = x - dz * o, b = z + dx * o, h = T.solid.collide(a, b, 0.85, y(a, b) + 0.4); if (h && Math.hypot(h.x - a, h.z - b) > 0.02) bad.push(`${id} ${a.toFixed(1)} ${b.toFixed(1)}`); }
+    expect(bad).toEqual([]);
+  });
+  it('trafik adanın iki yanından geçer', () => {
+    const g = T.data.graph, n = (x: number, z: number) => { let b = 1e9, k = 0; for (let i = 0; i < g.nodes.length; i += 2) { const d = Math.hypot(g.nodes[i]! - x, g.nodes[i + 1]! - z); if (d < b) (b = d), (k = i / 2); } expect(b).toBeLessThan(1); return k; };
+    const go = (a: number, b: number, only: (x: number, z: number) => boolean) => { const seen = new Set([a]), q = [a]; while (q.length) { const c = q.pop()!; for (const e of g.edges) for (const [s, t, ok] of [[e.a, e.b, e.oneway >= 0], [e.b, e.a, e.oneway <= 0]] as const) if (s === c && ok && !seen.has(t) && only(g.nodes[t * 2]!, g.nodes[t * 2 + 1]!)) { seen.add(t); q.push(t); } } return seen.has(b); };
+    const north = n(-487.3, -675.7), south = n(-484.8, -627.9), east = n(-463.2, -651.4); expect(go(north, south, inHamdibey)).toBe(true); expect(go(south, east, inHamdibey)).toBe(true); expect(go(north, east, inHamdibey)).toBe(true);
+  });
+  it('tapunun önünde bir yaya geçidi var, kaldırım iki ucunda alçalır', () => {
+    const [x, z, ex, ez, len] = HB_CROSSING, s = T.surface; expect(s.near(x, z).c).toBeLessThan(-2); for (const g of [-1, 1]) expect(s.near(x + ex * g * (len / 2 + 0.6), z + ez * g * (len / 2 + 0.6)).c).toBeGreaterThan(0);
+    expect(s.crossings.zebras.filter((q) => s.crossings.drawn(q) && Math.hypot(q.x + 478, q.z + 650) < 22).length).toBe(1);
+  });
+});

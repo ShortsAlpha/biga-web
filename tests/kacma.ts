@@ -360,7 +360,16 @@ export function roadFor(T: Town, street: string): { p: number[]; w: number; onew
   if (street === 'dar sokak') return best((r) => (r.w <= 4.5 && long(r.p) > 90 && Math.hypot(r.p[0]!, r.p[1]!) < 450 ? by(r, T.scene.people, 9) : -1));
   // Where most of the people walk who belong to no shop (npc/siviller.ts): in rows, families and pairs.
   if (street === 'kalabalık') return best((r) => (r.w >= 4 ? by(r, folkAt(T), 9) : -1));
-  if (street === 'kafeler') return best((r) => (r.w > 4.5 ? by(r, seats, 12) : -1));
+  // The street with the most seats before its cafés, and the two after it: with every map it is another one that is the narrowest.
+  const cafe = ['kafeler', 'kafeler 2', 'kafeler 3'].indexOf(street);
+  if (cafe >= 0) {
+    const taken: (typeof cars)[number][] = [];
+    for (let k = 0; ; k++) {
+      const r = best((q) => (q.w > 4.5 && !taken.some((t) => Math.hypot(t.p[0]! - q.p[0]!, t.p[1]! - q.p[1]!) < 60) ? by(q, seats, 12) : -1));
+      if (k === cafe) return r;
+      taken.push(r);
+    }
+  }
   // The most turning within one street near the centre.
   return best((r) => {
     if (r.w < 5 || r.sidewalk < 1 || Math.hypot(r.p[0]!, r.p[1]!) > 900) return -1;
@@ -390,7 +399,7 @@ export function rides(T: Town, street: string, v: number): Ride[] {
 /** From the lane over the kerb onto the sidewalk, along it for a while: at many places where people are, at three angles. */
 export function offRoad(T: Town, v: number): Ride[] {
   const out: Ride[] = [];
-  for (const street of ['İstiklal', 'İstiklal güney', 'Kıbrıs Şehitleri', 'Çan Caddesi', 'İnönü', 'Kevser Özengil', 'kafeler', 'kalabalık']) {
+  for (const street of ['İstiklal', 'İstiklal güney', 'Kıbrıs Şehitleri', 'Çan Caddesi', 'İnönü', 'Kevser Özengil', 'kafeler', 'kafeler 2', 'kafeler 3', 'kalabalık']) {
     const r = roadFor(T, street);
     const path = lane(r.p, r.w / 4);
     [0.2, 0.45, 0.8].forEach((turn, k) => {

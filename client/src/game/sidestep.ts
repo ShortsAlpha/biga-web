@@ -59,7 +59,8 @@ export function walls(x: number, z: number, collide: (x: number, z: number) => {
   };
   return (px, pz) => {
     if (deep < 0) deep = into(x, z);
-    return into(px, pz) > deep + 0.03;
+    // Where he leans on it three centimetres more; elsewhere not deeper than one can press against a wall.
+    return into(px, pz) > (Math.hypot(px - x, pz - z) < 0.2 ? deep + 0.03 : Math.min(deep + 0.03, 0.08));
   };
 }
 
@@ -68,6 +69,9 @@ const CLOSE = 0.42;
 const ROOM = 0.6;
 /** This far from the kerb he stops when he makes way. */
 const EDGE = 0.15;
+/** Somebody who stands aside already looks for every hand's breadth: seconds before it reaches him and metres it leaves him, per m/s of the car. */
+const UPON = 0.15;
+const NEAR = 0.025;
 /** Seconds until he believes it. */
 const SURE = 0.12;
 /** Metres he keeps from others where he makes way, and with how much he makes do rather than be run over. */
@@ -158,7 +162,7 @@ export function sidestep(s: Step | null, x: number, z: number, vx: number, vz: n
   // On the way home there may be something as well: then he waits until his way has got past it. Also when he touches it already where he
   // stands, or he would walk home right through the tree he has stopped at.
   const corner = () => !s!.road && kerb(x, z) > 0 && kerb(x + s!.x, z + s!.z) < Math.min(0.05, kerb(x + ox, z + oz));
-  if (back && s.hold > -4 && (blocked(x + s.x, z + s.z) || corner())) (s.s = 0), (s.x = s.lx = ox), (s.z = s.lz = oz), (s.o = 0);
+  if (back && s.hold > -9 && (blocked(x + s.x, z + s.z) || corner())) (s.s = 0), (s.x = s.lx = ox), (s.z = s.lz = oz), (s.o = 0);
   if (back) {
     s.want = s.o;
     if (Math.hypot(s.x, s.z) < 0.02 && s.warn <= 0) return null;
@@ -233,6 +237,12 @@ function dodge(s: Step | null, x: number, z: number, vx: number, vz: number, dt:
     const g = c.gap(now, kerb, CLOSE, false, true);
     if (g.d < CLOSE && g.s < first) (first = g.s), (by = c), (d = g.d), (wary = true);
   }
+  /**
+   * Every step counts now. Before a slow car there is time: it sways to and fro, and he would with it; a fast one leaves none for a second look.
+   */
+  const v = by ? Math.hypot(by.t.vx, by.t.vz) : 0;
+  const upon = first < UPON * v && d < NEAR * v;
+  if (wary && !upon) by = null;
   if (s && going) {
     // Not back into the way of the next one.
     const home = plan(null, 0, 0, 0, CALM);
@@ -244,14 +254,19 @@ function dodge(s: Step | null, x: number, z: number, vx: number, vz: number, dt:
   }
   s ??= fresh();
   s.warn = Math.min(SURE * 2, s.warn + dt);
-  if (s.warn < (first < 0.5 ? SURE / 3 : SURE) - 1e-6 || s.warn <= dt + 1e-6 || s.wait > 0) return s;
+  // One that still is on the street and hardly turns will most likely be steered straight again.
+  const drifts = !by.out(kerb) && Math.abs(by.t.body?.w ?? 1) < 0.1;
+  if (s.warn < (first < 0.5 && !drifts ? SURE / 3 : SURE) - 1e-6 || s.warn <= dt + 1e-6 || s.wait > 0) return s;
   const same = s.by !== null && s.by === by.id && (going || s.o > 0.05);
   const bound = same && s.turns > 0;
   // Further the way he goes already, or a little to the side of it, if that is enough; he changes his mind about a car once at most. Without
   // that little he would stand at the end of his way and look on while the car comes over to him.
-  const more = same && s.o > 0.05 && going ? choose(s, x, z, vx, vz, by.t, coming, blocked, kerb, others, true, Math.min(d, ...coming.map((c) => c.gap(now, kerb, CLOSE, false, true).d))) : null;
-  // For something that is only possible he draws in further, but does not turn round.
-  const to = more?.safe || bound || wary ? more : (choose(s, x, z, vx, vz, by.t, coming, blocked, kerb, others, false, d) ?? more);
+  const more = same && s.o > 0.05 && going ? choose(s, x, z, vx, vz, by.t, coming, blocked, kerb, others, upon ? 'aim' : 'on', Math.min(d, ...coming.map((c) => c.gap(now, kerb, CLOSE, false, true).d))) : null;
+  let other = more?.safe || (bound && !upon) ? null : choose(s, x, z, vx, vz, by.t, coming, blocked, kerb, others, null, d);
+  // He does not turn on his heel a second time, but he may run a bend to where it is safe.
+  if (other && bound) other = other.safe ? bend(s, other) : null;
+  // For something that is only possible he turns round if that really helps; else he draws in further.
+  const to = other && (other.safe || !wary) ? other : more;
   s.wait = first < 0.6 ? 0.06 : 0.2;
   s.hold = Math.max(s.hold, 1.1);
   if (!to) return s;
@@ -268,6 +283,13 @@ function dodge(s: Step | null, x: number, z: number, vx: number, vz: number, dt:
   s.pace = to.pace;
   s.car ||= to.pace > 2 && to.d > 0.1;
   return s;
+}
+
+/** From the way he runs towards another one, by 45 degrees at most. */
+function bend(s: Step, to: Way): Way {
+  const a = Math.atan2(s.nx * to.nz - s.nz * to.nx, s.nx * to.nx + s.nz * to.nz);
+  const b = clamp(a, -Math.PI / 4, Math.PI / 4);
+  return a === b ? to : { ...to, nx: s.nx * Math.cos(b) - s.nz * Math.sin(b), nz: s.nx * Math.sin(b) + s.nz * Math.cos(b) };
 }
 
 /** Where he will be after some seconds if he goes `d` metres that way. */
@@ -289,8 +311,8 @@ function plan(s: Step | null, nx: number, nz: number, d: number, pace: number) {
 
 const R = { x: 0, z: 0 };
 interface Way { nx: number; nz: number; d: number; pace: number; /** Nothing comes close to him there. */ safe: boolean }
-/** Out of the way by the shortest and calmest way that is open; if there is none, where the car comes least close. `keep`: only further about that way, by a few steps to either side. */
-function choose(s: Step, x: number, z: number, vx: number, vz: number, t: Threat, coming: readonly Course[], blocked: (x: number, z: number) => boolean, kerb: Kerb, others: Around['others'], keep: boolean, stay: number): Way | null {
+/** Out of the way by the shortest and calmest way that is open; if there is none, where the car comes least close. `keep`: only further that way, or about that way, by a few steps to either side. */
+function choose(s: Step, x: number, z: number, vx: number, vz: number, t: Threat, coming: readonly Course[], blocked: (x: number, z: number) => boolean, kerb: Kerb, others: Around['others'], keep: 'on' | 'aim' | null, stay: number): Way | null {
   const [cx, cz] = [x + s.x, z + s.z];
   const here = kerb(cx, cz);
   const beside = here > 0;
@@ -302,12 +324,12 @@ function choose(s: Step, x: number, z: number, vx: number, vz: number, t: Threat
   /** Where he can get to at a pace; his own way goes on meanwhile. */
   const reach = (pace: number) => {
     const open: { nx: number; nz: number; d: number; end: number; tight: boolean }[] = [];
-    for (let k = 0; k < (keep ? 5 : 16); k++) {
+    for (let k = 0; k < (keep === 'aim' ? 5 : keep ? 1 : 16); k++) {
       // Kept: straight on, then by turns to the left and to the right, up to 45 degrees.
       const a = ((keep ? (k % 2 ? -1 : 1) * ((k + 1) >> 1) : k) * Math.PI) / 8;
       const [nx, nz] = [ax * Math.cos(a) - az * Math.sin(a), ax * Math.sin(a) + az * Math.cos(a)];
       let [o, last] = [0, here];
-      way: for (const d of keep ? MORE : FAR) {
+      way: for (const d of keep === 'aim' ? MORE : FAR) {
         while (o < d) {
           o = Math.min(d, o + 0.3);
           wayAt(o / pace, R);
@@ -352,7 +374,7 @@ function choose(s: Step, x: number, z: number, vx: number, vz: number, t: Threat
   for (const q of all) {
     const at = plan(s, q.nx, q.nz, q.d, pace);
     let d = ROOM;
-    for (const c of coming) d = Math.min(d, c.gap(at, kerb, ROOM, false, keep).d);
+    for (const c of coming) d = Math.min(d, c.gap(at, kerb, ROOM, false, !!keep).d);
     if (d > most) (most = d), (best = { nx: q.nx, nz: q.nz, d: q.d, pace, safe: false });
   }
   return best;

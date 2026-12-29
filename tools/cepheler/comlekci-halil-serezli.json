@@ -1,0 +1,308 @@
+{
+ "sokak": "Çömlekçi Sokak × Halil Serezli Sokak",
+ "yan": "köşe",
+ "yon": 166,
+ "_": "Street View Ağustos 2024 (Migros binası Temmuz 2022). Gezgin kaydı, denetlendi; oyunda denenmedi.",
+ "binalar": [
+  {
+   "bina": "w1323977156",
+   "yon": 166,
+   "kat": 4,
+   "zemin_h": 3.6,
+   "renk": "#a4a8ae",
+   "kaplama": "siding",
+   "katlar": [
+    "F G P",
+    "F G P",
+    "F S S"
+   ],
+   "pencere": {
+    "dograma": "siyah",
+    "sove": "antrasit"
+   },
+   "balkon": {
+    "korkuluk": "lama",
+    "renk": "gri"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#6e3630",
+     "yer": [
+      0,
+      0.12
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#6e3630",
+     "yer": [
+      0.36,
+      0.48
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#44464e",
+     "yer": [
+      0.48,
+      1
+     ],
+     "kat": [
+      2,
+      3
+     ]
+    }
+   ],
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "antrasit"
+   },
+   "klima": [
+    [
+     1,
+     0.42
+    ],
+    [
+     2,
+     0.42
+    ]
+   ],
+   "dukkanlar": [
+    {
+     "pay": 14,
+     "tur": "duvar",
+     "etek": {
+      "h": 1.2,
+      "renk": "#c8b48c",
+      "kaplama": "tas"
+     }
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "KADIOĞLU İNŞ.",
+     "tip": "harf",
+     "harf": "beyaz",
+     "kat": 1,
+     "yer": [
+      0.02,
+      0.1
+     ],
+     "dusey": true,
+     "h": 5
+    }
+   ],
+   "not": "Kuzeydoğu köşe. Zemin katı da konut, dibinde bej çakıl taş kaplama. Bizde 3 kat ve Ay Tekstil: burada tabela ya da vitrin YOK."
+  },
+  {
+   "bina": "w1323977114",
+   "yon": 351,
+   "kat": 3,
+   "renk": "#d8c088",
+   "katlar": [
+    "BB P",
+    "BB P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a88438",
+    "kapama": "kahve"
+   },
+   "desen": [
+    {
+     "tip": "kat-bandi",
+     "renk": "#a88438"
+    }
+   ],
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "cikma": 1,
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "apartman"
+    },
+    {
+     "pay": 2,
+     "tur": "duvar"
+    },
+    {
+     "pay": 7,
+     "ad": "Ay Tekstil",
+     "tur": "diger",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "kepenk",
+     "kepenk": "gri"
+    }
+   ],
+   "not": "Güneydoğu köşe: hardal-krem 3 kat, zemininde büyük gri kepenkli atölye. Ay Tekstil'i \"karşı köşede\" diyen iki nota göre buraya yazıldı; Ağustos 2024 karesinde tabela görünmüyor, kepenk kapalı."
+  },
+  {
+   "bina": "w1323977102",
+   "yon": 345,
+   "kat": 4,
+   "renk": "#dadade",
+   "katlar": [
+    "PP PP P",
+    "PP PP P",
+    "K S"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "siyah",
+    "kapama": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#5c6070",
+     "yer": [
+      0.3,
+      0.4
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5c6070",
+     "yer": [
+      0.72,
+      0.82
+     ]
+    }
+   ],
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 12,
+     "tur": "duvar",
+     "etek": {
+      "h": 1.4,
+      "renk": "gri",
+      "kaplama": "tas"
+     }
+    }
+   ],
+   "not": "Güneybatı köşe; Halil Serezli yüzünde siyah garaj kapısı."
+  },
+  {
+   "bina": "w1323977169",
+   "yon": 166,
+   "kat": 2,
+   "renk": "#a8b0c4",
+   "kaplama": "eski-siva",
+   "katlar": "P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "klima": [
+    [
+     1,
+     0.45
+    ]
+   ],
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "apartman",
+     "tente": {
+      "renk": "beyaz",
+      "d": 1
+     }
+    },
+    {
+     "pay": 8,
+     "tur": "duvar",
+     "vitrin": "yarim",
+     "etek": {
+      "h": 0.9,
+      "renk": "#c0a890",
+      "kaplama": "tas"
+     }
+    }
+   ],
+   "not": "Mavi-gri 2 kat."
+  },
+  {
+   "bina": "w1323977116",
+   "yon": 351,
+   "kat": 3,
+   "renk": "#a4c4a4",
+   "kaplama": "siding",
+   "katlar": "G P",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "apartman"
+    },
+    {
+     "pay": 6,
+     "tur": "duvar",
+     "vitrin": "yarim"
+    }
+   ],
+   "not": "Açık yeşil yalı baskı."
+  },
+  {
+   "bina": "w1323977119",
+   "yon": 351,
+   "kat": 3,
+   "renk": "#8c8a88",
+   "katlar": [
+    "K P",
+    "K P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#d8643c"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#5c5c62",
+    "kapama": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kahve"
+   },
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "yarim"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Turuncu çerçeveli gri sıva."
+  }
+ ]
+}

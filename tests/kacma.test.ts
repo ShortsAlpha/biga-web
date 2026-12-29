@@ -30,9 +30,11 @@ describe.skipIf(!real)('kaldırımdaki yayalar', () => {
   // Counted against those who would be knocked down if they stayed on their way, however many live in the town. When everybody still ran from every car
   // 1.1, 1.6 and 2.4 % of them were touched. Those who are left stand a step from the kerb where it is crossed, or where a narrow sidewalk ends.
   const FEW = 0.02;
+  /** Who is where changes from minute to minute; one lucky moment proves nothing. */
+  const MOMENTS = [5000, 5200, 5400];
   it.each([20, 40, 60])('kaldırıma çıkan araç, %i km/sa: yer olan yerde herkes çekilir', (kmh) => {
     let all = none();
-    for (const r of offRoad(T, kmh / 3.6)) all = plus(all, pass(T, r, townsfolk(T, r.at, 5000), NEW, false));
+    for (const at of MOMENTS) for (const r of offRoad(T, kmh / 3.6)) all = plus(all, pass(T, r, townsfolk(T, r.at, at), NEW, false));
     console.log(`${kmh} km/sa: ${short(all)}\n${all.bad.filter((b) => /^(çarptı|yola|duvarda)/.test(b)).join('\n')}`);
     expect(all.left).toBeGreaterThan(100);
     expect(all.due).toBeGreaterThan(100);
@@ -45,8 +47,13 @@ describe.skipIf(!real)('kaldırımdaki yayalar', () => {
 
   it.each([20, 60])('kalabalığın içinden geçen araç, %i km/sa: kimse kimsenin yolunu kapatmaz', (kmh) => {
     let all = none();
-    for (const r of through(T, kmh / 3.6)) all = plus(all, pass(T, r, notAtOnce(r, townsfolk(T, r.at, 5000)), NEW, false));
-    console.log(`kalabalık ${kmh} km/sa: ${short(all)}\n${all.bad.filter((b) => /^(çarptı|yola|duvarda)/.test(b)).join('\n')}`);
+    const rides = through(T, kmh / 3.6);
+    for (const at of MOMENTS) {
+      const c = rides.reduce((c, r) => plus(c, pass(T, r, notAtOnce(r, townsfolk(T, r.at, at)), NEW, false)), none());
+      console.log(`kalabalık ${kmh} km/sa, an ${at}: ${short(c)}\n${c.bad.filter((b) => /^(çarptı|yola|duvarda)/.test(b)).join('\n')}`);
+      expect(c.hit / c.due, `an ${at}`).toBeLessThan(FEW / 2);
+      all = plus(all, c);
+    }
     expect(all.due).toBeGreaterThan(200);
     expect(all.hit / all.due).toBeLessThan(FEW / 2);
     // On the way back, seconds later, one or the other has to go round a corner of the street; from every car it was a third of them.

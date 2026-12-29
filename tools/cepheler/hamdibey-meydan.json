@@ -1,0 +1,346 @@
+{
+ "sokak": "Kozpınar Caddesi ve Hamdibey Meydanı",
+ "yan": "batı",
+ "yon": 90,
+ "_": "Street View Ağustos 2024. Gezgin kaydı, denetlendi; oyunda denenmedi.",
+ "binalar": [
+  {
+   "bina": "w1323972048",
+   "yon": 315,
+   "kat": 5,
+   "asma": true,
+   "renk": "#8c4438",
+   "kaplama": "ahsap",
+   "katlar": "P F P",
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "#e2d2b0"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#e2d2b0",
+     "yer": [
+      0,
+      0.1
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#e2d2b0",
+     "yer": [
+      0.9,
+      1
+     ]
+    }
+   ],
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Bera Emlak",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": "BERA EMLAK",
+      "zemin": "#dcdcde",
+      "harf": "#24242a",
+      "tip": "bant",
+      "isaret": {
+       "sekil": "kare",
+       "renk": "siyah",
+       "yazi": "B",
+       "yer": "sol"
+      }
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": [
+      "Yılmaz Golden",
+      "YILMAZ SÜPER MARKET"
+     ],
+     "zemin": "#6c6c6c",
+     "harf": "#c8c8c8",
+     "kat": 0,
+     "dy": 3.6,
+     "yer": [
+      0.25,
+      0.75
+     ],
+     "h": 2.2
+    }
+   ],
+   "not": "Adaya bakan yüz (heykel-onden kareleri): bordo-krem kaplama, asma katta eski gri YILMAZ SÜPER MARKET filmi."
+  },
+  {
+   "bina": "w1323976869",
+   "yon": 330,
+   "kat": 5,
+   "renk": "#d2b478",
+   "katlar": "P P B",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#5c8a64"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Kitmar Kitap Evi",
+     "tur": "kirtasiye",
+     "tabela": {
+      "yazi": [
+       "Kırtasiye",
+       "Oyuncak",
+       "Fotokopi"
+      ],
+      "zemin": "beyaz",
+      "harf": "siyah",
+      "h": 1.4
+     },
+     "ayak": {
+      "renk": "beyaz",
+      "yazi": [
+       "",
+       "OYUNCAK"
+      ],
+      "harf": "kırmızı"
+     },
+     "onu": [
+      "raf",
+      "sepet*2",
+      "saksi"
+     ]
+    },
+    {
+     "tur": "apartman",
+     "pay": 2,
+     "dograma": "mavi"
+    }
+   ],
+   "not": "Adaya bakan yüz (kozpinar-x-479-z-640-h200): beyaz Kırtasiye/Oyuncak/Fotokopi tabelası, sağında mavi kapı."
+  },
+  {
+   "bina": "w1323976869",
+   "yon": 270,
+   "kat": 5,
+   "renk": "#d2b478",
+   "katlar": "B K B",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#5c8a64"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "tur": "apartman",
+     "pay": 2
+    },
+    {
+     "pay": 6,
+     "ad": "Kasap Gökay",
+     "tur": "kasap",
+     "tabela": {
+      "tip": "yok"
+     },
+     "tente": {
+      "renk": "antrasit",
+      "d": 1.6
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Sarımtırak sıva, yeşil balkon parapetleri. Kozpınar yüzü; karşıdan bakınca sol = kuzey."
+  },
+  {
+   "bina": "w1323976872",
+   "yon": 90,
+   "kat": 1,
+   "zemin_h": 3.8,
+   "renk": "#e0b03a",
+   "cati": {
+    "tip": "duz"
+   },
+   "sacak": {
+    "tip": "parapet",
+    "renk": "sarı"
+   },
+   "dukkanlar": [
+    {
+     "pay": 13,
+     "ad": "Topal Tekel Shop",
+     "tur": "bufe",
+     "tabela": [
+      {
+       "yazi": "TOPAL TEKEL SHOP",
+       "zemin": "#1e3c9c",
+       "harf": "beyaz",
+       "tip": "bant",
+       "h": 0.9,
+       "cizgi": "sarı"
+      },
+      {
+       "yazi": "?",
+       "zemin": "#5c2a20",
+       "harf": "altın",
+       "tip": "bant",
+       "h": 0.9
+      }
+     ],
+     "vitrin": "cam",
+     "dograma": "mavi",
+     "onu": [
+      "raf*2",
+      "kasa*4",
+      "dolap*2"
+     ]
+    }
+   ],
+   "not": "Tek katlı içki dükkânı: üstte sarı, ortada lacivert, altta kahverengi alın; köşeyi döner, kuzey yanında mavi-sarı kasa yığınları. Önünde bütün cepheyi örten çok iri ıhlamur. 2024 tabelası İÇKİJİ; ziyaretçi bugün Topal Tekel Shop diyor."
+  },
+  {
+   "bina": "w1323976864",
+   "yon": 90,
+   "kat": 3,
+   "renk": "#c2c2c6",
+   "katlar": "P F P",
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "#e0b83c"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Birçek Nalburiye",
+     "tur": "hirdavat",
+     "tabela": {
+      "yazi": [
+       "BİRÇEK",
+       "NALBURİYE"
+      ],
+      "zemin": "siyah",
+      "harf": "kırmızı"
+     },
+     "tente": {
+      "renk": "gri",
+      "d": 1
+     },
+     "vitrin": "cam",
+     "onu": [
+      "kova*4",
+      "raf*2"
+     ]
+    },
+    {
+     "tur": "apartman",
+     "pay": 2
+    }
+   ],
+   "not": "Orta pencereler sarı çerçeveli, üst parapet yay biçimli."
+  },
+  {
+   "bina": "w1323976844",
+   "yon": 90,
+   "kat": 3,
+   "renk": "#9a826a",
+   "kaplama": "eski-siva",
+   "katlar": "P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "#8a3c2c"
+   },
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "tur": "bos",
+     "vitrin": "film",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ]
+  },
+  {
+   "bina": "w1323976902",
+   "yon": 80,
+   "kat": 1,
+   "zemin_h": 2.6,
+   "renk": "#e2ddd2",
+   "kaplama": "eski-siva",
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "yarim"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "yarim"
+    }
+   ],
+   "not": "Bizde meydanın dibinde 5 katlı kule; gerçekte tek katlı, kiremit çatılı eski ev, saçağını yeşil asma örter. Arkası dut ve meyve ağaçları."
+  },
+  {
+   "bina": "w1323976913",
+   "yon": 60,
+   "kat": 1,
+   "zemin_h": 2.6,
+   "renk": "#d8cbb8",
+   "kaplama": "eski-siva",
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "tur": "cayevi",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "yarim",
+     "teras": {
+      "d": 3,
+      "ust": "pergola"
+     }
+    }
+   ],
+   "not": "aynı sıra; asma çardağı."
+  }
+ ]
+}

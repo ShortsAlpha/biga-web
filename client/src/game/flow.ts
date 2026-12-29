@@ -466,6 +466,27 @@ export const UNSEEN = DRAWN + 15;
 
 interface Told { at: number; lag: number; rate: number; side: number; /** m/s, where it drives faster than the timetable has it there: a light that turned out green. */ fast: number; /** How `rate` changes, per second. */ trend: number; /** Who says so, and how far from the car he was. */ by: number; d: number }
 
+/** How late a car is by now that somebody has said this about, and at what share of its speed it drives. */
+function behind(l: Loop, t: Told, now: number): { want: number; rate: number } {
+  const since = clamp(now - t.at, 0, 2);
+  // Whoever is braking goes on braking until the next word, and so does whoever pulls away.
+  const turn = Math.min(since, 0.6);
+  const rate = clamp(t.rate + t.trend * turn, 0, 1);
+  let want = t.lag + since - (turn * (t.rate + rate)) / 2 - (since - turn) * rate;
+  if (t.fast) want = Math.min(want, now - (t.at - t.lag) - along(l, t.at - t.lag, t.fast * since));
+  return { want: Math.max(0, want), rate };
+}
+/** What whoever hears it makes of a word, together with the one before by the same player. */
+function heard(l: Loop, old: Told | undefined, at: number, lag: number, share: number, side: number, by: number, d: number): Told {
+  let fast = 0;
+  if (old && old.by === by && at > old.at + 0.1 && old.lag - lag > 0.02) {
+    const v = apart(l, old.at - old.lag, at - lag) / (at - old.at);
+    fast = Math.min(v, allowed(l, second(l, at - lag)));
+  }
+  const trend = old && old.by === by && at > old.at + 0.1 && at < old.at + 0.8 ? clamp((share - old.rate) / (at - old.at), -1.5, 0.4) : 0;
+  return { at, lag, trend, rate: share, side, fast, by, d };
+}
+
 /**
  * All cars around the players. Whoever is nearest to a car decides what it does and tells the others, so that everybody sees it at the
  * same place although each computer works the traffic out by itself. Guests are not listened to (the room does not pass their word on),
@@ -481,7 +502,7 @@ export class Street {
   private spoke = -Infinity;
   private turn = 0;
   /** What I have said last about each car, and messages I may still send out of turn. */
-  private readonly said = new Map<number, { at: number; lag: number; rate: number; side: number }>();
+  private readonly said = new Map<number, Told>();
   private spare = 3;
   /** Those near a player that are late. */
   private behind: readonly number[] = [];
@@ -606,13 +627,7 @@ export class Street {
   /** What another player's computer says about a car is taken over; the difference is closed while it drives, by a leap only as long as nobody has seen it. */
   private follow(c: Mover, t: Told, now: number, dt: number): void {
     const f = c.flow;
-    const since = clamp(now - t.at, 0, 2);
-    // Whoever is braking goes on braking until the next word, and so does whoever pulls away.
-    const turn = Math.min(since, 0.6);
-    const rate = clamp(t.rate + t.trend * turn, 0, 1);
-    let want = t.lag + since - (turn * (t.rate + rate)) / 2 - (since - turn) * rate;
-    if (t.fast) want = Math.min(want, now - (t.at - t.lag) - along(c.loop, t.at - t.lag, t.fast * since));
-    want = Math.max(0, want);
+    const { want, rate } = behind(c.loop, t, now);
     const at = f.reached(now);
     // Compared in metres, not in seconds: whoever goes over a light with others skips a wait, and is a minute less late at the same place.
     const speed = Math.max(t.fast, place(c.loop, now - want, { ...c.spot }).v * rate);
@@ -761,7 +776,7 @@ export class Street {
     const from = list.length > HELD_MAX ? this.turn % list.length : 0;
     this.turn = from + HELD_MAX;
     const said = [...list, ...list].slice(from, from + Math.min(HELD_MAX, list.length));
-    for (const [i, lag, rate, side] of said) this.said.set(i, { at: now, lag, rate: rate / 100, side: side / 100 });
+    for (const [i, lag, rate, side] of said) this.said.set(i, heard(this.cars[i]!.loop, this.said.get(i), now, lag, rate / 100, side / 100, 0, 0));
     return said.length ? said : null;
   }
   /** Is a car of mine close to somebody no longer where my last word puts it? */
@@ -776,7 +791,8 @@ export class Street {
       }
       if (Math.abs(f.side - w.side) > 0.35) return true;
       const at = now - f.lag;
-      const told = w.at - w.lag + (now - w.at) * w.rate;
+      // Exactly what the others make of it: a car that brakes while they still have it driving fast is told at once.
+      const told = now - behind(loop, w, now).want;
       if ((at > told ? apart(loop, told, at) : apart(loop, at, told)) > 0.3) return true;
     }
     return false;
@@ -793,14 +809,7 @@ export class Street {
       const old = this.told.get(i);
       // Who decides says so every half second; silent for longer he has left it to the other one.
       if (old && old.by !== teller.id && at - old.at < SILENT && old.d <= d) continue;
-      let fast = 0;
-      if (old && old.by === teller.id && at > old.at + 0.1 && old.lag - lag > 0.02) {
-        const v = apart(c.loop, old.at - old.lag, at - lag) / (at - old.at);
-        fast = Math.min(v, allowed(c.loop, second(c.loop, at - lag)));
-      }
-      const share = clamp(rate, 0, 100) / 100;
-      const trend = old && old.by === teller.id && at > old.at + 0.1 && at < old.at + 0.8 ? clamp((share - old.rate) / (at - old.at), -1.5, 0.4) : 0;
-      this.told.set(i, { at, lag, trend, rate: clamp(rate, 0, 100) / 100, side: clamp(side, -300, 0) / 100, fast, by: teller.id, d });
+      this.told.set(i, heard(c.loop, old, at, lag, clamp(rate, 0, 100) / 100, clamp(side, -300, 0) / 100, teller.id, d));
     }
   }
 }

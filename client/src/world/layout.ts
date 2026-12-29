@@ -3,6 +3,7 @@ import { bbox, clamp, Grid, hash2, inPoly, lineAt, lineLen, polyDist, rng, segDi
 import { wholeRoads } from './yollar';
 import { BEDS, FENCES, FLOW, inPocket, lookOf, OPEN_SPACE, PIECES, TREES as STANDING } from './carsi';
 import { BENCHES_ALONG, HEDGES, LAMPS_ALONG, OPEN, ROWS, TOPIARY } from './dogankent';
+import { HAMDIBEY_BEDS, HAMDIBEY_PIECES, HAMDIBEY_TREES } from './hamdibey';
 import { junctionAt, JUNCTIONS, measure, PLANTED } from './kavsak';
 import { beforeStop, CORNER, CORNER_CEDARS, FLEX, inHead, KERBSIDE, KIOSK, MOSQUE_CEDAR, MOSQUE_PALMS, onStop, QUAY_CARS, QUAY_WALL, onCrossing, WALLED_FROM } from './kibris';
 import { KERB } from './kerbs';
@@ -13,7 +14,7 @@ import { L, type MeshData } from './layers';
 import { type Surface } from './surface';
 
 /** Decides where trees and street furniture stand. Runs in a worker; the same data always gives the same town. */
-export const KINDS = [ 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duba', 'yay', 'raf', 'kafes', 'reklam', 'dolap', 'yuk', 'kova', 'teker', 'havuz', 'oymabank', 'misir', 'koni', 'sarma', 'ayrac', 'tabla', 'izgara', 'camdurak', 'moloz', 'trafikkoni', 'solayok', 'ilerisag', 'girilmez', 'tekyon', 'duraklevha', 'dur', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet'] as const;
+export const KINDS = [ 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duba', 'yay', 'raf', 'kafes', 'reklam', 'dolap', 'yuk', 'kova', 'teker', 'havuz', 'oymabank', 'misir', 'koni', 'sarma', 'ayrac', 'tabla', 'izgara', 'camdurak', 'moloz', 'trafikkoni', 'solayok', 'ilerisag', 'heykel', 'dortkol', 'kemerdurak', 'vezne', 'flama', 'fici', 'girilmez', 'tekyon', 'duraklevha', 'dur', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet'] as const;
 export type Kind = (typeof KINDS)[number];
 /** Trees by species; height and crown radius in metres, `kirec` = trunk whitewashed. The order is the number stored in `Layout.trees`. */
 export const SPECIES = ['cinar', 'fistikcami', 'cam', 'sedir', 'ladin', 'servi', 'palmiye', 'akcaagac', 'ihlamur', 'kavak', 'sogut', 'akasya', 'zeytin', 'meyve', 'fidan'] as const;
@@ -207,7 +208,7 @@ export function buildLayout(s: Surface): Layout {
   }
 
   // --- street lamps, both sides on wide streets, alternating on narrow ones
-  const lamp = (k: Kind, x: number, z: number, yaw: number) => { add(k, x, z, yaw); put(x, z, 0.3); const y = s.groundAt(x, z, s.h(x, z) + 0.5), fx = -Math.sin(yaw), fz = -Math.cos(yaw); if (k === 'direk') lights.push(x + fx * 1.7, y + 7.7, z + fz * 1.7); else if (k === 'kivrik') lights.push(x + fx * 0.95, y + 3.9, z + fz * 0.95); else if (k === 'cift') lights.push(x + fx * 0.9, y + 6.4, z + fz * 0.9); else if (k === 'yay') lights.push(x + fx * 2.3, y + 6.3, z + fz * 2.3); else lights.push(x, y + 4.2, z); };
+  const lamp = (k: Kind, x: number, z: number, yaw: number) => { add(k, x, z, yaw); put(x, z, 0.3); const y = s.groundAt(x, z, s.h(x, z) + 0.5), fx = -Math.sin(yaw), fz = -Math.cos(yaw); if (k === 'dortkol') lights.push(x, y + 9.8, z); else if (k === 'direk') lights.push(x + fx * 1.7, y + 7.7, z + fz * 1.7); else if (k === 'kivrik') lights.push(x + fx * 0.95, y + 3.9, z + fz * 0.95); else if (k === 'cift') lights.push(x + fx * 0.9, y + 6.4, z + fz * 0.9); else if (k === 'yay') lights.push(x + fx * 2.3, y + 6.3, z + fz * 2.3); else lights.push(x, y + 4.2, z); };
   for (const r of streets) {
     if (r.bridge || !r.car || /^(track|service|trunk)$/.test(r.cls)) continue; const L = lineLen(r.p); if (L < 12) continue;
     const [mx, mz] = lineAt(r.p, L / 2), zone = s.zoneAt(mx, mz); if (!inPlay(mx, mz) || !zone && s.density(mx, mz) < 0.06 && !/^(trunk|primary|secondary)/.test(r.cls)) continue;
@@ -251,21 +252,23 @@ export function buildLayout(s: Surface): Layout {
 
   // --- the shopping streets: only what stands there (carsi.ts)
   byHand = true;
-  for (const [k, x, z, yaw, tint] of PIECES) { if (k === 'yay' || k === 'direk' || k === 'tabla') { lamp(k, x, z, yaw); continue; } add(k, x, z, yaw, 1, tint ?? 0xffffff); put(x, z, 0.4); }
+  for (const [k, x, z, yaw, tint] of [...PIECES, ...HAMDIBEY_PIECES]) { if (k === 'yay' || k === 'direk' || k === 'tabla' || k === 'dortkol') { lamp(k, x, z, yaw); continue; } add(k, x, z, yaw, 1, tint ?? 0xffffff); put(x, z, 0.4); }
+  for (const [sp, x, z, h, r] of HAMDIBEY_TREES) { plant(sp, x, z, { h, r, own: true }); put(x, z, 0.8); }
   for (const [sp, x, z, h, r, grate] of STANDING) { plant(sp, x, z, { h, r, kirec: !grate, own: true }); if (grate) add('izgara', x, z); put(x, z, 0.5); }
-  for (const p of BEDS) for (let i = 0, n = p.length; i < n; i += 2) { const ax = p[i]!, az = p[i + 1]!, dx = p[(i + 2) % n]! - ax, dz = p[(i + 3) % n]! - az, l = Math.hypot(dx, dz); for (let t = 0.45; t < l - 0.2; t += 0.72) add('cit', ax + (dx / l) * t, az + (dz / l) * t, Math.atan2(-dz, dx), 0.5); }
+  for (const p of [...BEDS, ...HAMDIBEY_BEDS]) for (let i = 0, n = p.length; i < n; i += 2) { const ax = p[i]!, az = p[i + 1]!, dx = p[(i + 2) % n]! - ax, dz = p[(i + 3) % n]! - az, l = Math.hypot(dx, dz); for (let t = 0.45; t < l - 0.2; t += 0.72) add('cit', ax + (dx / l) * t, az + (dz / l) * t, Math.atan2(-dz, dx), 0.5); }
   for (const { p, k = 'kafes' } of FENCES) for (let t = 1, L = lineLen(p); t < L; t += 2) { const [x, z, dx, dz] = lineAt(p, t); if (s.near(x, z).c > 0.3) add(k, x, z, Math.atan2(-dz, dx)); }
+  const away = (dx: number, dz: number, g: number) => Math.atan2(dz * g, -dx * g);
   for (const r of streets) {
     if (!r.car || r.bridge) continue; const len = lineLen(r.p), [mx, mz] = lineAt(r.p, len / 2), look = lookOf(r.name, mx, mz); if (!look) continue;
     for (const q of look.rows) for (let t = q.t ?? q.step / 2, i = 0; t < len; t += q.step, i++) {
-      const [x0, z0, dx, dz] = lineAt(r.p, t), o = q.g * (r.w / 2 + q.off), x = x0 - dz * o, z = z0 + dx * o, away = Math.atan2(dz * q.g, -dx * q.g), b = q.in; if (b && (x < b[0]! || x > b[2]! || z < b[1]! || z > b[3]!)) continue;
+      const [x0, z0, dx, dz] = lineAt(r.p, t), o = q.g * (r.w / 2 + q.off), x = x0 - dz * o, z = z0 + dx * o, turn = away(dx, dz, q.g), b = q.in; if (b && (x < b[0]! || x > b[2]! || z < b[1]! || z > b[3]!)) continue;
       const n = s.near(x, z), road = q.off < 0; if (road ? n.c > 0.1 || s.crossings.junctionNear(x, z, 3) : n.c < 0.1 || crowded(x, z, 0.1)) continue; if (s.passage(x, z, 0.2) || wall(x, z, 1) < 0.15) continue;
       if (q.k === 'baba' && OPEN_SPACE.some((o) => Math.hypot(o.at[0] - x, o.at[1] - z) < 11)) continue; // the tip between two streets stays clear for whoever turns
-      if (q.k === 'yay' || q.k === 'direk') { lamp(q.k, x, z, away + Math.PI + (q.yaw ?? 0)); continue; } add(q.k, x, z, away + (q.yaw ?? 0), 1, q.tint ? q.tint[i % q.tint.length]! : 0xffffff); put(x, z, 0.15);
+      if (q.k === 'yay' || q.k === 'direk') { lamp(q.k, x, z, turn + Math.PI + (q.yaw ?? 0)); continue; } add(q.k, x, z, turn + (q.yaw ?? 0), 1, q.tint ? q.tint[i % q.tint.length]! : 0xffffff); put(x, z, 0.15);
     }
     for (const q of look.cars ?? []) for (let t = 3; t < len - 3; t += q.step) { // nose to tail in the lay-by
       const [x0, z0, dx, dz] = lineAt(r.p, t), o = q.g * (r.w / 2 + q.off), x = x0 - dz * o, z = z0 + dx * o, b = q.in; if (x < b[0]! || x > b[2]! || z < b[1]! || z > b[3]!) continue;
-      const u = hash2(x, z), v = hash2(z, x); if (u > q.fill || crowded(x, z, 1.3)) continue; const yaw = Math.atan2(-dx, -dz) + (r.oneway === -1 ? Math.PI : 0) + (v - 0.5) * 0.05; put(x, z, 1.7);
+      const u = hash2(x, z), v = hash2(z, x); if (u > q.fill || crowded(x, z, q.nose ? 1 : 1.3)) continue; const yaw = q.nose ? away(dx, dz, q.g) + (v < 0.2 ? Math.PI : 0) + (u - 0.4) * 0.12 : Math.atan2(-dx, -dz) + (r.oneway === -1 ? Math.PI : 0) + (v - 0.5) * 0.05; put(x, z, q.nose ? 1.6 : 1.7);
       add(v < 0.36 ? 'sedan' : v < 0.7 ? 'hatch' : v < 0.88 ? 'suv' : 'kamyonet', x, z, yaw, 1, CAR_PAINT[Math.floor(hash2(x + 3, z) * CAR_PAINT.length)]!);
     }
   }

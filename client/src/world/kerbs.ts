@@ -3,12 +3,13 @@ import { ENTRANCES } from './entrances';
 import { clamp, Grid, lineAt, lineLen } from './geo';
 import { JUNCTIONS, measure } from './kavsak';
 import { OPEN_SPACE } from './carsi';
+import { HB_CROSSING } from './hamdibey';
 import { STONE_CROSSINGS } from './isiklar';
 import { CROSSINGS, inHead } from './kibris';
 import { CORE_STREETS, ROUNDABOUTS, YELLOW_KERBS } from './places';
 import type { Surface } from './surface';
 /** No painted stripes here: open junctions without any, and places that have their crossing of pale stone. x, z, metres. */
-const UNPAINTED: [number, number, number][] = [...OPEN_SPACE.map((q): [number, number, number] => [q.at[0], q.at[1], 17]), ...STONE_CROSSINGS.map((p): [number, number, number] => [(p[0]! + p[4]!) / 2, (p[1]! + p[5]!) / 2, 12])];
+const UNPAINTED: [number, number, number][] = [...OPEN_SPACE.map((q): [number, number, number] => [q.at[0], q.at[1], 17]), ...STONE_CROSSINGS.map((p): [number, number, number] => [(p[0]! + p[4]!) / 2, (p[1]! + p[5]!) / 2, 12]), [-478, -650, 26]]; // the last: round the island of Hamdibey there is only the one before the land registry
 
 /** How high kerbs stand: by street, lowered where one crosses or drives in; and how high the strips and islands in the middle of the road are. Metres. */
 export const KERB = 0.16;          // ordinary street
@@ -60,8 +61,10 @@ export class Crossings {
         if (this.junctionNear(x, z, 1.5) || this.s.roadAt(x + dz * (r.w / 2 + 0.5), z - dx * (r.w / 2 + 0.5)).c < 0 || this.s.roadAt(x - dz * (r.w / 2 + 0.5), z + dx * (r.w / 2 + 0.5)).c < 0) continue;
         this.zgrid.add(x, z, x, z, this.zebras.push({ x, z, dx, dz, w: r.w }) - 1);
       }
-    }
+    } this.known();
   }
+  /** One crossing of the square of Hamdibey is known from the pictures. */
+  private known() { const [x, z, ex, ez, w] = HB_CROSSING; this.zgrid.add(x, z, x, z, this.zebras.push({ x, z, dx: -ez, dz: ex, w }) - 1); }
   junctionNear(x: number, z: number, m: number) { for (const k of this.jgrid.at(x, z)) { const j = this.junctions[k]!; if (Math.hypot(x - j.x, z - j.z) < j.r + m) return true; } return false; }
   /** Is this zebra painted? Not on squares and roundabouts. */
   drawn(c: Zebra) { return this.s.near(c.x, c.z).pl >= 0 && !ROUNDABOUTS.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < q.R - 1); }
