@@ -103,4 +103,19 @@ function sundurma(c: Ctx): void {
   E.forEach((e) => { e.box(g, 0, e.len, T - 0.16, T, -0.12, 0, s, 'B'); const n = Math.max(1, Math.round(e.len / 4.5)); for (let i = 0; i < n; i++) { const p = e.p((e.len * i) / n, 0, -0.1); lathe(g, p[0], p[2], [[0.06, c.hAt(p[0], p[2]) - 0.2], [0.06, T]], 6, s); c.solidRing(circle(p[0], p[2], 0.09, 5)); } });
   const t = tris(c.P.p), b: Surf = { layer: 'MEMBRANE', col: [236, 235, 228] }; flatPoly(g, t.pts, t.t, T + 0.06, b); flatPoly(g, t.pts, t.t, T + 0.02, { ...b, ao: 0.7 }, false);
 }
-export const KOSDERE: Record<string, (c: Ctx) => void> = { e71: otel, mf5d4e9e012: sundurma };
+/** Otelin güneydoğusundaki iri blok: zemin + 5 kat beyaz-soluk yeşil yalı baskı, küçük ferforje balkonlar, geri çekik kiremitli çatı katı, saçakta harfler (D555'ten ve köprüden ilk görülen yapı). */
+function blok(c: Ctx): void {
+  const { o, P, lod } = c, g = o.solid, y = P.y0 + 0.1, bot = botOf(P), E = edgesOf(P), w: Surf = { layer: 'SIDING', col: [220, 228, 212] }, ye = y + ZK + 5 * KH, ak: Surf = { layer: 'PLASTER', col: [240, 241, 236] };
+  E.forEach((e, k) => {
+    e.rect(g, 0, e.len, bot, y + 0.9, 0, { layer: 'PLASTER', col: [176, 180, 168] }); const kapi = -e.tz * 0.772 + e.tx * -0.636 > 0.9; // köprüye bakan yüz
+    grid(c, e, 0, e.len, y + 0.9, ZK - 0.9, 1, { bay: e.len / 7, w: 1.1, h: 1.5, sill: 0.5, win: 'WIN_PVC', wall: w, seed: k + 3 }); const q = grid(c, e, 0, e.len, y + ZK, KH, 5, { bay: e.len / 7, w: 1, h: 1.3, sill: 0.9, win: 'WIN_PVC', wall: w, frame: [236, 238, 232], seed: k + 11 });
+    for (const j of [1, 3, 5]) { const u = (j + 0.5) * q.s; for (let i = 0; i < 5; i++) { const v = y + ZK + i * KH; if (lod < 2) e.pic(g, u - 0.5, u + 0.5, v + 0.08, v + 2.2, 0.06, { layer: 'WIN_PVC', col: BEYAZ }, 1); e.box(g, u - 0.95, u + 0.95, v - 0.1, v + 0.04, 0, 0.85, ak, ''); if (lod < 2) for (const [a, b] of [[e.p(u - 0.95, 0, 0), e.p(u - 0.95, 0, 0.82)], [e.p(u - 0.95, 0, 0.82), e.p(u + 0.95, 0, 0.82)], [e.p(u + 0.95, 0, 0.82), e.p(u + 0.95, 0, 0)]] as [V3, V3][]) { const r = Frame.edge(a[0], a[2], b[0], b[2]); r.pic(o.cut, 0, r.len, v + 0.04, v + 0.95, 0, { layer: 'GRILLE', mode: MODE.SUBREP, variant: 3, col: [84, 90, 88] }, Math.max(1, Math.round(r.len))); } } }
+    e.box(g, -0.35, e.len + 0.35, ye - 0.12, ye + 0.16, 0, 0.45, ak, ''); e.box(g, 0, e.len, ye + 0.16, ye + 0.95, -0.2, 0, ak, 'B');
+    if (kapi) { vitrin(c, e, e.len * 0.42, e.len * 0.58, y + 0.05, y + 2.6, 0.08, 'S_OFFICE', [70, 72, 70], 3); e.box(g, e.len * 0.38, e.len * 0.62, y + 2.7, y + 3, 0, 1.6, ak, ''); if (lod < 2) { sign(c, e, 'KÖŞDERE', e.len * 0.62, ye + 1, 0.95, 8, 0.05, [196, 200, 198]); for (const u of [0.3, 0.34, 0.66]) { const p = e.p(e.len * u, 0, 4.5); if (!c.onRoad(p[0], p[2])) lathe(g, p[0], p[2], [[0.05, c.hAt(p[0], p[2]) - 0.2], [0.03, c.hAt(p[0], p[2]) + 7]], 6, col([232, 234, 234])); } } }
+  });
+  { const t = tris(P.p); flatPoly(g, t.pts, t.t, ye + 0.16, { layer: 'FLAT', col: [186, 182, 172] }); }
+  // çatı katı: iki metre geri çekik, kiremit kırma çatılı
+  const cx = P.cx, cz = P.cz, ic = P.p.map((v, i) => { const m = i % 2 ? cz : cx; return m + (v - m) * 0.8; }), n = ic.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, e = Frame.edge(ic[i * 2]!, ic[i * 2 + 1]!, ic[j * 2]!, ic[j * 2 + 1]!); grid(c, e, 0, e.len, ye + 0.16, 2.5, 1, { bay: 2.8, w: 1.4, h: 1.5, sill: 0.6, win: 'WIN_PVC', wall: w, seed: i + 21 }); }
+  const sh = roofShape(ic, [], 0.7, 12); slopedRoof(o, sh, ye + 2.66, 0.3, { layer: 'TILE', col: [172, 96, 72] }, w, lod, [140, 80, 62]); if (lod < 2) eaves(o, sh.ring, ye + 2.66, 0.2, [236, 236, 230], [214, 212, 204]);
+}
+export const KOSDERE: Record<string, (c: Ctx) => void> = { e71: otel, e74: blok, mf5d4e9e012: sundurma };

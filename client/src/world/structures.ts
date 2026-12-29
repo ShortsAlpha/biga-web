@@ -29,7 +29,7 @@ function railing(kind: Rail, a: V3, b: V3, face: number, k: Kit, m: Mesh, pan: n
 }
 
 export function buildDeck(s: Surface, d: Deck): { part: Structure; walls: Wall[]; piers: Pier[] } {
-  const m = new Mesh(), paint = new Mesh(), k = new Kit(), N = d.s.length, mid = Math.floor(N / 2) * 2, ox = d.p[mid]!, oz = d.p[mid + 1]!, walls: Wall[] = [], piers: Pier[] = [], rail = railOf(d) === 'steel' && d.lanes.some((l) => /^trunk/.test(s.data.roads[l.road]!.cls)) ? 'barrier' : railOf(d), pan: number[] = [], puv: number[] = [];
+  const m = new Mesh(), paint = new Mesh(), k = new Kit(), N = d.s.length, mid = Math.floor(N / 2) * 2, ox = d.p[mid]!, oz = d.p[mid + 1]!, walls: Wall[] = [], piers: Pier[] = [], rail = railOf(d) === 'steel' && d.lanes.some((l) => /^trunk/.test(s.data.roads[l.road]!.cls)) ? 'barrier' : d.arch ? 'steel' : railOf(d), pan: number[] = [], puv: number[] = [];
   const P = (i: number, l: number, h: number): V3 => [d.p[i * 2]! + d.n[i * 2]! * l - ox, d.y[i]! + h, d.p[i * 2 + 1]! + d.n[i * 2 + 1]! * l - oz], n3 = (i: number, sg: number): V3 => [d.n[i * 2]! * sg, 0, d.n[i * 2 + 1]! * sg];
   const lanes = d.lanes, cuts: { a: number; b: number; h: number; layer: number }[] = [], paved = (r: number) => s.data.roads[r]!.surface === 'paving'; let at = d.l0;
   if (!d.car) cuts.push({ a: d.l0, b: d.l1, h: 0.02, layer: L.concrete });
@@ -93,7 +93,7 @@ export function buildDeck(s: Surface, d: Deck): { part: Structure; walls: Wall[]
     const p = P(i, edge - g * 0.1, top), q = P(i + 1, edge - g * 0.1, top); railing(rail, p, q, -g, k, m, pan, puv); walls.push({ ax: p[0] + ox, az: p[2] + oz, bx: q[0] + ox, bz: q[2] + oz, y0: p[1] - 1, y1: p[1] + 1.1 });
   };
   for (let i = 0; i < N - 1; i++) {
-    const at = (d.s[i]! + d.s[i + 1]!) / 2, open = (g: number) => d.car && s.joins(d, at, g), side = (a: number, b: number) => (a === d.l0 && open(-1)) || (b === d.l1 && open(1)); // where a street comes in
+    const at = (d.s[i]! + d.s[i + 1]!) / 2, open = (g: number) => (d.car || !!d.arch) && s.joins(d, at, g), side = (a: number, b: number) => (a === d.l0 && open(-1)) || (b === d.l1 && open(1)); // where a street comes in
     for (const c of cuts) { if (d.low && (c.a === d.l0 || c.b === d.l1)) { lowSide(i, c.a === d.l0 ? -1 : 1); continue; } const j = c.layer === L.sidewalk && side(c.a, c.b), h = j ? 0.02 : c.h; m.quad([P(i, c.a, h), P(i + 1, c.a, h), P(i + 1, c.b, h), P(i, c.b, h)], UP, j ? (paved(lanes[0]!.road) ? L.paving : L.asphalt) : c.layer); }
     for (const w of lanes) for (const [l, g] of [[w.a, 1], [w.b, -1]] as const) { if (l === (g > 0 ? lanes[0]!.a : lanes[lanes.length - 1]!.b) && open(-g)) continue; m.quad([P(i, l, 0.02), P(i + 1, l, 0.02), P(i + 1, l, top), P(i, l, top)], n3(i, g), L.kerb, 60, bright, [d.s[i]!, d.s[i + 1]!, d.s[i + 1]!, d.s[i]!]); m.quad([P(i, l, top + 0.004), P(i + 1, l, top + 0.004), P(i + 1, l - g * 0.18, top + 0.004), P(i, l - g * 0.18, top + 0.004)], UP, L.kerb, 0, bright, [d.s[i]!, d.s[i + 1]!, d.s[i + 1]!, d.s[i]!]); }
     for (const [l, sg] of [[d.l0, -1], [d.l1, 1]] as const) { // edge beam; near the ends an abutment down to the ground
@@ -107,9 +107,11 @@ export function buildDeck(s: Surface, d: Deck): { part: Structure; walls: Wall[]
     if (!d.low) m.quad([P(i, d.l0, -d.thick), P(i + 1, d.l0, -d.thick), P(i + 1, d.l1, -d.thick), P(i, d.l1, -d.thick)], [0, -1, 0], L.concrete, 90);
   }
   for (const w of lanes) { if (paved(w.road)) continue; const c = Math.max(1, s.data.roads[w.road]!.lanes); for (let q = 1; q < c; q++) { const l = w.a + ((w.b - w.a) * q) / c; for (let i = 0; i < N - 1; i += 2) paint.quad([P(i, l - 0.07, 0.032), P(i + 1, l - 0.07, 0.032), P(i + 1, l + 0.07, 0.032), P(i, l + 0.07, 0.032)], UP, L.paint); } }
+  // Across the ends of the arched footbridge's landings
+  if (d.arch?.shut) for (const [i, g] of [[0, 1], [N - 1, -1]] as const) { const p = P(i, d.l0 + 0.12, 0.02), q = P(i, d.l1 - 0.12, 0.02); railing(rail, p, q, g as 1 | -1, k, m, pan, puv); walls.push({ ax: p[0] + ox, az: p[2] + oz, bx: q[0] + ox, bz: q[2] + oz, y0: p[1] - 1, y1: p[1] + 1.1 }); }
   if (d.low) masonry();
   // Piers where there is room under the deck, never in a street or in the water
-  if (!d.low) for (let i = 3; i < N - 3; i += 4) for (const f of d.l1 - d.l0 > 9 ? [0.15, 0.5, 0.85] : [0.5]) {
+  if (!d.low && !d.arch) for (let i = 3; i < N - 3; i += 4) for (const f of d.l1 - d.l0 > 9 ? [0.15, 0.5, 0.85] : [0.5]) {
     const l = d.l0 + (d.l1 - d.l0) * f, x = d.p[i * 2]! + d.n[i * 2]! * l, z = d.p[i * 2 + 1]! + d.n[i * 2 + 1]! * l, g = s.groundAt(x, z, -99), h = d.y[i]! - d.thick - g; if (h < 1.6 || s.near(x, z).c < 0.7 || s.inWater(x, z, 0.6)) continue; const r = d.car ? 0.5 : 0.22;
     k.tube([x - ox, g - 0.3, z - oz], [x - ox, g + h, z - oz], r, r, CONC, 10); piers.push({ x, z, r, y0: g - 1, y1: g + h });
   }

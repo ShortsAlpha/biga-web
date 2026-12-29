@@ -10,7 +10,6 @@ import { hex, Rng, scale, type RGB } from './rng';
 import { eaves, slopedRoof, tris } from './roof';
 import { roofShape } from './skeleton';
 import { building } from './facade';
-import { STATION_ISLAND } from '../places';
 import { FONT, measure, putText, type FontId } from './text';
 
 const TAU = Math.PI * 2;
@@ -548,23 +547,8 @@ function elAzizli(c: Ctx): void {
 }
 /** D200'deki Şirintepe yaya üst geçidi, lacivert afişli. */
 function d200Gecidi(c: Ctx): void { building(c.o, c.P, c.lod, c.places); ustGecit(c, [2112, -1762], [2102, -1797], [28, 48, 120], [255, 255, 255], [['30.000 KM BÖLÜNMÜŞ YOL', 0.5, 0.8]], [[-1, 1], [1]]); }
-/** Çan yolundaki (D555) yaya üst geçidi: panosuz; batı ucunda iki yöne, doğu ucunda güneye inilir (uydu, OSM w1577635266). */
-function d555Gecidi(c: Ctx): void { building(c.o, c.P, c.lod, c.places); ustGecit(c, [818, 308.6], [848.6, 317.4], null, [255, 255, 255], [], [[-1, 1], [1]]); }
 /** D200 benzinliği: kırmızı alınlı, beyaz kolonlu kanopi; totem adı notlarda "Petroll?", kesin okunan pano Biryıldıran. */
 function d200Benzinlik(c: Ctx): void { const R: RGB = [214, 28, 36], D = [277.5, -1226.6, 289.4, -1231.5, 288.2, -1240.6, 275.4, -1237]; station(c, { x: 278.4, z: -1249.9, tx: 0.957, tz: -0.29, w: 17.2, d: 17.6, brand: 'BİRYILDIRAN', bg: R, fg: [255, 255, 255], band: [250, 250, 248], totem: [262, -1259], dukkan: D }); stationShop(c, D, c.hAt(282, -1234), 3.8, R, [255, 255, 255], 'MİNİMARKET', [-0.2, -1]); }
-/** Otogar yakınındaki Petrol Ofisi (uydu, OSM w1582839990): sundurma yola dik, dükkân yanında; D200'den batı ağzından girilir, doğu ağzından çıkılır. */
-function otogarPetrol(c: Ctx): void {
-  const R: RGB = [206, 22, 34], W: RGB = [255, 255, 255]; station(c, { x: -1300.5, z: -1680.2, tx: -0.711, tz: 0.703, w: 25, d: 7.4, brand: 'PETROL OFİSİ', bg: R, fg: W, band: [24, 48, 110], totem: [-1281, -1702.6], dik: true, h: 5.2 }); stationShop(c, c.P.p, c.P.y0, 3.8, R, W, 'MARKET', [0.71, -0.7]); const g = c.o.solid, wh = col([238, 238, 234]), n = STATION_ISLAND.length;
-  for (let i = 0; i < n; i += 2) { const f = Frame.edge(STATION_ISLAND[i]!, STATION_ISLAND[i + 1]!, STATION_ISLAND[(i + 2) % n]!, STATION_ISLAND[(i + 3) % n]!), k = Math.ceil(f.len / 3); for (let j = 0; j < k; j++) { const a = (f.len * j) / k, b = (f.len * (j + 1)) / k, p = f.p((a + b) / 2, 0, 0), y = c.hAt(p[0], p[2]); f.box(g, a, b, y - 0.2, y + 0.13, -0.1, 0.1, col([196, 194, 188]), ''); } }
-  if (c.lod === 2) return;
-  // yerdeki boya: ağızların iki yanında çizgi, pompa boyunca bekleme çizgisi, giriş ve çıkış okları (x, z, gidiş yönü)
-  const serit = (ax: number, az: number, bx: number, bz: number) => { const f = Frame.edge(ax, az, bx, bz), k = Math.ceil(f.len / 2); for (let j = 0; j < k; j++) { const a = (f.len * j) / k, b = (f.len * (j + 1)) / k, p = f.p((a + b) / 2, 0, 0), y = c.hAt(p[0], p[2]); f.box(g, a, b, y - 0.03, y + 0.03, -0.07, 0.07, wh, ''); } };
-  serit(-1302.6, -1729.6, -1302, -1720.4); serit(-1287.6, -1712.2, -1291, -1708.8); serit(-1266, -1690.8, -1270.4, -1686.4); serit(-1257, -1682.6, -1262, -1681); serit(-1294.6, -1693.2, -1312.4, -1675.6);
-  for (const [x, z, dx, dz] of [[-1293.6, -1714.6, -0.711, 0.703], [-1301.4, -1692.6, -0.711, 0.703], [-1283.6, -1693.6, 0.69, 0.724], [-1264.6, -1687.2, 0.711, -0.703]] as const) { const f = Frame.at(x, z, dx, dz), y = Math.max(c.hAt(x - dx, z - dz), c.hAt(x + dx, z + dz)); f.box(g, -1.7, 0.5, y - 0.05, y + 0.035, -0.12, 0.12, wh, ''); for (let k = 0; k < 6; k++) f.box(g, 0.5 + k * 0.2, 0.7 + k * 0.2, y - 0.05, y + 0.035, -0.55 + k * 0.095, 0.55 - k * 0.095, wh, ''); }
-  for (const [x, z, s] of [[-1286.4, -1708.6, 'GİRİŞ'], [-1269.4, -1694.4, 'ÇIKIŞ']] as const) { if (c.onRoad(x, z)) continue; const y = c.hAt(x, z), f = Frame.at(x, z, -0.711, 0.703); f.box(c.o.solid, -0.04, 0.04, y - 0.3, y + 1.3, -0.04, 0.04, col([150, 156, 160]), ''); f.box(c.o.solid, -0.55, 0.55, y + 1.2, y + 1.62, -0.05, 0.05, board([24, 48, 110]), 'B'); for (const e of [f, Frame.at(x, z, 0.711, -0.703)]) putText(c.o.text, e, s, 0, y + 1.32, 0.2, 0.95, 0.07, { font: FONT.kalin, col: W, lit: 0.01 }); }
-}
-/** Petrol Ofisi'nin yanındaki küçük yapı: uyduda açık renk düz çatısı görünür, ne olduğu bilinmez; sade beyaz, yazısız. */
-function kulube(c: Ctx): void { const g = c.o.solid, { P } = c, y = P.y0, w: Surf = { layer: 'PANEL', col: [242, 242, 238] }; edgesOf(P).forEach((f, e) => { f.rect(g, 0, f.len, botOf(P), y + 0.15, 0, { ...w, ao: 0.7 }); grid(c, f, 0, f.len, y + 0.15, 2.85, 1, { bay: 3.2, w: 1.1, h: 0.9, sill: 1.2, win: 'WIN_PVC', wall: w, seed: e }); }); parapet(c, P.p, y + 3, 0.25, w, { layer: 'FLAT', col: [214, 212, 206] }); }
 const petrolOfisi = (c: Ctx): void => station(c, { x: -1870, z: -2319.6, tx: 0.73, tz: 0.683, w: 22, d: 17, brand: 'PETROL OFİSİ', bg: [206, 22, 34], fg: [255, 255, 255], band: [24, 48, 110], h: 5.3, dukkan: [] });
 
 // ---------------------------------------------------------------- Halkbank (halkbank-1..5): ayrık, zemin + 5 kat; güneyinde balıkçılar ve taksi
@@ -755,8 +739,5 @@ export const LANDMARKS2: Record<string, (c: Ctx) => void> = {
   e12: halkbank, // + taksi kulübesi
   e16: balikcilar,
   m6b4b7b9bf7: d200Gecidi,
-  w1323974183: d555Gecidi, // yol kenarındaki ev; geçidi çizer
   w1202747366: petrolOfisi,
-  e70: otogarPetrol,
-  m7de3750355: kulube,
 };

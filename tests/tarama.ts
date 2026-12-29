@@ -11,6 +11,7 @@ import { DIKIM_AGAC, DIKIM_CALI } from '../client/src/world/dikim';
 import { bbox, inPoly, polyDist } from '../client/src/world/geo';
 import { OPEN } from '../client/src/world/interiors/open';
 import { BARRIERS, OPEN_STANDS } from '../client/src/world/stadyum';
+import { buildDeck } from '../client/src/world/structures';
 import { Surface } from '../client/src/world/surface';
 
 /** Radius of somebody on foot, as in game/walker.ts. */
@@ -48,6 +49,8 @@ export function town() {
     const [a, b] = [q.a, q.b].map((p) => surface.groundAt(p[0], p[1])) as [number, number];
     solid.wall(q.a[0], q.a[1], q.b[0], q.b[1], Math.min(a, b) + q.y0 - 0.5, Math.max(a, b) + q.y1);
   }
+  // The railings of the bridges: nobody steps off a deck sideways.
+  for (const d of surface.decks) for (const w of buildDeck(surface, d).walls) solid.wall(w.ax, w.az, w.bx, w.bz, w.y0, w.y1);
   return { data, surface, builder, solid, heightAt, floorAt };
 }
 export type Town = ReturnType<typeof town>;
