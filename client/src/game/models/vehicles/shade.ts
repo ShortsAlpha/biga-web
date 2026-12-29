@@ -24,7 +24,7 @@ export class Shade {
     mat.customProgramCacheKey = () => 'golge1';
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
+    this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false;
     this.mesh.count = 0;
     this.mesh.renderOrder = -1;
   }

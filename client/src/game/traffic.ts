@@ -38,6 +38,11 @@ export interface Loop {
   line?: number;
   /** On a fixed round, out at every hour. */
   fixed?: boolean;
+  /**
+   * Where `place` found it last, and the directions at the last samples it was asked for: a car stays between two of them for many
+   * pictures, and one that is late looks along the same few metres again and again.
+   */
+  last?: { i: number; at: Int32Array; from: Float64Array; to: Float64Array };
 }
 export interface Spot { x: number; z: number; yaw: number; v: number; bridge: boolean; /** On a roundabout without lights. */ ring?: boolean }
 
@@ -734,11 +739,25 @@ function trim(p: number[], cut: number): number[] {
   return flip(one(flip(one(p))));
 }
 
+/** Samples of a loop whose directions are kept. */
+const KEPT = 8;
+/** Direction of the way between two samples. Around a halt two of them share a place; looking one further keeps the direction. */
+function heading(l: Loop, i: number, j: number, n: number): number {
+  if (Math.hypot(l.x[j]! - l.x[i]!, l.z[j]! - l.z[i]!) < 0.5) (i = i ? i - 1 : n - 1), (j = j + 1 > n ? 1 : j + 1);
+  return yawOf(l.x[j]! - l.x[i]!, l.z[j]! - l.z[i]!);
+}
 /** Where the car is at a moment in seconds; `at`: the sample just before it, if that is known. */
 export function place(l: Loop, seconds: number, out: Spot, at = -1): Spot {
   const s = (((seconds + l.phase) % l.period) + l.period) % l.period;
+  const last = (l.last ??= { i: -1, at: new Int32Array(KEPT).fill(-1), from: new Float64Array(KEPT), to: new Float64Array(KEPT) });
   let a = Math.max(0, at);
   let b = at < 0 ? l.t.length - 1 : at + 1;
+  const h = last.i;
+  // There still, or one further.
+  if (at < 0 && h >= 0 && l.t[h]! <= s) {
+    if (l.t[h + 1]! > s) (a = h), (b = h + 1);
+    else if (l.t[h + 2]! > s) (a = h + 1), (b = h + 2);
+  }
   while (b - a > 1) {
     const m = (a + b) >> 1;
     if (l.t[m]! <= s) a = m;
@@ -751,17 +770,16 @@ export function place(l: Loop, seconds: number, out: Spot, at = -1): Spot {
   // Constant acceleration within a step, so that the speed has no jumps.
   const u = (s - t0) / T;
   const f = v0 + v1 > 1e-3 ? ((v0 * u + ((v1 - v0) * u * u) / 2) * 2) / (v0 + v1) : 0;
-  const n = l.t.length - 1;
-  const c = b + 1 > n ? 1 : b + 1;
-  const z = a ? a - 1 : n - 1;
-  // Around a halt two samples share a place; looking one further keeps the direction.
-  const same = (i: number, j: number) => l.x[i] === l.x[j] && l.z[i] === l.z[j];
-  const dir = (i: number, j: number) => {
-    const p = same(i, j) || Math.hypot(l.x[j]! - l.x[i]!, l.z[j]! - l.z[i]!) < 0.5 ? [i ? i - 1 : n - 1, j + 1 > n ? 1 : j + 1] as const : [i, j] as const;
-    return yawOf(l.x[p[1]]! - l.x[p[0]]!, l.z[p[1]]! - l.z[p[0]]!);
-  };
-  const from = dir(z, b);
-  const to = dir(a, c);
+  last.i = a;
+  const k = a % KEPT;
+  if (last.at[k] !== a) {
+    const n = l.t.length - 1;
+    last.at[k] = a;
+    last.from[k] = heading(l, a ? a - 1 : n - 1, b, n);
+    last.to[k] = heading(l, a, b + 1 > n ? 1 : b + 1, n);
+  }
+  const from = last.from[k]!;
+  const to = last.to[k]!;
   out.x = lerp(l.x[a]!, l.x[b]!, f);
   out.z = lerp(l.z[a]!, l.z[b]!, f);
   out.yaw = from + wrap(to - from) * f;

@@ -399,7 +399,7 @@ export class NpcMesh {
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.customDepthMaterial = this.depth;
     this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false;
+    this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false;
     this.mesh.count = 0;
     this.mesh.visible = false;
   }

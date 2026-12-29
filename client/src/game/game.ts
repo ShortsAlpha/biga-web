@@ -235,6 +235,8 @@ export class Game {
       },
       pose: () => (this.world ? this.myPose() : undefined),
     });
+    // It stays where it is; what moves in it still says so for itself.
+    this.scene.matrixAutoUpdate = false;
     this.head.target.position.set(0, 0, -1);
     this.scene.add(this.head, this.head.target);
     this.beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 160, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffb020', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -455,6 +457,8 @@ export class Game {
     }
     pbrWorkers(2);
     await pieces;
+    // Its shaders are there and stay; the figures themselves, with all their bones, need no place in every picture any more.
+    this.scene.getObjectByName('prova')?.removeFromParent();
     adim('her şey geldi');
   }
 
@@ -1637,15 +1641,17 @@ export class Game {
     }
     this.signals?.update(t);
     const waited = this.taxis.map((x) => x.flow.wait);
+    // Asked for three times in a picture.
+    const gone = this.taxis.map((x, i) => i >= out || this.vehs.has(x.loop.id));
     this.street.thin = TEL.on && !this.bird?.on && !this.net.open_;
-    this.street.step(t, dt, eyes[0]!.id, eyes, block, (i) => i >= out || this.vehs.has(this.taxis[i]!.loop.id));
+    this.street.step(t, dt, eyes[0]!.id, eyes, block, (i) => gone[i]!);
     // Numbers of other cars would hold up the wrong ones at everybody's.
     if (!this.ownCars && this.net.open_ && this.playing) {
       const held = this.street.news(t);
       if (held) this.net.send({ t: 'q', k: Math.round(server), l: held });
     }
     this.taxis.forEach((x, i) => {
-      if (i >= out || this.vehs.has(x.loop.id)) {
+      if (gone[i]) {
         x.near = false;
         return;
       }
