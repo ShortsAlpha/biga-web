@@ -20,14 +20,16 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
   // Every street side is one candidate; the busy quarter and its pedestrian streets get most people.
   const sides: { road: number; off: number; weight: number }[] = [];
   const zone = zones(data);
+  await tick();
   const streets = wholeRoads(data.roads).list;
-  streets.forEach((r, road) => {
-    if (/motorway|trunk|track|service/.test(r.cls)) return;
+  for (const [road, r] of streets.entries()) {
+    if (road % 30 === 0) await tick();
+    if (/motorway|trunk|track|service/.test(r.cls)) continue;
     const len = lengthOf(r.p);
-    if (len < 25) return;
+    if (len < 25) continue;
     const mid = { x: 0, z: 0, dx: 0, dz: 0 };
     along(r.p, len / 2, mid);
-    if (!border.contains(mid.x, mid.z, 15) || walked(r.name, mid.x, mid.z)) return;
+    if (!border.contains(mid.x, mid.z, 15) || walked(r.name, mid.x, mid.z)) continue;
     const near = zone(mid.x, mid.z);
     // An asphalted walk is there for going for a walk.
     const w = len * (!r.car && r.surface === 'asphalt' ? 7 : near === 'carsi' ? 22 : near === 'merkez' ? 1 : 0.12) * (r.car ? 1 : 1.8) * (Math.hypot(mid.x - center.x, mid.z - center.z) < 350 ? 1.6 : 1);
@@ -37,12 +39,14 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
       const bare = r.w / 2 + 0.55;
       sides.push({ road, off: r.side === -1 ? bare : off, weight: w }, { road, off: -(r.side === 1 ? bare : off), weight: w });
     } else sides.push({ road, off: r.w * 0.22, weight: w }, { road, off: -r.w * 0.22, weight: w });
-  });
+  }
   const sums: number[] = [];
   let total = 0;
   for (const s of sides) sums.push((total += s.weight));
 
+  await tick();
   const road = kerb(data);
+  await tick();
   const lights = signalsOf(data);
   /** Over the streets of these junctions one goes only at the lights. */
   const barred = (x: number, z: number) => lights.some((j) => Math.hypot(j.x - x, j.z - z) < Math.max(j.r, 6) + 14);

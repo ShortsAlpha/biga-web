@@ -18,3 +18,8 @@ export const OPEN: Readonly<Record<string, OpenBuilding>> = {
   // İkikapılı Baharat, a door on either street
   w1323975168: { top: 3.7, ground: [1, 3], bare: [1, 3], flush: [] },
 };
+/**
+ * What draws the ground storey of these houses: the rooms, or on small phones only their fronts. There is no third way: buildings/ leaves
+ * the storey out at every level, and without interiors/ one looks through the house (tests/dukkan-cephe.test.ts).
+ */
+export const shopsAs = (tel: { on: boolean; ic: boolean }): 'oda' | 'cephe' => (tel.on && !tel.ic ? 'cephe' : 'oda');

@@ -68,7 +68,7 @@ const KAPALI: Butce = {
 };
 type Ayar = Omit<Butce, 'on' | 'kademe' | 'pay' | 'sesAz' | 'olmaz' | 'icinde' | 'kart' | 'hiz' | 'bekle'>;
 // Kenar yumuşatma hiçbirinde yok: dört kat yüzey, yüklemenin tam sonunda bir anda istenen bellektir.
-const KADEME: Record<Seviye, Ayar> = {
+export const KADEME: Record<Seviye, Ayar> = {
   // En hafif: yalnız yürünecek bir şehir. Oyun buraya ancak bir kez yarıda kaldıysa ya da oyuncu isterse iner.
   0: { piksel: 0.66, aa: false, doku: 256, uydu: 1024, bitki: 128, bina: 128, agac: 48, atlas: 0.5, hucre: 10, uzakBina: 420, karo: 100, ic: false, bahce: false, insan: false, hayvan: false, arac: 0, isci: 1, nefes: 20, parca: 5, ilk: 4, enIyi: 3 },
   1: { piksel: 0.62, aa: false, doku: 256, uydu: 1024, bitki: 128, bina: 128, agac: 64, atlas: 0.5, hucre: 16, uzakBina: 700, karo: 150, ic: false, bahce: true, insan: true, hayvan: true, arac: 1, isci: 1, nefes: 25, parca: 8, ilk: 2, enIyi: 1 },

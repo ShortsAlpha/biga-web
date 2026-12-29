@@ -44,13 +44,14 @@ const ROOM = TEL.on ? { vertices: [7_000, 13_000, 22_000, 22_000][TEL.arac]!, co
 /** Rows of the same wheels would look odd, and one set per kind is enough to tell them apart. */
 const WHEELS: Partial<Record<CarKind, WheelStyle>> = { sedan: 'kapak', hatchback: 'jant2', suv: 'jant', ticari: 'sac' };
 
+let plain: THREE.BufferGeometry | null = null;
 /** Body and wheels in one piece, without what only moving vehicles need. */
 function whole(kind: CarKind, level: Level, model: CarModel): THREE.BufferGeometry {
   const parts: [THREE.BufferGeometry, THREE.Matrix4 | null][] = [[model.body, null]];
   for (const w of model.wheels) {
     const m = new THREE.Matrix4().makeRotationY(w.x < 0 ? Math.PI : 0).scale(new THREE.Vector3(w.w, w.r, w.r)).setPosition(w.x, w.r, w.z);
     const style = WHEELS[kind] ?? w.style;
-    parts.push([level > 1 ? buildWheel(level > 2 ? 2 : 1, style) : level ? buildWheel(0) : disc(), m]);
+    parts.push([level > 1 ? buildWheel(level > 2 ? 2 : 1, style) : level ? buildWheel(0) : (plain ??= disc()), m]);
   }
   return join(parts);
 }
@@ -160,7 +161,8 @@ export class ParkedCars {
   private due = 0;
   private readonly sphere = new THREE.Sphere();
 
-  constructor(items: Partial<Record<ParkedKind, ArrayLike<number>>>) {
+  /** `later`: they are made in small steps, by `grow`. */
+  constructor(items: Partial<Record<ParkedKind, ArrayLike<number>>>, later = false) {
     const kinds = new Set<CarKind>();
     const list: { kind: CarKind; at: ArrayLike<number>; i: number }[] = [];
     for (const [name, at] of Object.entries(items) as [ParkedKind, ArrayLike<number>][]) {
@@ -186,10 +188,21 @@ export class ParkedCars {
     this.bodies.castShadow = true;
     this.glass.renderOrder = 1;
     this.group.add(this.signs.mesh, this.shade.mesh);
+    this.growing = this.steps(kinds, list);
+    if (!later) for (const _ of this.growing) void _;
+  }
+  private readonly growing: Generator<void>;
+  async grow(tick: () => Promise<void> | undefined): Promise<void> {
+    for (const _ of this.growing) await tick();
+  }
+  private *steps(kinds: Set<CarKind>, list: { kind: CarKind; at: ArrayLike<number>; i: number }[]): Generator<void> {
     for (const kind of kinds) {
       this.build(kind, 0, buildCar(kind, 0));
+      yield;
       this.ids.set(kind + 'far', this.put(this.bodies, thinned(whole(kind, 0, this.models.get(kind + 0)!), GRID)));
+      yield;
       this.ids.set(kind + 'farther', this.put(this.bodies, thinned(whole(kind, 0, this.models.get(kind + 0)!), COARSE)));
+      yield;
     }
     // The simple bodies have no windows of their own; without any shape the shader of the glass would be translated only when the first good model comes.
     this.put(this.glass, join([[disc(), null]]));
@@ -197,7 +210,9 @@ export class ParkedCars {
     const up = new THREE.Vector3(0, 1, 0);
     const q = new THREE.Quaternion();
     const c = new THREE.Color();
+    let n = 0;
     for (const { kind, at, i } of list) {
+      if (++n % 40 === 0) yield;
       const [x, y, z, yaw, scale, tint] = [at[i]!, at[i + 1]!, at[i + 2]!, at[i + 3]!, at[i + 4]!, at[i + 5]!];
       const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(scale, scale, scale));
       const body = this.bodies.addInstance(this.ids.get(kind + 0)!);

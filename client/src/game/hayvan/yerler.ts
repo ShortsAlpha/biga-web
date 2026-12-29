@@ -48,9 +48,14 @@ class Free {
   readonly plan: Plan;
   private readonly full = new Map<number, number[]>();
   constructor(readonly a: Around) {
-    this.plan = new Plan(a.data);
+    this.plan = new Plan(a.data, undefined, undefined, true);
+  }
+  /** In small steps; before that nothing may be asked. */
+  *fill(): Generator<void> {
+    yield* this.plan.fill();
     // Squares of 8 m near a river; only there somebody has to ask how far the water is.
-    for (const w of a.data.water) for (let i = 0; i + 3 < w.p.length; i += 2) {
+    for (const w of this.a.data.water) for (let i = 0; i + 3 < w.p.length; i += 2) {
+      if (i % 40 === 0) yield;
       const [x, z, dx, dz] = [w.p[i]!, w.p[i + 1]!, w.p[i + 2]! - w.p[i]!, w.p[i + 3]! - w.p[i + 1]!];
       const n = Math.ceil(Math.hypot(dx, dz) / 6) || 1;
       const m = Math.ceil((w.w / 2 + 4) / 8);
@@ -151,6 +156,7 @@ const GOOD = new Set(['kasap', 'balikci', 'kafe', 'lokanta', 'cayevi', 'firin', 
 /** Finds everybody a place. Long; yields between small steps. */
 export function* settle(a: Around, out: Zoo): Generator<void> {
   const free = new Free(a);
+  yield* free.fill();
   // Up to here takes a moment in one piece and may be done early; `taken` has to be known from now on.
   yield;
   for (const t of a.taken ?? []) free.take(t.x, t.z, t.r);

@@ -1,6 +1,6 @@
 import { KAVAKLIK_PIECES } from '../../world/sakarya';
 import type { Building, WorldData } from '@shared/world';
-import { edgeRoom, roadGap } from '../../world/buildings/roadGap';
+import { edgeRoom, roadGapAdim } from '../../world/buildings/roadGap';
 import { OPEN } from '../../world/interiors/open';
 import { PIECES } from '../../world/carsi';
 import { DIKIM_MASA } from '../../world/dikim';
@@ -103,7 +103,8 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
 
   // Every way in stays free, so all doors come before all people.
   for (const [x, z, r] of KEEP_FREE) plan.take(x, z, r, true);
-  const gap = roadGap(data.roads);
+  const gap = yield* roadGapAdim(data.roads);
+  yield;
   const fronts = new Map<object, { f: Frame; front: Front }>();
   for (const b of data.buildings) {
     if (!b.shops) continue;
