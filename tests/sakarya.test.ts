@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { find, indexOf } from '../client/src/ui/search';
+import { Plan } from '../client/src/game/npc/ground';
+import { share } from '../client/src/game/npc/hours';
+import { arrange, type Scene } from '../client/src/game/npc/place';
 import { inPoly } from '../client/src/world/geo';
 import { KAVAKLIK_PIECES, KAVAKLIK_TREES, SK_CLIMB, SK_PIECES, SK_TREES } from '../client/src/world/sakarya';
 import { buildLayout, STRIDE } from '../client/src/world/layout';
@@ -42,4 +45,10 @@ describe.skipIf(!real)('Sakarya', () => {
     const near = (x: number, z: number, r: number, re: RegExp) => T.data.places.filter((p) => re.test(p.name) && Math.hypot(p.x - x, p.z - z) < r).map((p) => p.name); expect(near(-98, 874, 60, /Donanma/)).toEqual([]); expect(near(129, 521, 60, /Semih|Others/)).toEqual([]); expect(near(-242, 654, 40, /Fırını/)).toEqual([]);
     expect(T.data.buildings.filter((b) => ['w1323973145', 'w1323972161', 'w1323973795', 'w1323973814', 'md14774c96f'].includes(b.id))).toEqual([]);
   });
+  it('çay bahçesinde gündüz oturanlar var, gece boş', () => {
+    const scene: Scene = { people: [], things: [] }, plan = new Plan(T.data, (x, z, r, y) => T.solid.collide(x, z, r, y), (x: number, z: number, y?: number) => T.surface.groundAt(x, z, y));
+    for (const _ of arrange({ data: T.data, plan, slots: [], fittings: [] }, scene)) void _;
+    const tables = KAVAKLIK_PIECES.filter(([k]) => /^cay/.test(k)), guests = scene.people.filter((p) => p.sit && tables.some(([, x, z]) => Math.hypot(p.x - x, p.z - z) < 1)), here = (h: number) => guests.filter((p) => share(p.curve, h) > p.rank).length;
+    expect(guests.length).toBeGreaterThan(10); expect(here(16)).toBeGreaterThan(5); expect(here(4)).toBe(0);
+  }, 900_000);
 });

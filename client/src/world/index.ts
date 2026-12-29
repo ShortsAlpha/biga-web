@@ -267,6 +267,11 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
       else if (k === 'caykirmizi' || k === 'caymavi') solid.post(x, z, 0.55, y - 0.5, y + 0.8);
       else if (k === 'golgelik') { const c = Math.cos(yaw), q = Math.sin(yaw); solid.box(x + q * 1.5, z + c * 1.5, yaw, 2.1, 0.38, y - 0.5, y + 1.1); }
       else if (k === 'beyazcit') solid.box(x, z, yaw, 0.98, 0.06, y - 0.5, y + 0.6);
+      else if (k === 'demircit') solid.box(x, z, yaw, 1.02, 0.12, y - 0.5, y + 1.2);
+      else if (k === 'tasset') solid.box(x, z, yaw, 1.02, 0.16, y - 0.6, y + 2);
+      else if (k === 'tirtiltas') solid.box(x + Math.cos(yaw) * 0.3, z - Math.sin(yaw) * 0.3, yaw, 0.76, 0.32, y - 0.5, y + 2.7);
+      else if (k === 'pota') solid.post(x + Math.sin(yaw) * 0.5, z + Math.cos(yaw) * 0.5, 0.08, y - 0.5, y + 3);
+      else if (k === 'sporalet') solid.box(x, z, yaw, 1.1, 0.5, y - 0.5, y + 1.4);
       else if (k === 'yesilset') solid.box(x, z, yaw, 1.02, 0.12, y - 0.7, y + 1.6);
       else if (k === 'kemerdurak') { const c = Math.cos(yaw), q = Math.sin(yaw); solid.box(x + q * 0.62, z + c * 0.62, yaw, 2.1, 0.06, y - 0.5, y + 2.4); solid.box(x + c * 2.05, z - q * 2.05, yaw, 0.1, 0.65, y - 0.5, y + 2.4); }
       else if (k === 'camdurak') { const c = Math.cos(yaw), q = Math.sin(yaw); solid.box(x - q * 0.45, z - c * 0.45, yaw, 2.15, 0.1, y - 0.5, y + 2.4); }

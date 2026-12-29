@@ -169,9 +169,12 @@ export function* civilians(o: Tools): Generator<void> {
   }
 
   // --- squares, the park, the covered market: groups, telephones, parents with children, a sweeper
+// A small park comes last with a group or two: a new one then moves nobody elsewhere.
+  const tiny = (p: number[]) => { let v = 0; for (let k = 0; k < p.length; k += 2) v += p[k]! * p[(k + 3) % p.length]! - p[(k + 2) % p.length]! * p[k + 1]!; return Math.abs(v) < 1400; };
   const open: [x: number, z: number, wide: number, groups: number][] = [[48, 84, 18, 7], [-37, 119, 9, 3], [-27, 68, 10, 4], [42, 50, 14, 3]];
-  for (const a of data.areas) if (a.name && (a.kind === 'plaza' || a.kind === 'park')) { const c = middle(a.p); open.push([c.x, c.z, a.kind === 'plaza' ? 34 : 45, a.kind === 'plaza' ? 9 : 6]); }
+  for (const a of data.areas) if (a.name && (a.kind === 'plaza' || a.kind === 'park') && !tiny(a.p)) { const c = middle(a.p); open.push([c.x, c.z, a.kind === 'plaza' ? 34 : 45, a.kind === 'plaza' ? 9 : 6]); }
   for (const p of data.places) if (/pazar yeri/i.test(p.name)) open.push([p.x, p.z, 38, 8]);
+  for (const a of data.areas) if (a.name && a.kind === 'park' && tiny(a.p)) { const c = middle(a.p); open.push([c.x, c.z, 10, 2]); }
   for (const [i, [x, z, wide, groups]] of open.entries()) {
     const r = random(SEED * 7 + i * 7919);
     for (let k = 0; k < groups; k++) {

@@ -34,3 +34,19 @@ export const HB_ROUND: number[][] = [
 ];
 /** Where the streets run together the blocks lie in one plain pattern: before the tip of the island and at the mouth of Bekir Düven. */
 export const HB_PLAIN: number[][] = [[-488.4, -676, -481.6, -668.6, -478.6, -664.6, -482.6, -659.4, -488.4, -659.4], [-464.4, -656.6, -457.4, -648.6, -452.6, -653.4, -459.6, -661.4]];
+/**
+ * The two small parks of the quarter (docs/gezi/hamdibey.md). On Bağ Sokak: a stone wall with wire along the street, a concrete yard, a playground on the
+ * second level under dark trees; no name was seen there. Tırtıl Parkı: marble stone with its name at the corner, planes, red path, a yard with a hoop.
+ */
+export const PARKS_PIECES: readonly (readonly [Kind, number, number, number, number?])[] = [
+  ...Array.from({ length: 14 }, (_, i) => ['tasset', +(-833.1 - i * 0.9).toFixed(2), +(-704.4 - i * 1.79).toFixed(2), -1.1] as const),
+  ['oyun', -852.4, -703.4, -1.1], ['bank', -843.6, -716.6, 0.4], ['bank', -840.4, -710.6, -1.1], ['bank', -846.8, -711.8, 2.04], ['bank', -849.6, -700.4, 2.6], ['cop', -838.8, -707.4, 0], ['yay', -841.8, -704.4, 2.2],
+  ['tirtiltas', -652.6, -674.9, 0.55], ['reklam', -655.2, -670.2, -0.6], ['oyun', -641.4, -655.4, 0.4], ['pota', -654, -657.4, -1.75], ['sporalet', -647.6, -656.4, 0.3], ['bank', -647.8, -667.2, 2.9], ['bank', -642.8, -663.8, 1.4], ['bank', -652, -665.8, 0.6], ['cop', -645.6, -672.6, 0], ['yay', -650.4, -660.6, 2.4],
+];
+export const PARKS_TREES: readonly (readonly [Species, number, number, number, number, boolean?])[] = [
+  ['sedir', -838, -714.6, 9, 3.4], ['sedir', -835.6, -709, 7.5, 2.8], ['sedir', -850.8, -714.2, 7, 2.6],
+  ['cam', -857.4, -721.4, 11, 3.6], ['cam', -852.4, -723.6, 11.5, 3.6], ['cam', -860.6, -715.4, 11, 3.4], ['akcaagac', -855.6, -714, 9, 3.2], ['cam', -847.4, -725.4, 10.5, 3.2], ['ihlamur', -846.4, -695.4, 9.5, 3.4], ['ihlamur', -852.4, -692.2, 9, 3.2], ['akcaagac', -841.4, -696.8, 8, 2.8],
+  ['cinar', -648.6, -671.6, 12, 4.8], ['cinar', -657.8, -665.4, 12.5, 4.8], ['cinar', -640.4, -670.6, 11.5, 4.4], ['cinar', -659.6, -657.4, 11, 4.2], ['cinar', -640.6, -659.4, 12, 4.4],
+];
+/** Cars nose-in along Papatya Sokak. */
+export const PARKS_CARS = { p: [-665.6, -659.9, -658.9, -671.1], step: 2.7 };

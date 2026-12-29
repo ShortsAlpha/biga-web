@@ -37,7 +37,7 @@ export const riverProfile = (x: number, z: number): 'natural' | 'earth' | 'canal
 /** Two-way streets that are wider than their map width, with a planted strip in the middle. */
 export const WIDE_STREETS = [{ name: 'Kevser Özengil Caddesi', x: 190, z: -247, w: 14, median: 2 }];
 /** Areas whose edge is a low wall with red and white posts and an iron fence. */
-export const FENCED = ['Biga Şehir Parkı', 'Kavaklık Parkı'];
+export const FENCED = ['Biga Şehir Parkı', 'Kavaklık Parkı', 'Tırtıl Parkı'];
 /** Part of a car park where the village buses wait: everything south of `z` in the parking area around the point. */
 export const BUS_LOT = { x: 165, z: -190, north: -262 };
 /** Bus terminal, traced from the satellite picture: one concrete floor round the building. Buses and cars come in from the side road at the west corner, cars also by the lane next to the junction. The fence that the map's plots would draw here is left out (yards/index.ts, tools/yards/elle.json). */

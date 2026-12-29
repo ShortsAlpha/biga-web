@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { inPoly } from '../client/src/world/geo';
-import { HAMDIBEY_PIECES, HAMDIBEY_TREES, HB_CROSSING, HB_ISLE, inHamdibey } from '../client/src/world/hamdibey';
+import { inPoly, polyDist } from '../client/src/world/geo';
+import { HAMDIBEY_PIECES, HAMDIBEY_TREES, HB_CROSSING, HB_ISLE, inHamdibey, PARKS_PIECES, PARKS_TREES } from '../client/src/world/hamdibey';
 import { buildLayout, STRIDE, TREE_STRIDE } from '../client/src/world/layout';
 import { real, town, type Town } from './tarama';
 
@@ -32,5 +32,11 @@ describe.skipIf(!real)('Hamdibey Meydanı', () => {
   it('tapunun önünde bir yaya geçidi var, kaldırım iki ucunda alçalır', () => {
     const [x, z, ex, ez, len] = HB_CROSSING, s = T.surface; expect(s.near(x, z).c).toBeLessThan(-2); for (const g of [-1, 1]) expect(s.near(x + ex * g * (len / 2 + 0.6), z + ez * g * (len / 2 + 0.6)).c).toBeGreaterThan(0);
     expect(s.crossings.zebras.filter((q) => s.crossings.drawn(q) && Math.hypot(q.x + 478, q.z + 650) < 22).length).toBe(1);
+  });
+  it('iki park: hayalet bina yok, eşya ve ağaçlar yolda ve binada değil, oyun alanı parkın içinde', () => {
+    expect(T.data.buildings.some((b) => b.id === 'm9c3d12601e')).toBe(false); expect(T.data.areas.some((q) => q.name === 'Tırtıl Parkı')).toBe(true);
+    const parks = T.data.areas.filter((q) => q.kind === 'park'), bad: string[] = [];
+    for (const [k, x, z] of [...PARKS_PIECES, ...PARKS_TREES]) { if (T.surface.near(x, z).c < 0.2) bad.push(`yolda ${k} ${x} ${z}`); if (T.data.buildings.some((b) => polyDist(x, z, b.p) < 0.3)) bad.push(`binada ${k} ${x} ${z}`); if (k === 'oyun' && !parks.some((q) => inPoly(x, z, q.p))) bad.push(`dışarıda ${k}`); }
+    expect(bad).toEqual([]);
   });
 });

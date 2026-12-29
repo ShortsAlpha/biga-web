@@ -1,3 +1,4 @@
+import { KAVAKLIK_PIECES } from '../../world/sakarya';
 import type { Building, WorldData } from '@shared/world';
 import { edgeRoom, roadGap } from '../../world/buildings/roadGap';
 import { OPEN } from '../../world/interiors/open';
@@ -559,6 +560,22 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
   }
   // --- everybody else in the streets takes the room that is left
   if (o.road) yield* civilians({ data, plan, road: o.road, fittings: o.fittings, add, vendor, fronts: [...fronts.values()].map(({ f, front }): Shopfront => ({ at: f.at, out: f.out, u0: front.u0, u1: front.u1, door: front.door, doorWidth: front.doorWidth })) });
+
+  // --- tea garden of Kavaklık Parkı; last of all, so that nobody else gets another place
+  {
+    const r = random(SEED * 53);
+    for (const [k, x, z, turn] of KAVAKLIK_PIECES) {
+      if (k !== 'caykirmizi' && k !== 'caymavi') continue;
+      plan.take(x, z, 1.1);
+      const n = r() < 0.3 ? 0 : 1 + Math.floor(r() * 3);
+      for (let q = 0; q < n; q++) {
+        const a = turn + ((q + Math.floor(x)) * Math.PI) / 2, p = { x: x + Math.sin(a) * 0.82, z: z + Math.cos(a) * 0.82 }, who = r() < 0.5 ? oldMan(r) : anyone(r), clip: Clip = pick(r, ['otCay', 'otAnlat', 'otCay', 'otur'] as const);
+        if (plan.kerb(p.x, p.z) < 0.25 || out.people.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 0.5)) continue;
+        if (clip === 'otCay') who.body.mask |= PART.bardak;
+        add(who, p, toYaw(p, { x, z }), clip, 'kahve', 'misafir', 'kahve', lerp(0.04, 0.9, r()), r);
+      }
+    }
+  }
 }
 
 export interface Where { x: number; z: number; yaw: number; clip: Clip; walk: boolean; away: boolean }

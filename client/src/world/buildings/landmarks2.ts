@@ -482,10 +482,10 @@ function bigaIsmet(c: Ctx): void {
   const x = -556, z = -1172, h = c.hAt(x, z), t = Frame.at(x, z, 0.96, -0.28); if (!c.onRoad(x, z)) { t.box(g, -1, 1, h - 0.3, h + 6.5, -0.2, 0.2, col([40, 40, 42]), 'B'); for (const e of [t, Frame.at(x, z, -0.96, 0.28)]) { putText(o.text, e, 'İSMET', 0, h + 5.4, 0.56, 1.8, 0.23, { font: FONT.kalin, col: [255, 255, 255], lit: 0.01 }); e.rect(g, -0.8, 0.8, h + 4.9, h + 5.1, 0.22, board(red)); } c.solidRing(xz(t.p(-1, 0, -0.2), t.p(-1, 0, 0.2), t.p(1, 0, 0.2), t.p(1, 0, -0.2))); }
   if (A[0]) for (let i = 0; i < 6; i++) { const p = A[0].p(-1 + i * 2.6 + (i > 2 ? 1.6 : -1), 0, 3.6), q = c.hAt(p[0], p[2]), n = lod ? 7 : 12, gr = col(i % 2 ? [150, 170, 52] : [104, 142, 50]); if (c.onRoad(p[0], p[2])) continue; c.solidRing(circle(p[0], p[2], 0.5, 6)); if (i % 2) lathe(g, p[0], p[2], [[0.6, q - 0.1], [0.62, q + 0.25], [0.04, q + 1.9]], n, gr); else lathe(g, p[0], p[2], [[0.2, q - 0.1], [0.6, q + 0.25], [0.7, q + 0.65], [0.55, q + 1.05], [0.05, q + 1.28]], n, gr, { smoothY: true }); }
 }
-/** İsmet'in sağındaki siyah düşey panelli büyük mağaza (adı okunamadı, tabela konmadı). */
+/** İsmet'in sağındaki siyah düşey panelli büyük mağaza (Mart 2026 karesi): eski İstikbal, Google'da ve ziyaretçi notunda MM Migros. */
 function siyahMagaza(c: Ctx): void {
   const { P, lod } = c, g = c.o.solid, y = P.y0, E = edgesOf(P), S = facing(E, 0.15, 1), W = facing(E, -1, 0.3), H = 7.6; E.forEach((f, e) => { const L = f.len, on = e === S || e === W; f.rect(g, 0, L, botOf(P), y + H, 0, { layer: 'METAL', col: on ? [44, 45, 48] : [206, 206, 200] }); if (!on || lod === 2) return; const n = Math.round(L / 0.9); for (let k = 0; k <= n; k += lod ? 3 : 1) f.box(g, Math.max(0, (k * L) / n - 0.12), Math.min(L, (k * L) / n + 0.12), y + 3.6, y + H + 0.5, 0, 0.18, col([32, 33, 36]), 'u'); f.rect(g, 0.6, L - 0.6, y + 0.3, y + 3.4, 0.04, { layer: 'CURTAIN', col: [96, 104, 112], variant: e }); });
-  pitched(c, P.p, y + H, 0.3, 0.12, { layer: 'METAL', col: hex(P.b.rc) }, { layer: 'METAL', col: [206, 206, 200] }); entrance(c, E[S]!, E[S]!.len / 2, y + 0.1, 5, 2.8, 0.06, [30, 32, 36], [36, 37, 40], 2.2);
+  pitched(c, P.p, y + H, 0.3, 0.12, { layer: 'METAL', col: hex(P.b.rc) }, { layer: 'METAL', col: [206, 206, 200] }); entrance(c, E[S]!, E[S]!.len / 2, y + 0.1, 5, 2.8, 0.06, [30, 32, 36], [36, 37, 40], 2.2); sign(c, E[S]!, 'MİGROS', E[S]!.len / 2, y + 4.9, 1.5, 8.5, 0.12, [246, 122, 24]);
 }
 
 // ---------------------------------------------------------------- Park kapıları, Kurşunlu Cami, Biga Palas, diğer benzinlikler
