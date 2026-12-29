@@ -4,6 +4,7 @@ import { clamp, ease, lerpAngle, random, wrap } from '../../game/math';
 import { applyPose, mixPose, newPose } from '../../game/models/human';
 import { loadPbr } from '../pbr';
 import type { Quality } from '../types';
+import { agBirak, resimBirak } from '../../telefon/bellek';
 import { innerAtlas, outerAtlas, PHOTOS } from './atlas';
 import { ROOMS } from './dukkanlar';
 import { makeFace, type Face } from './face';
@@ -67,11 +68,14 @@ const NEAR = 60, BUILD = 115, FAR = 280; // metres: inside drawn, inside prepare
 
 interface Body { p: Person; fig: Figure; cup: THREE.Mesh | null; face: Face | null; mood: number[]; finish: (() => Promise<void>) | null; group: THREE.Group; tag: THREE.Sprite | null; bubble: THREE.Sprite | null; until: number; since: number; ready: boolean; now: ReturnType<typeof newPose>; want: ReturnType<typeof newPose>; yaw: number; head: [number, number, number]; leg: string; fresh: boolean; wake: number; woke: string; greet: number; shout: number; act: Act; vx: number; vz: number }
 
-export async function createInteriors(o: { data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number }): Promise<Interiors> {
+/** `lean`: for small phones, the shops as one sees them from further off: fronts, signs, awnings, goods on the pavement and closed windows. No room, nobody in it, nothing one can enter. */
+export async function createInteriors(o: { data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; lean?: boolean }): Promise<Interiors> {
+  const lean = !!o.lean;
   const { data, renderer, heightAt } = o, group = new THREE.Group(); group.name = 'dukkanlar'; group.matrixAutoUpdate = false; let quality = o.quality, gone = false;
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), inner = innerAtlas(aniso), outer = outerAtlas(aniso), set = await loadPbr([...LAYERS], { res: quality === 'yuksek' ? 1024 : 512, renderer });
   const night = { value: 0 }, veil = { value: 0 }, glow = { value: new THREE.Color() }, clock = { value: 0 }, trash: { dispose(): void }[] = [set, inner, outer];
 
+  if (lean) (inner.texture.image as HTMLCanvasElement).width = (inner.texture.image as HTMLCanvasElement).height = 1; // only its cells are asked for
   // --- shapes: known at once, because feet and cameras need them
   const shops = ROOMS.flatMap((room, i) => {
     const b = data.buildings.find((q) => q.id === room.building); if (!b || !OPEN[room.building]) { console.warn('Dükkânın binası yok:', room.building); return []; }
@@ -87,8 +91,9 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
   const mesh = (b: Buf, m: THREE.Material, name: string, order = 0, baked?: Uint8Array) => { const q = new THREE.Mesh(geometry(b, baked), m); q.name = name; q.matrixAutoUpdate = false; q.renderOrder = order; parts[name] = b.tris; trash.push(q.geometry); return q; };
   const far = mesh(merge(shops.map((s) => s.kit.far)), outMat, 'cephe'), street = mesh(merge(shops.map((s) => s.kit.out)), outMat, 'kaldirim'), windows = mesh(merge(shops.map((s) => s.kit.glass)), pane, 'cam', 3);
   far.castShadow = far.receiveShadow = street.castShadow = street.receiveShadow = true; group.add(far, street, windows);
+  if (lean) { for (const q of [far, street, windows]) agBirak(q.geometry); resimBirak(outer.texture); for (const s of shops) for (const b of [s.kit.far, s.kit.out, s.kit.glass, s.kit.solid, s.kit.clear]) for (const q of [b.pos, b.nor, b.uv, b.col, b.lay, b.item, b.idx]) q.length = 0; }
   // Never drawn: the rooms are built when somebody comes near, their shaders are translated with the town's
-  if (shops[0]) for (const thin of [false, true]) { const q = new THREE.Mesh(far.geometry, insideMaterial(set, inner.texture, shops[0].light, quality === 'dusuk', thin)); q.visible = false; q.name = 'prova'; group.add(q); trash.push(q.material as THREE.Material); }
+  if (shops[0] && !lean) for (const thin of [false, true]) { const q = new THREE.Mesh(far.geometry, insideMaterial(set, inner.texture, shops[0].light, quality === 'dusuk', thin)); q.visible = false; q.name = 'prova'; group.add(q); trash.push(q.material as THREE.Material); }
 
   // --- steam over cups and stove, dust in the light of the doors
   const steam = (() => {
@@ -99,7 +104,7 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
       vertexShader: 'attribute float aSeed,aKind; uniform float uTime,uSize; varying float vA; varying float vK; void main(){ vec3 p=position; vK=aKind; float t0=fract(uTime*.28+aSeed); if(aKind<.5){ float t=fract(uTime*.28+aSeed); p.y+=t*.34; p.x+=sin(uTime*1.1+aSeed*6.3+t*4.)*.03*t; p.z+=cos(uTime*.9+aSeed*9.)*.02*t; vA=t*(1.-t)*.5; } else { p+=.12*sin(uTime*.21*vec3(1.,.7,1.3)+aSeed*vec3(17.,31.,53.)); vA=.25+.25*sin(uTime*.6+aSeed*40.); } vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=(aKind<.5?.2*(.35+t0*1.3):.006)*uSize/max(.3,-v.z); }',
       fragmentShader: 'uniform float uK; varying float vA,vK; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=vA*smoothstep(1.,0.,d)*(vK<.5?.075:.8); gl_FragColor=vec4(vec3(1.,.97,.92)*a*uK,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
     const q = new THREE.Points(g, m); q.matrixAutoUpdate = false; q.frustumCulled = false; q.renderOrder = 4; trash.push(g, m); return q;
-  })(); group.add(steam);
+  })(); if (!lean) group.add(steam);
 
   // --- people
   let names: Record<string, string> = {}; const nameTag = (t: string) => label(t.slice(0, 24), { size: 44, back: 'rgba(12,18,26,0.62)', color: '#ffffff' }), bodies: Body[] = []; let visitors: readonly Visitor[] = []; const where = new Map<number | string, string | null>();
@@ -113,10 +118,10 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
       await ready([fig.mesh, ...(cup ? [cup] : []), ...(b.face ? [b.face.near, b.face.far] : [])]); b.ready = true; };
   };
   const self: Interiors = {
-    group, seats, open: new Set(shops.map((s) => s.room.building)), solids: shells.flatMap((s) => s.solids), onOccasion: null, clock: () => Date.now(), litInside,
-    floorAt(x, z, y) { for (const s of shells) { const f = s.floor(x, z); if (f !== null && (y === undefined || (y > f - 1.2 && y < s.ceil + 0.3))) return f; } return null; },
-    clearance: (a, b) => clearance(shells, a, b),
-    inside: (x, z) => shells.find((s) => s.contains(x, z))?.room.id ?? null,
+    group, seats: lean ? [] : seats, open: new Set(lean ? [] : shops.map((s) => s.room.building)), solids: lean ? [] : shells.flatMap((s) => s.solids), onOccasion: null, clock: () => Date.now(), litInside,
+    floorAt(x, z, y) { if (lean) return null; for (const s of shells) { const f = s.floor(x, z); if (f !== null && (y === undefined || (y > f - 1.2 && y < s.ceil + 0.3))) return f; } return null; },
+    clearance: (a, b) => (lean ? 1 : clearance(shells, a, b)),
+    inside: (x, z) => (lean ? null : shells.find((s) => s.contains(x, z))?.room.id ?? null),
     visitors(list) { visitors = list; },
     honk(x, z) { for (const b of bodies) if (!b.p.post && b.shout > 7 && Math.hypot(b.group.position.x - x, b.group.position.z - z) < 13) { b.shout = b.act === 'uyu' ? -0.7 : 0; if (b.act === 'uyu') b.wake = 14; occasion(b, 'korna'); } },
     people: () => bodies.map((b) => ({ id: b.p.id, x: b.group.position.x, y: b.group.position.y, z: b.group.position.z, vx: b.vx, vz: b.vz, r: 0.28, asleep: b.act === 'uyu' && b.wake <= 0 })),
@@ -157,7 +162,7 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
   async function ready(list: THREE.Object3D[]): Promise<void> { let scene: THREE.Object3D = group; while (scene.parent) scene = scene.parent; const c = new THREE.PerspectiveCamera(), was = list.map((q) => q.visible); list.forEach((q) => { q.visible = true; }); const all = list.map((q) => renderer.compileAsync(q, c, scene as THREE.Scene)); list.forEach((q, i) => { q.visible = was[i]!; }); await Promise.all(all).catch(() => undefined); }
   /** Builds the rooms bit by bit when somebody comes near. */
   function build(D: number) {
-    busy = false; if (D > BUILD) return;
+    busy = false; if (D > BUILD || lean) return;
     if (!painted) { busy = true; if (!timed('iç atlas', () => inner.step(5))) return; painted = true; pictures.splice(0).forEach((f) => f()); return; }
     for (const s of shops) {
       if (s.state === 2) continue; busy = true;
@@ -205,6 +210,6 @@ export async function createInteriors(o: { data: WorldData; renderer: THREE.WebG
     const own = shops.map((s) => ({ s, d: Math.hypot((s.shell.box[0] + s.shell.box[2]) / 2 - eye.x, (s.shell.box[1] + s.shell.box[3]) / 2 - eye.z) })).sort((a, b) => a.d - b.d); step(dt, camera, n, hour); setSlots(own.map((q) => q.s.light));
   };
   // Bodies are put together behind the loading screen, one at a time, so that walking up to the shops costs nothing
-  for (const p of PEOPLE) { await new Promise<void>((r) => { setTimeout(r, 0); }); timed(p.id, () => make(p)); }
+  if (!lean) for (const p of PEOPLE) { await new Promise<void>((r) => { setTimeout(r, 0); }); timed(p.id, () => make(p)); }
   return self;
 }
