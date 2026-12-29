@@ -80,7 +80,7 @@ describe.skipIf(!real)('the drawn flow of traffic', () => {
   it('from Bayram one may go into Hasan Özden or straight on', () => {
     const names = net.next[node(-81.8, 221.4)]!.map((i) => town.roads[net.ways[i]!.edge.road]!.name);
     expect(names).toContain('Hasan Özden Sokak');
-    expect(names).toContain('Okul Sokak');
+    expect(names).toContain('Bayram Sokak'); // it keeps its name as far as Tekel Meydanı, as the street sign says
   });
 
   it('who comes up Çan from the south has to turn off at Hasan Özden', () => {

@@ -43,7 +43,7 @@ export function swell(t: TileFile): Flat { const pos = new Float32Array(t.p.leng
 /** Short fingerprint of a text. */
 export function print(s: string, h = 2166136261) { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 /** Files whose content decides the result; a change in any of them makes the prepared file stale. */
-export const SOURCES = ['agiz', 'carsi', 'chunk', 'dikim', 'dogankent', 'entrances', 'geo', 'hamdibey', 'isiklar', 'kavsak', 'kerbs', 'kibris', 'kit', 'layers', 'layout', 'places', 'polygons', 'structures', 'surface', 'yollar'];
+export const SOURCES = ['agiz', 'carsi', 'chunk', 'dikim', 'dogankent', 'entrances', 'geo', 'hamdibey', 'isiklar', 'kavsak', 'kerbs', 'kibris', 'kit', 'layers', 'layout', 'places', 'polygons', 'structures', 'surface', 'tekel', 'yollar'];
 /** Which data the prepared file belongs to. */
 export const dataKey = (json: string, heights: number) => `${print(json)}|${json.length}|${heights}`;
 /** A plain loop: `Float32Array.from` with a function took a phone a second for the same. */

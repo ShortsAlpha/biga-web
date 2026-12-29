@@ -77,6 +77,8 @@ describe('parseClient', () => {
     expect(parse({ t: 'chat', x: '  selam   millet ' })).toEqual({ t: 'chat', x: 'selam millet' });
     expect(parse({ t: 'away', on: true })).toEqual({ t: 'away', on: true });
     expect(parse({ t: 'q', k: 5, l: [[12, 3.25, 0, -290]] })).toEqual({ t: 'q', k: 5, l: [[12, 3.25, 0, -290]] });
+    // The speed of a car that drives faster than its timetable (flow.ts `share`): four numbers as ever, 99 per cent to an older release.
+    expect(parse({ t: 'q', k: 5, l: [[23, 53.38, 99.053, 0]] })).toEqual({ t: 'q', k: 5, l: [[23, 53.38, 99.053, 0]] });
     expect(parse({ t: 'q', k: 5, l: Array(25).fill([1, 1, 1, 1]) })).toBeNull();
     expect(parse({ t: 'q', k: 5, l: [[1.5, 1, 1, 1]] })).toBeNull();
     expect(parse({ t: 'hour', h: 21.5 })).toEqual({ t: 'hour', h: 21.5 });

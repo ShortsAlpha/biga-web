@@ -9,6 +9,7 @@ import { MODE } from './layers';
 import { bar } from './landmarks2';
 import { dish } from './roof';
 import { Rng } from './rng';
+import { TEKEL_EK } from './tekel';
 
 /** (nx, nz) yönüne bakan en uzun kenar. */
 const yone = (c: Ctx, nx: number, nz: number) => edgesOf(c.P).reduce((a, e) => ((-e.tz * nx + e.tx * nz) * e.len > (-a.tz * nx + a.tx * nz) * a.len ? e : a));
@@ -52,6 +53,7 @@ function araYolYuzu(c: Ctx): void {
 }
 export const EK: Record<string, (c: Ctx) => void> = {
   ...KURTULUS,
+  ...TEKEL_EK,
   /** DenizBank binası: ortadaki balkonların korkuluğu kiremit tuğla örme, üstünde ince boru; solda iki mavi para makinesi. */
   w1323974929: (c) => {
     const f = yuz(c, 13, 0), L = f.len, g = c.o.solid, y = c.P.y0 + 0.02 + 3.6, u0 = (3 * L) / 8 + 0.06, u1 = (5 * L) / 8 - 0.06, F = Frame.at(f.ox - f.tz, f.oz + f.tx, f.tx, f.tz);

@@ -1,0 +1,641 @@
+{
+ "sokak": "Cumru Sokak",
+ "yan": "güney",
+ "yon": 40,
+ "binalar": [
+  {
+   "bina": "w1323974237",
+   "yon": 40,
+   "kat": 5,
+   "zemin_h": 3.6,
+   "kat_h": 2.9,
+   "kaplama": "eski-siva",
+   "renk": "#c4b694",
+   "katlar": [
+    "P P P P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "dukkanlar": [
+    {
+     "pay": 3.6,
+     "ad": "Ehmira Şal & Eşarp",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "EHMİRA",
+       "ŞAL & EŞARP"
+      ],
+      "zemin": "#26262a",
+      "harf": "#d8b050",
+      "h": 1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 3,
+     "ad": "Elbir Ayakkabı",
+     "tur": "ayakkabi",
+     "tabela": {
+      "tip": "pano",
+      "yazi": "ELBİR AYAKKABI",
+      "zemin": "#c8482e",
+      "harf": "beyaz",
+      "h": 0.5,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "onu": [
+      "ayakkabi"
+     ]
+    },
+    {
+     "pay": 5.4,
+     "ad": "Ceylan Optik",
+     "tur": "optik",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": "CEYLAN OPTİK",
+      "zemin": "#54545a",
+      "harf": "#e8823a",
+      "h": 1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "etek": {
+      "h": 0.9,
+      "renk": "#d2c6a8"
+     },
+     "ayak": {
+      "renk": "#e07a34",
+      "en": 0.4,
+      "yazi": [
+       "GÖZLÜKÇÜ",
+       "GÖZLÜKÇÜ"
+      ],
+      "harf": "beyaz"
+     },
+     "onu": [
+      "ayakkabi*6"
+     ]
+    }
+   ],
+   "not": "Ceylan’ın önündeki çizme ve terlik yığını Elbir’in."
+  },
+  {
+   "bina": "w1323974237",
+   "yon": 293,
+   "kat": 5,
+   "zemin_h": 3.6,
+   "kat_h": 2.9,
+   "kaplama": "eski-siva",
+   "renk": "#c4b694",
+   "katlar": [
+    "K S",
+    "K S",
+    "B S",
+    "B S"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#aa9f88",
+    "kapama": "#5c4a3e"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Ceylan Optik",
+     "tur": "optik",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": "CEYLAN OPTİK",
+      "zemin": "#54545a",
+      "harf": "#e8823a",
+      "h": 1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 1.6,
+     "tur": "apartman",
+     "dograma": "#6a3a28"
+    }
+   ]
+  },
+  {
+   "bina": "w1323971898",
+   "kat": 2,
+   "zemin_h": 3,
+   "kat_h": 2.6,
+   "kaplama": "eski-siva",
+   "renk": "#b8b0a4",
+   "katlar": [
+    "S"
+   ],
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "kepenk"
+    }
+   ],
+   "not": "Terk edilmiş alçak eski dükkân: ahşap kapı, sarkan kiremit saçak. Kat sayısı kesin değil."
+  },
+  {
+   "bina": "w1323974192",
+   "yon": 40,
+   "kat": 4,
+   "zemin_h": 4,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#cfccc6",
+   "katlar": [
+    "B P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#6c6e76"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "#8a8a88"
+   },
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "ModArt Bay & Bayan Giyim",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "ModArt",
+       "Bay & Bayan Giyim"
+      ],
+      "zemin": "#33343a",
+      "harf": "beyaz",
+      "h": 1.2,
+      "bicim": "elyazi",
+      "uc": {
+       "renk": "#e4e4e2",
+       "en": 0.12
+      }
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "ayak": {
+      "renk": "#232326",
+      "kaplama": "fayans",
+      "en": 0.5
+     }
+    },
+    {
+     "pay": 1.4,
+     "tur": "apartman"
+    }
+   ],
+   "not": "Umur Apartmanı. Üst kat düzeni yalnız 1. katta görüldü."
+  },
+  {
+   "bina": "w1323971902",
+   "kat": 4,
+   "zemin_h": 3.7,
+   "kat_h": 2.9,
+   "kaplama": "mozaik",
+   "renk": "#b8a48a",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "tur": "kuafor",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "KUAFÖR",
+      "zemin": "#2a2622",
+      "harf": "beyaz",
+      "h": 0.8,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "ayak": {
+      "renk": "#b4683a",
+      "kaplama": "tugla",
+      "en": 0.4
+     }
+    }
+   ]
+  },
+  {
+   "bina": "w1323971903",
+   "kat": 4,
+   "zemin_h": 3.9,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#ddd2cc",
+   "katlar": [
+    "G B"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#c8c4c0"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#b8a89a"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "İstanbul Bay & Bayan Deri ve Kumaş Terzisi",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "İSTANBUL BAY & BAYAN",
+       "DERİ ve KUMAŞ TERZİSİ"
+      ],
+      "zemin": "#e6e4e0",
+      "harf": "#26262a",
+      "h": 1.6,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "#a8863c"
+    },
+    {
+     "pay": 1.8,
+     "tur": "apartman"
+    }
+   ]
+  },
+  {
+   "bina": "w1323971904",
+   "kat": 4,
+   "zemin_h": 3.9,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#c4b29a",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "cati": {
+    "tip": "sac",
+    "renk": "#3a3a3c"
+   },
+   "dukkanlar": [
+    {
+     "pay": 1.4,
+     "tur": "apartman"
+    },
+    {
+     "pay": 6,
+     "ad": "Ersin Akvaryum Dünyası",
+     "tur": "magaza",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "ERSİN",
+       "AKVARYUM DÜNYASI"
+      ],
+      "zemin": "#5c5a5e",
+      "harf": "#dcd8d0",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "onu": [
+      "pano"
+     ]
+    }
+   ],
+   "klima": [
+    [
+     1,
+     0.7
+    ]
+   ]
+  },
+  {
+   "bina": "w1323974132",
+   "kat": 5,
+   "zemin_h": 3.8,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#a84a40",
+   "katlar": [
+    "B P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a84a40"
+   },
+   "dukkanlar": [
+    {
+     "tur": "magaza",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "?",
+      "zemin": "#8a2a28",
+      "harf": "beyaz",
+      "h": 0.7
+     },
+     "tente": {
+      "renk": "#d0c0a4",
+      "d": 1.2
+     },
+     "vitrin": "cam"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974123",
+   "kat": 4,
+   "zemin_h": 4,
+   "kat_h": 2.9,
+   "kaplama": "tugla",
+   "renk": "#c88a4c",
+   "katlar": [
+    "G P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 1.6,
+     "tur": "apartman",
+     "dograma": "siyah"
+    },
+    {
+     "pay": 6,
+     "ad": "Butik Lal",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "BUTİK LAL",
+      "zemin": "#ecebe6",
+      "harf": "#a87c34",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "beyaz"
+    }
+   ],
+   "klima": [
+    [
+     1,
+     0.12
+    ],
+    [
+     1,
+     0.55
+    ]
+   ],
+   "not": "En üstte çatılı teras."
+  },
+  {
+   "bina": "w1323974114",
+   "kat": 5,
+   "zemin_h": 5.4,
+   "kat_h": 2.9,
+   "kaplama": "panel",
+   "renk": "#c07a48",
+   "katlar": [
+    "B G"
+   ],
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#2c2c2e"
+   },
+   "dukkanlar": [
+    {
+     "pay": 6.4,
+     "tur": "giyim",
+     "tabela": [
+      {
+       "tip": "pano",
+       "yazi": "",
+       "zemin": "#7a3428",
+       "harf": "beyaz",
+       "h": 1.6
+      },
+      {
+       "tip": "kutu",
+       "yazi": [
+        "? GÜNDÜZ",
+        "MODA TASARIM"
+       ],
+       "zemin": "#2a2826",
+       "harf": "#d8b84a",
+       "h": 1,
+       "bicim": "kalin"
+      }
+     ],
+     "vitrin": "cam",
+     "ayak": {
+      "renk": "#7a3428",
+      "en": 0.4
+     }
+    },
+    {
+     "pay": 2.2,
+     "tur": "apartman"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "KUR YAPI mimarlık & inşaat",
+     "kat": 1,
+     "yer": [
+      0.35,
+      1
+     ],
+     "dy": -0.05,
+     "h": 0.5,
+     "zemin": "#b8703c",
+     "harf": "beyaz"
+    }
+   ],
+   "not": "Kurak Apartmanı no 20-22; apartman kapısının üstünde yuvarlak pencere (kabartma beyaz halka)."
+  },
+  {
+   "bina": "w1323972146",
+   "yon": 28,
+   "kat": 5,
+   "zemin_h": 3.7,
+   "kat_h": 2.9,
+   "kaplama": "tugla",
+   "renk": "#b8583a",
+   "katlar": [
+    "P B B"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#c8bca8",
+    "derinlik": 0.9
+   },
+   "desen": [
+    {
+     "tip": "kat-bandi",
+     "renk": "#dcd6ca"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Adresim Büfe 2",
+     "tur": "bufe",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "ADRESİM BÜFE 2",
+      "zemin": "#1f7a44",
+      "harf": "beyaz",
+      "h": 0.95,
+      "bicim": "kalin"
+     },
+     "vitrin": "kepenk",
+     "kepenk": "gri",
+     "onu": [
+      "semsiye",
+      "dolap",
+      "tabure*2"
+     ]
+    },
+    {
+     "pay": 2.4,
+     "ad": "Ayan Elektrik",
+     "tur": "elektrik",
+     "tabela": {
+      "tip": "pano",
+      "yazi": "AYAN ELEKTRİK",
+      "zemin": "#d8c8a4",
+      "harf": "#c8402e",
+      "h": 0.6,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "kahve"
+    },
+    {
+     "pay": 3.4,
+     "ad": "Biga Ciğercisi",
+     "tur": "lokanta",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "Biga Ciğercisi",
+      "zemin": "#33343a",
+      "harf": "#e0485a",
+      "h": 0.9,
+      "bicim": "elyazi"
+     },
+     "vitrin": "cam",
+     "onu": [
+      "dolap"
+     ]
+    }
+   ],
+   "not": "Meydana bakan kırmızı tuğla apartman, krem kat kuşakları. Önü geniş açık renk plak kaldırım."
+  },
+  {
+   "bina": "w1323972149",
+   "yon": 130,
+   "kat": 3,
+   "zemin_h": 3.7,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#8fae94",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Kuaför Hüseyin",
+     "tur": "kuafor",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "KUAFÖR HÜSEYİN",
+      "zemin": "#26262a",
+      "harf": "beyaz",
+      "h": 0.8,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Eski Çan Caddesi başı, yeşil bina. Bizde Kuaför Hüseyin (4, 435) yazıyor."
+  },
+  {
+   "bina": "w1323974082",
+   "yon": 133,
+   "kat": 4,
+   "zemin_h": 3.8,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#c8c8c6",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "tur": "kafe",
+     "tabela": {
+      "tip": "yok"
+     },
+     "tente": {
+      "renk": "kırmızı",
+      "d": 1.4
+     },
+     "vitrin": "acik",
+     "onu": [
+      "masa*3",
+      "tabure*4"
+     ]
+    },
+    {
+     "tur": "kuafor",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "?",
+      "zemin": "#1c1c1e",
+      "harf": "#e6e2dc",
+      "h": 0.8
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Meydanın batısı; kafenin ve berberin adı okunamadı. Önünde beyaz duvarlı büyük ağaç çiçekliği."
+  }
+ ]
+}

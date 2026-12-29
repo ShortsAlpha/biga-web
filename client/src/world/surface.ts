@@ -8,6 +8,7 @@ import { BARE_MIDDLE, EAST_BANK, inHead, lowAt, LOW_PATH, onCrossing, onQuay, on
 import { junctionAt, JUNCTIONS, kerbAt, measure } from './kavsak';
 import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, MEDIAN_TOWN, PLAZA_RUN, RAMP, rampAt, ROUND } from './kerbs';
 import { standLift } from './stadyum';
+import { inTekel } from './tekel';
 import { ARCH_BRIDGE, archParts, ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SHELF, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
 
 /** Where the ground is. One description of terrain, kerbs, river channel and bridge decks, used by the mesh worker, by physics and by placement. */
@@ -511,7 +512,7 @@ export class Surface {
   medianH(x: number, z: number, tol = 0): number {
     const j = junctionAt(x, z); if (j) { const m = measure(j, x, z); if (m.isle < tol) return ISLE[j.isles[m.k]!.kerb]; }
     for (const q of ROUNDABOUTS) if (Math.hypot(x - q.x, z - q.z) < q.r + tol) return ROUND;
-    let top = 0; const q = this.strip; if ((x > 40 && x < 85 && z > 65 && z < 240) || (x > -91 && x < -80 && z > 211 && z < 225)) for (const g of LAWNS) if (inPoly(x, z, g.p) || (tol > 0 && Math.abs(polyDist(x, z, g.p)) < tol)) return g.h;
+    let top = 0; const q = this.strip; if ((x > 40 && x < 85 && z > 65 && z < 240) || (x > -91 && x < -80 && z > 211 && z < 225) || inTekel(x, z)) for (const g of LAWNS) if (inPoly(x, z, g.p) || (tol > 0 && Math.abs(polyDist(x, z, g.p)) < tol)) return g.h;
     if (x > 1390 && x < 1712 && z < -865 && z > -1345) for (const g of GREENS) if (inPoly(x, z, g.p) || (tol > 0 && Math.abs(polyDist(x, z, g.p)) < tol)) return g.h;
     for (const k of this.strips.at(x, z)) { const o = k * 8, ax = q[o]!, az = q[o + 1]!, dx = q[o + 2]! - ax, dz = q[o + 3]! - az, l = Math.hypot(dx, dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / l; if (t < -0.03 - tol || t > l + 0.03 + tol) continue; const u = clamp(t / l, 0, 1); if (Math.abs((x - ax) * dz - (z - az) * dx) / l > lerp(q[o + 4]!, q[o + 5]!, u) + tol) continue; top = Math.max(top, lerp(q[o + 6]!, q[o + 7]!, u)); }
     return top;

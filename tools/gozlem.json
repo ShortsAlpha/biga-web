@@ -229,7 +229,7 @@
   {"at":40.22577,"binalar":[{"kat":4,"duvar":"#eeece6","kaplama":"plaster","dukkan":["Ayakkabı Fuarı Elit {ayakkabi} [gri]"]},{"dukkan":["Tatlıcı Mehmet {pastane} [turuncu, kırmızı]"]}]},
   {"at":40.22549,"binalar":[{"dukkan":["Aysun Ayakkabı {ayakkabi} [yeşil]"]},{"kat":4,"duvar":"#4a4e52","kaplama":"plaster","dukkan":["Kuveyt Türk {banka} [beyaz, yeşil]"]},{"kaplama":"kilim","dukkan":["Urfa Yörem Baklavaları {pastane} [siyah, turuncu]"]}]},
   {"at":40.22522,"binalar":[{"dukkan":["Nurdan Giyim {giyim}"]},{"dukkan":["İnanç Bilgisayar {bilgisayar} [siyah]"]},{"dukkan":["Aktaş Peynir-Kasap {kasap} [kırmızı]"]}]},
-  {"at":40.22468,"binalar":[{"dukkan":["Arm Home {mobilya} [siyah, altın]"]},{"kat":5,"duvar":"#efe5cc","kaplama":"plaster","dukkan":["Üstün El Yufka-Kadayıf {firin} [mavi]"]},{"kat":2,"duvar":"#eeece6","kaplama":"plaster","dukkan":["{hirdavat}"]}]},
+  {"at":40.22468,"binalar":[{"dukkan":["Arm Home {mobilya} [siyah, altın]"]},{"kat":5,"duvar":"#efe5cc","kaplama":"plaster","dukkan":[]},{"kat":2,"duvar":"#eeece6","kaplama":"plaster","dukkan":["{hirdavat}"]}]},
   {"at":40.22441,"binalar":[{"dukkan":["Öz Sivaslı {magaza} [siyah, sarı]"]},{"dukkan":["İnci Perde {perde}"]},{"dukkan":["{kafe}"]}]}
  ] },
  { "street": "Bayram Sokak", "side": "dogu", "axis": "lat", "stops": [

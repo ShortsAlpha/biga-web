@@ -144,7 +144,7 @@ export function* civilians(o: Tools): Generator<void> {
     if (!gate) continue;
     const c = { x: lerp(gate.p.x, s.x, Math.min(0.5, 7 / gate.d)), z: lerp(gate.p.z, s.z, Math.min(0.5, 7 / gate.d)) };
     for (let k = 0, n = tiny ? 2 : big ? 6 : 5; k < n; k++) {
-      const p = find({ x: c.x + (r() - 0.5) * 16, z: c.z + (r() - 0.5) * 16 }, 0.78, 14); // four of them stand 0.62 from the middle
+      const p = find({ x: c.x + (r() - 0.5) * 16, z: c.z + (r() - 0.5) * 16 }, 0.82, 14); // a ring of four is 0.62 m wide, and each needs room
       if (!p) continue;
       plan.take(p.x, p.z, 0.75);
       if (tiny || (!big && k > 2)) holding(p, r() * 6.28, r, 'anne', 'okul', lerp(0.1, 0.9, r()), tiny ? child(r, r() * 0.25) : pupil(r, i, false));

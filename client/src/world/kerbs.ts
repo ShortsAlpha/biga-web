@@ -7,6 +7,7 @@ import { HB_CROSSING } from './hamdibey';
 import { STONE_CROSSINGS } from './isiklar';
 import { CROSSINGS, inHead } from './kibris';
 import { CORE_STREETS, ROUNDABOUTS, YELLOW_KERBS } from './places';
+import { TEKEL_NO_ZEBRA } from './tekel';
 import type { Surface } from './surface';
 /** No painted stripes here: open junctions without any, and places that have their crossing of pale stone. x, z, metres. */
 const UNPAINTED: [number, number, number][] = [...OPEN_SPACE.map((q): [number, number, number] => [q.at[0], q.at[1], 17]), ...STONE_CROSSINGS.map((p): [number, number, number] => [(p[0]! + p[4]!) / 2, (p[1]! + p[5]!) / 2, 12]), [-478, -650, 26]]; // the last: round the island of Hamdibey there is only the one before the land registry
@@ -56,7 +57,7 @@ export class Crossings {
         const line = a.dir === 1 ? r.p.slice(a.k) : rev(r.p.slice(0, a.k + 2)); if (lineLen(line) < s + 9) continue;
         const [x, z, dx, dz] = lineAt(line, s);
         if (inHead(x, z, r.name) || ROUNDABOUTS.some((o) => Math.hypot(o.x - x, o.z - z) < o.R + 12)) continue; // no stripes there
-        if (this.zebras.some((o) => Math.hypot(o.x - x, o.z - z) < 14)) continue;
+        if (TEKEL_NO_ZEBRA(x, z) || this.zebras.some((o) => Math.hypot(o.x - x, o.z - z) < 14)) continue;
         if (UNPAINTED.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2])) continue;
         if (this.junctionNear(x, z, 1.5) || this.s.roadAt(x + dz * (r.w / 2 + 0.5), z - dx * (r.w / 2 + 0.5)).c < 0 || this.s.roadAt(x - dz * (r.w / 2 + 0.5), z + dx * (r.w / 2 + 0.5)).c < 0) continue;
         this.zgrid.add(x, z, x, z, this.zebras.push({ x, z, dx, dz, w: r.w }) - 1);

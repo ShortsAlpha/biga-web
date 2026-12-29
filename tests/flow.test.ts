@@ -275,7 +275,9 @@ describe('a car that is held up', () => {
   it('is at the same place for two players who both see it, and for one who comes later', () => {
     // Player 1 stands in the street; player 2 is 60 m further on and only knows what the room tells.
     const cars = loops.filter((x) => !x.fixed).slice(0, 60);
-    const l = cars[3]!;
+    // One that gets that fast at all: some only know the lanes of the workshops.
+    const who = cars.findIndex((c, i) => i >= 3 && Array.from({ length: Math.ceil(c.period) }, (_, k) => place(c, 2000 + k, spot()).v).some((v) => v >= 6));
+    const l = cars[who]!;
     const t0 = 2000;
     let s = 0;
     while (place(l, t0 + s, spot()).v < 6) s++;
@@ -285,7 +287,7 @@ describe('a car that is held up', () => {
     const [a, b] = [1, 2].map(() => cars.map(mover)) as [Mover[], Mover[]];
     const [sa, sb] = [new Street(a, signalsOf(town)), new Street(b, signalsOf(town))];
     const post: { at: number; to: Street; from: Eye; k: number; list: ReturnType<Street['news']> }[] = [];
-    let worst = 0;
+    let [worst, held] = [0, 0];
     for (let i = 0, t = t0 + s - 5; t < t0 + s + 60; i++) {
       t += 1 / 30;
       const late = t > t0 + s + 20;
@@ -294,6 +296,7 @@ describe('a car that is held up', () => {
       sa.step(t, 1 / 30, 1, late ? eyes : [eyes[0]!], free, () => false);
       // The second one joins late, and its picture comes a little later.
       if (late) sb.step(t - 0.02, 1 / 30, 2, eyes, free, () => false);
+      held = Math.max(held, a[who]!.flow.lag); // far away, where nobody sees it any more, it is on time again
       const n = sa.news(t);
       if (n) post.push({ at: t + 0.08, to: sb, from: eyes[0]!, k: t, list: n });
       const m = late ? sb.news(t) : null;
@@ -304,8 +307,8 @@ describe('a car that is held up', () => {
           worst = Math.max(worst, Math.hypot(a[k]!.spot.x - b[k]!.spot.x, a[k]!.spot.z - b[k]!.spot.z));
         }
     }
-    console.log(`iki ekran arasında en çok ${worst.toFixed(2)} m; gecikme ${a[3]!.flow.lag.toFixed(1)} sn`);
-    expect(a[3]!.flow.lag).toBeGreaterThan(8);
+    console.log(`iki ekran arasında en çok ${worst.toFixed(2)} m; gecikme ${held.toFixed(1)} sn`);
+    expect(held).toBeGreaterThan(8);
     expect(worst).toBeLessThan(2.5);
   });
 });

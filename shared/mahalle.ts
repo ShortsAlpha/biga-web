@@ -18,8 +18,8 @@ export const YAPILIYOR: readonly Yapilan[] = yapiliyor;
 export const yapilan = (x: number, z: number, list: readonly Yapilan[] = YAPILIYOR): Yapilan | undefined => list.find((y) => Math.hypot(x - y.x, z - y.z) <= y.r);
 
 /** Under which name the owner finds a note: what is in work goes by its own name, everything else by the nearest quarter. */
-export function mahalle(x: number, z: number): string {
-  const y = yapilan(x, z);
+export function mahalle(x: number, z: number, list: readonly Yapilan[] = YAPILIYOR): string {
+  const y = yapilan(x, z, list);
   if (y) return y.ad;
   let best = DISI;
   let least = FAR;

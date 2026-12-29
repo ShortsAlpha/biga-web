@@ -248,8 +248,13 @@ function* lay(way: Free[], names: string[], clear: (x: number, z: number, y: num
   for (let i = 0; i < n; i++) {
     const at = (k: number) => ((i + k + n) % n) * 3;
     const [bx, bz] = [p[at(0)]!, p[at(0) + 1]!];
-    const [ix, iz, ox, oz] = [bx - p[at(-1)]!, bz - p[at(-1) + 1]!, p[at(1)]! - bx, p[at(1) + 1]! - bz];
-    if (ix * ox + iz * oz > -0.5 * Math.hypot(ix, iz) * Math.hypot(ox, oz)) continue;
+    const [ix, iz] = [bx - p[at(-1)]!, bz - p[at(-1) + 1]!];
+    // Folded in one point, or in two so close together that they are one.
+    const back = (from: number) => {
+      const [ox, oz] = [p[at(from + 1)]! - p[at(from)]!, p[at(from + 1) + 1]! - p[at(from) + 1]!];
+      return ix * ox + iz * oz <= -0.5 * Math.hypot(ix, iz) * Math.hypot(ox, oz);
+    };
+    if (!back(0) && !(Math.hypot(p[at(1)]! - bx, p[at(1) + 1]! - bz) < STEP / 4 && back(1))) continue;
     const [ux, uz] = [bx - (p[at(-4)]! + p[at(4)]!) / 2, bz - (p[at(-4) + 1]! + p[at(4) + 1]!) / 2];
     const l = Math.hypot(ux, uz) || 1;
     const aside = (j: number) => ((p[j]! - bx) * -uz + (p[j + 1]! - bz) * ux) / l;

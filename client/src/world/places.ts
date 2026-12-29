@@ -1,5 +1,6 @@
 /** Hand-made places of the ground: the only file here with fixed coordinates (docs/sozlesme.md, "Genişleme"). */
 import { FLOORS } from './stadyum';
+import { TEKEL_LOT, TEKEL_TAXIS } from './tekel';
 
 /* The car parks along the river lie on the old flood plain, some metres under the streets; steps lead down to them and every
    bridge spans them (OSM bridge lengths, satellite). The height data blurs that step away, so it is put back here. */
@@ -95,7 +96,7 @@ export const LANDMARKS: { kind: 'anitcesme' | 'cesme' | 'ulucinar' | 'taksi' | '
   ...[[-183, -120], [-176, -122.5], [-160, -113], [-155, -98]].map(([x, z]) => ({ kind: 'palmiye' as const, x: x!, z: z!, r: 0.5, scale: 0.85 })), ...[[-176, -104, 0.9], [-172, -99, 0.9], [-163, -104, -2.2]].map(([x, z, yaw]) => ({ kind: 'bank' as const, x: x!, z: z!, r: 0.8, yaw: yaw! })),
 ];
 /** Empty plots used as car parks: gravel, no lines, cars left anyhow. `van` = place of the drivable İkikapılı van. */
-export const GRAVEL_LOTS: { ring: number[]; cars: number; van?: { x: number; z: number; yaw: number } }[] = [{ ring: [-119, 28, -97, 28, -97, 50, -119, 50], cars: 8, van: { x: -101, z: 45, yaw: 0.5 } }, { ring: [-19.4, -5, -26.9, 4.8, -25.9, 5, -25.8, 14.4, -24.6, 15, -19.4, 15, -13.7, 5.9, -10.6, 0], cars: 0 }]; // the second: beside VakıfBank, its cars are in carsi.ts
+export const GRAVEL_LOTS: { ring: number[]; cars: number; van?: { x: number; z: number; yaw: number } }[] = [{ ring: [-119, 28, -97, 28, -97, 50, -119, 50], cars: 8, van: { x: -101, z: 45, yaw: 0.5 } }, { ring: [-19.4, -5, -26.9, 4.8, -25.9, 5, -25.8, 14.4, -24.6, 15, -19.4, 15, -13.7, 5.9, -10.6, 0], cars: 0 }, { ring: TEKEL_LOT, cars: 0 }]; // the second: beside VakıfBank, its cars are in carsi.ts
 /**
  * Arched steel footbridge over the D555 (Street View August 2024, docs/gezi/sokak-kontrol.md): the span from `a` to `b` with a landing of `land` metres
  * behind each end, a long ramp to the south from either landing, and stairs to the north from the western one. All of it can be walked on
@@ -175,7 +176,7 @@ export const BUS_STOPS: { name: string; lat: number; lon: number; cam?: boolean 
 /** Streets whose median is planted and fenced as in the photo of the town minibus. */
 export const DRESSED_MEDIANS = ['Kıbrıs Şehitleri Caddesi'];
 /** Yellow taxis waiting by the kiosk at the roundabout. */
-export const TAXIS = [[400.1, 76.4, 1.45], [406.1, 76.9, 1.45], [412.1, 76.9, 1.45], [63.9, 7.6, -0.5], [63.1, 17.4, -0.24], [63.3, 24.8, -0.42], [63.2, 30.1, -0.3], [63.1, 35.4, -0.22], [-1369.9, -1761.6, 0.787], [-1374.5, -1766.2, 0.787], [-1379.1, -1770.8, 0.787]] as const; // the last three: rank before the bus terminal
+export const TAXIS = [[400.1, 76.4, 1.45], [406.1, 76.9, 1.45], [412.1, 76.9, 1.45], [63.9, 7.6, -0.5], [63.1, 17.4, -0.24], [63.3, 24.8, -0.42], [63.2, 30.1, -0.3], [63.1, 35.4, -0.22], ...TEKEL_TAXIS, [-1369.9, -1761.6, 0.787], [-1374.5, -1766.2, 0.787], [-1379.1, -1770.8, 0.787]] as const; // the last three: rank before the bus terminal
 
 /** Painted map of the municipality square, metres. */
 export const SQUARE = { x: 282, z: 86, w: 112, h: 84 };
