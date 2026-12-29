@@ -76,6 +76,14 @@ export function besides(ms = 10): () => Promise<void> | undefined {
     });
   };
 }
+/** Runs something that yields between its steps, with a pause whenever `tick` wants one. */
+export async function inSteps<T>(work: Generator<void, T>, tick: () => Promise<void> | undefined): Promise<T> {
+  for (;;) {
+    const r = work.next();
+    if (r.done) return r.value;
+    await tick();
+  }
+}
 /** Lets the browser breathe: long preparations run in slices. */
 export function slicer(ms = 8): () => Promise<void> | undefined {
   let since = performance.now();

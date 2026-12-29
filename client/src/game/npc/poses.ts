@@ -236,6 +236,11 @@ export const SPEAKING: Partial<Record<Clip, Clip>> = { telefon: 'konus', vitrin:
 
 /** One row per moment, three texels (a 3×4 matrix) per bone, as crowdMesh.ts does it. */
 export function bake(): THREE.DataTexture {
+  const work = baking();
+  for (;;) { const r = work.next(); if (r.done) return r.value; }
+}
+/** The same in small steps. */
+export function* baking(): Generator<void, THREE.DataTexture> {
   const width = BONES.length * 3;
   const rows = Object.values(DEFS).reduce((a, d) => a + d.n, 0);
   const data = new Float32Array(width * rows * 4);
@@ -243,6 +248,7 @@ export function bake(): THREE.DataTexture {
   const pose = newPose();
   let row = 0;
   for (const [k, d] of Object.entries(DEFS) as [Clip, Def][]) {
+    yield;
     CLIPS[k].start = row;
     for (let i = 0; i < d.n; i++, row++) {
       d.pose(pose, (i / d.n) * TAU, i / d.n);

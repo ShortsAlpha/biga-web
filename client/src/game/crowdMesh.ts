@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { BONES, MAP_GLSL, ROUGH_GLSL, applyPose, lampOnPeople, newPose, painted, poseOf, skeleton, wardrobe, type Look, type Move } from './models/human';
+import { BONES, MAP_GLSL, ROUGH_GLSL, applyPose, lampOnPeople, newPose, painted, poseOf, skeleton, type Look, type Move } from './models/human';
+import { wardrobe } from './models/body/crowd';
 
 /** Poses baked into a texture: one row per moment, three texels (a 3×4 matrix) per bone. */
 const CLIPS = { yuru: 32, kos: 28, dur: 24, konus: 32, otur: 8, binek: 2, sur: 2 } as const;

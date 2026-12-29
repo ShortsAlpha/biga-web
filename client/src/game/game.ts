@@ -26,7 +26,7 @@ import { Footing, Marks, Smoke } from './effects';
 import { buildFleet, type Home } from './fleet';
 import { Input } from './input';
 import type { Lines } from './lines';
-import { clamp, ease, inside, lerp, lerpAngle, besides, slicer, smooth, wrap, yawOf } from './math';
+import { clamp, ease, inside, lerp, lerpAngle, besides, inSteps, slicer, smooth, wrap, yawOf } from './math';
 import { KAHVE_MASA } from '../world/places';
 import { inMemorial } from '../world/sehitlik';
 import { atWheel, driverLook, seated } from './drivers';
@@ -35,6 +35,8 @@ import { createAnimals, type Animals } from './hayvan';
 import { createNpcs, type Npcs } from './npc';
 import { oddHouses } from './npc/doors';
 import { share } from './npc/hours';
+import { baking } from './npc/poses';
+import { shapes } from './npc/shapes';
 import { buildPeople } from './people';
 import { TOWN } from './models/shell';
 import { lift } from './models/vehicles/sway';
@@ -289,6 +291,8 @@ export class Game {
       onProgress(0, 'Arabalar yola çıkıyor');
       // Nobody plays yet, so the pieces may be longer than a frame.
       const tick = later ? besides() : slicer(24);
+      // Made in a worker while the cars are placed here.
+      const bodies = later ? shapes(tick) : null;
       if (!later) await world.late?.(tick);
       await this.cars.models(tick);
       const plan = await traffic();
@@ -313,9 +317,14 @@ export class Game {
       const lights = signalsOf(world.data);
       this.street = new Street(this.taxis, lights);
       this.signals = world.signals ? new Lamps(world.signals, lights) : null;
-      this.crowd = new Crowd(await buildPeople(world.data, world, this.border, this.center, tick), world);
+      const people = await buildPeople(world.data, world, this.border, this.center, tick);
+      const made = bodies && (await bodies);
+      this.crowd = new Crowd(people, world, made ? { near: TEL.insan ? made.crowdNear : made.crowdFar.clone(), far: made.crowdFar } : undefined);
+      await tick();
+      const poses = made && TEL.insan ? await inSteps(baking(), tick) : null;
       adim('+insanlar');
-      if (TEL.insan) this.npcs = createNpcs({ streets: true, data: world.data, groundAt: world.groundAt, collide: world.collide, ...(world.kerb ? { kerb: world.kerb } : {}), others: (x, z) => this.crowd?.beside(x, z) ?? [], quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
+      await tick();
+      if (TEL.insan) this.npcs = createNpcs({ ...(made && poses ? { made: { shapes: made, bones: poses } } : {}), streets: true, data: world.data, groundAt: world.groundAt, collide: world.collide, ...(world.kerb ? { kerb: world.kerb } : {}), others: (x, z) => this.crowd?.beside(x, z) ?? [], quality: ui.settings.value.quality, ...(world.slots ? { slots: world.slots } : {}), ...(world.fittings || lines.lines.length ? { fittings: [...(world.fittings ?? []).filter((f) => f.kind !== 'minibus' || !lines.lines.length), ...stops(lines)] } : {}) });
       if (this.npcs) this.scene.add(this.npcs.group);
       this.crowd.others = (x, z) => this.npcs?.near(x, z, 5) ?? [];
       this.crowd.riders = (add) => {
@@ -332,6 +341,7 @@ export class Game {
         }
       };
       adim('+hayvanlar');
+      await tick();
       if (ANIMALS && TEL.hayvan) this.animals = this.zoo();
       step('yaya');
       this.scene.add(this.crowd.group);

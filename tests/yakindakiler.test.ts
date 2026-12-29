@@ -38,4 +38,11 @@ describe('parked cars', () => {
     }
     expect(seen).toBeGreaterThan(3000); expect(kept).toBeGreaterThan(120); expect(quick.near.length).toBeLessThan(quick.all.length / 2);
   });
+  it('made in small steps are the same ones', async () => {
+    const items = { sedan: Float32Array.from(Array.from({ length: 90 }, (_, i) => [i * 3, 0, i % 7, i, 1, 0x8d949b]).flat()), moto: Float32Array.from([5, 0, 5, 1, 1, 0xffffff]) };
+    type Inside = { bodies: THREE.BatchedMesh; ids: Map<string, number>; all: { kind: string; x: number; body: number }[]; grow: ParkedCars['grow'] };
+    const one = new ParkedCars(items) as unknown as Inside, slow = new ParkedCars(items, true) as unknown as Inside; let steps = 0; expect(slow.all.length).toBe(0);
+    await slow.grow(() => void steps++); expect(steps).toBeGreaterThan(8); expect([...slow.ids]).toEqual([...one.ids]); expect(slow.all.map((o) => [o.kind, o.x, o.body])).toEqual(one.all.map((o) => [o.kind, o.x, o.body]));
+    expect(slow.bodies.geometry.getAttribute('position').array).toEqual(one.bodies.geometry.getAttribute('position').array);
+  });
 });

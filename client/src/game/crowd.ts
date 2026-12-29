@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Arrivals } from './arrive';
 import { CrowdMesh } from './crowdMesh';
 import type { AtWheel } from './drivers';
 import { ease, lerpAngle, yawOf } from './math';
@@ -20,8 +21,9 @@ const SCOOTERS = 285;
 export class Crowd {
   readonly group = new THREE.Group();
   /** On the lightest phones the riders of the motorcycles are the only ones; the simple figure does for them. */
-  private readonly near = new CrowdMesh(26, !TEL.on || TEL.insan);
-  private readonly far = new CrowdMesh(130, false);
+  private readonly near: CrowdMesh;
+  private readonly far: CrowdMesh;
+  private readonly arrive: Arrivals<object> | null;
   /** How far somebody has stepped aside; only while he is close to a car or a player. */
   private readonly aside = new Map<object, { step: Step; yaw: number; /** Where he is about to stand. */ x: number; z: number }>();
   private readonly f: Folk = { x: 0, z: 0, yaw: 0, v: 0 };
@@ -41,7 +43,11 @@ export class Crowd {
   get counts() {
     return { strollers: this.people.strollers.length, seen: this.near.mesh.count + this.far.mesh.count };
   }
-  constructor(private readonly people: People, private readonly world: World) {
+  /** `shapes`: bodies made elsewhere already, on phones, where somebody walks by then (arrive.ts). */
+  constructor(private readonly people: People, private readonly world: World, shapes?: { near: THREE.BufferGeometry; far: THREE.BufferGeometry }) {
+    this.near = new CrowdMesh(26, !TEL.on || TEL.insan, shapes?.near);
+    this.far = new CrowdMesh(130, false, shapes?.far);
+    this.arrive = shapes ? new Arrivals() : null;
     this.group.add(this.near.mesh, this.far.mesh);
     this.kerb = world.kerb ?? kerb(world.data);
   }
@@ -66,7 +72,7 @@ export class Crowd {
       const dz = z - cam.z;
       const d = Math.hypot(dx, dz);
       const hidden = d < 0.85 || (d > 8 && dx * look.x + dz * look.z < -4);
-      if (d > this.range || (hidden && d > 30)) return;
+      if (d > this.range || (hidden && d > 30) || this.arrive?.hold(who, d, dx * look.x + dz * look.z > d * 0.5)) return;
       const old = this.aside.get(who);
       const [vx, vz] = [-Math.sin(yaw) * v, -Math.cos(yaw) * v];
       const floor = this.heights.get(who)?.y ?? 0;
@@ -104,6 +110,7 @@ export class Crowd {
       const d = Math.hypot(x - cam.x, z - cam.z);
       if (d < SCOOTERS && (d < 8 || (x - cam.x) * look.x + (z - cam.z) * look.z > -4)) (d < (clip === 'sur' ? 4 : 13) ? this.near : this.far).add(x, y, z, yaw, l, clip, 0);
     });
+    this.arrive?.begin(seconds, cam.x, cam.z);
     const cx = Math.floor(cam.x / SQUARE);
     const cz = Math.floor(cam.z / SQUARE);
     const done = new Set<object>();
@@ -120,6 +127,7 @@ export class Crowd {
             out.z = this.g.z;
           });
         }
+    this.arrive?.end();
     for (const k of this.aside.keys()) if (!seen.has(k)) this.aside.delete(k);
     this.fleeing = fleeing;
     this.near.end();

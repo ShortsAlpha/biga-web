@@ -8,7 +8,9 @@ import { stride } from '../models/human';
 import { TEL } from '../../telefon/butce';
 import type { Quality } from '../worldApi';
 import { buildMeshes } from './body';
-import { Furniture } from './furniture';
+import type { NpcShape } from './cloth';
+import { Furniture, type Piece } from './furniture';
+import { Arrivals } from '../arrive';
 import { Plan } from './ground';
 import { share } from './hours';
 import { arrange, whereAt, type Fitting, type Konu, type Person, type Scene, type Slot, type Thing, type Where } from './place';
@@ -57,14 +59,20 @@ export function createNpcs(o: {
   fittings?: Fitting[];
   /** The people of the streets (siviller.ts) as well as those of shops, tables and stops. */
   streets?: boolean;
+  /** Phones, where somebody walks already: the shapes and poses come ready made, and nobody appears right before his eyes. */
+  made?: { shapes: Record<NpcShape | Piece, THREE.BufferGeometry>; bones: THREE.DataTexture };
 }): Npcs {
   const group = new THREE.Group();
   group.name = 'insanlar';
   const scene: Scene = { people: [], things: [] };
-  const plan = new Plan(o.data, o.collide, o.groundAt);
-  const work = arrange({ data: o.data, plan, slots: o.slots ?? [], fittings: o.fittings ?? [], ...(o.streets ? { road: o.kerb ?? kerbOf(o.data) } : {}) }, scene);
-  const meshes = buildMeshes();
-  const goods = new Furniture(LEVEL.yuksek.things);
+  const work = (function* () {
+    const plan = new Plan(o.data, o.collide, o.groundAt, true);
+    yield* plan.fill();
+    yield* arrange({ data: o.data, plan, slots: o.slots ?? [], fittings: o.fittings ?? [], ...(o.streets ? { road: o.kerb ?? kerbOf(o.data) } : {}) }, scene);
+  })();
+  const meshes = buildMeshes(o.made?.shapes, o.made?.bones);
+  const goods = new Furniture(LEVEL.yuksek.things, o.made?.shapes);
+  const arrive = o.made ? new Arrivals<object>() : null;
   const crowds = [meshes.men, meshes.women, meshes.mid, meshes.low, meshes.far];
   group.add(...crowds.map((q) => q.mesh), goods.mesh);
 
@@ -145,8 +153,10 @@ export function createNpcs(o: {
       const due = share(l.p.curve, hour) > l.p.rank;
       // Nobody appears or vanishes before one's eyes, unless the clock was set.
       if (due !== l.here && (jump || l.seen < 0 || clock - l.seen > 0.6 || l.d > 45)) l.here = due;
-      if (l.here) next.push(l);
+      if (l.here && !arrive?.hold(l, l.d, inView(l.w.x, l.w.z, l.d))) next.push(l);
     };
+    const inView = (x: number, z: number, d: number) => (x - at.x) * facing.x + (z - at.z) * facing.z > d * 0.5;
+    arrive?.begin(clock, at.x, at.z);
     for (const l of walkers) {
       whereAt(l.p, seconds, l.w);
       l.d = Math.hypot(l.w.x - at.x, l.w.z - at.z);
@@ -163,9 +173,10 @@ export function createNpcs(o: {
         }
         for (const t of things.get(k) ?? []) {
           const d = Math.hypot(t.x - at.x, t.z - at.z);
-          if (d < level.range && (t.rank < 0 || share(t.curve, hour) > t.rank)) list.push(Object.assign(t, { d }));
+          if (d < level.range && (t.rank < 0 || share(t.curve, hour) > t.rank) && !arrive?.hold(t, d, inView(t.x, t.z, d))) list.push(Object.assign(t, { d }));
         }
       }
+    arrive?.end();
     live = next.sort((a, b) => a.d - b.d);
     list.sort((a, b) => a.d - b.d).length = Math.min(list.length, level.things);
     furniture = 0;

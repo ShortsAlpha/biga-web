@@ -25,8 +25,15 @@ export class Plan {
   private readonly rivers = new Map<number, number[]>(); // ax, az, bx, bz, half width
   private readonly mine = new Map<number, number[]>(); // x, z, r
   private readonly doors = new Map<number, number[]>(); // the same: nobody stands there, but one may walk by
-  constructor(private readonly data: WorldData, private readonly collide?: (x: number, z: number, r: number, y: number) => { hit: boolean; x?: number; z?: number }, private readonly groundAt?: (x: number, z: number) => number) {
+  constructor(private readonly data: WorldData, private readonly collide?: (x: number, z: number, r: number, y: number) => { hit: boolean; x?: number; z?: number }, private readonly groundAt?: (x: number, z: number) => number, later = false) {
+    if (!later) for (const _ of this.fill()) void _;
+  }
+  /** Files the streets, houses and waters, in small steps; before that nothing may be asked. */
+  *fill(): Generator<void> {
+    const { data } = this;
+    let n = 0;
     for (const r of data.roads) {
+      if (++n % 20 === 0) yield;
       const wide = r.car && !r.bridge && !r.oneway ? WIDE_STREETS.find((w) => r.name === w.name) : undefined;
       const half = Math.max(r.w, wide?.w ?? 0) / 2;
       const walk = r.sidewalk > 0 ? Math.max(r.sidewalk, wide ? 1.8 : 0) : 0;
@@ -40,6 +47,7 @@ export class Plan {
       }
     }
     for (const b of data.buildings) {
+      if (++n % 60 === 0) yield;
       const box = [Infinity, Infinity, -Infinity, -Infinity];
       for (let i = 0; i < b.p.length; i += 2) (box[0] = Math.min(box[0]!, b.p[i]!)), (box[1] = Math.min(box[1]!, b.p[i + 1]!)), (box[2] = Math.max(box[2]!, b.p[i]!)), (box[3] = Math.max(box[3]!, b.p[i + 1]!));
       for (let x = Math.floor((box[0]! - 3) / CELL); x <= Math.floor((box[2]! + 3) / CELL); x++)

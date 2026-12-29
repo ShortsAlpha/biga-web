@@ -6,6 +6,7 @@ import type { Interiors } from './interiors';
 import { SHRUBS } from './kavsak';
 import { Junctions, type Signals } from './signals';
 import { Collision, type Footing, type Hit } from './collision';
+import { shopsAs } from './interiors/open';
 import { bbox, Grid, hash2, inPoly, segDist } from './geo';
 import { BOARDS } from './isiklar';
 import { FORECOURTS, GRAVEL_LOTS, PLACED_TREES, ROAD_SIGNS } from './places';
@@ -100,8 +101,8 @@ interface GreenItem { kind: 'cit' | 'top' | 'sarmal' | 'bulut' | 'cicek' | 'cali
 /** Clipped shrubs and flowers the tree module draws in place of the simple ones here. */
 const CLIPPED: Partial<Record<Kind, GreenItem['kind']>> = { cit: 'cit', top: 'top', sarmal: 'sarmal', katmer: 'bulut' };
 const foundTrees = import.meta.glob<TreeModule>('./trees/index.ts')['./trees/index.ts'];
-interface Parked { group: THREE.Object3D; update(pos: THREE.Vector3, view: THREE.Frustum, reach: number, keep: number, to?: number, horizon?: Horizon): void; setShadows(on: boolean): void; dispose(): void }
-const foundParked = import.meta.glob<{ ParkedCars: new (items: Record<string, Float32Array | number[]>) => Parked }>('../game/models/vehicles/parked.ts')['../game/models/vehicles/parked.ts'];
+interface Parked { group: THREE.Object3D; update(pos: THREE.Vector3, view: THREE.Frustum, reach: number, keep: number, to?: number, horizon?: Horizon): void; setShadows(on: boolean): void; dispose(): void; grow?(tick: () => Promise<void> | undefined): Promise<void> }
+const foundParked = import.meta.glob<{ ParkedCars: new (items: Record<string, Float32Array | number[]>, later?: boolean) => Parked }>('../game/models/vehicles/parked.ts')['../game/models/vehicles/parked.ts'];
 const PARKED = ['sedan', 'hatch', 'suv', 'kamyonet', 'midibus', 'minibus', 'moto'] as const;
 /** Old simple shapes, used only while the tree module is missing. */
 const STAND_IN: Record<Species, string> = { cinar: 'cinar', fistikcami: 'cam', cam: 'cam', sedir: 'cam', ladin: 'selvi', servi: 'selvi', palmiye: 'palmiye', akcaagac: 'yuvarlak', ihlamur: 'yuvarlak', kavak: 'kavak', sogut: 'cinar', akasya: 'yuvarlak', zeytin: 'yuvarlak', meyve: 'yuvarlak', fidan: 'fidan' };
@@ -116,7 +117,7 @@ const SOLID: Partial<Record<Kind, number>> = { ulucinar: 1.75, anitcesme: 1.6, h
 const foundRooms = import.meta.glob<{ createInteriors(o: { data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; lean?: boolean }): Promise<Interiors> }>('./interiors/index.ts')['./interiors/index.ts'];
 const need = async (r: Response) => { if (!r.ok) throw new Error(`Dünya dosyası okunamadı: ${r.url} (${r.status})`); return r; };
 /** Small phones build no rooms (interiors/), but the ground storey of those two houses is drawn there and nowhere else. */
-const thinShops = TEL.on && !TEL.ic, byShops = (p?: { x: number; z: number } | null) => !!p && Math.hypot(p.x + 26, p.z - 55) < 170;
+const thinShops = shopsAs(TEL) === 'cephe', byShops = (p?: { x: number; z: number } | null) => !!p && Math.hypot(p.x + 26, p.z - 55) < 170;
 const pause = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 
 /** `link: false`: the caller waits for the shaders itself, together with those of what it adds to the scene. */
@@ -146,7 +147,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   }); soil.catch(() => {});
 
   // --- data, workers and the shape of the ground
-  const ready = timed('zemin.bin', prepared()), yarder = TEL.bahce ? foundYards && fetchPart(foundYards) : undefined, roomer = TEL.ic || (thinShops && byShops(o.start)) ? foundRooms && fetchPart(foundRooms) : undefined, grove = grown?.catch((e: unknown) => { console.error('Ağaç modülü yüklenemedi', e); return null; }) ?? Promise.resolve(null), garage = (foundParked && fetchPart(foundParked).catch(() => null)) ?? Promise.resolve(null); // asked for early, used later
+  const ready = timed('zemin.bin', prepared()), yarder = TEL.bahce ? foundYards && fetchPart(foundYards) : undefined, roomer = !thinShops || byShops(o.start) ? foundRooms && fetchPart(foundRooms) : undefined, grove = grown?.catch((e: unknown) => { console.error('Ağaç modülü yüklenemedi', e); return null; }) ?? Promise.resolve(null), garage = (foundParked && fetchPart(foundParked).catch(() => null)) ?? Promise.resolve(null); // asked for early, used later
   // Growing takes longest and needs only the kinds: it begins with the first file
   void Promise.all([ready, grove]).then(([b, m]) => { if (!b) return; const kinds = new Set<Species>([...GARDEN, 'cinar']), t = b.layout.trees; for (let k = 0; k < t.length; k += TREE_STRIDE) kinds.add(SPECIES[t[k]!]!); m?.startTrees?.({ quality, trees: [...kinds], greens: [...(Object.entries(CLIPPED) as [Kind, GreenItem['kind']][]).filter(([k]) => b.layout.items[k]?.length).map(([, q]) => q), ...(b.layout.items.saksi?.length ? ['cicek' as const] : [])] }); }).catch(() => {});
   link('ağaç', grove.then((m) => m?.seedTrees?.({ renderer, quality })), TEL.on); for (const p of [quarry, yarder, roomer]) p?.catch(() => {}); void yarder?.then((m) => m.startYards?.());
@@ -247,7 +248,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   // Nothing else waits for them; they join when they are grown
   const plants = timed('ağaç ve ot', Promise.all([planting, sowing])).then(() => { for (const q of layers) { keep(q); root.add(q.group); } link('bitkiler', Promise.resolve(root)); });
   link('dükkânlar', rooming.then((q) => q?.group));
-  let parked: Parked | null = null; const cars = await garage, park = (m: NonNullable<typeof cars>) => { parked = new m.ParkedCars(Object.fromEntries(PARKED.map((k) => [k, layout.items[k] ?? []]))); keep(parked); root.add(parked.group); }; if (cars && !TEL.on) try { park(cars); } catch (e) { console.error('Park hâlindeki araçlar kurulamadı, basit modeller çiziliyor', e); }
+  let parked: Parked | null = null; const cars = await garage, standing = () => Object.fromEntries(PARKED.map((k) => [k, layout.items[k] ?? []])), park = (p: Parked) => { parked = p; keep(parked); root.add(parked.group); }; if (cars && !TEL.on) try { park(new cars.ParkedCars(standing())); } catch (e) { console.error('Park hâlindeki araçlar kurulamadı, basit modeller çiziliyor', e); }
   { const q = stainMesh(layout.stains); agBirak(q.geometry); if (TEL.on) layout.stains = { pos: new Float32Array(0), uv: new Float32Array(0) }; root.add(q); trash.push(q.geometry, q.material); }
   const glow = lampHalos(layout.lights); { const q = glow; root.add(q); trash.push(q.geometry, q.material as THREE.Material); }
   await pause(); const models = propModels(); await pause(); const flag = flagModel(); keep(flag.geometry); keep(flag.material); await pause();
@@ -343,7 +344,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const rest = (q: THREE.Object3D) => { if (q === sky.group || (q as THREE.Light).isLight || !q.matrixAutoUpdate) return; q.updateMatrix(); q.matrixAutoUpdate = false; }, settle = () => { rest(root); for (const q of root.children) rest(q); for (const g of [signals?.group, parked?.group, stream.group]) g?.children.forEach(rest); }; settle();
   if (signals) world.signals = signals;
   if (TEL.on) world.late = async (tick) => {
-    delete world.late; if (cars) try { park(cars); (parked as Parked | null)?.setShadows(quality !== 'dusuk'); } catch (e) { console.error('Park hâlindeki araçlar kurulamadı', e); }
+    delete world.late; if (cars) try { const p = new cars.ParkedCars(standing(), true); await p.grow?.(tick); park(p); (parked as Parked | null)?.setShadows(quality !== 'dusuk'); } catch (e) { console.error('Park hâlindeki araçlar kurulamadı', e); }
     dirty = true; await tick(); world.signals = await lights(tick); settle();
   };
   // Shaders are built in the background now, so that the first frame does not freeze the page

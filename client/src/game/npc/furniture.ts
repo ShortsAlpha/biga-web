@@ -99,7 +99,8 @@ const MAKE: Record<Piece, () => Wood> = {
     return w;
   },
 };
-const NAMES = Object.keys(MAKE) as Piece[];
+export const PIECES = Object.keys(MAKE) as Piece[];
+export const shapeOf = (k: Piece): THREE.BufferGeometry => MAKE[k]().done();
 
 /** A fixed pool of places in one batch; the nearest pieces are put into it. */
 export class Furniture {
@@ -112,8 +113,9 @@ export class Furniture {
   private readonly e = new THREE.Euler();
   private readonly v = new THREE.Vector3();
   private readonly one = new THREE.Vector3(1, 1, 1);
-  constructor(readonly max: number) {
-    const made = NAMES.map((k) => [k, MAKE[k]().done()] as const);
+  /** `shapes`: made elsewhere already. */
+  constructor(readonly max: number, shapes?: Record<Piece, THREE.BufferGeometry>) {
+    const made = PIECES.map((k) => [k, shapes?.[k] ?? shapeOf(k)] as const);
     const total = made.reduce((a, [, g]) => a + g.getAttribute('position').count, 0);
     this.mesh = new THREE.BatchedMesh(max, total, 1, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
     const mat = this.mesh.material as THREE.MeshStandardMaterial;

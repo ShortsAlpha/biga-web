@@ -27,8 +27,11 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   let n = 0;
   // By the whole streets: their places in the list are the seeds.
   const streets = wholeRoads(data.roads).list;
+  await tick();
   const lane = lanes(streets);
+  await tick();
   const field = fields(data);
+  await tick();
   const driven = await swept(way.loops ?? [], tick);
   const put = (kind: Kind, color: string, x: number, z: number, yaw: number, gap = 0.4, sure = false, own?: string) => {
     const id = own ?? `p${n++}`;
@@ -118,14 +121,15 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   for (const [i, r] of streets.entries()) {
     if (!quiet[i]) continue;
     await tick();
-    for (let d = 9, len = lengthOf(r.p); d < len - 9; d += 3.1) {
+    for (let d = 9, len = lengthOf(r.p), k = 0; d < len - 9; d += 3.1) {
+      if (++k % 8 === 0) await tick();
       const q = edge(i, d, 'motor');
       if (q && !driven(q.x, q.z, 1.2 + BESIDE)) spot(q.x, q.z, (kind) => edge(i, d, kind));
     }
   }
   for (const g of way.gaps ?? []) if (!toTurn(g)) spot(g.x, g.z, (kind) => (SPECS[kind].width / 2 + 0.05 < g.hw && SPECS[kind].length / 2 - 0.1 < g.hl ? g : null));
   /** The nearest good place, not closer than `from`. */
-  const near = (kind: Kind, color: string, x: number, z: number, reach: number, from = 0, gap = 0.6) => {
+  const near = async (kind: Kind, color: string, x: number, z: number, reach: number, from = 0, gap = 0.6): Promise<boolean> => {
     const id = n;
     const list: { d: number; x: number; z: number; at: (kind: Kind) => Place | null }[] = [];
     const m = Math.ceil(reach / 48);
@@ -134,6 +138,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
       if (d >= from && d < reach) list.push({ d, at: o.at, x: o.x, z: o.z });
     }
     for (const o of list.sort((a, b) => a.d - b.d)) {
+      await tick();
       if (kind === 'traktor' && !field(o.x, o.z)) continue;
       const q = o.at(kind);
       n = id;
@@ -149,7 +154,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     n = reserved + BUSES - 1;
     // Where the street is wide enough for its stop, exactly there; the lines pull in behind it.
     const wide = data.roads.some((r) => r.car && r.w >= 10 && r.name === 'İnönü Caddesi' && r.p.some((x, i) => i % 2 === 0 && Math.hypot(x - at.x, r.p[i + 1]! - at.z) < 12));
-    if (!wide || !put('belediye', '#f2f3f1', at.x, at.z, at.yaw, 0, true)) near('belediye', '#f2f3f1', at.x, at.z, 420);
+    if (!wide || !put('belediye', '#f2f3f1', at.x, at.z, at.yaw, 0, true)) await near('belediye', '#f2f3f1', at.x, at.z, 420);
   }
   // One delivery van of İkikapılı on the empty lot: where the world keeps a place, else wherever there is room.
   const kept = slots.find((s) => s.kind === VAN);
@@ -181,7 +186,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
       n = i * small.length + k;
       const color = paint(rnd, kind);
       if (kind === 'traktor' && !field(s.x, s.z)) kind = 'pikap';
-      near(kind, color, s.x, s.z, 260, 5, 1);
+      await near(kind, color, s.x, s.z, 260, 5, 1);
     }
   }
   n = reserved + BUSES;
@@ -225,6 +230,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
         continue;
       }
       // Which places count was settled when cars still stood half on the sidewalk; it stays so, because the numbers of the cars follow from it.
+      await tick();
       const off = clamp(r.w / 2 + 0.2, 2.6, 9);
       const [x, z] = [p.x - p.dz * off * side, p.z + p.dx * off * side];
       const id = n;
@@ -237,7 +243,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
       if (kind === 'traktor' && q && !field(q.x, q.z)) (kind = 'pikap'), (q = edge(i, d, kind));
       if (q && put(kind, color, q.x, q.z, q.yaw)) continue;
       n = id;
-      if (!near(kind, color, x, z, 300)) homeless++;
+      if (!(await near(kind, color, x, z, 300))) homeless++;
     }
   }
   return out;
