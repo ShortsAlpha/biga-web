@@ -21,6 +21,17 @@ export function squares(d: MeshData, size: number): { box: Float32Array; from: U
 }
 
 const b3 = new THREE.Box3();
+/** Road paint: drawn as a whole, or not at all when every square of it is out of view or behind houses. Its triangles keep their order, they lie on top of each other. */
+export interface Painted { mesh: THREE.Mesh; box: Float32Array; from: Uint32Array }
+export const painted = (d: MeshData, size: number) => squares({ ...d, idx: d.idx.slice() }, size);
+export function choosePaint(t: Painted, view: THREE.Frustum, horizon: Horizon): void {
+  const { x, z } = t.mesh.position; let any = !horizon.on;
+  for (let c = 0; c < N * N && !any; c++) {
+    if (t.from[c + 1] === t.from[c]) continue; const o = c * E, x0 = x + t.box[o]!, z0 = z + t.box[o + 1]!, x1 = x + t.box[o + 2]!, z1 = z + t.box[o + 3]!, top = t.box[o + 4]!;
+    b3.min.set(x0, t.box[o + 5]!, z0); b3.max.set(x1, top, z1); any = view.intersectsBox(b3) && !horizon.hides(x0, z0, x1, z1, top + 0.2);
+  }
+  t.mesh.visible = any;
+}
 /** Chooses the squares. `gap`: so many corners between two runs are drawn along instead of starting another draw. */
 export function chooseSquares(t: Squares, view: THREE.Frustum, horizon: Horizon, gap = 3600): void {
   const { x, z } = t.mesh.position, g = t.mesh.geometry.groups; let k = 0, end = -1e9;

@@ -127,6 +127,7 @@ class Bodies extends THREE.BatchedMesh {
   }
 }
 
+const SLACK = 15;
 /** world/ufuk.ts: is something out of sight behind the houses? */
 interface Hider { hidesAt(x: number, z: number, r: number, top: number): boolean }
 interface One { kind: CarKind; x: number; y: number; z: number; r: number; d: number; seen: boolean; level: Level; body: number; glass: number; m: THREE.Matrix4; name: string }
@@ -139,6 +140,10 @@ export class ParkedCars {
   readonly group = new THREE.Group();
   readonly count: number;
   private readonly all: One[] = [];
+  /** Those that can come into sight before the camera has gone `SLACK` metres from `from`; the others are out of reach and stay as they are. */
+  private near: One[] = [];
+  private readonly from = new THREE.Vector3(1e9, 0, 0);
+  private far = -1;
   private readonly bodies: Bodies;
   private readonly glass: THREE.BatchedMesh;
   private readonly signs = new Signs(120);
@@ -257,7 +262,11 @@ export class ParkedCars {
     }
     this.bodies.swaps.length = 0;
     this.close.length = 0;
-    for (const o of this.all) {
+    const far = to * reach;
+    // Once all of them, so that those left behind are taken away.
+    const anew = far !== this.far || cam.distanceTo(this.from) > SLACK;
+    const list = anew ? this.all : this.near;
+    for (const o of list) {
       const d = (o.d = Math.hypot(o.x - cam.x, o.y - cam.y, o.z - cam.z));
       const s = this.sphere;
       s.center.set(o.x, o.y + 1, o.z);
@@ -269,7 +278,8 @@ export class ParkedCars {
     this.close.sort((a, b) => a.d - a.r - b.d + b.r);
     this.close.length = Math.min(this.close.length, NEAR_MOST);
     this.close.forEach((o, i) => (o.level = k === 1 && i < 2 && o.d - o.r < BEST ? 3 : 2));
-    for (const o of this.all) {
+    if (anew) (this.far = far), this.from.copy(cam), (this.near = this.all.filter((o) => o.d <= far + SLACK));
+    for (const o of list) {
       const { d, seen } = o;
       if (this.bodies.getVisibleAt(o.body) !== seen) this.bodies.setVisibleAt(o.body, seen);
       let { level } = o;
