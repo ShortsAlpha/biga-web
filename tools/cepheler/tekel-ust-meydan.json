@@ -1,0 +1,589 @@
+{
+ "sokak": "Tekel (üst) meydanı",
+ "yan": "çevre",
+ "yon": "G",
+ "binalar": [
+  {
+   "bina": "w1323974421",
+   "yon": 170,
+   "kat": 5,
+   "zemin_h": 3.8,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#e8d4b2",
+   "katlar": [
+    "B"
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#dcae7c",
+    "derinlik": 1.1
+   },
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#d8a468"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Dayımoğlu Kıraathanesi",
+     "tur": "cayevi",
+     "tabela": {
+      "tip": "yok"
+     },
+     "tente": {
+      "renk": "#a8785c",
+      "renk2": "beyaz",
+      "d": 1,
+      "yazi": "DAYIMOĞLU KIRAATHANESİ",
+      "harf": "siyah"
+     },
+     "vitrin": "cam",
+     "dograma": "beyaz",
+     "basamak": 2,
+     "onu": [
+      "masa*2",
+      "tabure*5"
+     ]
+    }
+   ],
+   "not": "İki sokağın arasındaki sivri köşe. Köşede altlı üstlü çokgen balkonlar, dişli köşe taşları. Kahvenin önünde saksılı servi dizisi."
+  },
+  {
+   "bina": "w1323974421",
+   "yon": 240,
+   "kat": 5,
+   "zemin_h": 3.8,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#e8d4b2",
+   "katlar": [
+    "P P P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#d8a468"
+   },
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "duvar"
+    },
+    {
+     "pay": 8,
+     "ad": "Dayımoğlu Kıraathanesi",
+     "tur": "cayevi",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "cam",
+     "dograma": "beyaz",
+     "onu": [
+      "masa*2"
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323974421",
+   "yon": 112,
+   "kat": 5,
+   "zemin_h": 3.8,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#e8d4b2",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#d8a468"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Dayımoğlu Kıraathanesi",
+     "tur": "cayevi",
+     "tabela": {
+      "tip": "yok"
+     },
+     "tente": {
+      "renk": "#a8785c",
+      "renk2": "beyaz",
+      "d": 1,
+      "yazi": "DAYIMOĞLU KIRAATHANESİ",
+      "harf": "siyah"
+     },
+     "vitrin": "cam",
+     "onu": [
+      "masa*3",
+      "tabure*4"
+     ]
+    },
+    {
+     "pay": 4,
+     "ad": "İnci Perde",
+     "tur": "perde",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "",
+      "zemin": "#8a7a68",
+      "harf": "beyaz",
+      "h": 0.6
+     },
+     "vitrin": "cam",
+     "dograma": "#a8863c",
+     "cam_yazi": {
+      "yazi": "İNCİ PERDE",
+      "harf": "kırmızı"
+     }
+    }
+   ]
+  },
+  {
+   "bina": "w1323974341",
+   "yon": 275,
+   "kat": 5,
+   "zemin_h": 3.4,
+   "kat_h": 2.85,
+   "kaplama": "siding",
+   "renk": "#d8cc92",
+   "katlar": [
+    "K B"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e2d8a4",
+    "derinlik": 0.9
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#a9bd8a",
+     "yer": [
+      0.6,
+      1
+     ]
+    }
+   ],
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "#8a4a34"
+   },
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "ad": "Ay Elektrik",
+     "tur": "elektrik",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "cam",
+     "ayak": {
+      "renk": "#2a2f6a",
+      "en": 0.5,
+      "yazi": [
+       "AY ELEKTRİK",
+       "AY ELEKTRİK"
+      ],
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Kuaför Ayhan",
+     "tur": "kuafor",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "Kuaför Ayhan",
+      "zemin": "#c8302e",
+      "harf": "beyaz",
+      "h": 0.7,
+      "bicim": "elyazi"
+     },
+     "tente": {
+      "renk": "#3a7a7c",
+      "d": 1.6
+     },
+     "vitrin": "acik",
+     "onu": [
+      "tabure*2"
+     ]
+    }
+   ],
+   "not": "Sütçü Sokak köşesi; Ay Elektrik’in lacivert-kırmızı düşey levhaları. Sarı ve yeşil yalı baskı; çatıda kiremit rengi çardak."
+  },
+  {
+   "bina": "w1323974312",
+   "yon": 275,
+   "kat": 5,
+   "zemin_h": 3.4,
+   "kat_h": 2.85,
+   "kaplama": "siva",
+   "renk": "#d2b592",
+   "katlar": [
+    "G B"
+   ],
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#d8d8d6"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Hayal İnternet Cafe",
+     "tur": "magaza",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "",
+      "zemin": "#1c1c1e",
+      "harf": "beyaz",
+      "h": 0.6
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "cam_yazi": "HAYAL İNTERNET CAFE",
+     "onu": [
+      "tabure*2"
+     ]
+    }
+   ],
+   "klima": [
+    [
+     1,
+     0.95
+    ]
+   ]
+  },
+  {
+   "bina": "w1323974292",
+   "yon": 265,
+   "kat": 5,
+   "zemin_h": 3.4,
+   "kat_h": 2.85,
+   "kaplama": "siva",
+   "renk": "#c4b8bf",
+   "katlar": [
+    "B P P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a8483c",
+    "derinlik": 0.5
+   },
+   "dukkanlar": [
+    {
+     "tur": "market",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "AHMET BAKKAL",
+      "zemin": "#f0eee8",
+      "harf": "#8a2a2c",
+      "h": 0.5,
+      "bicim": "kalin"
+     },
+     "tente": {
+      "renk": "#dcdad6",
+      "d": 2.4,
+      "tip": "egik"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "dolap*2",
+      "raf",
+      "kasa*2"
+     ],
+     "ad": "Ahmet Bakkal"
+    }
+   ],
+   "not": "Kaldırıma beyaz oluklu sac sundurmalı bakkal; adı yazmıyor. İki ziyaretçi burayı Ahmet Bakkal diye anıyor: sahibine sorulacak."
+  },
+  {
+   "bina": "w1323971876",
+   "yon": 230,
+   "kat": 5,
+   "zemin_h": 3.8,
+   "kat_h": 2.85,
+   "kaplama": "eski-siva",
+   "renk": "#a8a08c",
+   "katlar": [
+    "P P P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Sunay Butik",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "SUNAY BUTİK",
+      "zemin": "#2a2a24",
+      "harf": "#c8303a",
+      "h": 0.7,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "#a8863c"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": [
+      "SUNAY",
+      "BUTİK"
+     ],
+     "kat": 0,
+     "yer": [
+      0.02,
+      0.3
+     ],
+     "dy": 3.9,
+     "h": 0.9,
+     "zemin": "siyah",
+     "harf": "#d8b84a",
+     "bicim": "serif"
+    }
+   ],
+   "not": "Önünde gövdesi kireçli çok iri ağaç."
+  },
+  {
+   "bina": "w1323974262",
+   "yon": 95,
+   "kat": 4,
+   "zemin_h": 3.8,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#dedad2",
+   "katlar": [
+    "P B"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e2ded6",
+    "derinlik": 1
+   },
+   "yan_sol": {
+    "kaplama": "eski-siva",
+    "renk": "#a89c84"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Kartal Market",
+     "tur": "market",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "KARTAL MARKET",
+      "zemin": "#e6e4e0",
+      "harf": "#3a3a3e",
+      "h": 0.9,
+      "one": 1.2,
+      "bicim": "kalin"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "semsiye"
+     ]
+    }
+   ],
+   "not": "Meydanın batı köşesi. Kartal adı tabelada yok, harita iğnesinden ve ziyaretçi notundan. Alın bandı boş beyaz; kırmızı-beyaz Algida şemsiyeleri. Güneyine yaslanmış derme çatma sundurma."
+  },
+  {
+   "bina": "w1323974262",
+   "yon": 0,
+   "kat": 4,
+   "zemin_h": 3.8,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#cfc8ba",
+   "katlar": [
+    "P P P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Kartal Market",
+     "tur": "market",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "KARTAL MARKET",
+      "zemin": "#e6e4e0",
+      "harf": "#3a3a3e",
+      "h": 0.9,
+      "one": 1.2,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "onu": [
+      "dolap*2",
+      "sebze*3"
+     ]
+    },
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974318",
+   "yon": 90,
+   "kat": 5,
+   "zemin_h": 3.8,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#c4c6cc",
+   "katlar": [
+    "P P B"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#a8a4a8"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e4e4e4",
+    "derinlik": 0.9
+   },
+   "silme": "#a87a62",
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "ayak": {
+      "renk": "#4a4a50",
+      "en": 0.5
+     }
+    }
+   ],
+   "not": "Yeni, açık gri; önünde iki büyük ağaç ve park eden araçlar. Zemini koyu camlı."
+  },
+  {
+   "bina": "w1323974318",
+   "yon": 180,
+   "kat": 5,
+   "zemin_h": 3.8,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#c4c6cc",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "cam",
+     "dograma": "siyah"
+    }
+   ]
+  },
+  {
+   "bina": "w1323971897",
+   "yon": 288,
+   "kat": 5,
+   "zemin_h": 3.8,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#b39478",
+   "katlar": [
+    "B P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#dcd6cc"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#8a8a88"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Konak Tesisat",
+     "tur": "hirdavat",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": "KONAK TESİSAT",
+      "zemin": "#c8242c",
+      "harf": "beyaz",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "gri"
+    },
+    {
+     "pay": 1.3,
+     "tur": "apartman",
+     "dograma": "beyaz"
+    },
+    {
+     "pay": 5.4,
+     "ad": "Özgür Veteriner Kliniği",
+     "tur": "magaza",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": "Özgür Veteriner",
+      "zemin": "#4a4c52",
+      "harf": "#2f9a58",
+      "h": 0.9,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "gri"
+    }
+   ],
+   "not": "Okul Sokak’ın doğu başı; soldan sağa kuzeyden güneye. Kat aralarında krem ve kahve kuşaklar."
+  },
+  {
+   "bina": "w1323974180",
+   "yon": 288,
+   "kat": 5,
+   "zemin_h": 3.8,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#b39478",
+   "katlar": [
+    "BB"
+   ],
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "#d8d4cc",
+    "derinlik": 1
+   },
+   "yan_sag": {
+    "kaplama": "eski-siva",
+    "renk": "#a8a49c"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "cam",
+     "dograma": "gri"
+    }
+   ],
+   "not": "1897 ile aynı bina görünüyor, güney ucu balkonlu. Güney yanı boş arsaya bakan dev çıplak gri duvar: üç aydınlık boşluğu, üstte tuğla; dibinde 2,5 m beyaz badanalı eski duvar, üstünde siyah naylon, mavi grafiti."
+  }
+ ]
+}

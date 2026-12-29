@@ -259,7 +259,7 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
       // A neighbour drops in for a chat.
       if (r() < 0.2) {
         const p = ahead(spot, f.out + (r() < 0.5 ? 0.75 : -0.75), 0.95);
-        if (plan.open(p.x, p.z, 0.25, { lane: 0.05 })) {
+        if (plan.open(p.x, p.z, 0.25, { lane: 0.05 }) && plan.kerb(p.x, p.z) > 0.25 && plan.wall(p.x, p.z) > 0) {
           const guest = r() < 0.5 ? oldMan(r) : r() < 0.6 ? man(r) : woman(r, r() < 0.5);
           const tea2 = !guest.kadin && r() < 0.5;
           if (tea2) guest.body.mask |= PART.bardak;
@@ -360,9 +360,11 @@ export function* arrange(o: { data: WorldData; plan: Plan; slots: Slot[]; fittin
       const n = r() < 0.36 ? 0 : 1 + Math.floor(r() * 2.6);
       for (let q = 0; q < n; q++) {
         const a = turn + ((q + (i % 2)) * Math.PI) / 2, p = { x: x + Math.cos(a) * 0.66, z: z + Math.sin(a) * 0.66 }, clip: Clip = pick(r, ['otCay', 'otAnlat', 'otCay', 'otur'] as const), who = anyone(r);
+        if (plan.kerb(p.x, p.z) < 0.25 || plan.wall(p.x, p.z) < 0) continue; // a seat over the kerb or behind a wall stays empty
         if (taken.some((s) => Math.abs(s.x - p.x) < 0.5 && Math.hypot(s.x - p.x, s.z - p.z) < 0.5)) continue;
         if (clip === 'otCay') who.body.mask |= PART.bardak;
         add(who, p, toYaw(p, { x, z }), clip, 'selam', 'misafir', 'lokanta', lerp(0.05, 0.94, r()), r);
+        taken.push(p);
       }
     });
     yield;

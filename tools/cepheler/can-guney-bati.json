@@ -1,0 +1,927 @@
+{
+ "sokak": "Çan Caddesi",
+ "yan": "batı",
+ "yon": "D",
+ "binalar": [
+  {
+   "bina": "w1323974372",
+   "kat": 5,
+   "zemin_h": 3.9,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#e2e2e0",
+   "katlar": [
+    "P B"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#d8d8d6"
+   },
+   "yan_sol": {
+    "kaplama": "tugla",
+    "renk": "#b5643f"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Şaşkın AVM",
+     "tur": "magaza",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "ŞAŞKIN AVM",
+      "zemin": "#c02430",
+      "harf": "beyaz",
+      "h": 1.5,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "ayak": {
+      "renk": "#e05a34",
+      "en": 0.45,
+      "yazi": [
+       "ŞAŞKIN HOME",
+       "ŞAŞKIN HOME"
+      ],
+      "harf": "beyaz"
+     }
+    }
+   ]
+  },
+  {
+   "bina": "w1323974345",
+   "kat": 2,
+   "zemin_h": 3.7,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#5a7a98",
+   "katlar": [
+    "P S S"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 1.6,
+     "tur": "apartman",
+     "dograma": "#c8c0a8"
+    },
+    {
+     "pay": 4.6,
+     "ad": "Şaşkın GSM",
+     "tur": "telefon",
+     "tabela": [
+      {
+       "tip": "kutu",
+       "yazi": "ŞAŞKIN GSM",
+       "zemin": "#eceae6",
+       "harf": "#cf2a30",
+       "h": 1.2,
+       "bicim": "kalin"
+      },
+      {
+       "tip": "pano",
+       "yazi": "vodafone  TURKCELL",
+       "zemin": "#1f3a5c",
+       "harf": "beyaz",
+       "h": 0.4,
+       "bicim": "kalin"
+      }
+     ],
+     "vitrin": "kepenk",
+     "kepenk": "gri",
+     "ayak": {
+      "renk": "beyaz",
+      "en": 0.35,
+      "yazi": [
+       "SERVİS",
+       "TURKCELL"
+      ],
+      "harf": "#2f4a8c"
+     }
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": [
+      "iPhone  SAMSUNG",
+      "NOKIA  ASUS  htc"
+     ],
+     "kat": 1,
+     "yer": [
+      0.28,
+      1
+     ],
+     "dy": 0.1,
+     "h": 2.2,
+     "zemin": "#4aa8dc",
+     "harf": "#22303c",
+     "bicim": "kalin"
+    }
+   ],
+   "not": "İki katlı mavi ev, sağ üçte ikisini mavi marka afişi kaplar."
+  },
+  {
+   "bina": "w1323974328",
+   "kat": 2,
+   "zemin_h": 3.8,
+   "kat_h": 3.1,
+   "kaplama": "siva",
+   "renk": "#d3d7e4",
+   "katlar": [
+    "P K"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "#5c2a36",
+    "d": 0.6
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Gaziantepli Beyazoğlu Baklavaları",
+     "tur": "pastane",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "Beyazoğlu Baklavaları"
+      ],
+      "zemin": "#c9ac48",
+      "harf": "#a8203c",
+      "h": 1.2,
+      "bicim": "serif"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "ayak": {
+      "renk": "#1f1d1c",
+      "en": 0.4
+     }
+    }
+   ],
+   "not": "Bizde tek kattı; gerçekte 2 kat, sağda cumbalı, bordo geniş saçaklı. Siyah ayaklarda yatay altın çizgiler. Sütçü Sokak köşesinde bordo yelken bayrak."
+  },
+  {
+   "bina": "w1323974294",
+   "kat": 5,
+   "zemin_h": 4.2,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#b8917e",
+   "katlar": [
+    "P B"
+   ],
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "#d8dcd8",
+    "derinlik": 0.9
+   },
+   "dukkanlar": [
+    {
+     "ad": "Şeker'im Piliç",
+     "tur": "lokanta",
+     "tabela": {
+      "tip": "bant",
+      "yazi": [
+       "ŞEKER'İM PİLİÇ"
+      ],
+      "zemin": "#4a4c52",
+      "harf": "beyaz",
+      "h": 1.3,
+      "bicim": "kalin",
+      "isaret": {
+       "sekil": "daire",
+       "renk": "#2f7a4a",
+       "yer": "sol"
+      }
+     },
+     "vitrin": "cam",
+     "dograma": "#3a3c42",
+     "ayak": {
+      "renk": "#4a4c52",
+      "en": 0.6
+     }
+    }
+   ],
+   "not": "Bizde 2 katlıydı; gerçekte beş katlı köşe binası, köşesinde yuvarlak camlı balkonlar."
+  },
+  {
+   "bina": "w1323974294",
+   "yon": 0,
+   "kat": 5,
+   "zemin_h": 4.2,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#b8917e",
+   "katlar": [
+    "P P P"
+   ],
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Şeker'im Piliç",
+     "tur": "lokanta",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "ŞEKER'İM PİLİÇ",
+      "zemin": "#4a4c52",
+      "harf": "beyaz",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "#3a3c42",
+     "ayak": {
+      "renk": "#4a4c52",
+      "en": 0.6
+     }
+    }
+   ]
+  },
+  {
+   "bina": "w1323974277",
+   "kat": 5,
+   "zemin_h": 4.4,
+   "kat_h": 2.85,
+   "kaplama": "siva",
+   "renk": "#c98f72",
+   "katlar": [
+    "K P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#5a4a3c"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Profilo",
+     "tur": "beyazesya",
+     "tabela": [
+      {
+       "tip": "pano",
+       "yazi": "Profilo hayatınızı kolaylaştırır",
+       "zemin": "#d4d6da",
+       "harf": "#2a3f8c",
+       "h": 0.8,
+       "bicim": "duz"
+      },
+      {
+       "tip": "bant",
+       "yazi": "PROFİLO",
+       "zemin": "#e6e6e4",
+       "harf": "#2338a0",
+       "h": 1.05,
+       "bicim": "kalin"
+      }
+     ],
+     "vitrin": "cam",
+     "dograma": "gri",
+     "ayak": {
+      "renk": "beyaz",
+      "en": 0.35
+     },
+     "onu": [
+      "bisiklet*2"
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323974254",
+   "kat": 5,
+   "zemin_h": 4.4,
+   "kat_h": 2.85,
+   "kaplama": "siding",
+   "renk": "#c2a690",
+   "katlar": [
+    "K P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Profilo",
+     "tur": "beyazesya",
+     "tabela": [
+      {
+       "tip": "pano",
+       "yazi": "",
+       "zemin": "#d4d6da",
+       "harf": "#2a3f8c",
+       "h": 0.8
+      },
+      {
+       "tip": "bant",
+       "yazi": "PROFİLO",
+       "zemin": "#e6e6e4",
+       "harf": "#2338a0",
+       "h": 1.05,
+       "bicim": "kalin"
+      }
+     ],
+     "vitrin": "cam",
+     "dograma": "gri",
+     "ayak": {
+      "renk": "beyaz",
+      "en": 0.35
+     }
+    },
+    {
+     "pay": 1.2,
+     "tur": "apartman",
+     "dograma": "#7a5a34"
+    }
+   ],
+   "not": "Dalgalı bej yalı baskı. Profilo iki binanın altında tek mağaza; camda Singer Hasan yazar."
+  },
+  {
+   "bina": "w1323974236",
+   "kat": 5,
+   "zemin_h": 3.9,
+   "kat_h": 2.9,
+   "kaplama": "mozaik",
+   "renk": "#c4c2ba",
+   "katlar": [
+    "P B"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#a8a8a6"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Duru Ayakkabı",
+     "tur": "ayakkabi",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "duru ayakkabı",
+      "zemin": "#26272c",
+      "harf": "beyaz",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "cam_yazi": "İNDİRİM",
+     "ayak": {
+      "renk": "siyah",
+      "en": 0.35
+     }
+    }
+   ],
+   "not": "Pencerelerin altında ve üstünde renkli kilim göbeği motifleri."
+  },
+  {
+   "bina": "w1323974214",
+   "kat": 4,
+   "zemin_h": 3.7,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#dcdad6",
+   "katlar": [
+    "G B"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#6a4438"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "#b8c4c8"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Güven Ticaret",
+     "tur": "hirdavat",
+     "tabela": {
+      "tip": "bant",
+      "yazi": [
+       "Polisan",
+       "GÜVEN TİCARET"
+      ],
+      "zemin": "#222327",
+      "harf": "beyaz",
+      "h": 1.1,
+      "bicim": "kalin",
+      "isaret": {
+       "sekil": "daire",
+       "renk": "#ece8e2",
+       "yer": "sol"
+      }
+     },
+     "vitrin": "cam",
+     "onu": [
+      "kova*3",
+      "kasa*2",
+      "raf"
+     ]
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": [
+      "ÖNER MÜHENDİSLİK",
+      "MADENCİLİK ve MÜŞAVİRLİK HİZMETLERİ"
+     ],
+     "kat": 1,
+     "yer": [
+      0,
+      0.98
+     ],
+     "dy": -0.2,
+     "h": 1,
+     "zemin": "#d8dade",
+     "harf": "#8a8f98"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974198",
+   "kat": 4,
+   "zemin_h": 3.7,
+   "kat_h": 3,
+   "kaplama": "siva",
+   "renk": "#b04a4e",
+   "katlar": [
+    "G P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "yan_sol": {
+    "kaplama": "tugla",
+    "renk": "#b5643f"
+   },
+   "dukkanlar": [
+    {
+     "pay": 1.3,
+     "tur": "apartman"
+    },
+    {
+     "pay": 5,
+     "ad": "Moda Erkek Kuaförü",
+     "tur": "kuafor",
+     "tabela": {
+      "tip": "bant",
+      "yazi": [
+       "MODA Erkek Kuaförü"
+      ],
+      "zemin": "#8a4028",
+      "harf": "beyaz",
+      "h": 1.15,
+      "bicim": "serif"
+     },
+     "vitrin": "cam",
+     "dograma": "beyaz",
+     "ayak": {
+      "renk": "#8a4028",
+      "kaplama": "panel",
+      "en": 0.4
+     }
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "MALİ MÜŞAVİR",
+     "kat": 1,
+     "yer": [
+      0.72,
+      0.88
+     ],
+     "dy": -0.1,
+     "h": 0.5,
+     "zemin": "#4a5aa8",
+     "harf": "beyaz"
+    }
+   ],
+   "klima": [
+    [
+     1,
+     0.02
+    ]
+   ]
+  },
+  {
+   "bina": "w1323974179",
+   "kat": 2,
+   "zemin_h": 3.4,
+   "kat_h": 2.7,
+   "kaplama": "mozaik",
+   "renk": "#a89a80",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#7a7268"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "gri"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Can İletişim",
+     "tur": "telefon",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "CAN İLETİŞİM",
+      "zemin": "#17171a",
+      "harf": "#d8b050",
+      "h": 0.8,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "ayak": {
+      "renk": "siyah",
+      "en": 0.45,
+      "yazi": [
+       "TELEFON",
+       "TELEFON"
+      ],
+      "harf": "#d8b050"
+     }
+    }
+   ],
+   "klima": [
+    [
+     1,
+     0.95
+    ]
+   ],
+   "not": "Eski, serpme sıvalı 2 katlı ev; iki komşusunun çıplak tuğla yanları görünür."
+  },
+  {
+   "bina": "w1323974170",
+   "kat": 5,
+   "zemin_h": 4,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#d2d2d2",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "yan_sag": {
+    "kaplama": "tugla",
+    "renk": "#b5643f"
+   },
+   "yan_sol": {
+    "renk": "#c6c8cc",
+    "pencere": true
+   },
+   "dukkanlar": [
+    {
+     "ad": "Altındiş Ticaret",
+     "tur": "magaza",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "ALTINDİŞ",
+       "TİCARET"
+      ],
+      "zemin": "#1e1e20",
+      "harf": "#d8d6d0",
+      "h": 1.1,
+      "harf2": "#d0403a",
+      "bicim": "kalin"
+     },
+     "tente": {
+      "renk": "#c8b8a4",
+      "d": 0.8,
+      "tip": "yatik"
+     },
+     "vitrin": "cam",
+     "dograma": "beyaz",
+     "onu": [
+      "koli*4",
+      "cuval"
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323974148",
+   "kat": 3,
+   "zemin_h": 3.9,
+   "kat_h": 3.1,
+   "kaplama": "siva",
+   "renk": "#ecebe8",
+   "tek": true,
+   "katlar": [
+    "P P P P P S S"
+   ],
+   "pencere": {
+    "dograma": "kahve",
+    "en": 1.1,
+    "h": 1.6
+   },
+   "silme": "#c6c8d0",
+   "sacak": {
+    "tip": "duz",
+    "renk": "#b8b8ba"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "tur": "duvar",
+     "vitrin": "duvar",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "not": "Biga Belediyesi Bilgi Evi (eski Tekel yapısı olabilir, doğrulanmadı). Kolonlar ve kat kuşakları açık gri kabartma; zeminde de altı uzun kahve pencere var."
+  },
+  {
+   "bina": "w1323974148",
+   "yon": 215,
+   "kat": 3,
+   "zemin_h": 3.9,
+   "kat_h": 3.1,
+   "kaplama": "siva",
+   "renk": "#d8dae2",
+   "katlar": [
+    "P P P P"
+   ],
+   "pencere": {
+    "dograma": "kahve",
+    "en": 1.1,
+    "h": 1.6
+   },
+   "silme": "#b4b8c6",
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "duvar",
+     "vitrin": "duvar",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 2.4,
+     "ad": "Bilgi Evi",
+     "tur": "kirtasiye",
+     "tabela": {
+      "tip": "harf",
+      "yazi": "BİLGİ EVİ",
+      "zemin": "#d8dae2",
+      "harf": "#8a8c92",
+      "h": 0.5,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "kahve"
+    },
+    {
+     "pay": 1.8,
+     "ad": "Tekel Meydan Taksi",
+     "tur": "oto",
+     "tabela": {
+      "tip": "pano",
+      "yazi": "TEKEL MEYDAN TAKSİ",
+      "zemin": "#1f2126",
+      "harf": "#f0c832",
+      "h": 0.9,
+      "bicim": "kalin"
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "23 NİSAN ÇOCUK KÜTÜPHANESİ",
+     "kat": 1,
+     "yer": [
+      0.1,
+      0.45
+     ],
+     "dy": -0.1,
+     "h": 1,
+     "zemin": "#dcecec",
+     "harf": "#5a9a6a"
+    }
+   ],
+   "not": "Meydana bakan yüz: kapının üstünde belediye amblemi ve BİLGİ EVİ; köşede taksi yazıhanesi. Yönü yaklaşık."
+  },
+  {
+   "bina": "w1323974020",
+   "kat": 1,
+   "zemin_h": 4.2,
+   "kaplama": "siva",
+   "renk": "#ecebe8",
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Biga Kokoreç",
+     "tur": "doner",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "BİGA KOKOREÇ",
+      "zemin": "#eceae4",
+      "harf": "#1c1c1e",
+      "h": 1.5,
+      "bicim": "kalin"
+     },
+     "tente": {
+      "renk": "kırmızı",
+      "d": 1.2,
+      "yazi": "BİGA KOKOREÇ",
+      "harf": "beyaz"
+     },
+     "vitrin": "yarim",
+     "etek": {
+      "h": 0.9,
+      "renk": "#b4603c",
+      "kaplama": "tugla"
+     },
+     "onu": [
+      "masa*3",
+      "dolap",
+      "araba"
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323974010",
+   "kat": 5,
+   "zemin_h": 5,
+   "kat_h": 2.9,
+   "kaplama": "panel",
+   "renk": "#e6e2d6",
+   "katlar": [
+    "G S G"
+   ],
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "#5a4a42"
+   },
+   "dukkanlar": [
+    {
+     "pay": 1.8,
+     "ad": "Yapı Kredi",
+     "tur": "banka",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": "YapıKredi",
+      "zemin": "#2a4a9c",
+      "harf": "beyaz",
+      "h": 0.7,
+      "bicim": "kalin"
+     },
+     "vitrin": "duvar"
+    },
+    {
+     "pay": 2.6,
+     "ad": "Salon Abacı",
+     "tur": "kuafor",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "SALON ABACI",
+       "ERKEK KUAFÖRÜ"
+      ],
+      "zemin": "#26282a",
+      "harf": "#d8d0b8",
+      "h": 0.9,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    },
+    {
+     "pay": 1.2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 3.8,
+     "ad": "Tek Süt",
+     "tur": "market",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "tek süt",
+      "zemin": "#e4e2dc",
+      "harf": "#5aa83c",
+      "h": 1.2,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "ayak": {
+      "renk": "#b4603c",
+      "kaplama": "tugla",
+      "en": 0.4
+     }
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "MU-DO İNŞAAT",
+     "kat": 1,
+     "yer": [
+      0.4,
+      0.68
+     ],
+     "dy": 0.1,
+     "h": 0.8,
+     "zemin": "#5a5450",
+     "harf": "beyaz"
+    }
+   ],
+   "not": "Zeminin üstünde asma kat camları. Karede Tek Süt boşalmıştı: Biga Kokoreç büyüyor afişi asılıydı."
+  },
+  {
+   "bina": "w1323973983",
+   "kat": 5,
+   "zemin_h": 5,
+   "kat_h": 2.9,
+   "kaplama": "panel",
+   "renk": "#e6e2d6",
+   "katlar": [
+    "B B G B B G"
+   ],
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "#5a4a42"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#8a8a8a"
+   },
+   "dukkanlar": [
+    {
+     "pay": 6.4,
+     "ad": "Aslı Giyim",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "ASLI GİYİM",
+      "zemin": "#ecebe6",
+      "harf": "#8a6a34",
+      "h": 1.6,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "beyaz"
+    },
+    {
+     "pay": 5.6,
+     "ad": "Megastar Ucuzluk Halk Pazarı",
+     "tur": "magaza",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "MEGASTAR",
+       "UCUZLUK",
+       "HALK PAZARI"
+      ],
+      "zemin": "#ecc07c",
+      "harf": "#26221e",
+      "h": 1.6,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "not": "4010 ile aynı krem taş panelli blok."
+  }
+ ]
+}

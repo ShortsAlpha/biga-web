@@ -2,7 +2,7 @@ import type { WorldData } from '@shared/world';
 import { KINDS, type Kind } from '@shared/protocol';
 import { along, clamp, inside, lengthOf, pick, random, yawOf } from './math';
 import { paint, type Loop } from './traffic';
-import { COACH_WHITE, LOT_COACHES, LOT_FREE, isCoach, standing } from './birlik';
+import { COACH_WHITE, LOT_COACHES, LOT_FREE, isCoach, onExit, standing } from './birlik';
 import type { Border } from './border';
 import { shapeOf } from './car';
 import { FRIEND, FRIEND_WHITE, friendPlace } from './friend';
@@ -100,7 +100,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     along(r.p, d, p);
     const off = r.w / 2 - width / 2 - 0.12;
     const [x, z] = [p.x - p.dz * off * side, p.z + p.dx * off * side];
-    return lane(x, z, i) || !level(x, z, p) ? null : { x, z, yaw: yawOf(p.dx * side, p.dz * side) };
+    return onExit(x, z) || lane(x, z, i) || !level(x, z, p) ? null : { x, z, yaw: yawOf(p.dx * side, p.dz * side) };
   };
   // Every place that may do, by squares: edges of streets nobody drives through, and free bays.
   const quiet = data.roads.map((r) => r.car && !r.bridge && !/motorway|trunk|primary|link|service|track/.test(r.cls));

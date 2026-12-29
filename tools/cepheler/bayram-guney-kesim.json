@@ -1,0 +1,600 @@
+{
+ "sokak": "Bayram Sokak",
+ "yan": "z 246-283, iki yan",
+ "yon": "D",
+ "binalar": [
+  {
+   "bina": "w1323974484",
+   "yon": 108,
+   "kat": 5,
+   "zemin_h": 4,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#e4e4de",
+   "katlar": [
+    "P P P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#8fb0c8",
+     "yer": [
+      0.02,
+      0.07
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#8fb0c8",
+     "yer": [
+      0.25,
+      0.29
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#8fb0c8",
+     "yer": [
+      0.48,
+      0.52
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#8fb0c8",
+     "yer": [
+      0.73,
+      0.77
+     ]
+    }
+   ],
+   "boru": [
+    {
+     "tip": "baca",
+     "yer": 0.97
+    }
+   ],
+   "dukkanlar": [
+    {
+     "ad": "Arm Home",
+     "tur": "zuccaciye",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": "ARM HOME",
+      "zemin": "#2a1c14",
+      "harf": "#d8a43a",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "ayak": {
+      "renk": "siyah",
+      "en": 0.35
+     },
+     "onu": [
+      "tabure*3",
+      "kova*2"
+     ]
+    }
+   ],
+   "not": "Beyaz, açık mavi düşey şeritli. Bizde burada Üstün El yazıyordu."
+  },
+  {
+   "bina": "w1323974466",
+   "yon": 108,
+   "kat": 5,
+   "zemin_h": 3.9,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#e6e4da",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "yan_sol": {
+    "kaplama": "tugla",
+    "renk": "#b5643f"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Üstün El Yufka",
+     "tur": "firin",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "ÜSTÜN EL",
+       "YUFKA KADAYIF"
+      ],
+      "zemin": "#24408c",
+      "harf": "beyaz",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "ayak": {
+      "renk": "#24408c",
+      "en": 0.4,
+      "yazi": [
+       "YUFKA",
+       "MANTI"
+      ],
+      "harf": "beyaz"
+     },
+     "pay": 3.2
+    },
+    {
+     "pay": 1.2,
+     "tur": "apartman",
+     "dograma": "siyah"
+    }
+   ],
+   "not": "Kapı ayakları koyu tuğla kaplama."
+  },
+  {
+   "bina": "w1323974449",
+   "yon": 108,
+   "kat": 2,
+   "zemin_h": 4.6,
+   "kat_h": 3,
+   "kaplama": "siva",
+   "renk": "#e8e6dc",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "gri"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#8a7a64",
+    "d": 0.3
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "duvar",
+     "tente": {
+      "renk": "#dcdad6",
+      "d": 1.2,
+      "tip": "yatik"
+     }
+    },
+    {
+     "pay": 1,
+     "tur": "apartman",
+     "dograma": "#c8c0a8"
+    }
+   ],
+   "not": "Boş, eski: zemini beyaz levhalarla kapatılmış, üstünde boydan ince beyaz sac saçak; alçak ara kat pencereleri, düz beton kapı saçağı, çanak anten. Eski Balık Pazarı burası olabilir: sahibine sorulacak."
+  },
+  {
+   "bina": "tk-eski",
+   "durum": "yeni",
+   "yer": [
+    [
+     -106.4,
+     271.6
+    ],
+    [
+     -104.3,
+     264.2
+    ]
+   ],
+   "derinlik": 10,
+   "yon": 108,
+   "kat": 2,
+   "zemin_h": 4.6,
+   "kat_h": 3,
+   "kaplama": "eski-siva",
+   "renk": "#a8957c",
+   "katlar": [
+    "K P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "duvar"
+    }
+   ],
+   "not": "BİZDE BOŞLUK VAR (z 264-272). Yan yana iki dökük eski ev: solda konsollu, turkuaz altlı ahşap cumba; sağda kum rengi serpme sıva. Zeminleri komşuyla birlikte beyaz levha ve tahtayla kapalı."
+  },
+  {
+   "bina": "w1323974408",
+   "yon": 113,
+   "kat": 5,
+   "zemin_h": 4.2,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#bd9c78",
+   "katlar": [
+    "P P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 1.6,
+     "tur": "apartman"
+    },
+    {
+     "pay": 5,
+     "ad": "Öz Sivaslılar Halı Mobilya",
+     "tur": "hali",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "ÖZ SİVASLILAR"
+      ],
+      "zemin": "#26282e",
+      "harf": "#eab43a",
+      "h": 2,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "gri",
+     "onu": [
+      "hali"
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323974480",
+   "yon": 290,
+   "kat": 4,
+   "zemin_h": 3.8,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#d8a294",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Çinçin Baba Manavı",
+     "tur": "manav",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": "ÇİNÇİN BABA MANAVI",
+      "zemin": "#e8e6e2",
+      "harf": "#c02a34",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "tente": {
+      "renk": "#c8643c",
+      "d": 2.2,
+      "yazi": "ÇİNÇİN BABA MANAVI",
+      "harf": "siyah"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "sebze*5"
+     ]
+    },
+    {
+     "pay": 1.2,
+     "tur": "apartman"
+    }
+   ],
+   "not": "Ziyaretçi notu doğru: burada manav var, Sami Aşkı bir yan (güneydeki) bina."
+  },
+  {
+   "bina": "w1323974458",
+   "yon": 290,
+   "kat": 4,
+   "zemin_h": 4,
+   "kat_h": 2.9,
+   "kaplama": "tas",
+   "renk": "#ddd2b8",
+   "katlar": [
+    "G",
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Sami Aşkı Lokantası",
+     "tur": "lokanta",
+     "tabela": {
+      "tip": "bant",
+      "yazi": [
+       "Sami Aşkı",
+       "Lokantası"
+      ],
+      "zemin": "#4a3a30",
+      "harf": "#d0a85a",
+      "h": 1.3,
+      "bicim": "elyazi"
+     },
+     "vitrin": "cam",
+     "dograma": "kahve",
+     "ayak": {
+      "renk": "#8a4a38",
+      "kaplama": "tugla",
+      "en": 0.4
+     },
+     "onu": [
+      "masa*2",
+      "tabure*4"
+     ]
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": [
+      "ESRA ÇETİN",
+      "SAÇ TASARIM"
+     ],
+     "kat": 1,
+     "yer": [
+      0.05,
+      0.62
+     ],
+     "dy": -0.1,
+     "h": 1,
+     "zemin": "#2f3f58",
+     "harf": "#e8dcc0"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974433",
+   "yon": 290,
+   "kat": 5,
+   "zemin_h": 4,
+   "kat_h": 2.85,
+   "kaplama": "siva",
+   "renk": "#d89a8c",
+   "katlar": [
+    "BB"
+   ],
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#3a6ab8",
+    "derinlik": 1
+   },
+   "dukkanlar": [
+    {
+     "ad": "Sami Aşkı Lokantası",
+     "tur": "lokanta",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "yarım asırlık gelenek",
+      "zemin": "#4a3a30",
+      "harf": "#d0a85a",
+      "h": 1.3,
+      "bicim": "elyazi"
+     },
+     "vitrin": "cam",
+     "dograma": "kahve",
+     "ayak": {
+      "renk": "#8a4a38",
+      "kaplama": "tugla",
+      "en": 0.4
+     },
+     "onu": [
+      "masa",
+      "tabure*2"
+     ]
+    }
+   ],
+   "not": "Lokanta iki binanın altında sürer. Güneyinde 1,5 m’lik çıkmaz aralık."
+  },
+  {
+   "bina": "w1323974415",
+   "yon": 290,
+   "kat": 3,
+   "zemin_h": 4,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#d2b496",
+   "katlar": [
+    "P K P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#a88a74"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "#8a6a54",
+    "d": 0.9
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Almanyalı Sebze Meyve",
+     "tur": "manav",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": "ALMANYALI",
+      "zemin": "#33302e",
+      "harf": "#d8d8d8",
+      "h": 1.2,
+      "bicim": "kalin",
+      "isaret": {
+       "sekil": "daire",
+       "renk": "#e07a4a",
+       "yer": "sol"
+      }
+     },
+     "tente": {
+      "renk": "#dc7a54",
+      "renk2": "#2a8a80",
+      "d": 2
+     },
+     "vitrin": "acik",
+     "onu": [
+      "sebze*6",
+      "semsiye"
+     ]
+    }
+   ],
+   "not": "Bizde burada Kaniye Kuaför yazıyor."
+  },
+  {
+   "bina": "w1323974390",
+   "yon": 290,
+   "kat": 4,
+   "zemin_h": 3.9,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#cda588",
+   "katlar": [
+    "B P"
+   ],
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#8a4a40"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "bos",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "kepenk",
+     "dograma": "siyah"
+    },
+    {
+     "pay": 1.2,
+     "tur": "apartman"
+    }
+   ],
+   "not": "Google kalıcı kapalı diyor: ad yok, kepenk kapalı (Tarih kuralı 4)."
+  },
+  {
+   "bina": "w1323974371",
+   "yon": 290,
+   "kat": 6,
+   "zemin_h": 3.8,
+   "kat_h": 2.85,
+   "kaplama": "siva",
+   "renk": "#c8a2b4",
+   "katlar": [
+    "P B"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e0d2b4",
+    "derinlik": 1
+   },
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "#d8a45a"
+   },
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "magaza",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "?",
+      "zemin": "#1c1c1e",
+      "harf": "#d8d8d6",
+      "h": 0.8
+     },
+     "tente": {
+      "renk": "#b0aca4",
+      "d": 1.4
+     },
+     "vitrin": "cam",
+     "dograma": "#8a6a34",
+     "ayak": {
+      "renk": "#a88a78",
+      "kaplama": "mozaik",
+      "en": 0.35
+     }
+    },
+    {
+     "pay": 3,
+     "tur": "perde",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "cam",
+     "cam_yazi": "TÜL PERDE",
+     "ayak": {
+      "renk": "#a88a78",
+      "kaplama": "mozaik",
+      "en": 0.35
+     }
+    }
+   ],
+   "not": "Leylak-pembe, çatı katı camlı ve turuncu saçaklı; meydandan en çok seçilen binalardan. Siyah tabelanın adı tente altında okunamadı."
+  },
+  {
+   "bina": "w1323974371",
+   "yon": 195,
+   "kat": 6,
+   "zemin_h": 3.8,
+   "kat_h": 2.85,
+   "kaplama": "siva",
+   "renk": "#c8a2b4",
+   "katlar": [
+    "P B B"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e0d2b4",
+    "derinlik": 1
+   },
+   "dukkanlar": [
+    {
+     "tur": "perde",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "cam",
+     "ayak": {
+      "renk": "#a88a78",
+      "kaplama": "mozaik",
+      "en": 0.6
+     }
+    }
+   ],
+   "not": "Sütçü Sokak yüzü."
+  }
+ ]
+}

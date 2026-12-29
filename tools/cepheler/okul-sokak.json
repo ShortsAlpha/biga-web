@@ -1,0 +1,538 @@
+{
+ "sokak": "Okul Sokak",
+ "yan": "iki yan",
+ "yon": "D",
+ "binalar": [
+  {
+   "bina": "w1323974217",
+   "yon": 100,
+   "kat": 3,
+   "zemin_h": 2.6,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#dba6a4",
+   "katlar": [
+    "P S",
+    "K P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "duvar"
+    }
+   ],
+   "not": "Pembe eski ev, üst katı eliböğründeli cumba; sağda kapıya çıkan yüksek taş merdiven."
+  },
+  {
+   "bina": "w1323974200",
+   "yon": 100,
+   "kat": 2,
+   "zemin_h": 2.2,
+   "kat_h": 3,
+   "kaplama": "siva",
+   "renk": "#8a9cb4",
+   "katlar": [
+    "P P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz",
+    "panjur": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "duvar"
+    }
+   ],
+   "not": "Bodrum üstünde tek katlı, mavi, beyaz çerçeveli küçük ev."
+  },
+  {
+   "bina": "w1323974182",
+   "yon": 100,
+   "kat": 4,
+   "zemin_h": 2.8,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#dcae8c",
+   "katlar": [
+    "P K"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#dcae8c"
+   },
+   "dukkanlar": [
+    {
+     "pay": 1,
+     "tur": "apartman"
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "duvar"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974166",
+   "yon": 100,
+   "kat": 2,
+   "zemin_h": 3.2,
+   "kat_h": 3,
+   "kaplama": "siva",
+   "renk": "#a4a6ac",
+   "katlar": [
+    "BB"
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8e9098",
+    "derinlik": 1
+   },
+   "cati": {
+    "tip": "besik",
+    "renk": "gri"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "kepenk",
+     "kepenk": "#7a7c80"
+    },
+    {
+     "pay": 1,
+     "tur": "apartman"
+    }
+   ],
+   "not": "Bizde 4 kattı; gerçekte garaj, bir kat ve beşik çatı. Güney yanı Çınarlı Sokak’a sağır."
+  },
+  {
+   "bina": "w1323974128",
+   "yon": 108,
+   "kat": 5,
+   "zemin_h": 3.6,
+   "kat_h": 2.95,
+   "kaplama": "panel",
+   "renk": "#e6e6e6",
+   "katlar": [
+    "B P P B"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#5a4c50"
+   },
+   "balkon": {
+    "korkuluk": "lama",
+    "renk": "#4a4246",
+    "derinlik": 1.1
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4c50",
+     "yer": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4c50",
+     "yer": [
+      0.62,
+      0.7
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "kepenk",
+     "kepenk": "gri"
+    },
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "duvar"
+    }
+   ],
+   "not": "Çınarlı Sokak köşesi; beyaz-koyu kahve yeni apartman, köşesi yuvarlatılmış siyah çıtalı balkonlar."
+  },
+  {
+   "bina": "w1323974128",
+   "yon": 22,
+   "kat": 5,
+   "zemin_h": 3.6,
+   "kat_h": 2.95,
+   "kaplama": "panel",
+   "renk": "#e6e6e6",
+   "katlar": [
+    "P P B"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#5a4c50"
+   },
+   "balkon": {
+    "korkuluk": "lama",
+    "renk": "#4a4246",
+    "derinlik": 1.1
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4c50",
+     "yer": [
+      0.08,
+      0.16
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4c50",
+     "yer": [
+      0.44,
+      0.52
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "duvar"
+    }
+   ],
+   "not": "Çınarlı Sokak yüzü."
+  },
+  {
+   "bina": "tk-insaat",
+   "durum": "insaat",
+   "yer": [
+    [
+     -147.2,
+     391.8
+    ],
+    [
+     -144,
+     382
+    ]
+   ],
+   "derinlik": 9,
+   "yon": 108,
+   "kat": 5,
+   "zemin_h": 3,
+   "kat_h": 2.9,
+   "kaplama": "tugla",
+   "renk": "#b5643f",
+   "not": "Ağustos 2024’te sıvasız iskelet: beton kolon, tuğla dolgu, boş pencere gözleri. Bugün bitmiş olabilir: sahibine sorulacak."
+  },
+  {
+   "bina": "w1323974087",
+   "yon": 108,
+   "kat": 5,
+   "zemin_h": 3.2,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#d3c9b0",
+   "katlar": [
+    "P K P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a85a48",
+    "derinlik": 0.9
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#a85a48",
+     "yer": [
+      0.94,
+      1
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "duvar"
+    },
+    {
+     "pay": 1.4,
+     "tur": "apartman",
+     "dograma": "#8a4a34"
+    }
+   ],
+   "not": "Zeminde kahverengi pencereli daire, önünde saksılar."
+  },
+  {
+   "bina": "w1323974074",
+   "yon": 113,
+   "durum": "bol",
+   "parca": [
+    0,
+    0.66
+   ],
+   "kat": 5,
+   "zemin_h": 3.2,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#dcdcda",
+   "katlar": [
+    "P B B P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#8a6250"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a8806a",
+    "derinlik": 0.9
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "duvar"
+    },
+    {
+     "pay": 1.6,
+     "tur": "apartman"
+    },
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "duvar"
+    }
+   ],
+   "not": "Beyaz, kahve söveli; balkon parapetleri baklava dilimli briket."
+  },
+  {
+   "bina": "w1323974074",
+   "yon": 113,
+   "durum": "bol",
+   "parca": [
+    0.66,
+    1
+   ],
+   "kat": 4,
+   "zemin_h": 3.2,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#d3c9b0",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a85a48"
+   },
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Seçkin Mobilya",
+     "tur": "mobilya",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "cam",
+     "dograma": "gri",
+     "cam_yazi": "SEÇKİN MOBİLYA"
+    },
+    {
+     "pay": 1.2,
+     "tur": "apartman"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974016",
+   "yon": 108,
+   "kat": 4,
+   "zemin_h": 3.4,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#d0a684",
+   "katlar": [
+    "K P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#b8845c"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "cam",
+     "dograma": "#8a5a40"
+    }
+   ]
+  },
+  {
+   "bina": "w1323973995",
+   "yon": 108,
+   "kat": 3,
+   "zemin_h": 3.6,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#dccfc4",
+   "katlar": [
+    "G B"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#6a3a30",
+    "derinlik": 0.9
+   },
+   "desen": [
+    {
+     "tip": "kat-bandi",
+     "renk": "#b4c49a"
+    }
+   ],
+   "yan_sol": {
+    "kaplama": "tugla",
+    "renk": "#a8583c"
+   },
+   "dukkanlar": [
+    {
+     "pay": 1.2,
+     "tur": "apartman",
+     "dograma": "#8a4030"
+    },
+    {
+     "pay": 4.4,
+     "tur": "hirdavat",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "cam",
+     "dograma": "#c8402e"
+    }
+   ],
+   "not": "Zemini fıstık yeşili, kırmızı doğramalı dükkânın camları mavi-beyaz reklam kâğıtları; adı okunamadı. Güney yanı çıplak tuğla, dibinden taş basamaklı patika çıkar."
+  },
+  {
+   "bina": "w1323973962",
+   "yon": 100,
+   "kat": 2,
+   "zemin_h": 3,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#e0bc74",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "#c8b49a",
+    "d": 0.5
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "duvar"
+    }
+   ],
+   "not": "Sarı ev, önünde büyük çam, beton merdivenler; no 46."
+  },
+  {
+   "bina": "w1323974113",
+   "yon": 288,
+   "kat": 2,
+   "zemin_h": 3.3,
+   "kat_h": 3,
+   "kaplama": "siva",
+   "renk": "#cdb79e",
+   "katlar": [
+    "D D G P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#c99e62"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#c8c0b4",
+    "d": 0.4
+   },
+   "cati": {
+    "tip": "besik",
+    "renk": "kiremit"
+   },
+   "yan_sol": {
+    "kaplama": "eski-siva",
+    "renk": "#a8957c"
+   },
+   "yan_sag": {
+    "renk": "#ecebe8"
+   },
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "duvar",
+     "vitrin": "duvar",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 1.6,
+     "tur": "apartman",
+     "dograma": "beyaz"
+    },
+    {
+     "pay": 4,
+     "tur": "duvar",
+     "vitrin": "duvar",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "not": "Biga Müftülüğü Merkez Kur’an Kursu, no 20. Bizde 5 katlı apartmandı. Kapı önünde bayrak direği. Güney kalkan duvarı beyaz: solda 1934, ortada okul amblemi, sağda sonsuzluk işareti (oneri.json). Kuzey duvarı yıkılan komşunun izleriyle yamalı."
+  }
+ ]
+}
