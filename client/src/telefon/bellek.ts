@@ -6,6 +6,19 @@ import { TEL } from './butce';
  * kopyası ise bir daha okunmaz. Bilgisayarda hiçbir şey yapmaz.
  */
 const BOS = new Uint8Array(0);
+/** Dizinin belleği hemen geri verilir; çöp toplayıcıyı beklemek Safari'de geç kalıyor. Yalnız kimsenin okumayacağı bellekte. */
+export function bosalt(b: ArrayBufferLike | undefined): void {
+  const t = b as { transfer?: (n: number) => unknown; byteLength: number } | undefined;
+  if (TEL.on && t?.byteLength) try { t.transfer?.(0); } catch { /* başkasında: o zaman çöpçü alır */ }
+}
+/** Bu ağların bütün dizileri ekran kartına gidince `kimden`deki dizilerin belleği bırakılır; onları başka kimse okumaz. */
+export function gidince(g: THREE.BufferGeometry[], kimden: object[]): void {
+  if (!TEL.on) return;
+  const son = () => { for (const b of new Set(kimden.flatMap((o) => Object.values(o)).filter((a): a is Uint8Array => ArrayBuffer.isView(a)).map((a) => a.buffer))) bosalt(b); };
+  const l = new Set(g.flatMap((q) => [...Object.values(q.attributes), q.index]).map((a) => (a as { data?: unknown } | null)?.data ?? a).filter((a): a is THREE.BufferAttribute => !!a));
+  let n = l.size;
+  for (const a of l) { const once = a.onUploadCallback; a.onUpload(function (this: THREE.BufferAttribute) { once.call(this); this.array = BOS as never; if (--n === 0) son(); }); }
+}
 function birak(this: THREE.BufferAttribute): void {
   this.array = BOS as never;
 }
@@ -14,8 +27,8 @@ export function agBirak(g: THREE.BufferGeometry): void {
   if (!TEL.on) return;
   if (!g.boundingSphere) g.computeBoundingSphere();
   for (const a of [...Object.values(g.attributes), g.index]) {
-    const b = a as THREE.BufferAttribute & { isInterleavedBufferAttribute?: boolean };
-    if (b && !b.isInterleavedBufferAttribute && b.usage === 35044 /* sabit çizim */ && b.array.byteLength > 4096) b.onUpload(birak);
+    const q = a as (THREE.BufferAttribute & { isInterleavedBufferAttribute?: boolean; data?: THREE.InterleavedBuffer }) | null, b = (q?.isInterleavedBufferAttribute ? q.data : q) as THREE.BufferAttribute | null;
+    if (b && b.usage === 35044 /* sabit çizim */ && b.array.byteLength > 4096) b.onUpload(birak);
   }
 }
 /** Bir ağacın altındaki bütün ağlar. */

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { MeshData } from './layers';
 import { SAVING, type Horizon } from './ufuk';
+import { bosalt } from '../telefon/bellek';
 
 /** A ground tile in squares of 50 m: only those in view and not behind houses are drawn, as a few runs of the index (groups of one material). */
 const N = 5;
@@ -15,7 +16,7 @@ export function squares(d: MeshData, size: number): { box: Float32Array; from: U
     const a = idx[i * 3]! * 3, b = idx[i * 3 + 1]! * 3, e = idx[i * 3 + 2]! * 3, ax = pos[a]!, bx = pos[b]!, ex = pos[e]!, az = pos[a + 2]!, bz = pos[b + 2]!, ez = pos[e + 2]!, x = Math.min(N - 1, Math.max(0, Math.floor(((ax + bx + ex) / 3) * k))), z = Math.min(N - 1, Math.max(0, Math.floor(((az + bz + ez) / 3) * k))), c = z * N + (z & 1 ? N - 1 - x : x), o = c * E; // there and back, so that neighbours stay neighbours
     at[i] = c; from[c + 1]! += 3; box[o] = Math.min(box[o]!, ax, bx, ex); box[o + 1] = Math.min(box[o + 1]!, az, bz, ez); box[o + 2] = Math.max(box[o + 2]!, ax, bx, ex); box[o + 3] = Math.max(box[o + 3]!, az, bz, ez); box[o + 4] = Math.max(box[o + 4]!, pos[a + 1]!, pos[b + 1]!, pos[e + 1]!); box[o + 5] = Math.min(box[o + 5]!, pos[a + 1]!, pos[b + 1]!, pos[e + 1]!);
   }
-  for (let c = 0; c < N * N; c++) from[c + 1]! += from[c]!; const to = from.slice(), old = idx.slice(); for (let i = 0; i < n; i++) { const c = at[i]!, t = to[c]!; idx[t] = old[i * 3]!; idx[t + 1] = old[i * 3 + 1]!; idx[t + 2] = old[i * 3 + 2]!; to[c] = t + 3; }
+  for (let c = 0; c < N * N; c++) from[c + 1]! += from[c]!; const to = from.slice(), old = idx.slice(); for (let i = 0; i < n; i++) { const c = at[i]!, t = to[c]!; idx[t] = old[i * 3]!; idx[t + 1] = old[i * 3 + 1]!; idx[t + 2] = old[i * 3 + 2]!; to[c] = t + 3; } bosalt(old.buffer);
   return { box, from };
 }
 

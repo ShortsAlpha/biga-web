@@ -49,4 +49,4 @@ export const dataKey = (json: string, heights: number) => `${print(json)}|${json
 /** A plain loop: `Float32Array.from` with a function took a phone a second for the same. */
 const metres = (a: Int16Array): Float32Array => { const o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i]! / 100; return o; };
 /** Heights are kept in centimetres; every thread then works with the same rounded values. */
-export const thaw = (b: Baked): Shape => ({ grid: { ...b.grid, a: metres(b.grid.a) }, decks: b.decks, flats: b.flats, ramps: b.ramps });
+export const thaw = (b: Baked, small = false): Shape => ({ grid: small ? { ...b.grid, u: 0.01 } : { ...b.grid, a: metres(b.grid.a) }, decks: b.decks, flats: b.flats, ramps: b.ramps });
