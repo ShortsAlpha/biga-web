@@ -1131,7 +1131,8 @@
     {"iz": "a749eea8195195401fcb", "x": -168, "z": 450, "r": 40, "yerine": "KUAFÖR"},
     {"iz": "f7ae3e744bf2e3ab48cf", "x": -347, "z": -541, "r": 300, "yerine": "AYDINLATMA"},
     {"iz": "b538c987b3b06f861b91", "x": -347, "z": -541, "r": 300, "yerine": "UNLU MAMÜLLER"},
-    {"iz": "0e397deefc6c047a9826", "x": -281, "z": -606, "r": 300, "yerine": "MAĞAZA"}
+    {"iz": "0e397deefc6c047a9826", "x": -281, "z": -606, "r": 300, "yerine": "MAĞAZA"},
+    {"iz": "1c895d9ef813a661f196", "x": -39, "z": 88, "r": 300, "yerine": "EMLAK"}
   ],
   "addPlaces": [
     {"name": "Çiçeklidede Mustafa Münib Efendi Kabri", "x": -143, "z": 662, "cat": "anit"},

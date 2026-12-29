@@ -18,4 +18,11 @@ describe('oyundan çıkarılan işletmeler', () => {
     const back = [...w.places, ...w.buildings.map((b) => ({ name: b.name ?? '', x: b.p[0]!, z: b.p[1]! }))].filter((p) => kaldirilan(list, p.name, p.x, p.z));
     expect(back.map((p) => [p.x, p.z])).toEqual([]);
   });
+  it('hiçbiri cephelerdeki tabela ve panolarda değildir', () => {
+    const yazi = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap((q) => (typeof q === 'string' ? [q] : yazi(q))) : v && typeof v === 'object' ? Object.values(v).flatMap((q) => (typeof q === 'string' ? [q] : yazi(q))) : []);
+    const all = yazi(JSON.parse(readFileSync('client/src/world/cepheler.json', 'utf8')));
+    expect(all.length).toBeGreaterThan(1000);
+    // Cephelerin yeri burada yok: liste yakınlığa bakmadan, her kaydın kendi yerinde sorulur.
+    expect(all.filter((t) => list.some((k) => kaldirilan([k], t, k.x, k.z))).length).toBe(0);
+  });
 });
