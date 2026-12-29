@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Note } from '@shared/protocol';
 import type { Durum, Kayit } from '@shared/yonetim';
 import { Anahtarlar, Denemeler, clerkEvi, gosterilen, jetonOku, kurallar, sahibiMi, yonetim, type Ayar, type Kapilar } from '../worker/admin';
-import { cephe, kabulEdilir, oyunda, sokaklar, surum, zaman } from '../client/src/admin/metin';
+import { acilis, cephe, kabulEdilir, oyunda, sokaklar, surum, zaman } from '../client/src/admin/metin';
 
 /** Nobody here exists: the addresses are invented, the keys are made for this run. */
 const HOST = 'ornek-kedi-12.clerk.accounts.dev';
@@ -249,6 +249,30 @@ describe('what the owner reads', () => {
     const s = sokaklar([note({ k: 'sokak', y: 'w7', ad: 'Lale Sokak', n: 2, s: '' }), note({ k: 'sokak', y: 'w8', ad: 'Ak Sokak', n: 3 }), note({ k: 'sokak', y: 'w8', ad: 'Kara Sokak', n: 3 }), note({ k: 'sokak', y: 'w7', ad: 'Gül Sokak', n: 5, s: '' }), note()]);
     expect(s.map((x) => [x.y, x.oy, x.adlar.map((a) => a.ad)])).toEqual([['w7', 7, ['Gül Sokak', 'Lale Sokak']], ['w8', 6, ['Ak Sokak', 'Kara Sokak']]]);
     expect([kabulEdilir(s, 3), kabulEdilir(s, 6)]).toEqual([1, 0]);
+  });
+  describe('how phones come into the town', () => {
+    const rows = (o: Record<string, number>) => Object.entries(o).map(([ad, n]) => ({ ad, n }));
+    const n = {
+      'adim-tabela': rows({ 0: 60 }), 'adim-veri': rows({ 0: 10, 1: 30, 2: 20 }), 'adim-evler': rows({ 2: 20, 3: 28, 4: 12 }), 'adim-sokak': rows({ 3: 20, 4: 40 }),
+      kaldi: rows({ veri: 25, tabela: 10, hic: 3, evler: 2 }),
+    };
+    it('says at every step who is still there, who gave up waiting for it, and where most did', () => {
+      const a = acilis(n)!;
+      expect(a).toMatchObject({ telefon: 100, varan: 60, cikan: 40 });
+      expect(a.adimlar.map((s) => [s.ad, s.gelen, s.cikan, s.en])).toEqual([['Tabela göründü', 97, 3, false], ['Harita ve zemin geldi', 87, 10, false], ['Evler kuruldu', 62, 25, true], ['Sokağa girilebiliyor', 60, 2, false]]);
+    });
+    it('tells the wait in words, the slow ones apart', () => {
+      expect(acilis(n)!.adimlar.map((s) => s.bekleme)).toEqual(['Yarısı 5 saniye dolmadan gördü', 'Yarısı 10 saniye dolmadan gördü', 'Yarısı 40 saniye dolmadan gördü, 40 saniyeden uzun bekleyen %20', 'Yarıdan çoğu 40 saniyeden uzun bekledi']);
+    });
+    it('has nothing to say without numbers, and does not stumble over half of them', () => {
+      expect([acilis({}), acilis({ kaldi: [], y: rows({ 1: 5 }) })]).toEqual([null, null]);
+      expect(acilis({ kaldi: rows({ hic: 2 }) })).toMatchObject({ telefon: 2, varan: 0, adimlar: [{ gelen: 0, cikan: 2, bekleme: '', en: true }, { gelen: 0 }, {}, {}] });
+      const all = acilis({ 'adim-tabela': rows({ 0: 4 }), 'adim-sokak': rows({ 1: 4 }) })!;
+      expect([all.cikan, all.adimlar.map((s) => s.gelen), all.adimlar.some((s) => s.en)]).toEqual([0, [4, 4, 4, 4], false]);
+      // Nobody is lost on the way, whatever the server has counted.
+      const odd = acilis({ 'adim-sokak': rows({ 1: 4 }), kaldi: rows({ sokak: 1, evler: 1 }) })!;
+      expect(odd.adimlar.at(-1)).toMatchObject({ gelen: odd.varan, cikan: 2 });
+    });
   });
   it('tells times as they are in Biga', () => {
     expect(zaman(NOW, NOW)).toBe('bugün 18:00');
