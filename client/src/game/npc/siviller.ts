@@ -65,6 +65,7 @@ export function* civilians(o: Tools): Generator<void> {
     who.forEach((s, k) => {
       const a = from + (k / who.length) * 6.28 + (r() - 0.5) * 0.25;
       const p = { x: c.x + Math.cos(a) * wide, z: c.z + Math.sin(a) * wide };
+      if (plan.blocked(p.x, p.z, 0.2, plan.height(p.x, p.z)) || o.road(p.x, p.z) < 0.35) return; // on a slope the middle may be free and the edge not
       const full = s.body.mask & (PART.posetR | PART.posetL);
       stand(s, p, toYaw(p, c) + (r() - 0.5) * 0.3, k === 0 && !full ? 'konus' : full ? 'dur' : pick(r, ['konus', 'kollar', 'arka', 'dur', 'bel'] as const), tur, curve, Math.min(0.98, rank + (k > 1 ? 0.12 : 0)), r, konu);
     });

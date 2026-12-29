@@ -1,0 +1,1350 @@
+{
+ "sokak": "Çan Caddesi, Bağlar çatalı - 213",
+ "yan": "batı",
+ "yon": 110,
+ "_": "Street View Ağustos 2024 (Bağlar Caddesi ve Rafet Gürkaynak Eylül 2023). Gezgin kaydı, denetlendi; oyunda denenmedi. Bina eşleşmesi kare içinden ışın atılarak yapıldı.",
+ "binalar": [
+  {
+   "bina": "w1323973839",
+   "yon": 100,
+   "kat": 5,
+   "renk": "#e4dcd0",
+   "katlar": [
+    "P BB P",
+    "P BB P",
+    "P BB P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#b48c78"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#d8b8a4"
+   },
+   "canak": 3,
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "kasap",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "#c42830",
+      "harf": "beyaz"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 5,
+     "ad": "Hilal Büfe Tobacco Shop",
+     "tur": "bufe",
+     "tabela": {
+      "yazi": [
+       "HİLAL BÜFE",
+       "TOBACCO SHOP"
+      ],
+      "zemin": "beyaz",
+      "harf": "#d85a28"
+     },
+     "bayrak": {
+      "yazi": "HİLAL BÜFE",
+      "zemin": "siyah",
+      "harf": "beyaz",
+      "sekil": "dusey"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "tur": "apartman",
+     "pay": 1.2
+    },
+    {
+     "pay": 5,
+     "tur": "magaza",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "yarim"
+    }
+   ],
+   "not": "Önünde çok iri çınar, siyah dubalar."
+  },
+  {
+   "bina": "w1323973866",
+   "yon": 100,
+   "kat": 4,
+   "renk": "#cfcac0",
+   "katlar": [
+    "K P",
+    "B P",
+    "B P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#cfcac0"
+   },
+   "canak": 3,
+   "cati": {
+    "tip": "sac",
+    "renk": "kahve"
+   },
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Uludağ Elektrik",
+     "tur": "elektrik",
+     "tabela": {
+      "yazi": "ULUDAĞ ELEKTRİK",
+      "zemin": "#2a64b4",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "vitrin": "cam"
+    }
+   ]
+  },
+  {
+   "bina": "w1323973756",
+   "yon": 115,
+   "kat": 5,
+   "renk": "#dedad2",
+   "katlar": "P B P B B",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#8a5a48"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "gri",
+    "kapama": "gri"
+   },
+   "desen": [
+    {
+     "tip": "yatay-serit",
+     "renk": "#a87868",
+     "yer": [
+      0.2,
+      0.4
+     ]
+    },
+    {
+     "tip": "yatay-serit",
+     "renk": "#a87868",
+     "yer": [
+      0.6,
+      1
+     ]
+    }
+   ],
+   "canak": 2,
+   "klima": [
+    [
+     1,
+     0.32
+    ]
+   ],
+   "yan_sol": {
+    "renk": "#8c8478",
+    "kaplama": "eski-siva"
+   },
+   "dukkanlar": [
+    {
+     "pay": 12,
+     "ad": "Işık Orman (Polisan)",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": [
+       "Polisan",
+       "IŞIK ORMAN"
+      ],
+      "zemin": "siyah",
+      "harf": "beyaz",
+      "tip": "bant",
+      "isaret": {
+       "sekil": "daire",
+       "renk": "beyaz",
+       "yer": "sol"
+      }
+     },
+     "vitrin": "cam",
+     "onu": [
+      "tabure*2",
+      "araba"
+     ]
+    },
+    {
+     "pay": 4,
+     "tur": "lokanta",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "#c42830",
+      "harf": "beyaz"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 7,
+     "ad": "Ergeç Nasip Döner",
+     "tur": "doner",
+     "tabela": {
+      "yazi": [
+       "ERGEÇ",
+       "NASİP DÖNER"
+      ],
+      "zemin": "#7a2c28",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "tente": {
+      "renk": "kırmızı",
+      "d": 0.8
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Güneyi boş arsa: araç parkı, arkasında dev sıvalı kör duvar. Bizde BİM bu binada yazıyor, YANLIŞ: BİM bir sonraki binada."
+  },
+  {
+   "bina": "w1323973672",
+   "yon": 115,
+   "kat": 5,
+   "asma": true,
+   "renk": "#efeae0",
+   "katlar": "K P P K",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "beyaz",
+    "kapama": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#d8ccb4",
+     "yer": [
+      0.42,
+      0.46
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#d8ccb4",
+     "yer": [
+      0.62,
+      0.66
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "tur": "apartman",
+     "pay": 2
+    },
+    {
+     "pay": 14,
+     "ad": "BİM",
+     "tur": "market",
+     "tabela": {
+      "yazi": "BİM",
+      "zemin": "#cfe0d4",
+      "harf": "beyaz",
+      "en": 0.2,
+      "isaret": {
+       "sekil": "kare",
+       "renk": "kırmızı",
+       "yer": "orta"
+      }
+     },
+     "dograma": "mavi",
+     "vitrin": "film"
+    }
+   ],
+   "not": "Pencere altlarında krem taş dokulu panolar."
+  },
+  {
+   "bina": "w1323973614",
+   "yon": 115,
+   "kat": 6,
+   "renk": "#dcd4c4",
+   "kaplama": "mozaik",
+   "katlar": "P B P B",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#d6c4a8"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#b07050",
+     "yer": [
+      0.28,
+      0.32
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#b07050",
+     "yer": [
+      0.82,
+      0.86
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Altunbaş Yapı",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": [
+       "ALTUNBAŞ",
+       "YAPI"
+      ],
+      "zemin": "siyah",
+      "harf": "altın",
+      "tip": "bant"
+     },
+     "dograma": "siyah"
+    },
+    {
+     "pay": 9,
+     "ad": "Mini Hal Halk Pazarı",
+     "tur": "manav",
+     "tabela": {
+      "yazi": [
+       "MİNİ HAL",
+       "HALK PAZARI"
+      ],
+      "zemin": "beyaz",
+      "harf": "#d06030",
+      "h": 1.2
+     },
+     "vitrin": "kepenk",
+     "tente": {
+      "renk": "yeşil",
+      "d": 2.5
+     }
+    }
+   ],
+   "not": "Kilim motifli baklava panolar her katta. Kat sayısı belirsiz (5-6). 2024 karesinde manavın önü yeşil brandayla kapalı."
+  },
+  {
+   "bina": "w1323973615",
+   "yon": 115,
+   "kat": 6,
+   "asma": true,
+   "renk": "#5a626c",
+   "kaplama": "panel",
+   "katlar": "K F",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "gri",
+    "kapama": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "yatay-serit",
+     "renk": "#a45840",
+     "yer": [
+      0,
+      0.5
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Yunus Gayrimenkul",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": [
+       "YUNUS",
+       "GAYRİMENKUL"
+      ],
+      "zemin": "siyah",
+      "harf": "beyaz",
+      "tip": "bant",
+      "isaret": {
+       "sekil": "kare",
+       "renk": "mavi",
+       "yer": "sol"
+      }
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "ALTUNBAŞ YAPI",
+     "tip": "harf",
+     "harf": "altın",
+     "kat": 1,
+     "yer": [
+      0.5,
+      0.58
+     ],
+     "dusey": true,
+     "h": 6
+    }
+   ],
+   "not": "Kat belirsiz. Kuzeyinde kırmızı pencere çerçeveli dar gri cephe."
+  },
+  {
+   "bina": "w1323973547",
+   "yon": 115,
+   "kat": 6,
+   "asma": true,
+   "renk": "#e8e4dc",
+   "kaplama": "panel",
+   "katlar": "F B B B",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "gri"
+   },
+   "desen": [
+    {
+     "tip": "yatay-serit",
+     "renk": "#b07858",
+     "yer": [
+      0,
+      0.06
+     ]
+    },
+    {
+     "tip": "kat-bandi",
+     "renk": "#b07858"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 14,
+     "ad": "Tarım Kredi Kooperatif Market",
+     "tur": "market",
+     "tabela": {
+      "yazi": [
+       "KOOPERATİF",
+       "TÜRKİYE TARIM KREDİ market"
+      ],
+      "zemin": "#eeeeec",
+      "harf": "#b06840",
+      "tip": "bant",
+      "h": 1.4,
+      "serit": "yeşil",
+      "isaret": {
+       "sekil": "daire",
+       "renk": "#c86030",
+       "yer": "sag"
+      }
+     },
+     "tente": {
+      "renk": "yeşil",
+      "d": 1.8
+     },
+     "vitrin": "cam",
+     "onu": [
+      "dolap*2"
+     ]
+    },
+    {
+     "tur": "apartman",
+     "pay": 2
+    }
+   ],
+   "not": "Bizde yok. Kat belirsiz (5-6)."
+  },
+  {
+   "bina": "w1323973495",
+   "yon": 114,
+   "kat": 5,
+   "renk": "#d8c8b0",
+   "kaplama": "fayans",
+   "katlar": "PP PP",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#c8b4a0",
+     "yer": [
+      0,
+      1
+     ],
+     "kat": [
+      1,
+      4
+     ]
+    }
+   ],
+   "canak": 2,
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tente": {
+      "renk": "kahve",
+      "d": 1
+     }
+    }
+   ],
+   "not": "Mavi-pembe-krem baklava desenli karo cephe; ucu pembe."
+  },
+  {
+   "bina": "w1323973467",
+   "yon": 114,
+   "kat": 5,
+   "renk": "#a89c88",
+   "kaplama": "eski-siva",
+   "katlar": [
+    "P B",
+    "P B",
+    "P B",
+    "S B"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "gri"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Erkan Kıraathanesi",
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "ERKAN KIRAATHANESİ",
+      "zemin": "#1e2830",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "vitrin": "yarim",
+     "onu": [
+      "tabure*5"
+     ]
+    }
+   ],
+   "not": "En üst kat tuğlası çıplak, yarım."
+  },
+  {
+   "bina": "w1323973438",
+   "durum": "bol",
+   "parca": [
+    0.62,
+    1
+   ],
+   "yon": 116,
+   "kat": 4,
+   "renk": "#ecdcc8",
+   "kaplama": "siding",
+   "katlar": "B P",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#d0704c"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#ecd8c4",
+    "kapama": "gri"
+   },
+   "silme": "#d0704c",
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Meydan AVM",
+     "tur": "zuccaciye",
+     "tabela": {
+      "yazi": "MEYDAN AVM",
+      "zemin": "#ecd89c",
+      "harf": "#3a3428",
+      "tip": "bant"
+     },
+     "dograma": "sarı",
+     "vitrin": "cam",
+     "onu": [
+      "kova*4",
+      "sepet*3",
+      "koli*2"
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323973438",
+   "durum": "bol",
+   "parca": [
+    0,
+    0.62
+   ],
+   "yon": 116,
+   "kat": 5,
+   "renk": "#dca048",
+   "kaplama": "siding",
+   "katlar": "P PP B D",
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8c4c4c"
+   },
+   "desen": [
+    {
+     "tip": "kat-bandi",
+     "renk": "#8c4c4c"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "ad": "Çiçeklidede Eczanesi",
+     "tur": "eczane",
+     "tabela": {
+      "yazi": [
+       "ECZANE",
+       "ÇİÇEKLİDEDE"
+      ],
+      "zemin": "beyaz",
+      "harf": "kırmızı",
+      "tip": "bant",
+      "uc": {
+       "renk": "#c42030",
+       "en": 0.25
+      }
+     },
+     "vitrin": "film"
+    },
+    {
+     "pay": 3,
+     "tur": "duvar"
+    },
+    {
+     "tur": "apartman",
+     "pay": 1.2
+    }
+   ],
+   "not": "Zemin gül kurusu. Ağustos 2024'te eczane burada ve kepenkli camı kapalı; ziyaretçi \"taşındı\" diyor, yeni yeri bilinmiyor."
+  },
+  {
+   "bina": "e68",
+   "yon": 158,
+   "kat": 2,
+   "zemin_h": 3.6,
+   "renk": "#8fa088",
+   "kaplama": "eski-siva",
+   "katlar": "C C C C P P P P P",
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "cati": {
+    "tip": "sac",
+    "renk": "gri"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "gri"
+   },
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Çiçeklidede Spor Kulübü",
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "VİZYON İNŞAAT",
+      "zemin": "#d8b84c",
+      "harf": "siyah",
+      "tip": "bant",
+      "h": 1
+     },
+     "vitrin": "film",
+     "tente": {
+      "renk": "kahve",
+      "d": 1.6
+     },
+     "onu": [
+      "masa*3",
+      "tabure*6"
+     ]
+    },
+    {
+     "pay": 6,
+     "ad": "Ramazanoğlu Baklava Börek",
+     "tur": "pastane",
+     "tabela": {
+      "yazi": [
+       "RAMAZANOĞLU",
+       "BAKLAVA-BÖREK"
+      ],
+      "zemin": "#f0ece4",
+      "harf": "#c8502c"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 8,
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "#e8e0d8",
+      "harf": "kırmızı"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 8,
+     "tur": "cayevi",
+     "vitrin": "yarim",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "not": "Bizde 4 katlı apartman; gerçekte koruluğun önünde boydan boya 2 katlı, yay biçimli alçak bina. Batı yarısının üst katı yanları açık, camlı çay salonu; altı yiyecek fotoğraflı. Doğu ucu kirli bej, dar uzun pencereli, camda bayrak. Batı ucunda yukarı parka çıkan beton merdiven."
+  },
+  {
+   "bina": "w1323973188",
+   "yon": 99,
+   "kat": 6,
+   "asma": true,
+   "renk": "#eceae6",
+   "kaplama": "panel",
+   "katlar": "F B F",
+   "pencere": {
+    "dograma": "siyah",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "yan_sol": {
+    "renk": "#f0efec"
+   },
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "ad": "CarrefourSA Mini",
+     "tur": "market",
+     "tabela": {
+      "yazi": [
+       "CarrefourSA",
+       "mini"
+      ],
+      "zemin": "#3a4038",
+      "harf": "#b4d040",
+      "tip": "bant"
+     },
+     "ayak": {
+      "renk": "siyah",
+      "kaplama": "tas"
+     },
+     "onu": [
+      "sebze*3",
+      "kasa*3"
+     ]
+    }
+   ],
+   "not": "Zemini siyah doğal taş. Güney yanı boydan beyaz sağır."
+  },
+  {
+   "bina": "w1323973145",
+   "durum": "yikik",
+   "not": "Burada bina yok: KÜRKÇÜ kömürcü/yapı malzemesi avlusu; tel çit, demir iskelet, plastik boru, çuval yığını."
+  },
+  {
+   "bina": "w1323973114",
+   "yon": 99,
+   "kat": 4,
+   "renk": "#b8a894",
+   "kaplama": "eski-siva",
+   "katlar": "P B",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "yan_sag": {
+    "renk": "tuğla",
+    "kaplama": "tugla"
+   },
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Kürkçü Yapı İnşaat Malzemeleri",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": "KÜRKÇÜ",
+      "zemin": "siyah",
+      "harf": "#e07830"
+     },
+     "vitrin": "yarim",
+     "onu": [
+      "cuval*4",
+      "koli*2"
+     ]
+    },
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Kuzey yanı beton ızgaralı dev çıplak tuğla duvar."
+  },
+  {
+   "bina": "w1323973005",
+   "yon": 103,
+   "kat": 2,
+   "zemin_h": 3.6,
+   "kat_h": 3,
+   "renk": "#9c8a6c",
+   "kaplama": "tas",
+   "katlar": "D S S D D D D",
+   "pencere": {
+    "dograma": "kahve",
+    "h": 1.5,
+    "en": 0.9
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#a87c5c",
+     "yer": [
+      0,
+      1
+     ],
+     "kat": [
+      1,
+      1
+     ],
+     "kaplama": "tugla"
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4632",
+     "yer": [
+      0.002,
+      0.013
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4632",
+     "yer": [
+      0.14,
+      0.15100000000000002
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4632",
+     "yer": [
+      0.28,
+      0.29100000000000004
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4632",
+     "yer": [
+      0.42,
+      0.431
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4632",
+     "yer": [
+      0.56,
+      0.5710000000000001
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4632",
+     "yer": [
+      0.7,
+      0.711
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4632",
+     "yer": [
+      0.84,
+      0.851
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#5a4632",
+     "yer": [
+      0.985,
+      0.996
+     ]
+    }
+   ],
+   "sacak": {
+    "tip": "genis",
+    "renk": "kahve",
+    "d": 0.8
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kahve"
+   },
+   "dukkanlar": [
+    {
+     "pay": 18,
+     "tur": "duvar"
+    }
+   ],
+   "not": "ESKİ EV, caddenin en tanınır yapısı (144 numara karşısı): zemini moloz taş ve çamur harç, üstü hımış: çapraz ahşap dikmeler arasında tuğla; koyu alaturka kiremit, geniş ahşap saçak. Bizde 4 kat sarı apartman. Güneyinde tahta çitli ağaçlık bahçe.",
+   "silme": "#5a4632"
+  },
+  {
+   "bina": "w1323972946",
+   "yon": 100,
+   "kat": 5,
+   "renk": "#e2dcd0",
+   "kaplama": "panel",
+   "katlar": "F B P",
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "yatay-serit",
+     "renk": "#b88048",
+     "yer": [
+      0,
+      0.4
+     ],
+     "kaplama": "ahsap"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "HS Can Yapı İnşaat",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": [
+       "HS CAN",
+       "YAPI İNŞAAT LTD. ŞTİ."
+      ],
+      "zemin": "siyah",
+      "harf": "beyaz"
+     },
+     "ayak": {
+      "renk": "kahve"
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Bizde ŞOK bu binada; gerçekte sokağın öbür köşesinde."
+  },
+  {
+   "bina": "w1323972926",
+   "yon": 101,
+   "kat": 5,
+   "renk": "#ecebe8",
+   "katlar": "K B F F",
+   "pencere": {
+    "dograma": "siyah",
+    "sove": "#d0a040"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah",
+    "kapama": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "kat-bandi",
+     "renk": "#d8b068"
+    }
+   ],
+   "yan_sag": {
+    "renk": "#ecebe8",
+    "pencere": true
+   },
+   "dukkanlar": [
+    {
+     "pay": 16,
+     "ad": "ŞOK",
+     "tur": "market",
+     "tabela": {
+      "yazi": "ŞOK",
+      "zemin": "#f0c820",
+      "harf": "mor",
+      "tip": "bant",
+      "h": 1.1
+     },
+     "dograma": "kırmızı",
+     "vitrin": "film"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "VİZYON İNŞ.",
+     "tip": "harf",
+     "harf": "#d0a030",
+     "kat": 1,
+     "yer": [
+      0.92,
+      0.98
+     ],
+     "dusey": true,
+     "h": 9
+    }
+   ],
+   "not": "Pencere çevreleri altın sarısı süslü, balkon altında arabesk kafes bant."
+  },
+  {
+   "bina": "w1323972865",
+   "yon": 100,
+   "kat": 5,
+   "renk": "#ecdcdc",
+   "kaplama": "panel",
+   "katlar": "F B P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "beyaz"
+   },
+   "silme": "#a83238",
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#8c3a30",
+     "yer": [
+      0,
+      0.18
+     ],
+     "kaplama": "tugla"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Elif Eczanesi",
+     "tur": "eczane",
+     "tabela": {
+      "yazi": [
+       "ECZANE",
+       "ELİF"
+      ],
+      "zemin": "beyaz",
+      "harf": "kırmızı",
+      "tip": "bant",
+      "uc": {
+       "renk": "#d02030",
+       "en": 0.17
+      }
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Öz Büfe'nin kuzey komşusu. Kırmızı-beyaz, tuğla şeritli."
+  },
+  {
+   "bina": "w1323972854",
+   "yon": 97,
+   "kat": 4,
+   "renk": "#ece0c0",
+   "katlar": "G B",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah",
+    "kapama": "gri"
+   },
+   "yan_sol": {
+    "renk": "#d8ccb0",
+    "pencere": true
+   },
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "ad": "Öz Büfe",
+     "tur": "bufe",
+     "tabela": {
+      "yazi": "ÖZ BÜFE",
+      "zemin": "lacivert",
+      "harf": "beyaz"
+     },
+     "tente": {
+      "renk": "sarı",
+      "d": 1.8,
+      "yazi": "ÖZ BÜFE",
+      "harf": "lacivert"
+     },
+     "vitrin": "film",
+     "onu": [
+      "dolap*2",
+      "pano*2"
+     ]
+    }
+   ],
+   "not": "Leylak Sokak köşesi, sokak yanı boydan lacivert giydirme. Ziyaretçi haklı: burada Elif değil Öz Büfe var."
+  },
+  {
+   "bina": "w1323972817",
+   "yon": 95,
+   "kat": 5,
+   "renk": "#dcd8c8",
+   "kaplama": "siding",
+   "katlar": "P F S",
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "beyaz"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#6c3c30",
+     "yer": [
+      0.72,
+      1
+     ],
+     "kaplama": "tugla"
+    }
+   ],
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "gri"
+   },
+   "yan_sag": {
+    "renk": "#6c3c30",
+    "kaplama": "tugla",
+    "pencere": true
+   },
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "ad": "Taştan İnşaat",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": "TAŞTAN İNŞAAT",
+      "zemin": "#46443c",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "vitrin": "film"
+    }
+   ],
+   "not": "Kahve köşe yüzünde üst üste üç yuvarlak gemi penceresi ve E TAŞTAN İNŞ yazısı. Bizde 3 kat. Üst kat sayısı belirsiz."
+  },
+  {
+   "bina": "w1323972808",
+   "yon": 99,
+   "kat": 4,
+   "renk": "#dcd0b4",
+   "katlar": "P B P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "gri"
+   },
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "kahve"
+   },
+   "yan_sag": {
+    "renk": "#8c4c3c",
+    "kaplama": "tugla"
+   },
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Çan Çay Kıraathanesi",
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "ÇAN ÇAY KIRAATHANESİ",
+      "zemin": "#e4dccc",
+      "harf": "#4c3828"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 5,
+     "ad": "Algı Ajans",
+     "tur": "matbaa",
+     "tabela": {
+      "yazi": "ALGIAJANS",
+      "zemin": "#e8e4dc",
+      "harf": "#3c3c50"
+     },
+     "vitrin": "cam"
+    }
+   ]
+  },
+  {
+   "bina": "w1323972793",
+   "yon": 95,
+   "kat": 5,
+   "asma": true,
+   "renk": "#ecebea",
+   "katlar": [
+    "K P P B",
+    "B P P B",
+    "F P P F"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "gri"
+   },
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 12,
+     "ad": "Ata Akademi",
+     "tur": "ofis",
+     "tabela": {
+      "yazi": "ATA AKADEMİ",
+      "zemin": "antrasit",
+      "harf": "beyaz",
+      "tip": "bant",
+      "isaret": {
+       "sekil": "kare",
+       "renk": "#2a5ab0",
+       "yer": "sol"
+      }
+     },
+     "vitrin": "film"
+    }
+   ],
+   "not": "Bizde Ata Akademi güneydeki komşuda yazıyor."
+  },
+  {
+   "bina": "w1323972781",
+   "yon": 96,
+   "kat": 3,
+   "renk": "#aca496",
+   "kaplama": "eski-siva",
+   "katlar": "P K",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8c5440",
+    "kapama": "gri"
+   },
+   "dukkanlar": [
+    {
+     "pay": 12,
+     "tur": "bos",
+     "vitrin": "kepenk",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "#2c2828",
+      "harf": "beyaz",
+      "tip": "bant",
+      "cizgi": "kırmızı",
+      "h": 1
+     }
+    }
+   ],
+   "not": "Bizde 5 kat. Boş siyah alın, kalın kırmızı çerçeve; kuzeyinde koli dizili."
+  },
+  {
+   "bina": "w1323972755",
+   "yon": 94,
+   "kat": 5,
+   "asma": true,
+   "renk": "#a8a890",
+   "kaplama": "tas",
+   "katlar": "F B B F",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "kahve"
+   },
+   "dukkanlar": [
+    {
+     "tur": "apartman",
+     "pay": 1.2
+    },
+    {
+     "pay": 8,
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Yeşilimsi doğal taş kaplama. Bizde 3 kat; kat belirsiz."
+  },
+  {
+   "bina": "w1323972731",
+   "yon": 99,
+   "kat": 5,
+   "asma": true,
+   "renk": "#ecebe8",
+   "katlar": "K F",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "gri"
+   },
+   "desen": [
+    {
+     "tip": "kat-bandi",
+     "renk": "#a86c48"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ],
+   "not": "2024'te yeni, vitrinin içi yeşil bitki duvarı. Bizde 3 kat; kat belirsiz."
+  }
+ ]
+}

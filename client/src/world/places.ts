@@ -16,6 +16,8 @@ export const floorLevel = (z: number) => 24.1 + z * 0.0005;
 export const CORE = { minX: -330, maxX: 470, minZ: -262, maxZ: 500 };
 /** Streets that keep that look beyond the core. */
 export const CORE_STREETS = ['İstiklal Caddesi', 'İnönü Caddesi', 'Kıbrıs Şehitleri Caddesi', 'Kevser Özengil Caddesi'];
+/** Stretches of them that are laid with blocks all the same: name, from z, to z (docs/gezi/sakarya.md). */
+export const BLOCK_STRETCHES: readonly (readonly [string, number, number])[] = [['Çan Caddesi', 500, 900]];
 /** Side streets inside the town are block paving (docs/gezi/*.md); these are the exceptions. */
 export const ASPHALT_STREETS = ['Çan Caddesi', 'Açıkgöz Caddesi', '501. Sokak', 'Gölmeşe Sokak'];
 /** Kerbs painted yellow and white. */
@@ -35,7 +37,7 @@ export const riverProfile = (x: number, z: number): 'natural' | 'earth' | 'canal
 /** Two-way streets that are wider than their map width, with a planted strip in the middle. */
 export const WIDE_STREETS = [{ name: 'Kevser Özengil Caddesi', x: 190, z: -247, w: 14, median: 2 }];
 /** Areas whose edge is a low wall with red and white posts and an iron fence. */
-export const FENCED = ['Biga Şehir Parkı'];
+export const FENCED = ['Biga Şehir Parkı', 'Kavaklık Parkı'];
 /** Part of a car park where the village buses wait: everything south of `z` in the parking area around the point. */
 export const BUS_LOT = { x: 165, z: -190, north: -262 };
 /** Bus terminal, traced from the satellite picture: one concrete floor round the building. Buses and cars come in from the side road at the west corner, cars also by the lane next to the junction. The fence that the map's plots would draw here is left out (yards/index.ts, tools/yards/elle.json). */
@@ -159,7 +161,7 @@ export const BUS_STOPS: { name: string; lat: number; lon: number; cam?: boolean 
 /** Streets whose median is planted and fenced as in the photo of the town minibus. */
 export const DRESSED_MEDIANS = ['Kıbrıs Şehitleri Caddesi'];
 /** Yellow taxis waiting by the kiosk at the roundabout. */
-export const TAXIS = [[400.1, 76.4, 1.45], [406.1, 76.9, 1.45], [412.1, 76.9, 1.45], [63.9, 7.6, -0.5], [63.1, 17.4, -0.24], [63.3, 24.8, -0.42], [63.2, 30.1, -0.3], [63.1, 35.4, -0.22], [-1369.9, -1761.6, 0.787], [-1374.5, -1766.2, 0.787], [-1379.1, -1770.8, 0.787]] as const; // the last three: rank before the bus terminal
+export const TAXIS = [[400.1, 76.4, 1.45], [406.1, 76.9, 1.45], [412.1, 76.9, 1.45], [63.9, 7.6, -0.5], [63.1, 17.4, -0.24], [63.3, 24.8, -0.42], [63.2, 30.1, -0.3], [63.1, 35.4, -0.22], [-1369.9, -1761.6, 0.787], [-1374.5, -1766.2, 0.787], [-1379.1, -1770.8, 0.787], [-157, 685, -0.22], [-155.6, 678.6, -0.22], [-154.1, 672.2, -0.22]] as const; // then the rank before the bus terminal and the one at Çiçeklidede
 
 /** Painted map of the municipality square, metres. */
 export const SQUARE = { x: 282, z: 86, w: 112, h: 84 };

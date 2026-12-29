@@ -1,6 +1,7 @@
 import type { Road, WorldData } from '@shared/world';
 import { CARSI, inside, OPEN_SPACE } from './carsi';
 import { HAMDIBEY, HB_PLAIN, HB_ROUND } from './hamdibey';
+import { SAKARYA } from './sakarya';
 import { bbox, polyDist } from './geo';
 import { STONE_CROSSINGS } from './isiklar';
 
@@ -27,7 +28,7 @@ export function mouths(data: WorldData): Mouths {
     const key = `${x.toFixed(1)},${z.toFixed(1)}`; let q = at.get(key); if (!q) at.set(key, (q = { x, z, arms: [] }));
     for (const g of [-2, 2]) { const t = ahead(r.p, k, g); if (t) q.arms.push({ r, k, x: t[0], z: t[1], a: Math.atan2(t[1], t[0]) }); }
   }
-  const houses = data.buildings.map((b) => ({ p: b.p, b: bbox(b.p) })).filter((q) => [CARSI, HAMDIBEY].some((k) => q.b[2] > k[0] && q.b[0] < k[2] && q.b[3] > k[1] && q.b[1] < k[3]));
+  const houses = data.buildings.map((b) => ({ p: b.p, b: bbox(b.p) })).filter((q) => [CARSI, HAMDIBEY, SAKARYA].some((k) => q.b[2] > k[0] && q.b[0] < k[2] && q.b[3] > k[1] && q.b[1] < k[3]));
   const free = (x: number, z: number) => STEPS.every((q) => Math.hypot(q[0] - x, q[1] - z) > 1.7) && houses.every((q) => x < q.b[0] - CLEAR || x > q.b[2] + CLEAR || z < q.b[1] - CLEAR || z > q.b[3] + CLEAR || polyDist(x, z, q.p) >= CLEAR);
   for (const q of at.values()) {
     if (q.arms.length < 3) continue;

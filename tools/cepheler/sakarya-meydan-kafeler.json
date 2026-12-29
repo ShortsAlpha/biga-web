@@ -1,0 +1,508 @@
+{
+ "sokak": "Çiçeklidede Meydanı ve Rafet Gürkaynak",
+ "yan": "karışık",
+ "yon": 100,
+ "_": "Street View Ağustos 2024 (Bağlar Caddesi ve Rafet Gürkaynak Eylül 2023). Gezgin kaydı, denetlendi; oyunda denenmedi. Bina eşleşmesi kare içinden ışın atılarak yapıldı.",
+ "binalar": [
+  {
+   "bina": "w1323973263",
+   "yon": 100,
+   "kat": 6,
+   "asma": true,
+   "renk": "#b4a898",
+   "katlar": "P K P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#b8a89c",
+    "kapama": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "ad": "Çiçeklidede Fırını",
+     "tur": "firin",
+     "tabela": {
+      "yazi": [
+       "ÇİÇEKLİDEDE",
+       "FIRINI"
+      ],
+      "zemin": "#2c2824",
+      "harf": "#e0b040",
+      "tip": "bant",
+      "bicim": "elyazi",
+      "h": 1.1
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "onu": [
+      "kasa*8"
+     ]
+    }
+   ],
+   "not": "15 kez aranan fırın BURADA: Çiçeklidede Sokak × meydan köşesi. Alnın üstünde beyaz kesme iki fırıncı figürü. Kaldırımda yeşil-kırmızı ekmek kasaları. Bizde (-242, 654)'te. Bizde 3 kat; kat belirsiz (5-6)."
+  },
+  {
+   "bina": "w1323973263",
+   "yon": 178,
+   "kat": 6,
+   "asma": true,
+   "renk": "#b4a898",
+   "katlar": "P K P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#b8a89c",
+    "kapama": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "ad": "Çiçeklidede Fırını",
+     "tur": "firin",
+     "tabela": {
+      "yazi": [
+       "ÇİÇEKLİDEDE",
+       "FIRINI"
+      ],
+      "zemin": "#2c2824",
+      "harf": "#e0b040",
+      "tip": "bant",
+      "bicim": "elyazi",
+      "h": 1.1
+     },
+     "tente": {
+      "renk": "bej",
+      "d": 1.6
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "onu": [
+      "dolap*2",
+      "kasa*3",
+      "tabure*3"
+     ]
+    }
+   ],
+   "not": "Meydana bakan yüz: bej tente, içecek dolabı, tabureler."
+  },
+  {
+   "bina": "w1323973266",
+   "yon": 176,
+   "kat": 3,
+   "renk": "#a8b494",
+   "katlar": "P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "gri"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "cam"
+    },
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Fırının batısında yeşilimsi 3 kat."
+  },
+  {
+   "bina": "e67",
+   "yon": 263,
+   "kat": 1,
+   "zemin_h": 7,
+   "renk": "#bccad0",
+   "cati": {
+    "tip": "sac",
+    "renk": "gri"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "gri"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Apartman DEĞİL: yüksek trafo kulesi, açık mavi. Sokak yüzünde büyük duvar resmi: siyah çizgi dua eden derviş, elinden dökülen kırmızı Türk bayrağı; altında kahverengi çift kanat demir kapı. Sağında yeşil merdiven ve mavi levha: ÇİÇEKLİDEDE MUSTAFA MÜNİB EFENDİ'NİN KABRİ."
+  },
+  {
+   "bina": "w1323974026",
+   "yon": 45,
+   "kat": 5,
+   "asma": true,
+   "zemin_h": 3.6,
+   "renk": "#d8d8d8",
+   "katlar": "P C P",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#a45844",
+     "yer": [
+      0.6,
+      1
+     ],
+     "kat": [
+      1,
+      4
+     ],
+     "kaplama": "tugla"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Diça",
+     "tur": "kafe",
+     "tabela": {
+      "yazi": "DİÇA",
+      "zemin": "#3c484c",
+      "harf": "#ece4d0",
+      "tip": "bant",
+      "h": 1.6
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "teras": {
+      "d": 3
+     },
+     "onu": [
+      "masa*4",
+      "saksi*2"
+     ]
+    },
+    {
+     "pay": 5,
+     "ad": "Enfes",
+     "tur": "lokanta",
+     "tabela": {
+      "yazi": "enfes",
+      "zemin": "#8c9094",
+      "harf": "kırmızı",
+      "bicim": "elyazi"
+     },
+     "vitrin": "cam",
+     "teras": {
+      "d": 2.5,
+      "cevre": "saksi"
+     }
+    }
+   ],
+   "not": "Kafeler sokağının başı (Eylül 2023). Bizde Diça (110, 513)'te, burada Ambar Cafe ve Sweet's Art yazıyor."
+  },
+  {
+   "bina": "w1323973990",
+   "yon": 40,
+   "kat": 5,
+   "renk": "#e2dcd0",
+   "katlar": "F B F B",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "gri"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#b4563c",
+     "yer": [
+      0.42,
+      0.5
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#b4563c",
+     "yer": [
+      0.72,
+      0.78
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Bahar Takı",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": [
+       "Bahar Takı",
+       "Takı Tasarım & Hobi Durağı"
+      ],
+      "zemin": "#ece0e0",
+      "harf": "#c83080",
+      "bicim": "elyazi"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 3,
+     "ad": "Klas Fitness",
+     "tur": "spor",
+     "tabela": {
+      "yazi": [
+       "KLAS FİTNESS"
+      ],
+      "zemin": "#1c1c1c",
+      "harf": "#ecdc40"
+     },
+     "vitrin": "acik"
+    },
+    {
+     "pay": 12,
+     "ad": "Lezzet Var",
+     "tur": "kafe",
+     "tabela": {
+      "yazi": "Lezzet Var",
+      "zemin": "#1c5c44",
+      "harf": "gümüş",
+      "bicim": "elyazi"
+     },
+     "tente": {
+      "renk": "kırmızı",
+      "d": 2
+     },
+     "vitrin": "cam",
+     "ayak": {
+      "renk": "tuğla",
+      "kaplama": "tugla"
+     },
+     "teras": {
+      "d": 3,
+      "renk": "turkuaz"
+     }
+    }
+   ]
+  },
+  {
+   "bina": "w1323972953",
+   "yon": 97,
+   "kat": 4,
+   "renk": "#e0c8b0",
+   "katlar": "K B",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "gri",
+    "kapama": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "cerceve",
+     "renk": "#c8a88c"
+    }
+   ],
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "krem"
+   },
+   "klima": [
+    [
+     3,
+     0.48
+    ],
+    [
+     3,
+     0.55
+    ]
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Arya Market",
+     "tur": "market",
+     "tabela": {
+      "yazi": "ARYA MARKET",
+      "zemin": "#2c2420",
+      "harf": "#e0582c",
+      "tip": "bant"
+     },
+     "tente": {
+      "renk": "krem",
+      "renk2": "yeşil",
+      "d": 2
+     },
+     "vitrin": "acik",
+     "onu": [
+      "dolap*2",
+      "kasa*2"
+     ]
+    },
+    {
+     "pay": 7,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Barış Caddesi. Bizde Arya Market 24 m güneyde."
+  },
+  {
+   "bina": "e65",
+   "yon": 150,
+   "kat": 5,
+   "zemin_h": 4,
+   "renk": "#e4e4e2",
+   "kaplama": "panel",
+   "katlar": "P B P K P B P",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "siyah"
+   },
+   "silme": "#2c2e30",
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#9c5a44",
+     "yer": [
+      0.12,
+      0.3
+     ],
+     "kat": [
+      1,
+      4
+     ],
+     "kaplama": "tugla"
+    },
+    {
+     "tip": "alan",
+     "renk": "#9c5a44",
+     "yer": [
+      0.66,
+      0.86
+     ],
+     "kat": [
+      1,
+      4
+     ],
+     "kaplama": "tugla"
+    }
+   ],
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "tur": "giyim",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "siyah",
+      "harf": "kırmızı",
+      "tip": "bant"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    },
+    {
+     "pay": 8,
+     "ad": "Ilgın Home",
+     "tur": "zuccaciye",
+     "tabela": {
+      "yazi": "ILGIN HOME",
+      "zemin": "siyah",
+      "harf": "mavi",
+      "tip": "bant"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    },
+    {
+     "tur": "apartman",
+     "pay": 3
+    },
+    {
+     "pay": 5,
+     "ad": "Kuaför Mert",
+     "tur": "kuafor",
+     "tabela": {
+      "yazi": [
+       "KUAFÖR",
+       "MERT"
+      ],
+      "zemin": "beyaz",
+      "harf": "kırmızı",
+      "tip": "pano",
+      "cizgi": "mavi"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    },
+    {
+     "pay": 9,
+     "ad": "Troy Stone Taş Market",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": [
+       "TROY STONE",
+       "TAŞ MARKET"
+      ],
+      "zemin": "siyah",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    }
+   ],
+   "not": "Biga Konakları Kavaklık bloğu, Bahçe Sokak yüzü (bahce-z518-h330). Yer ±3 m."
+  },
+  {
+   "bina": "e65",
+   "yon": 230,
+   "kat": 5,
+   "zemin_h": 4,
+   "renk": "#e4e4e2",
+   "kaplama": "panel",
+   "katlar": "P B P",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "siyah"
+   },
+   "silme": "#2c2e30",
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Toprağım Olsun",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": "TOPRAĞIM OLSUN",
+      "zemin": "siyah",
+      "harf": "altın",
+      "tip": "bant"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    }
+   ],
+   "not": "Kavaklık köşesi."
+  }
+ ]
+}

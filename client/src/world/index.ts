@@ -22,7 +22,7 @@ import { programsOf } from '../render/programs';
 import { pbrAfter, pbrWorkers } from './pbr';
 import { took, timed, work } from './olcum';
 import { groundSet } from './materials';
-import { buildTrees, flagModel, kitGeometry, lampHalos, latticeMaterial, letterSigns, propMaterial, propModels, roadSigns, smallGeometry, type PlacedSign } from './models';
+import { buildTrees, flagModel, kitGeometry, lampHalos, latticeMaterial, letterSigns, propMaterial, propModels, roadSigns, smallGeometry, wallPicture, type PlacedSign } from './models';
 import type { PartFile } from './yer';
 import { DIKIM_AGAC, DIKIM_CALI, DIKIM_CIM, DIKIM_ZEMIN } from './dikim';
 import { FLOORS } from './dogankent'; import { inHead, onZigzag, YARDS } from './kibris';
@@ -110,7 +110,7 @@ const BASE = files('world');
 const GARDEN: Species[] = ['meyve', 'meyve', 'ihlamur', 'zeytin', 'akasya', 'servi'];
 const LEVEL = { dusuk: { tiles: 200, reach: 0.45, lights: 0, shadow: 0 }, orta: { tiles: 320, reach: 0.75, lights: 2, shadow: 45 }, yuksek: { tiles: 320, reach: 1, lights: 3, shadow: 42 } } as const;
 const LEANS = new Set<Kind>([...CARS, 'midibus', 'minibus', 'moto']);
-const SOLID: Partial<Record<Kind, number>> = { ulucinar: 1.75, anitcesme: 1.6, heykel: 2.2, fici: 0.5, cesme: 1, taksi: 1.4, servili: 0.35, sarmal: 0.3, top: 0.4 };
+const SOLID: Partial<Record<Kind, number>> = { ulucinar: 1.75, anitcesme: 1.6, heykel: 2.2, fici: 0.5, sebil: 1.55, cesme: 1, taksi: 1.4, servili: 0.35, sarmal: 0.3, top: 0.4 };
 const foundRooms = import.meta.glob<{ createInteriors(o: { data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number }): Promise<Interiors> }>('./interiors/index.ts')['./interiors/index.ts'];
 const need = async (r: Response) => { if (!r.ok) throw new Error(`Dünya dosyası okunamadı: ${r.url} (${r.status})`); return r; };
 const pause = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
@@ -262,6 +262,12 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
       const x = items[i]!, y = items[i + 1]!, z = items[i + 2]!, yaw = items[i + 3]!;
       if (k === 'saz' || k === 'raf' || k === 'izgara' || k === 'ayrac' || k === 'teker') continue; if (k === 'trafikkoni') continue; if (k === 'vezne') { solid.box(x, z, yaw, 0.78, 0.53, y - 0.5, y + 2.5); continue; } if (k === 'kafes' || k === 'moloz') { solid.box(x, z, yaw, 1.05, k === 'moloz' ? 0.2 : 0.08, y - 0.5, y + (k === 'moloz' ? 1.6 : 1.1)); continue; } if (k === 'reklam' || k === 'dolap' || k === 'sarma' || k === 'havuz' || k === 'oymabank' || k === 'misir') { const [a, b, h] = k === 'reklam' ? [0.66, 0.1, 2.5] : k === 'dolap' ? [0.48, 0.22, 1.4] : k === 'sarma' ? [2, 0.76, 1.5] : k === 'havuz' ? [1.3, 2.05, 0.75] : k === 'misir' ? [0.85, 0.5, 2.1] : [1.1, 0.4, 0.9]; solid.box(x, z, yaw, a!, b!, y - 0.5, y + h!); continue; } if (k === 'midibus' || k === 'minibus') solid.box(x, z, yaw, 1.05, k === 'midibus' ? 3.6 : 2.9, y - 0.5, y + 2.6); else if (k === 'kemer') { for (const e of [-4.6, 4.6]) solid.post(x + Math.cos(yaw) * e, z - Math.sin(yaw) * e, 0.5, y - 1, y + 4); } else if (k === 'oyun') solid.post(x, z, 1.1, y - 1, y + 2.5); else if (k === 'parkcit') solid.box(x, z, yaw, 1, 0.14, y - 0.5, y + 1.3); else if (SOLID[k]) solid.post(x, z, SOLID[k]!, y - 1, y + 3); else if (CARS.includes(k)) solid.box(x, z, yaw, 0.9, 2.2, y - 0.5, y + 1.45);
       else if (k === 'bank') solid.box(x, z, yaw, 0.85, 0.28, y - 0.5, y + 0.85); else if (k === 'moto') solid.box(x, z, yaw, 0.25, 0.85, y - 0.5, y + 1); else if (k === 'bariyer') solid.box(x, z, yaw, 2, 0.12, y - 0.5, y + 0.8); else if (k === 'cit' || k === 'parmaklik') solid.box(x, z, yaw, 0.75, k === 'cit' ? 0.28 : 0.04, y - 0.5, y + 0.7); else if (k === 'saksi') solid.box(x, z, yaw, 0.47, 0.47, y - 0.5, y + 0.8); else if (k === 'pano') solid.box(x, z, yaw, 0.3, 0.25, y - 0.5, y + 1);
+      else if (k === 'firinci' || k === 'duvarresmi' || k === 'basamak') continue;
+      else if (k === 'kitabe') solid.box(x, z, yaw, 1, 0.55, y - 0.5, y + 2.8);
+      else if (k === 'caykirmizi' || k === 'caymavi') solid.post(x, z, 0.55, y - 0.5, y + 0.8);
+      else if (k === 'golgelik') { const c = Math.cos(yaw), q = Math.sin(yaw); solid.box(x + q * 1.5, z + c * 1.5, yaw, 2.1, 0.38, y - 0.5, y + 1.1); }
+      else if (k === 'beyazcit') solid.box(x, z, yaw, 0.98, 0.06, y - 0.5, y + 0.6);
+      else if (k === 'yesilset') solid.box(x, z, yaw, 1.02, 0.12, y - 0.7, y + 1.6);
       else if (k === 'kemerdurak') { const c = Math.cos(yaw), q = Math.sin(yaw); solid.box(x + q * 0.62, z + c * 0.62, yaw, 2.1, 0.06, y - 0.5, y + 2.4); solid.box(x + c * 2.05, z - q * 2.05, yaw, 0.1, 0.65, y - 0.5, y + 2.4); }
       else if (k === 'camdurak') { const c = Math.cos(yaw), q = Math.sin(yaw); solid.box(x - q * 0.45, z - c * 0.45, yaw, 2.15, 0.1, y - 0.5, y + 2.4); }
       else if (k === 'durak') { const c = Math.cos(yaw), q = Math.sin(yaw); solid.box(x + q * 0.6, z + c * 0.6, yaw, 1.75, 0.08, y - 0.5, y + 2.4); for (const e of [-1.7, 1.7]) solid.box(x + c * e, z - q * e, yaw, 0.08, 0.6, y - 0.5, y + 2.4); }
@@ -269,6 +275,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
     }
   }
   const signals = keep(new Junctions(surface, props)); root.add(signals.group); for (const [x, z, r] of signals.posts) { const y = heightAt(x, z); solid.post(x, z, r, y - 0.5, y + 4); }
+  if (layout.items.duvarresmi) { const q = wallPicture(layout.items.duvarresmi); resimBirak((q.material as THREE.MeshStandardMaterial).map!); root.add(new THREE.Mesh(keep(q.geometry), keep(q.material))); }
   const signs = letterSigns(layout.items); if (signs) { resimBirak((signs.material as THREE.MeshStandardMaterial).map!); root.add(new THREE.Mesh(keep(signs.geometry), keep(signs.material))); }
   const board = roadSigns([...placeSigns(surface), ...BOARDS.map((q): PlacedSign => ({ x: q.x, y: surface.groundAt(q.x, q.z), z: q.z, yaw: Math.atan2(-q.dx, -q.dz), sign: { lat: 0, lon: 0, yon: 'guney', w: 0.95, lines: [{ text: q.text, ok: 'sag' }] } }))]); if (board) { resimBirak((board.material as THREE.MeshStandardMaterial).map!); root.add(new THREE.Mesh(keep(board.posts), props), new THREE.Mesh(keep(board.plates), keep(board.material))); }
   for (const i of many) for (const m of i.meshes) root.add(m); trash.push(...many);

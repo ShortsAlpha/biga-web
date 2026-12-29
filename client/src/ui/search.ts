@@ -24,6 +24,7 @@ export const CATS: Record<string, string> = {
  * shops go in here too, as soon as somebody from Biga tells them.
  */
 const NICKNAMES: [string, string][] = [
+  ['kavaklik sokak', 'Kavaklık Caddesi'],
   ['garaj terminal otobus terminali', 'Otogar'], ['koy garaji minibus garaji koy minibusleri', 'Köy Otobüsleri'], ['hastane acil devlet hastanesi', 'Devlet Hastanesi'], ['stat stad mac', 'Stadyum'],
   ['park cocuk parki', 'Şehir Parkı'], ['pazar sali pazari', 'Kapalı Pazar Yeri'], ['merkez carsi ici', 'Çarşı'], ['cumhuriyet kaymakamlik onu', 'Hükümet Meydanı'], ['tso ticaret odasi', 'Biga Ticaret ve Sanayi Odası'], ['adliye mahkeme', 'Biga Adalet Sarayı'], ['avm alisveris merkezi', 'Pakt Plus AVM'],
 ];
