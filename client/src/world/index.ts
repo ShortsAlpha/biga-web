@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
 import type { Baked } from './bake';
-import { bodies } from './bodies'; import type { Kati } from './buildings/builder';
+import { footed } from './bodies'; import type { Kati } from './buildings/builder';
 import type { Interiors } from './interiors';
 import { SHRUBS } from './kavsak';
 import { Junctions, type Signals } from './signals';
-import { Collision, type Hit } from './collision';
+import { Collision, type Footing, type Hit } from './collision';
 import { bbox, Grid, hash2, inPoly, segDist } from './geo';
 import { BOARDS } from './isiklar';
 import { FORECOURTS, GRAVEL_LOTS, PLACED_TREES, ROAD_SIGNS } from './places';
@@ -171,7 +171,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   /** Large pieces that rest while they are completely behind houses; `keep`: this close they stay, for their shadows. */
   const large: { mesh: THREE.Mesh; box: THREE.Box3; keep: number }[] = [], rests = (mesh: THREE.Mesh, keep: number) => { mesh.geometry.computeBoundingBox(); large.push({ mesh, keep, box: mesh.geometry.boundingBox!.clone().translate(mesh.position) }); };
   let { ground, paint }: Record<'ground' | 'paint', THREE.MeshStandardMaterial> = soils; far.mask = mask;
-  await pause(); for (const f of farGeometry(surface)) { const m = new THREE.Mesh(keep(f), farMat); m.name = 'zemin-uzak'; m.receiveShadow = true; root.add(m); rests(m, 0); agBirak(f); }
+  await pause(); for (const f of await farGeometry(surface, pause)) { const m = new THREE.Mesh(keep(f), farMat); m.name = 'zemin-uzak'; m.receiveShadow = true; root.add(m); rests(m, 0); agBirak(f); }
   const skin = [ground]; interface Tile { state: 'wait' | 'ready'; ground?: THREE.Mesh; paint?: THREE.Mesh; squares?: Squares; marks?: Painted } const live = new Map<number, Tile>(), from = o.start ?? data.spawns[0] ?? { x: 0, z: 0 }, eye = new THREE.Vector3(from.x, 30, from.z); let gone = false, coming = 0, dirty = true; const line = nearestFirst(6);
   let goal: { x: number; z: number } | null = null; const gapTo = (i: number, j: number, p: { x: number; z: number }) => Math.hypot(Math.max(g.minX + i * CHUNK - p.x, 0, p.x - g.minX - (i + 1) * CHUNK), Math.max(g.minZ + j * CHUNK - p.z, 0, p.z - g.minZ - (j + 1) * CHUNK)), gap = (i: number, j: number) => (goal ? Math.min(gapTo(i, j, eye), gapTo(i, j, goal)) : gapTo(i, j, eye));
   const mesh = (d: MeshData, m: THREE.Material | THREE.Material[], x: number, z: number) => { const q = new THREE.Mesh(meshGeometry(d), m); agBirak(q.geometry); q.position.set(x, 0, z); q.matrixAutoUpdate = false; q.updateMatrix(); q.receiveShadow = true; return q; };
@@ -248,7 +248,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   let parked: Parked | null = null; const cars = await garage, park = (m: NonNullable<typeof cars>) => { parked = new m.ParkedCars(Object.fromEntries(PARKED.map((k) => [k, layout.items[k] ?? []]))); keep(parked); root.add(parked.group); }; if (cars && !TEL.on) try { park(cars); } catch (e) { console.error('Park hâlindeki araçlar kurulamadı, basit modeller çiziliyor', e); }
   { const q = stainMesh(layout.stains); agBirak(q.geometry); if (TEL.on) layout.stains = { pos: new Float32Array(0), uv: new Float32Array(0) }; root.add(q); trash.push(q.geometry, q.material); }
   const glow = lampHalos(layout.lights); { const q = glow; root.add(q); trash.push(q.geometry, q.material as THREE.Material); }
-  const models = propModels(), flag = flagModel(); keep(flag.geometry); keep(flag.material); await pause();
+  await pause(); const models = propModels(); await pause(); const flag = flagModel(); keep(flag.geometry); keep(flag.material); await pause();
   const plainTrees = () => {
     const woods = keep(buildTrees(renderer)), by = new Map<string, number[]>();
     for (const t of items) { const name = STAND_IN[t.kind], m = woods.models[name as keyof typeof woods.models]; if (!m) continue; let a = by.get(name); if (!a) by.set(name, (a = [])); const g = Math.round(205 + ((t.seed % 97) / 97) * 50); a.push(t.x, t.y, t.z, t.seed % 6.28, t.h / m.h, (g << 16) | (g << 8) | Math.round(g * 0.93)); }
@@ -293,8 +293,9 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const rooms = await rooming; if (rooms) { keep(rooms); root.add(rooms.group); for (const s of rooms.solids) if (s.walk) solid.poly(s.p, s.y0, s.y1); }
   let turn = 0; const breathe = async () => { if (++turn % 4000 === 0) await pause(); }; // no long blocks while tens of thousands of solids are filed
   for (const q of BARRIERS) { const ya = surface.groundAt(q.a[0], q.a[1]), yb = surface.groundAt(q.b[0], q.b[1]); solid.wall(q.a[0], q.a[1], q.b[0], q.b[1], Math.min(ya, yb) + q.y0 - 0.5, Math.max(ya, yb) + q.y1); }
-  for (const q of bodies(data.buildings, houses.colliders, heightAt, (id) => !!rooms?.open.has(id) || OPEN_STANDS.includes(id))) { solid.poly(...q); if (turn % 4000 === 3999) await breathe(); else turn++; }
-  if (yards) for (const c of yards.colliders) { const y = heightAt(c.p[0]!, c.p[1]!); solid.poly(c.p, y - 1, y + (c.h ?? 2)); if (turn % 4000 === 3999) await breathe(); else turn++; }
+  const footing: Footing[] = [0, 1, 2, 3, 4, 5, 6, 7].map((fixed) => ({ at: heightAt, fixed })); // how high the ground is under each is asked when somebody comes near (collision.ts)
+  for (const [p, y0, y1, fixed] of footed(data.buildings, houses.colliders, (id) => !!rooms?.open.has(id) || OPEN_STANDS.includes(id))) { solid.poly(p, y0, y1, (fixed & 3) === 3 ? null : footing[fixed]!); if (turn % 4000 === 3999) await breathe(); else turn++; }
+  if (yards) for (const c of yards.colliders) { solid.poly(c.p, -1, c.h ?? 2, footing[4]!); if (turn % 4000 === 3999) await breathe(); else turn++; }
   await first; await timed('ağaç bekleme', plants);
   { // what could not be grown is drawn simply
     const from = many.length; if (planting && own) plainTrees(); if (sowing && !clipped) for (const k of [...Object.keys(CLIPPED), 'saz'] as Kind[]) if (models[k] && layout.items[k]) place(models[k]!, layout.items[k]!, k);
@@ -313,9 +314,9 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
 
   const slots: World['slots'] = Array.from({ length: layout.slots.length / 3 }, (_, i) => ({ kind: 'otobus' as const, x: layout.slots[i * 3]!, z: layout.slots[i * 3 + 1]!, yaw: layout.slots[i * 3 + 2]! })); for (const q of GRAVEL_LOTS) if (q.van) slots.push({ kind: 'ikikapili', ...q.van });
   const fittings = (['bank', 'durak', 'taksi', 'minibus'] as const).flatMap((kind) => { const v = layout.items[kind === 'minibus' ? 'duraklevha' : kind] ?? new Float32Array(0); return Array.from({ length: v.length / STRIDE }, (_, i) => ({ kind, x: v[i * STRIDE]!, z: v[i * STRIDE + 2]!, yaw: v[i * STRIDE + 3]! })); }).concat(Array.from({ length: (layout.items.camdurak?.length ?? 0) / STRIDE }, (_, i) => { const v = layout.items.camdurak!; return { kind: 'durak' as const, x: v[i * STRIDE]!, z: v[i * STRIDE + 2]!, yaw: v[i * STRIDE + 3]! + Math.PI }; }));
-  const horizon = houses.horizon ?? new Horizon(new Int16Array(0));
+  const horizon = houses.horizon ?? new Horizon(new Int16Array(0)); await pause(); const parking = parkingOf(surface, layout.gaps); await pause();
   const world: World = {
-    data, slots, horizon, stream, stand: { cars: { ...(layout.items.hatch ? { hatch: layout.items.hatch } : {}), ...(layout.items.suv ? { suv: layout.items.suv } : {}) }, trees: items, yards: yards?.plan }, parking: parkingOf(surface, layout.gaps), fittings, rooms, seats: rooms?.seats ?? [], indoors: (x, z) => !!rooms && rooms.inside(x, z) !== null, groundAt: (x, z, y) => rooms?.floorAt(x, z, y) ?? surface.groundAt(x, z, y) + surface.lift(x, z), collide: (x, z, r, y) => solid.collide(x, z, r, y), kerb: kerbLine(surface), clearance: (a, b) => (rooms ? Math.min(solid.clearance(a, b), rooms.clearance(a, b)) : solid.clearance(a, b)), roadNameAt: (x, z) => surface.roadNameAt(x, z),
+    data, slots, horizon, stream, stand: { cars: { ...(layout.items.hatch ? { hatch: layout.items.hatch } : {}), ...(layout.items.suv ? { suv: layout.items.suv } : {}) }, trees: items, yards: yards?.plan }, parking, fittings, rooms, seats: rooms?.seats ?? [], indoors: (x, z) => !!rooms && rooms.inside(x, z) !== null, groundAt: (x, z, y) => rooms?.floorAt(x, z, y) ?? surface.groundAt(x, z, y) + surface.lift(x, z), collide: (x, z, r, y) => solid.collide(x, z, r, y), kerb: kerbLine(surface), clearance: (a, b) => (rooms ? Math.min(solid.clearance(a, b), rooms.clearance(a, b)) : solid.clearance(a, b)), roadNameAt: (x, z) => surface.roadNameAt(x, z),
     night: () => sky.night, here: () => { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (live.get(j * nx + i)?.state === 'wait' && gap(i, j) < 90) return false; return houses.settled?.() ?? true; }, settled: () => (staff?.waiting ?? 0) === 0 && coming === 0 && (houses.settled?.() ?? true),
     above(p) { sky.over = p && { ...p, y: surface.groundAt(p.x, p.z) }; houses.above?.(!!p); },
     aim(p) { if (p?.x === goal?.x && p?.z === goal?.z) return; goal = p && { x: p.x, z: p.z }; houses.aim?.(goal); tilePos.set(1e9, 0, 0); },
