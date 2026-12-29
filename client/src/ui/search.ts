@@ -1,5 +1,5 @@
 import type { WorldData } from '@shared/world';
-import { QUARTERS, SIGHTS, saidName } from './names';
+import { QUARTERS, saidName, sightsOf } from './names';
 
 /** Without capitals, dots and tails: "Şirintepe", "sirintepe" and "SİRİNTEPE" are the same. */
 export const fold = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -27,6 +27,7 @@ const NICKNAMES: [string, string][] = [
   ['kavaklik sokak', 'Kavaklık Caddesi'],
   ['garaj terminal otobus terminali', 'Otogar'], ['koy garaji minibus garaji koy minibusleri', 'Köy Otobüsleri'], ['hastane acil devlet hastanesi', 'Devlet Hastanesi'], ['stat stad mac', 'Stadyum'],
   ['park cocuk parki', 'Şehir Parkı'], ['pazar sali pazari', 'Kapalı Pazar Yeri'], ['merkez carsi ici', 'Çarşı'], ['cumhuriyet kaymakamlik onu', 'Hükümet Meydanı'], ['tso ticaret odasi', 'Biga Ticaret ve Sanayi Odası'], ['adliye mahkeme', 'Biga Adalet Sarayı'], ['avm alisveris merkezi', 'Pakt Plus AVM'],
+  ['yaya koprusu ustgecit kemerli kopru', 'Üst Geçit'], ['okul ortaokul', 'Dumlupınar Ortaokulu'],
 ];
 /** Written on doors whose real name nobody knows yet; they come last. */
 const PLAIN = new Set(['magaza', 'kafe', 'nalbur', 'oto', 'market', 'tarim market', 'lokanta', 'kiraathane', 'mobilya', 'giyim', 'pide salonu', 'elektrik', 'zuccaciye', 'perde', 'bufe', 'dukkan', 'ofis', 'kuafor', 'berber', 'eczane', 'firin', 'cami']);
@@ -34,6 +35,8 @@ const PLAIN = new Set(['magaza', 'kafe', 'nalbur', 'oto', 'market', 'tarim marke
 const LOOSE = new Set(['sokak', 'sokagi', 'sok', 'sk', 'caddesi', 'cadde', 'cad', 'cd', 'mahallesi', 'mahalle', 'mah', 'mh', 'bulvari', 'blv', 'yolu', 've']);
 const SHORT: Record<string, string> = { sht: 'sehit', sh: 'sehit', dr: 'doktor', prof: 'profesor', mey: 'meydani', ist: 'istiklal', bld: 'belediye', hst: 'hastanesi', ecz: 'eczane', ort: 'ortaokulu', and: 'anadolu', sk: 'sokak', sok: 'sokak', sokagi: 'sokak', cd: 'caddesi', cad: 'caddesi', cadde: 'caddesi' };
 
+/** What is there only once: a point of the map with the same name close by is the same thing. */
+const ONCE = /^(Bilinen yer|Park|Meydan)$/;
 /** Kinds of places that are found without a shop window. */
 const OPEN = new Set(['cami', 'okul', 'resmi', 'otogar', 'park', 'hastane', 'kultur', 'stadyum', 'anit', 'akaryakit', 'otel', 'site']);
 const width = (p: number[], q: { edge: number; t0: number; t1: number }) => {
@@ -55,8 +58,8 @@ export function indexOf(d: WorldData): Index {
   const add = (name: string, sub: string, x: number, z: number, rank: number, once = name, kind = '') => {
     const k = fold(name);
     if (!k || taken.has(`${sub}|${once}`)) return;
-    // The bus square is a well-known place and an area of the map: once is enough.
-    if (kind === '' && list!.some((e) => e.name === name && Math.hypot(e.x - x, e.z - z) < 200)) return;
+    // The bus square is a well-known place and an area of the map, Adapark an area and a point of it: once is enough.
+    if (list!.some((e) => e.name === name && (kind === '' || ONCE.test(e.sub)) && Math.hypot(e.x - x, e.z - z) < 200)) return;
     taken.add(`${sub}|${once}`);
     list!.push({ key: k, nick: NICKNAMES.find(([, n]) => n === name)?.[0] ?? '', kind, name, sub, x, z, rank: PLAIN.has(k) ? rank + 3 : rank });
   };
@@ -64,7 +67,7 @@ export function indexOf(d: WorldData): Index {
   if (d.meta) {
     for (const [name, x, z] of QUARTERS) add(name, 'Mahalle', x, z, 0);
     // Not a word on the map, where Kapalı Çarşı stands beside it; but the first thing somebody types.
-    for (const [name, x, z] of [['Çarşı', 60, 72] as const, ...SIGHTS]) add(name, 'Bilinen yer', x, z, 0);
+    for (const [name, x, z] of [['Çarşı', 60, 72] as const, ...sightsOf(d)]) add(name, 'Bilinen yer', x, z, 0);
   }
   // The longest piece stands for the street.
   const streets = d.roads.filter((q) => q.name).sort((a, b) => b.p.length - a.p.length);

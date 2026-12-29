@@ -6,11 +6,19 @@ export { QUARTERS };
 /** What is written over the town when one sees it from above. `top`: only below this camera height. */
 export interface Label { text: string; kind: 'mahalle' | 'yer' | 'sokak' | 'dukkan'; x: number; z: number; /** Smaller goes first where there is no room for all. */ rank: number; top: number }
 
-/** Known to everybody; written in the yellow of the road signs. */
-export const SIGHTS: [string, number, number][] = [
-  ['Çarşı Camii', -131, -58], ['Belediye', 299, 129], ['Şehir Parkı', 290, -290], ['Atatürk Köprüsü', 53, -325], ['İkikapılı', -23, 56], ['Hükümet Meydanı', -166, -106], ['Kaymakamlık', -213, -94], ['Stadyum', 1062, -400], ['Otogar', -1400, -1705], ['Devlet Hastanesi', 1850, -1330],
+/**
+ * Known to everybody; written in the yellow of the road signs. The first ones are read from any height. A fourth word: only where
+ * the map has something of that name, because the place itself is still to come.
+ */
+const SIGHTS: [name: string, x: number, z: number, needs?: string][] = [
+  ['Çarşı Camii', -131, -58], ['Belediye', 299, 129], ['Şehir Parkı', 290, -290], ['Atatürk Köprüsü', 53, -325], ['İkikapılı', -23, 56], ['Hükümet Meydanı', -166, -106], ['Tekel Meydanı', -119, 311], ['Kaymakamlık', -213, -94], ['Stadyum', 1062, -400], ['Otogar', -1400, -1705], ['Devlet Hastanesi', 1850, -1330],
   ['Köy Otobüsleri', 151, -190], ['Ulu Cami', -327, 4], ['Kapalı Pazar Yeri', 425, 357], ['Kapalı Çarşı', 10, 100], ['Biga 7/24 Taksi', -160, 686],
+  ['Hamdibey Meydanı', -478, -653], ['Adapark', -250, -790, 'Adapark Sosyal Tesisi'], ['Çiçeklidede Meydanı', -165, 692, 'Çiçeklidede Meydanı'], ['Üst Geçit', 833, 312], ['Dumlupınar Ortaokulu', -132, 418],
 ];
+const FAR = SIGHTS.findIndex(([name]) => name === 'Köy Otobüsleri');
+/** Has the map a shop, an area or a building of this name? */
+export const has = (d: WorldData, name: string): boolean => [d.places, d.areas, d.buildings].some((l) => l.some((q) => q.name === name));
+export const sightsOf = (d: WorldData): [name: string, x: number, z: number][] => SIGHTS.filter(([, , , needs]) => !needs || has(d, needs)).map(([name, x, z]) => [name, x, z]);
 /** Squares that everybody calls by another name than the map does. */
 const SAID: Record<string, string> = { 'Cumhuriyet Meydanı': 'Hükümet Meydanı' };
 export const saidName = (name: string): string => SAID[name] ?? name;
@@ -38,7 +46,8 @@ export function labelsOf(d: WorldData): Label[] {
   const inTown = d.meta.bounds;
   const put = (l: Label) => l.x > inTown.minX && l.x < inTown.maxX && l.z > inTown.minZ && l.z < inTown.maxZ && out.push(l);
   QUARTERS.forEach(([text, x, z], i) => put({ text, kind: 'mahalle', x, z, rank: 100 + i, top: Infinity }));
-  SIGHTS.forEach(([text, x, z], i) => put({ text, kind: 'yer', x, z, rank: i, top: i < 10 ? Infinity : 900 }));
+  const sights = sightsOf(d);
+  sights.forEach(([text, x, z], i) => put({ text, kind: 'yer', x, z, rank: i, top: i < FAR ? Infinity : 900 }));
   // A long street is named again and again, so that one always reads where one is.
   const placed: { text: string; x: number; z: number }[] = [];
   const major = /^(motorway|trunk|primary|secondary|tertiary)/;
@@ -59,7 +68,9 @@ export function labelsOf(d: WorldData): Label[] {
       run += l;
     }
   }
-  for (const p of d.places) put({ text: p.name, kind: 'dukkan', x: p.x, z: p.z, rank: 500 - p.conf * 50, top: 185 });
+  // What is known to everybody is written there already.
+  const said = new Set(sights.map(([name]) => name));
+  for (const p of d.places) if (!said.has(p.name)) put({ text: p.name, kind: 'dukkan', x: p.x, z: p.z, rank: 500 - p.conf * 50, top: 185 });
   known.set(d, out);
   return out;
 }

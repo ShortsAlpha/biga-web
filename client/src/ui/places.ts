@@ -1,6 +1,7 @@
 import type { Building, WorldData } from '@shared/world';
 import { clamp, inside, yawOf } from '../game/math';
 import type { Space } from '../game/photocam';
+import { has } from './names';
 import { isStreet, type Found } from './search';
 import * as ui from './state';
 
@@ -11,11 +12,23 @@ export const PLACES: (Required<Pick<Place, 'x' | 'z' | 'name'>> & { id: string; 
   { id: 'carsi', name: 'Çarşı', x: 60.1, z: 72.5, yaw: 1.5 },
   { id: 'ikikapili', name: 'İkikapılı', x: -15, z: 58, yaw: 1.2 },
   { id: 'hukumet', name: 'Hükümet Meydanı', x: -161.8, z: -102.5, yaw: 1.05 },
+  // The corner where Bayram comes in: lamp tree, fountain and the climb to the school.
+  { id: 'tekel', name: 'Tekel Meydanı', x: -120.4, z: 297.1, yaw: 3.05 },
+  // Across İstiklal from the statue.
+  { id: 'hamdibey', name: 'Hamdibey Meydanı', x: -470.3, z: -665, yaw: 2.55 },
   { id: 'park', name: 'Şehir Parkı', x: 244.3, z: -302.7, yaw: 0 },
   { id: 'belediye', name: 'Belediye', x: 290, z: 146 },
   { id: 'dogankent', name: 'Doğankent', x: 1504, z: -1129 },
   { id: 'sirintepe', name: 'Şirintepe', x: 2041, z: -1342 },
   { id: 'otogar', name: 'Otogar', x: -1405.1, z: -1717.5, yaw: -0.785 },
+];
+/** Good spots for what people look for but do not begin at. `needs`: as long as the map has nothing of that name the ground there is another one. */
+export const VIEWS: (Required<Place> & { needs?: string })[] = [
+  { name: 'Üst Geçit', x: 822, z: 289, yaw: -2.6 },
+  { name: 'Dumlupınar Ortaokulu', x: -137.2, z: 388.2, yaw: 3.1 },
+  { name: 'Adapark', x: -295.6, z: -798.4, yaw: -1.05, needs: 'Adapark Sosyal Tesisi' },
+  { name: 'Adapark Sosyal Tesisi', x: -300.6, z: -817.8, yaw: -1.2, needs: 'Adapark Sosyal Tesisi' },
+  { name: 'Çiçeklidede Meydanı', x: -152, z: 694.4, yaw: 1.6, needs: 'Çiçeklidede Meydanı' },
 ];
 
 const LAST = 'biga-yer';
@@ -71,7 +84,7 @@ function frontOf(d: WorldData, f: Found): { b: Building; x: number; z: number; n
 /** Where one stands to see what one has looked for: across the street from a shop, looking at it, with room for the camera behind. */
 export function foundPlace(f: Found, d?: WorldData, space?: Space): Place {
   // A place one can begin at is known better than any point of the map.
-  const known = PLACES.find((p) => p.name === f.name);
+  const known = PLACES.find((p) => p.name === f.name) ?? VIEWS.find((p) => p.name === f.name && (!p.needs || (!!d && has(d, p.needs))));
   if (known) return { x: known.x, z: known.z, ...(known.yaw === undefined ? {} : { yaw: known.yaw }), name: known.name };
   const at = isStreet(f) || /^(Mahalle|Meydan|Park)/.test(f.sub) || !d ? null : frontOf(d, f);
   if (!at || !space) return { x: f.x, z: f.z, name: f.name };
