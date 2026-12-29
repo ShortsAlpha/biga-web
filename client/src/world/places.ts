@@ -2,6 +2,7 @@
 import { FLOORS } from './stadyum';
 import { ADA_CARPARK } from './adapark';
 import { TEKEL_LOT, TEKEL_TAXIS } from './tekel';
+import { GATE, MEMORIAL, TREES } from './sehitlik';
 
 /* The car parks along the river lie on the old flood plain, some metres under the streets; steps lead down to them and every
    bridge spans them (OSM bridge lengths, satellite). The height data blurs that step away, so it is put back here. */
@@ -63,7 +64,7 @@ export const FORECOURTS: number[][] = [
 export const STATION_ISLAND = [-1285.6, -1714, -1267, -1694.6, -1273, -1689.8, -1287.4, -1705];
 /** Coloured rubber and sports floors: 0 = blue with yellow islands, 1 = brick red, 2 = pale stone, 3 = rose stone, 4 = yellow court. */
 export const PATCHES: { c: number; p: number[] }[] = [
-  ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND },
+  ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND }, { c: 35, p: MEMORIAL },
   ...FLOORS, // stadium: 5..11, see stadyum.ts
   ...starPark(),
   { c: 0, p: [178, -318, 181, -334, 195, -342, 204, -330, 203, -304, 184, -302] }, { c: 0, p: circle(232, -306, 14) }, { c: 1, p: [268, -254, 274, -282, 288, -277, 282, -249] }, { c: 1, p: [284, -249, 289, -276, 302, -271, 295, -243] }, { c: 0, p: circle(141, 151, 7) }, { c: 0, p: circle(185, 272, 10) },
@@ -112,7 +113,7 @@ export function archParts(): { at: (u: number, d: number) => [number, number]; l
   return { at, len, span: [...at(-q.land, 0), ...at(len + q.land, 0)], ramps: [[...at(-q.land / 2, e), ...q.west.flat()], [...at(len + q.land / 2, e), ...q.east.flat()]], stairs: [...at(q.stairs.u, -e), ...at(q.stairs.u, -e - run)] };
 }
 /** Ground taken by buildings that are modelled by hand elsewhere (Büfe 17 and its waiting room). */
-export const KEEP_OUT = [{ x: 212.5, z: -149.6, r: 5 }, { x: 219.5, z: -149.6, r: 5 }, { x: 210.5, z: -161.5, r: 3.2 }, { x: 214.5, z: -161.5, r: 3.2 }, { x: 40, z: -11, r: 7 }, { x: 55, z: -11, r: 7 }, { x: 40, z: 8, r: 7 }, { x: 55, z: 8, r: 7 }, { x: 48, z: -1, r: 7 }, { x: -22.2, z: 54.2, r: 1.1 }, { x: -23.6, z: 58.5, r: 1.1 }, { x: -30.6, z: 58.3, r: 1.1 }, { x: 39, z: 14, r: 4 }, { x: 47, z: 14, r: 4 }, { x: 55, z: 15, r: 4 }, ...[[817, 309, 7], [822, 299, 5], [813.5, 320, 5], [849.5, 318, 7], [846, 329, 6], [1158.9, -576.9, 2.8], [1164, -581.6, 2.8], [1169.2, -586.4, 2.8], [1174.3, -591.1, 2.8], [1179.5, -595.8, 2.8], [1184.6, -600.6, 2.8], [153.7, -195.5, 1.2], [150.7, -193.7, 1.2], [166.1, -237.6, 1.2], [163.1, -235.8, 1.2], [120.1, -252.9, 1.2], [117.1, -251.1, 1.2], ...archParts().ramps.flatMap((p) => { const o: number[][] = []; for (let i = 2; i < p.length; i += 2) { const l = Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!), n = Math.ceil(l / 4); for (let k = 0; k < n; k++) o.push([p[i - 2]! + ((p[i]! - p[i - 2]!) * k) / n, p[i - 1]! + ((p[i + 1]! - p[i - 1]!) * k) / n, 3]); } return o; })].map(([x, z, r]) => ({ x: x!, z: z!, r: r! }))]; // no tree grows through the footbridge over the D555, nor between Köşdere Otel's cypresses; and nothing is left in front of the three Biga Birlik coaches among the village buses (game/birlik.ts LOT_COACHES)
+export const KEEP_OUT = [{ x: GATE.x - 1.5, z: GATE.z + 3.2, r: 4 }, { x: 212.5, z: -149.6, r: 5 }, { x: 219.5, z: -149.6, r: 5 }, { x: 210.5, z: -161.5, r: 3.2 }, { x: 214.5, z: -161.5, r: 3.2 }, { x: 40, z: -11, r: 7 }, { x: 55, z: -11, r: 7 }, { x: 40, z: 8, r: 7 }, { x: 55, z: 8, r: 7 }, { x: 48, z: -1, r: 7 }, { x: -22.2, z: 54.2, r: 1.1 }, { x: -23.6, z: 58.5, r: 1.1 }, { x: -30.6, z: 58.3, r: 1.1 }, { x: 39, z: 14, r: 4 }, { x: 47, z: 14, r: 4 }, { x: 55, z: 15, r: 4 }, ...[[817, 309, 7], [822, 299, 5], [813.5, 320, 5], [849.5, 318, 7], [846, 329, 6], [1158.9, -576.9, 2.8], [1164, -581.6, 2.8], [1169.2, -586.4, 2.8], [1174.3, -591.1, 2.8], [1179.5, -595.8, 2.8], [1184.6, -600.6, 2.8], [153.7, -195.5, 1.2], [150.7, -193.7, 1.2], [166.1, -237.6, 1.2], [163.1, -235.8, 1.2], [120.1, -252.9, 1.2], [117.1, -251.1, 1.2], ...archParts().ramps.flatMap((p) => { const o: number[][] = []; for (let i = 2; i < p.length; i += 2) { const l = Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!), n = Math.ceil(l / 4); for (let k = 0; k < n; k++) o.push([p[i - 2]! + ((p[i]! - p[i - 2]!) * k) / n, p[i - 1]! + ((p[i + 1]! - p[i - 1]!) * k) / n, 3]); } return o; })].map(([x, z, r]) => ({ x: x!, z: z!, r: r! }))]; // no tree grows through the footbridge over the D555, nor between Köşdere Otel's cypresses; and nothing is left in front of the three Biga Birlik coaches among the village buses (game/birlik.ts LOT_COACHES)
 /** The square of Kapalı Çarşı, Tevfik Güremen Sokak and the pavements around them (docs/gezi/meydan.md). Building, planters, steps and stalls are drawn by buildings/meydan.ts.
  *  Floors, first match wins. k: 1 pale plates, 2 striped sidewalk, 3 grey and white squares, 4 red and white squares, 5 street with light zigzags, 6 polished travertine, 7 grey slabs, 10 pink and grey slabs,
  *  8 plain blocks, 9 lane with zigzags. up: height above the ground as a + b x + c z. rest: not on sidewalks; road: on the carriageway only. */
@@ -143,11 +144,13 @@ export const TEA_TABLES = [[5.78, 76.92, 0.0], [5.31, 79.07, 0.12], [5.01, 81.35
 /** Tables of the nameless coffee house in the yard off Kasaplar Sokak (buildings/kahve.ts): x, z, turn. The first ones stand in the yard, the others under the roof. */
 export const KAHVE_MASA = [[35.2, 10.9, 0.1], [35.4, 13.3, 0], [30.6, 12.9, 0.15], [35.9, 15.1, 0], [33.8, 15.2, 0.06], [31.8, 15.1, 0], [29.8, 15.2, 0.1], [35.7, 17.6, 0.05], [33.6, 17.6, 0], [31.5, 17.6, 0.08], [29.4, 17.6, 0]] as const;
 export const PIDE_TABLES = [[-1.24, 81.37, 0], [-1.65, 83.74, 0], [-2.48, 88.47, 0]] as const;
-export const PLACED_TREES: { kind: 'sedir' | 'servi' | 'cam' | 'fistikcami' | 'ladin' | 'cinar' | 'akcaagac' | 'zeytin' | 'palmiye' | 'ihlamur'; x: number; z: number; h: number; r: number; kirec?: boolean; /** Lean: metres sideways (x, z) per metre of height. */ egim?: readonly [number, number] }[] = [
+export const PLACED_TREES: { kind: 'sedir' | 'servi' | 'cam' | 'fistikcami' | 'ladin' | 'cinar' | 'akcaagac' | 'zeytin' | 'palmiye' | 'ihlamur' | 'akasya'; x: number; z: number; h: number; r: number; kirec?: boolean; /** Stands on a laid floor of its own. */ own?: boolean; /** Lean: metres sideways (x, z) per metre of height. */ egim?: readonly [number, number] }[] = [
   { kind: 'sedir', x: 59.4, z: 86, h: 20, r: 7.4, kirec: true }, { kind: 'cam', x: 59.9, z: 94.4, h: 12, r: 4.4, kirec: true }, { kind: 'fistikcami', x: 61, z: 68.2, h: 12.5, r: 5.8, kirec: true }, { kind: 'fistikcami', x: 57.2, z: 64.6, h: 12, r: 5.4 }, { kind: 'zeytin', x: 61.2, z: 101.4, h: 5.6, r: 2.6 },
   { kind: 'ladin', x: 54.6, z: 63.2, h: 4.6, r: 1.6 }, { kind: 'akcaagac', x: 51.6, z: 63.4, h: 5, r: 1.3 }, { kind: 'ihlamur', x: 40.6, z: 93.4, h: 8.5, r: 3 }, { kind: 'akcaagac', x: 47.2, z: 97.2, h: 8, r: 3 }, { kind: 'zeytin', x: 53, z: 100.4, h: 5.4, r: 2.6 }, { kind: 'zeytin', x: 37.4, z: 101.6, h: 5, r: 2 },
   { kind: 'fistikcami', x: 57, z: 41, h: 12.5, r: 6.6 }, { kind: 'fistikcami', x: 59.6, z: 36.4, h: 12, r: 6 }, { kind: 'palmiye', x: 28.2, z: 43.2, h: 4.4, r: 1.5 }, { kind: 'cam', x: 33.4, z: 43.9, h: 5.8, r: 1.6 }, { kind: 'ihlamur', x: 11, z: 38.6, h: 5.5, r: 2.4 },
   { kind: 'sedir', x: -1314.5, z: -1716, h: 9.5, r: 4.6 }, // behind the tall sign of the Petrol Ofisi
+  { kind: 'akcaagac', x: -169.3, z: 288.8, h: 10.5, r: 4.6 }, { kind: 'akcaagac', x: -161.8, z: 284.8, h: 8, r: 3.3 }, { kind: 'akcaagac', x: -163.9, z: 292, h: 6.5, r: 2.2 }, // yard behind Sezai Suda Caddesi (satellite)
+  ...TREES.map(([kind, x, z, h, r, egim]) => ({ kind, x, z, h, r, own: true, ...(egim && { egim }) })), // Biga Şehitliği
   ...Array.from({ length: 27 }, (_, i) => ({ kind: 'servi' as const, x: 1161.4 + i * 1.03, z: -576 - i * 0.948, h: 6.3 + ((i * 7) % 5) * 0.22, r: 1.25 })), // the screen in front of Köşdere Otel (docs/gezi/sirintepe-guney.md)
   { kind: 'cinar', x: -0.73, z: 84.0, h: 9.5, r: 4.2 }, { kind: 'cinar', x: 32.1, z: 11.6, h: 9.2, r: 5, kirec: true, egim: [0.42, 0.1] },
 ];

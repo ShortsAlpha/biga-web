@@ -2,6 +2,7 @@ import type { Road } from '@shared/world';
 import { bbox, clamp, Grid, hash2, inPoly, lineAt, lineLen, polyDist, rng, segDist } from './geo';
 import { wholeRoads } from './yollar';
 import { BEDS, FENCES, FLOW, inPocket, lookOf, OPEN_SPACE, PIECES, TREES as STANDING } from './carsi';
+import { inMemorial, MEMORIAL } from './sehitlik';
 import { BENCHES_ALONG, HEDGES, LAMPS_ALONG, OPEN, ROWS, TOPIARY } from './dogankent';
 import { HAMDIBEY_BEDS, HAMDIBEY_PIECES, HAMDIBEY_TREES, PARKS_CARS, PARKS_PIECES, PARKS_TREES } from './hamdibey';
 import { KAVAKLIK_CARS, KAVAKLIK_PIECES, KAVAKLIK_TREES, SK_BEDS, SK_PIECES, SK_TREES } from './sakarya';
@@ -79,8 +80,9 @@ export function buildLayout(s: Surface): Layout {
   const areas = d.areas.map((a) => ({ ...a, bb: bbox(a.p) })), areaAt = (x: number, z: number, re: RegExp) => areas.find((a) => re.test(a.kind) && x > a.bb[0] && x < a.bb[2] && z > a.bb[1] && z < a.bb[3] && inPoly(x, z, a.p));
 
   for (const q of KEEP_OUT) put(q.x, q.z, q.r);
+  for (let x = -503; x < -445; x += 2.5) for (let z = -266; z < -210; z += 2.5) if (inMemorial(x, z, 1)) put(x, z, 2); // no flagpole of the school next door, no bench, no bin
   for (const [sp, x, z, h, r] of PLANTED) { plant(sp, x, z, { h, r, own: true }); put(x, z, 0.5); } for (const j of JUNCTIONS) put(j.x, j.z, j.r + 1); // the traced junction has its own plants, and signals.ts fills its island
-  for (const q of PLACED_TREES) { plant(q.kind, q.x, q.z, { h: q.h, r: q.r, kirec: q.kirec ?? false }); put(q.x, q.z, 0.8); }
+  for (const q of PLACED_TREES) { plant(q.kind, q.x, q.z, { h: q.h, r: q.r, kirec: q.kirec ?? false, own: q.own ?? false }); put(q.x, q.z, 0.8); }
   for (const q of PLANTING) { plant(q.kind, q.x, q.z, { h: q.h, r: q.r, own: true }); put(q.x, q.z, 0.6); } // round the stadium
   for (const q of PLACED) { const y = s.groundAt(q.x, q.z, s.h(q.x, q.z) + 0.5) + s.lift(q.x, q.z); add(q.kind, q.x, q.z, q.yaw ?? 0, 1, q.tint ?? 0xffffff, y + (q.dy ?? 0)); put(q.x, q.z, 0.4); if (q.kind === 'cift') lights.push(q.x - Math.sin(q.yaw ?? 0) * 0.9, y + 6.4, q.z - Math.cos(q.yaw ?? 0) * 0.9); }
   const durs: { x: number; z: number }[] = []; for (const q of DUR_SIGNS) { // on the right of the street that ends there, facing whoever arrives
@@ -141,6 +143,7 @@ export function buildLayout(s: Surface): Layout {
     for (const b of [HW, -HW]) bays.push(x + fx * HL - fz * b, z + fz * HL + fx * b, x - fx * HL - fz * b, z - fz * HL + fx * b);
     if (bus && [...LOT_COACHES, ...LOT_FREE].some((q) => Math.hypot(q.x - x, q.z - z) < 1)) { if (R() < fill && R() + R() > 0.75) R(); gaps.push(x, z, yaw, HW, HL); return; } // the bays of the Biga Birlik coaches and those they turn across are never taken
     if (bus) { if (R() < fill) { const big = HL > 3.3; put(x, z, HL - 0.6); add(big ? 'midibus' : 'minibus', x, z, yaw + (R() < 0.3 ? Math.PI : 0), 1, R() < 0.75 ? 0xf4f4f2 : R() < 0.5 ? 0xdfe6ee : 0xe8e8e4); } else gaps.push(x, z, yaw, HW, HL); return; }
+    if (LOT_FREE.some((q) => Math.hypot(q.x - x, q.z - z) < 1)) { if (R() < fill) for (let k = 0; k < 6; k++) R(); gaps.push(x, z, yaw, HW, HL); return; } // so many draws as a car takes: all others stay as they are
     if (R() < fill) { put(x, z, 1.7); const t = R(); add(t < 0.42 ? 'sedan' : t < 0.74 ? 'hatch' : t < 0.88 ? 'suv' : 'kamyonet', x + fx * (R() - 0.5) * 0.5, z + fz * (R() - 0.5) * 0.5, yaw + (R() < 0.35 ? Math.PI : 0) + (R() - 0.5) * 0.05, 1, CAR_PAINT[Math.floor(R() * CAR_PAINT.length)]!); } else gaps.push(x, z, yaw, HW, HL);
   };
   /** Row for the drivable village buses: backs to the edge nearest the street, noses to the aisle, nothing in front. */
@@ -319,7 +322,7 @@ export function buildLayout(s: Surface): Layout {
     const sp = speciesAt(x, z);
     for (let i = 0; i < 13; i++) { const r = i ? (i < 7 ? 1.3 : 2.6) : 0, a = i * 1.047, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!free(px, pz, gap, 0.45, 0.9)) continue; const n = s.near(px, pz), room = wall(px, pz, 7) + 0.6, g = GROWN[sp], big = hash2(pz, px), r0 = g[2] + (g[3] - g[2]) * big, k = clamp(room / r0, 0.45, 1); plant(sp, px, pz, { h: (g[0] + (g[1] - g[0]) * big) * (0.45 + 0.55 * k), r: r0 * k, kirec: s.zoneAt(px, pz) === 2 && n.s < 6 && sp !== 'palmiye' }); put(px, pz, gap); return; } // crowns stay clear of walls
   };
-  const open = OPEN.map((p) => ({ p, b: bbox(p) })), kept0 = (x: number, z: number) => TEKEL_OPEN(x, z) || inAdapark(x, z) || open.some(({ p, b }) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, p));
+  const open = [...OPEN, MEMORIAL].map((p) => ({ p, b: bbox(p) })), kept0 = (x: number, z: number) => TEKEL_OPEN(x, z) || inAdapark(x, z) || open.some(({ p, b }) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, p));
   // these parks have their trees one by one
   const groves = areas.filter((a) => a.kind === 'park' && [...KAVAKLIK_TREES, ...PARKS_TREES].some(([, x, z]) => inPoly(x, z, a.p))), own = (x: number, z: number) => groves.some((a) => inPoly(x, z, a.p));
   for (let i = 0; i < d.trees.length; i += 2) if (!own(d.trees[i]!, d.trees[i + 1]!) && !kept0(d.trees[i]!, d.trees[i + 1]!) && !(s.lookAt(d.trees[i]!, d.trees[i + 1]!) && (s.near(d.trees[i]!, d.trees[i + 1]!).s < 0.5 || s.medianH(d.trees[i]!, d.trees[i + 1]!, 1) > 0))) tree(d.trees[i]!, d.trees[i + 1]!, 0.7);

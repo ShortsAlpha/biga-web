@@ -467,7 +467,7 @@ export const AWARE = DRAWN;
 /** Further away from everybody than this a car may take up its timetable again: nobody sees it leap. */
 export const UNSEEN = DRAWN + 15;
 
-interface Told { at: number; lag: number; rate: number; side: number; /** m/s, where it drives faster than the timetable has it there: a light that turned out green. */ fast: number; /** m/s², how hard it brakes from that. */ drop: number; /** This player's page tells such speeds itself; from older ones they are worked out. */ tells: boolean; /** How `rate` changes, per second. */ trend: number; /** Who says so, and how far from the car he was. */ by: number; d: number }
+interface Told { at: number; lag: number; rate: number; side: number; /** m/s, where it drives faster than the timetable has it there: a light that turned out green. */ fast: number; /** m/s², how hard it brakes from that. */ drop: number; /** This player's page tells such speeds itself; from older ones they are worked out. */ tells: boolean; /** It has just begun to brake hard: another word follows soon, and this one is not drawn out until then. */ hard: boolean; /** How `rate` changes, per second. */ trend: number; /** Who says so, and how far from the car he was. */ by: number; d: number }
 
 /**
  * The share of its speed in per cent. A car that drives clearly faster than the timetable has it there, before a light that has turned green, is told
@@ -480,7 +480,7 @@ const BRAKES = 0.8;
 function behind(l: Loop, t: Told, now: number): { want: number; rate: number; fast: number } {
   const since = clamp(now - t.at, 0, 2);
   // Whoever is braking goes on braking until the next word, and so does whoever pulls away.
-  const turn = Math.min(since, 0.6);
+  const turn = Math.min(since, t.hard ? 0.35 : 0.6);
   const rate = clamp(t.rate + t.trend * turn, 0, 1);
   let want = t.lag + since - (turn * (t.rate + rate)) / 2 - (since - turn) * rate;
   const rolls = t.drop ? Math.min(since, t.fast / t.drop) : since;
@@ -505,8 +505,15 @@ function heard(l: Loop, old: Told | undefined, at: number, lag: number, share: n
     if (told < was - 0.3) drop = Math.min(HARD, known && at - old.at > 0.45 ? (2 * (was - told)) / (at - old.at) : HARD);
     fast = told;
   }
-  const trend = old && old.by === by && at > old.at + 0.1 && at < old.at + 0.8 ? clamp((share - old.rate) / (at - old.at), -1.5, 0.4) : 0;
-  return { at, lag, trend, rate: share, side, fast, drop, tells, by, d };
+  const since = old && old.by === by ? at - old.at : Infinity;
+  let hard = false;
+  let trend = since > 0.1 && since < 0.8 ? clamp((share - old!.rate) / since, -1.5, 0.4) : 0;
+  // A word before its time, and slower than one thought: it has only just begun to brake, and hard.
+  if (since > 0.04 && since < 0.45) {
+    const v = Math.max(1, speed(l, second(l, at - lag)));
+    if ((clamp(old!.rate + old!.trend * since, 0, 1) - share) * v > BRAKES * 0.75) (trend = Math.min(trend, -HARD / v)), (hard = true);
+  }
+  return { at, lag, trend, rate: share, side, fast, drop, tells, hard, by, d };
 }
 
 /**
@@ -783,7 +790,7 @@ export class Street {
    */
   news(now: number): Held[] | null {
     const since = now - this.spoke;
-    if (since >= 0 && since < 0.5 && !(since > 0.18 && this.spare >= 1 && this.astray(now))) return null;
+    if (since >= 0 && since < 0.5 && !(since > 0.1 && this.spare >= 1 && this.astray(now))) return null;
     if (since >= 0 && since < 0.5) this.spare--;
     this.spare = Math.min(3, this.spare + clamp(since, 0, 3) * 1.2);
     this.spoke = now;
@@ -814,10 +821,10 @@ export class Street {
       if (Math.abs(f.side - w.side) > 0.35) return true;
       const at = now - f.lag;
       // Exactly what the others make of it: a car that brakes while they still have it driving fast is told at once.
-      const { want, fast } = behind(loop, w, now);
+      const { want, rate, fast } = behind(loop, w, now);
       const told = now - want;
       // It has begun to brake while they still see it drive on: half a second later they could not stop behind the line any more.
-      if (fast > f.pace + BRAKES) return true;
+      if (Math.max(fast, speed(loop, second(loop, told)) * rate) > f.pace + BRAKES) return true;
       if ((at > told ? apart(loop, told, at) : apart(loop, at, told)) > 0.3) return true;
     }
     return false;

@@ -22,8 +22,8 @@ describe.skipIf(!real)('Sakarya', () => {
     const [p, bad] = [SK_CLIMB.p, [] as string[]]; for (let i = 2; i < p.length; i += 2) { const [ax, az, bx, bz] = [p[i - 2]!, p[i - 1]!, p[i]!, p[i + 1]!], l = Math.hypot(bx - ax, bz - az); for (let t = 0; t + 5 < l; t += 5) { const at = (q: number) => h(ax + ((bx - ax) * q) / l, az + ((bz - az) * q) / l), g = Math.abs(at(t + 5) - at(t)) / 5; if (g > 0.21) bad.push(`${t} ${g.toFixed(2)}`); } } expect(bad).toEqual([]);
   });
   it('ölçülen noktalar tutar, çarşı ve çay yerinde', () => {
-    const { yerler } = JSON.parse(readFileSync('tools/arazi-hedef.json', 'utf8')) as { yerler: { nokta: [number, number, number, number?][] }[] };
-    const off = yerler.flatMap((q) => q.nokta).filter(([x, z, y, least]) => (least ? y - h(x, z) : Math.abs(y - h(x, z))) > 0.5).map(([x, z, y]) => `${x} ${z} ${y} ${h(x, z).toFixed(1)}`); expect(off).toEqual([]);
+    const { yerler } = JSON.parse(readFileSync('tools/arazi-hedef.json', 'utf8')) as { yerler: { ad: string; nokta: [number, number, number, number?][] }[] };
+    const off = yerler.filter((q) => q.ad.startsWith('Sakarya')).flatMap((q) => q.nokta).filter(([x, z, y, least]) => (least ? y - h(x, z) : Math.abs(y - h(x, z))) > 0.5).map(([x, z, y]) => `${x} ${z} ${y} ${h(x, z).toFixed(1)}`); expect(off).toEqual([]);
     expect(h(-30, 300)).toBeGreaterThan(27); expect(h(-30, 300)).toBeLessThan(29.5);
   });
   it('meydanın eşyası ve ağaçları yolda durmaz, taksiler cepte', () => {

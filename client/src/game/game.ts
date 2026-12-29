@@ -28,6 +28,7 @@ import { Input } from './input';
 import type { Lines } from './lines';
 import { clamp, ease, inside, lerp, lerpAngle, besides, slicer, smooth, wrap, yawOf } from './math';
 import { KAHVE_MASA } from '../world/places';
+import { inMemorial } from '../world/sehitlik';
 import { atWheel, driverLook, seated } from './drivers';
 import { type Look } from './models/human';
 import { createAnimals, type Animals } from './hayvan';
@@ -1058,7 +1059,7 @@ export class Game {
       const px = x + Math.cos(i * 2.4) * d;
       const pz = z + Math.sin(i * 2.4) * d;
       const y = w.groundAt(px, pz);
-      if (!this.border.contains(px, pz, 6) || w.indoors?.(px, pz, y)) continue;
+      if (!this.border.contains(px, pz, 6) || w.indoors?.(px, pz, y) || (spec && inMemorial(px, pz, 2))) continue;
       const free = spec
         ? shapeOf(spec).at.every((f) => !w.collide(px - Math.sin(yaw) * f, pz - Math.cos(yaw) * f, shapeOf(spec).r + 0.15, y).hit)
         : !w.collide(px, pz, i ? 0.8 : 0.5, y).hit;
@@ -1494,6 +1495,7 @@ export class Game {
       const s = Math.sin(this.rig.yaw);
       const c = Math.cos(this.rig.yaw);
       const input = { dx: (-s * f + c * r) / l, dz: (-c * f - s * r) / l, run: i.is('ShiftLeft', 'ShiftRight'), jump: this.jump };
+      if (inMemorial(this.me.x, this.me.z)) input.run = input.jump = false; // one walks there
       const near = this.obstacles(this.me.x, this.me.z, 8, null);
       for (const p of this.world.rooms?.people() ?? []) if (Math.abs(p.x - this.me.x) < 4 && Math.abs(p.z - this.me.z) < 4 && Math.abs(p.y - this.me.y) < 1.5) near.push({ id: p.id, x: p.x, z: p.z, r: p.r, vx: p.vx, vz: p.vz });
       // Seated people and their tables are in the way, but never a trap: whoever gets nowhere for a moment slips through.
