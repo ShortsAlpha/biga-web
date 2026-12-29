@@ -136,7 +136,7 @@ export function shops(blds, places, obs = {}) {
   // 2) kalan işyerleri: konum, adres sokağı ve sokağın önemine göre en uygun cephe
   const known = new Set(all.map(e => e.key).filter(Boolean)), big = blds.filter(b => b.A > 1100 && /^(shop|apt)$/.test(b.kind)), pairs = [];
   places.forEach((p, k) => {
-    if (done.has(k) || p.closed || (OBS.has(p.key) && !p.brand)) return; const R = p.src === 'osm' ? 25 : 42, inside = big.find(b => polyDist(p.x, p.z, b.p) < 4), ak = p.a && known.has(p.a.key) ? p.a.key : null;
+    if (done.has(k) || p.closed || (OBS.has(p.key) && !p.brand) || (p.src === 'elle' && /^(anit|okul|park|resmi)$/.test(p.cat))) return; /* elle konan anıt ve okul dükkân cephesine çekilmez */ const R = p.src === 'osm' ? 25 : 42, inside = big.find(b => polyDist(p.x, p.z, b.p) < 4), ak = p.a && known.has(p.a.key) ? p.a.key : null;
     for (const o of eg.at(p.x, p.z, R)) {
       if (o.obs || o.narrow || only(o.b) || (inside && o.b !== inside) || (o.b.kind === 'public' && p.cat !== 'pazar')) continue;
       const e = o.e, [d, t] = segDist(p.x, p.z, ...e.a, ...e.b); if (d > R) continue;

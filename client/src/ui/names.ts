@@ -9,7 +9,7 @@ export interface Label { text: string; kind: 'mahalle' | 'yer' | 'sokak' | 'dukk
 /** Known to everybody; written in the yellow of the road signs. */
 export const SIGHTS: [string, number, number][] = [
   ['Çarşı Camii', -131, -58], ['Belediye', 299, 129], ['Şehir Parkı', 290, -290], ['Atatürk Köprüsü', 53, -325], ['İkikapılı', -23, 56], ['Hükümet Meydanı', -166, -106], ['Kaymakamlık', -213, -94], ['Stadyum', 1062, -400], ['Otogar', -1400, -1705], ['Devlet Hastanesi', 1850, -1330],
-  ['Köy Otobüsleri', 151, -190], ['Ulu Cami', -327, 4], ['Kapalı Pazar Yeri', 425, 357], ['Kapalı Çarşı', 10, 100],
+  ['Köy Otobüsleri', 151, -190], ['Ulu Cami', -327, 4], ['Kapalı Pazar Yeri', 425, 357], ['Kapalı Çarşı', 10, 100], ['Biga 7/24 Taksi', -160, 686],
 ];
 /** Squares that everybody calls by another name than the map does. */
 const SAID: Record<string, string> = { 'Cumhuriyet Meydanı': 'Hükümet Meydanı' };

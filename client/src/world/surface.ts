@@ -10,7 +10,7 @@ import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, 
 import { adaLift } from './adapark';
 import { standLift } from './stadyum';
 import { inTekel } from './tekel';
-import { ARCH_BRIDGE, archParts, ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SHELF, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
+import { ARCH_BRIDGE, archParts, ASPHALT_STREETS, BLOCK_STRETCHES, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SHELF, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
 
 /** Where the ground is. One description of terrain, kerbs, river channel and bridge decks, used by the mesh worker, by physics and by placement. */
 
@@ -124,7 +124,7 @@ export class Surface {
       const k = Math.floor((b.p[1]! - g.minZ) / 25) * this.dc + Math.floor((b.p[0]! - g.minX) / 25); if (k >= 0 && k < share.length) share[k]! += Math.abs(a) / 2 / 625;
       const z = b.zone === 'carsi' ? 2 : b.zone === 'merkez' ? 1 : 0; if (z) for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const c = zoneKey(b.p[0]! + p * 60, b.p[1]! + q * 60); if ((this.zones.get(c) ?? 0) < z) this.zones.set(c, z); }
     }
-    for (const r of roads) if (r.car && r.surface === 'paving' && ASPHALT_STREETS.includes(r.name ?? '')) r.surface = 'asphalt'; // the street notes decide, whatever the data guessed
+    for (const r of roads) if (r.car && r.surface === 'paving' && ASPHALT_STREETS.includes(r.name ?? '')) { const z = lineAt(r.p, lineLen(r.p) / 2)[1]; if (!BLOCK_STRETCHES.some((q) => q[0] === r.name && z > q[1] && z < q[2])) r.surface = 'asphalt'; } // the street notes decide, whatever the data guessed
     for (const r of roads) if (r.car && !r.bridge && r.surface === 'asphalt' && /^(residential|living_street|unclassified|tertiary)$/.test(r.cls) && !ASPHALT_STREETS.includes(r.name ?? '')) { const m = lineAt(r.p, lineLen(r.p) / 2); if (this.zoneAt(m[0], m[1]) >= (r.cls === 'tertiary' ? 2 : 1)) r.surface = 'paving'; } // side streets of the town
     for (const r of roads) if (r.car && !r.bridge && r.surface === 'asphalt' && /^(residential|living_street|unclassified)$/.test(r.cls) && !ASPHALT_STREETS.includes(r.name ?? '')) { const m = lineAt(r.p, lineLen(r.p) / 2); if (this.redStrip(m[0], m[1])) r.surface = 'paving'; }
     for (const r of roads) if (r.name && !r.bridge && PAVED_STREETS[r.name] && r.surface === 'asphalt') { const m = lineAt(r.p, lineLen(r.p) / 2); if (this.zoneAt(m[0], m[1]) >= PAVED_STREETS[r.name]! && m[0] < (PAVED_UNTIL_X[r.name] ?? 1e9)) r.surface = 'paving'; }

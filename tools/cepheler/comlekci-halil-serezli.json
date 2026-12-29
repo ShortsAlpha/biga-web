@@ -133,17 +133,13 @@
      "tur": "duvar"
     },
     {
-     "pay": 7,
-     "ad": "Ay Tekstil",
-     "tur": "diger",
-     "tabela": {
-      "tip": "yok"
-     },
+     "pay": 5,
+     "tur": "bos",
      "vitrin": "kepenk",
      "kepenk": "gri"
     }
    ],
-   "not": "Güneydoğu köşe: hardal-krem 3 kat, zemininde büyük gri kepenkli atölye. Ay Tekstil'i \"karşı köşede\" diyen iki nota göre buraya yazıldı; Ağustos 2024 karesinde tabela görünmüyor, kepenk kapalı."
+   "not": "Güneydoğu köşe: hardal-krem 3 kat, zemininde büyük gri kepenkli atölye. Ay Tekstil iki nota göre buralarda, tabelası görülmedi: ad yazılmadı."
   },
   {
    "bina": "w1323977102",

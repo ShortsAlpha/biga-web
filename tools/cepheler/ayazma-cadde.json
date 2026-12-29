@@ -1,0 +1,236 @@
+{
+ "sokak": "Ayazma Caddesi",
+ "yan": "iki yan",
+ "yon": 270,
+ "_": "Street View Ağustos 2024 (Bağlar Caddesi ve Rafet Gürkaynak Eylül 2023). Gezgin kaydı, denetlendi; oyunda denenmedi. Bina eşleşmesi kare içinden ışın atılarak yapıldı.",
+ "binalar": [
+  {
+   "bina": "w1323973139",
+   "yon": 270,
+   "kat": 5,
+   "renk": "#a87850",
+   "katlar": "F B",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "gri"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#e4dccc",
+     "yer": [
+      0,
+      0.04
+     ]
+    }
+   ],
+   "yan_sol": {
+    "renk": "#a87850",
+    "pencere": true
+   },
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Ayazma Market",
+     "tur": "market",
+     "tabela": {
+      "yazi": "AYAZMA",
+      "zemin": "#c8242c",
+      "harf": "beyaz",
+      "en": 0.4
+     },
+     "tente": {
+      "renk": "bej",
+      "d": 1.6,
+      "yazi": "AYAZMA MARKET",
+      "harf": "#b03028"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "raf*4",
+      "dolap",
+      "koli*2"
+     ]
+    },
+    {
+     "pay": 3,
+     "tur": "duvar"
+    }
+   ],
+   "not": "205. Sokak köşesi. Kahve sıva, beyaz diş köşe taşı. Ziyaretçiler HAKLI (iki not)."
+  },
+  {
+   "bina": "w1323973139",
+   "yon": 356,
+   "kat": 5,
+   "renk": "#a87850",
+   "katlar": "P F P P K",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "gri"
+   },
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "tur": "duvar",
+     "vitrin": "yarim"
+    },
+    {
+     "pay": 8,
+     "ad": "Ayazma Market",
+     "tur": "market",
+     "tabela": {
+      "yazi": [
+       "AYAZMA MARKET"
+      ],
+      "zemin": "#ecc4a0",
+      "harf": "#5c2c1c"
+     },
+     "vitrin": "film"
+    }
+   ],
+   "not": "Camda meyveli afişler; sokak yüzü."
+  },
+  {
+   "bina": "w1323973247",
+   "yon": 206,
+   "kat": 5,
+   "renk": "#d2c4b8",
+   "katlar": "P B B P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a07060"
+   },
+   "canak": 7,
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Baymak (Güzel Isıtma Soğutma)",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": "Baymak",
+      "zemin": "#1c8c8c",
+      "harf": "beyaz"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "dolap*2"
+     ]
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "kepenk",
+     "kepenk": "kırmızı"
+    },
+    {
+     "pay": 4,
+     "ad": "Truva Tavuk",
+     "tur": "lokanta",
+     "tabela": {
+      "yazi": "Truva",
+      "zemin": "#b02c28",
+      "harf": "beyaz"
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Bizde Güngör İnşaat ve Gençlik Kahvesi bu binada: 2024'te ikisi de yok. Baymak levhası karede okunuyor, önünde tamirlik çamaşır makineleri. Daha güneyde zemini asma örter."
+  },
+  {
+   "bina": "w1323973140",
+   "yon": 90,
+   "kat": 5,
+   "renk": "#d4c4a8",
+   "kaplama": "tas",
+   "katlar": "F B F",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "tur": "bos",
+     "vitrin": "film"
+    },
+    {
+     "pay": 3,
+     "tur": "pasaj"
+    },
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "film"
+    }
+   ],
+   "not": "Krem doğal taş dokulu kaplama (Ahmet Apartmanı, Google)."
+  },
+  {
+   "bina": "w1323972896",
+   "yon": 270,
+   "kat": 4,
+   "renk": "#e0d4c4",
+   "kaplama": "panel",
+   "katlar": "P F B",
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#d8ccb8",
+    "kapama": "lacivert"
+   },
+   "desen": [
+    {
+     "tip": "yatay-serit",
+     "renk": "#9c6c58",
+     "yer": [
+      0,
+      0.5
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#9c6c58",
+     "yer": [
+      0.8,
+      0.88
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 11,
+     "ad": "Renk Alüminyum PVC Doğrama",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": "RENK",
+      "zemin": "beyaz",
+      "harf": "kırmızı",
+      "en": 0.2
+     },
+     "vitrin": "cam",
+     "onu": [
+      "raf*4"
+     ]
+    }
+   ],
+   "not": "211. Sokak köşesi. Önünde beyaz ve eskitme pencere kasaları. Ziyaretçi HAKLI: Donanma Cafe değil."
+  }
+ ]
+}

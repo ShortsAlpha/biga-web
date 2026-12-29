@@ -1,0 +1,729 @@
+{
+ "sokak": "Kavaklık Caddesi, Bağlar Caddesi, Bahçe Sokak",
+ "yan": "iki yan",
+ "yon": 235,
+ "_": "Street View Ağustos 2024 (Bağlar Caddesi ve Rafet Gürkaynak Eylül 2023). Gezgin kaydı, denetlendi; oyunda denenmedi. Bina eşleşmesi kare içinden ışın atılarak yapıldı.",
+ "binalar": [
+  {
+   "bina": "w1323971948",
+   "yon": 55,
+   "kat": 5,
+   "renk": "#e6e2da",
+   "kaplama": "panel",
+   "katlar": "F BB F",
+   "pencere": {
+    "dograma": "siyah",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "lama",
+    "renk": "#4c4c58"
+   },
+   "silme": "beyaz",
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "tur": "bos",
+     "vitrin": "kepenk",
+     "kepenk": "gri"
+    },
+    {
+     "tur": "apartman",
+     "pay": 1.2
+    },
+    {
+     "pay": 8,
+     "ad": "A101",
+     "tur": "market",
+     "tabela": {
+      "yazi": "A-101",
+      "zemin": "#24a4c8",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 1.2
+     },
+     "vitrin": "film",
+     "onu": [
+      "koli*3"
+     ]
+    }
+   ],
+   "not": "Balkonlarda koyu kafes desenli panolar. Kuzey yanını sarmaşık örter. Bizde Çevik Elektrik ve Blue Nail burada."
+  },
+  {
+   "bina": "w1323971949",
+   "yon": 55,
+   "kat": 4,
+   "renk": "#e0d0b4",
+   "katlar": "K P",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#a85c50"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#c08c84",
+    "kapama": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Çevik Elektrik",
+     "tur": "elektrik",
+     "tabela": {
+      "yazi": "ÇEVİK ELEKTRİK",
+      "zemin": "antrasit",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "ayak": {
+      "renk": "beyaz",
+      "yazi": [
+       "ÇEVİK ELEKTRİK",
+       "ÇEVİK ELEKTRİK"
+      ],
+      "harf": "kırmızı"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "tur": "apartman",
+     "pay": 1.2
+    }
+   ]
+  },
+  {
+   "bina": "w1323973747",
+   "yon": 243,
+   "kat": 5,
+   "renk": "#c87c50",
+   "kaplama": "mozaik",
+   "katlar": "P P K",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#c47454",
+    "kapama": "gri"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#d4cca8",
+     "yer": [
+      0.32,
+      0.36
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#d4cca8",
+     "yer": [
+      0.62,
+      0.66
+     ]
+    }
+   ],
+   "yan_sol": {
+    "renk": "#c8bc90",
+    "kaplama": "mozaik"
+   },
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "ad": "Merkez Kıraathanesi",
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "Merkez Kıraathanesi",
+      "zemin": "#d84c30",
+      "harf": "beyaz",
+      "tip": "bant",
+      "bicim": "serif",
+      "uc": {
+       "renk": "beyaz",
+       "en": 0.2
+      }
+     },
+     "vitrin": "yarim",
+     "onu": [
+      "tabure*6",
+      "masa*2"
+     ]
+    }
+   ],
+   "not": "Kavaklık × Bahçe köşesi; tabelanın iki ucunda Öz Tural Döner reklamı. Bizde 3 kat."
+  },
+  {
+   "bina": "w1323973643",
+   "yon": 55,
+   "kat": 5,
+   "renk": "#d89c88",
+   "katlar": "PP P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#ecdcc8",
+     "yer": [
+      0.16,
+      0.19
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#ecdcc8",
+     "yer": [
+      0.36,
+      0.39
+     ]
+    }
+   ],
+   "klima": [
+    [
+     1,
+     0.35
+    ]
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Kuraklar Et Market",
+     "tur": "kasap",
+     "tabela": {
+      "yazi": "KURAKLAR ET MARKET",
+      "zemin": "#d02430",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "vitrin": "cam",
+     "onu": [
+      "dolap*2"
+     ]
+    },
+    {
+     "tur": "apartman",
+     "pay": 1.2
+    }
+   ],
+   "not": "Parkın kuzey köşesi (araç yolu ağzı)."
+  },
+  {
+   "bina": "w1323971952",
+   "yon": 235,
+   "kat": 5,
+   "renk": "#b89c84",
+   "kaplama": "tas",
+   "katlar": "K F",
+   "pencere": {
+    "dograma": "ahşap"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "gri"
+   },
+   "desen": [
+    {
+     "tip": "kat-bandi",
+     "renk": "gri"
+    }
+   ],
+   "yan_sol": {
+    "renk": "#dcdcd8"
+   },
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Gözde Mühendislik",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": [
+       "DemirDöküm",
+       "GÖZDE MÜHENDİSLİK"
+      ],
+      "zemin": "#ecebe8",
+      "harf": "#2c2c30",
+      "tip": "bant"
+     },
+     "vitrin": "cam",
+     "onu": [
+      "pano"
+     ]
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam"
+    },
+    {
+     "tur": "apartman",
+     "pay": 1.2
+    }
+   ],
+   "not": "İki notun (Demirdöküm ve Gözde Mühendislik) yeri AYNI dükkân. Tuğla-taş kaplı yeni 5 kat; bizde 3."
+  },
+  {
+   "bina": "w1323971953",
+   "yon": 240,
+   "kat": 4,
+   "renk": "#c8a894",
+   "katlar": "K P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#ecebe8",
+    "kapama": "siyah"
+   },
+   "klima": [
+    [
+     1,
+     0.05
+    ],
+    [
+     2,
+     0.05
+    ]
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "tur": "bos",
+     "vitrin": "film"
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "film"
+    },
+    {
+     "tur": "apartman",
+     "pay": 1.2
+    }
+   ],
+   "not": "Eylül 2023'te iki dükkânı da boş, camları buzlu."
+  },
+  {
+   "bina": "w1323971954",
+   "yon": 240,
+   "kat": 4,
+   "renk": "#d8d0c4",
+   "katlar": "P B P",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "gri"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a89c98"
+   },
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Efeler Fast Food",
+     "tur": "kafe",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "#2c1c1c",
+      "harf": "kırmızı",
+      "en": 0.4
+     },
+     "vitrin": "cam",
+     "dograma": "beyaz"
+    },
+    {
+     "tur": "apartman",
+     "pay": 1.2
+    }
+   ],
+   "not": "Camda yemek fotoğrafları ve kırmızı ışıklı yazı; ad okunamadı, ziyaretçi notundan. Bizde Esra Kuaför."
+  },
+  {
+   "bina": "w1323973805",
+   "yon": 235,
+   "kat": 5,
+   "asma": true,
+   "renk": "#5c4844",
+   "kaplama": "ahsap",
+   "katlar": "F F",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "lama",
+    "renk": "gri"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Çabuklar Otomotiv",
+     "tur": "oto",
+     "tabela": {
+      "yazi": [
+       "ÇABUKLAR",
+       "OTOMOTİV MOTOSİKLET BİSİKLET EMLAK"
+      ],
+      "zemin": "siyah",
+      "harf": "#e4d060",
+      "h": 1.2
+     },
+     "vitrin": "cam",
+     "onu": [
+      "bisiklet*2"
+     ]
+    },
+    {
+     "tur": "apartman",
+     "pay": 2
+    }
+   ],
+   "not": "Çabuklar Apt, no 1. Bizde Pablo Lokanta."
+  },
+  {
+   "bina": "w1323971951",
+   "yon": 235,
+   "kat": 2,
+   "renk": "#b4c49c",
+   "kaplama": "eski-siva",
+   "katlar": "P P",
+   "pencere": {
+    "dograma": "beyaz",
+    "demir": true
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "tur": "duvar",
+     "vitrin": "yarim",
+     "tente": {
+      "renk": "gri",
+      "d": 0.8
+     }
+    }
+   ],
+   "not": "Fıstık yeşili eski iki katlı ev, 1. kat döşemesi hafif öne çıkar. Bizde 3 kat ve oto garajı. Güney komşusu da gri-kahve 2 katlı eski ev."
+  },
+  {
+   "bina": "w1323971963",
+   "yon": 235,
+   "kat": 4,
+   "renk": "#d4c8ac",
+   "katlar": "P P",
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#b87850",
+     "yer": [
+      0,
+      1
+     ],
+     "kat": [
+      0,
+      0
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Can Ayakkabı",
+     "tur": "ayakkabi",
+     "tabela": {
+      "yazi": [
+       "CAN AYAKKABI"
+      ],
+      "zemin": "#b48cb8",
+      "harf": "#f0c040",
+      "resim": "ayakkabi*5"
+     },
+     "tente": {
+      "renk": "bej",
+      "d": 1.4
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Bağlar × Barış köşesi, zemini kiremit rengi, üstünde çocuk terliği afişleri. Bizde Urul Reklam."
+  },
+  {
+   "bina": "w1323971959",
+   "yon": 40,
+   "kat": 4,
+   "renk": "#dccfbc",
+   "katlar": "F P",
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "beyaz"
+   },
+   "klima": [
+    [
+     1,
+     0.9
+    ]
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Gülcan Giyim",
+     "tur": "giyim",
+     "tabela": {
+      "yazi": "GÜLCAN GİYİM",
+      "zemin": "#7c2030",
+      "harf": "#e8d8c8",
+      "tip": "bant"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "aski*3",
+      "manken"
+     ]
+    }
+   ],
+   "not": "Bizde Güzelce Kids. İki ziyaretçi HAKLI."
+  },
+  {
+   "bina": "w1323973766",
+   "yon": 330,
+   "kat": 3,
+   "renk": "#c8bca8",
+   "katlar": "P P P",
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Derince Butik",
+     "tur": "giyim",
+     "tabela": {
+      "yazi": "DERİNCE BUTİK",
+      "zemin": "beyaz",
+      "harf": "altın",
+      "h": 1
+     },
+     "vitrin": "cam",
+     "onu": [
+      "manken*2"
+     ]
+    },
+    {
+     "pay": 6,
+     "ad": "Derince Butik",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "cam",
+     "ayak": {
+      "renk": "siyah"
+     }
+    }
+   ],
+   "not": "Bizde 2 kat, Semih Mobilya ve The Others. 2024'te ikisi de görülmedi. Kat belirsiz."
+  },
+  {
+   "bina": "w1323973837",
+   "yon": 320,
+   "kat": 4,
+   "renk": "#a8a8a8",
+   "katlar": "P P P",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Çınar Veteriner Kliniği",
+     "tur": "veteriner",
+     "tabela": {
+      "yazi": [
+       "ÇINAR",
+       "VETERİNER KLİNİĞİ"
+      ],
+      "zemin": "#24242a",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 5,
+     "ad": "Ulus Tekel Büfe",
+     "tur": "bufe",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "film",
+     "cam_yazi": "YAN TARAFA TAŞINDIK"
+    }
+   ],
+   "not": "Ulus Tekel doğu yan yüzüne (202. Sokak) taşınmış: ULUS BÜFE [mavi]."
+  },
+  {
+   "bina": "w1323973887",
+   "yon": 147,
+   "kat": 5,
+   "zemin_h": 3.6,
+   "renk": "#e2e0dc",
+   "katlar": "K F P K",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "antrasit"
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#a8583c",
+     "yer": [
+      0,
+      0.3
+     ],
+     "kat": [
+      1,
+      4
+     ],
+     "kaplama": "tugla"
+    },
+    {
+     "tip": "alan",
+     "renk": "#a8583c",
+     "yer": [
+      0.7,
+      1
+     ],
+     "kat": [
+      1,
+      4
+     ],
+     "kaplama": "tugla"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "MCA Tekstil & Tasarım",
+     "tur": "perde",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "antrasit",
+      "harf": "beyaz"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 6,
+     "tur": "emlak",
+     "ad": "Boz Gayrimenkul",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "antrasit",
+      "harf": "beyaz"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 5,
+     "ad": "Altındiş Döner",
+     "tur": "doner",
+     "tabela": {
+      "yazi": "ALTINDİŞ DÖNER",
+      "zemin": "#c42c28",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "vitrin": "cam",
+     "onu": [
+      "masa*2",
+      "tabure*4"
+     ]
+    }
+   ],
+   "not": "Biga Konakları, doğu blok. MCA ve Boz adları Google iğnesinden, tabela okunmadı."
+  },
+  {
+   "bina": "e66",
+   "yon": 60,
+   "kat": 1,
+   "zemin_h": 3,
+   "renk": "#dcd8cc",
+   "kaplama": "eski-siva",
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "beyaz",
+    "d": 0.9
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Sakarya Mahallesi Muhtarlığı",
+     "tur": "ofis",
+     "tabela": {
+      "yazi": "SAKARYA MAHALLESİ MUHTARLIĞI",
+      "zemin": "#dcd8cc",
+      "harf": "siyah",
+      "tip": "harf",
+      "h": 0.36
+     },
+     "vitrin": "yarim",
+     "dograma": "beyaz"
+    }
+   ],
+   "not": "kavaklik-muhtarlik-h195: kirli beyaz tek kat, geniş kiremit saçak."
+  },
+  {
+   "bina": "e66",
+   "yon": 195,
+   "kat": 1,
+   "zemin_h": 3,
+   "renk": "#dcd8cc",
+   "kaplama": "eski-siva",
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "beyaz",
+    "d": 0.9
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Sakarya Mahallesi Muhtarlığı",
+     "tur": "ofis",
+     "tabela": {
+      "yazi": "SAKARYA MAHALLESİ MUHTARLIĞI",
+      "zemin": "#dcd8cc",
+      "harf": "siyah",
+      "tip": "harf",
+      "h": 0.36
+     },
+     "vitrin": "yarim",
+     "dograma": "beyaz"
+    }
+   ],
+   "not": "kavaklik-muhtarlik-h195: kirli beyaz tek kat, geniş kiremit saçak."
+  }
+ ]
+}

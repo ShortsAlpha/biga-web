@@ -1,6 +1,7 @@
 // Arazi: yükseklik karolarından ızgara, yumuşatma, dere yatağı, köprü başları, üst geçit rampaları.
 import fs from 'node:fs'; import path from 'node:path'; import sharp from 'sharp';
 import { ROOT, CONFIG, BOUNDS, toLon, toLat, bbox, segDist, clamp, lineLen, lineAt, segHit } from '../lib/geo.mjs';
+import { pull } from '../lib/hedef.mjs';
 /** Yumuşatılmış ham ızgara. Karolar yüzey modelidir (çatılar dahil); çarşıdaki fazlalık arazi-duzeltme.json ile düşülür. */
 export async function rawGrid(rawDir) {
   const cell = CONFIG.terrain.cell, cols = Math.ceil((BOUNDS.maxX - BOUNDS.minX) / cell) + 1, rows = Math.ceil((BOUNDS.maxZ - BOUNDS.minZ) / cell) + 1, { minX, minZ } = BOUNDS;
@@ -20,11 +21,12 @@ export async function rawGrid(rawDir) {
 export async function terrain(rawDir, water, roads) {
   const cell = CONFIG.terrain.cell, { minX, minZ } = BOUNDS, { g, cols, rows } = await rawGrid(rawDir);
   { const q = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/arazi-duzeltme.json'), 'utf8')); for (let j = 0; j < q.m; j++) for (let i = 0; i < q.n; i++) g[(q.j0 + j) * cols + q.i0 + i] += q.d[j * q.n + i] / 100; } // çarşı ovası (tools/arazi-duzelt.mjs)
+  const pulled = pull(g, { cols, minX, minZ, cell }, JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/arazi-hedef.json'), 'utf8')).yerler, water); // ölçülen yokuşlar
   const base = Float64Array.from(g);
   const at = (a, x, z) => { const u = clamp((x - minX) / cell, 0, cols - 1.001), v = clamp((z - minZ) / cell, 0, rows - 1.001), i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, k = j * cols + i; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + cols] * (1 - p) + a[k + cols + 1] * p) * q; };
   const near = (p, r, fn) => { const b = bbox(p, r); for (let j = Math.max(0, Math.ceil((b[1] - minZ) / cell)); j <= Math.min(rows - 1, (b[3] - minZ) / cell); j++) for (let i = Math.max(0, Math.ceil((b[0] - minX) / cell)); i <= Math.min(cols - 1, (b[2] - minX) / cell); i++) fn(j * cols + i, minX + i * cell, minZ + j * cell); };
   // üst geçitler: köprü başlarını kaldır, 5,6 m, %5 rampa
-  const st = { overpass: [], underpass: [] }, bridges = roads.filter(r => r.bridge), lift = Float64Array.from(g), cuts = [];
+  const st = { hedef: pulled, overpass: [], underpass: [] }, bridges = roads.filter(r => r.bridge), lift = Float64Array.from(g), cuts = [];
   for (const b of bridges) {
     let need = 0; if (lineLen(b.p) > 300 || !b.car) continue;
     for (const r of roads) { if (r === b || r.bridge || !r.car) continue; for (let i = 2; i < b.p.length; i += 2) for (let k = 2; k < r.p.length; k += 2) { const h = segHit(b.p[i - 2], b.p[i - 1], b.p[i], b.p[i + 1], r.p[k - 2], r.p[k - 1], r.p[k], r.p[k + 1]); if (h) { const x = b.p[i - 2] + (b.p[i] - b.p[i - 2]) * h[0], z = b.p[i - 1] + (b.p[i + 1] - b.p[i - 1]) * h[0], D = Math.min(Math.hypot(x - b.p[0], z - b.p[1]), Math.hypot(x - b.p.at(-2), z - b.p.at(-1))); if (D < 6) continue; if (/^trunk/.test(b.cls)) need = Math.max(need, at(g, x, z) + 5.6); else cuts.push([x, z, b, r]); } } }
