@@ -1,6 +1,6 @@
 // Biga dünya dosyaları: ham veri -> client/public/world. Çalıştırma: node tools/build.mjs
 // Sınır, oyun alanı ve bölgeler config.json'da, elle düzeltmeler overrides.json'dadır.
-import { cutRoads, nameRoads } from './steps/sokaklar.mjs';
+import { cutRoads, nameRoads } from './steps/sokaklar.mjs'; import { kaldirilan } from './lib/kaldirilan.mjs';
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import zlib from 'node:zlib';
 import { ROOT, CONFIG, BOUNDS, PLAY, inPlay, setDensity, setStreets, bbox, inPoly, polyDist, toLat, r1, zoneAt, segDist, centroid, inBox } from './lib/geo.mjs';
 import { interArea } from './lib/clip.mjs'; import { readRaw, editRoads, shortBridges } from './lib/raw.mjs'; import { streetName, streetKey } from './lib/text.mjs';
@@ -58,7 +58,7 @@ floors(B, () => log('mahalle oranları', style(B, MH))); for (const b of B) if (
 // çıktıdaki yerler: işyerleri + haritada görünecek simge yerler
 const places = [], ix = new Map(); P.places.forEach((p, i) => { if (p.closed) return; ix.set(i, places.length); places.push({ name: p.name, cat: p.cat || 'diger', x: r1(p.sx ?? p.x), z: r1(p.sz ?? p.z), ...(p.brand ? { brand: p.brand } : {}), ...(p.sign ? { sign: p.sign } : {}), conf: Math.round(Math.min(1, p.conf) * 100) / 100 }); });
 const LM = t => t.building === 'mosque' || t.amenity === 'place_of_worship' ? 'cami' : t.leisure === 'park' ? 'park' : t.leisure === 'stadium' ? 'stadyum' : /^(school|kindergarten|college)$/.test(t.amenity) ? 'okul' : /^(hospital|clinic)$/.test(t.amenity) ? 'hastane' : t.amenity === 'bus_station' ? 'otogar' : t.amenity === 'community_centre' ? 'kultur' : t.historic ? 'anit' : t.office === 'government' || /^(police|marketplace)$/.test(t.amenity) || t.building === 'fire_station' ? 'resmi' : null;
-const seen = new Set(), lm = (t0, x, z) => { const t = over.landmarkNames?.[t0.name] ? { ...t0, name: over.landmarkNames[t0.name] } : t0, c = LM(t); if (!c || !t.name || !inPlay(x, z) || seen.has(t.name)) return; seen.add(t.name); places.push({ name: t.name.replace(/^Biga Belediyesi\s+/, '').replace(/Merkezİ$/, 'Merkezi'), cat: c, x: r1(x), z: r1(z), conf: 1 }); };
+const seen = new Set(), lm = (t0, x, z) => { const t = over.landmarkNames?.[t0.name] ? { ...t0, name: over.landmarkNames[t0.name] } : t0, c = LM(t); if (!c || !t.name || !inPlay(x, z) || seen.has(t.name) || kaldirilan(over.kaldirilan, t.name, x, z)) return; seen.add(t.name); places.push({ name: t.name.replace(/^Biga Belediyesi\s+/, '').replace(/Merkezİ$/, 'Merkezi'), cat: c, x: r1(x), z: r1(z), conf: 1 }); };
 for (const w of raw.ways) if (w.tags?.name && w.nodes[0] === w.nodes.at(-1)) lm(w.tags, ...centroid(raw.ring(w))); for (const n of raw.nodes.values()) if (n.t?.name) lm(n.t, n.x, n.z);
 for (const y of over.yerAdlari ?? []) places.push({ ...y, conf: 1 });
 for (const b of B) if (b.o?.name && !places.some(p => p.name === b.name)) places.push({ name: b.name, cat: b.kind === 'public' ? 'resmi' : b.kind === 'school' ? 'okul' : 'magaza', x: r1(b.c[0]), z: r1(b.c[1]), conf: 1 });

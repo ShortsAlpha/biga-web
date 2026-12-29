@@ -1,5 +1,5 @@
 // Kapalı Çarşı meydanı ve çevresi (docs/gezi/meydan.md): saat kuleli iş merkezi, Altınbaş, revaklı çarşı, meydanın saksıları ve eşyası,
-// Şadırvan Eczanesi, Yağmur Optik binası, Uludağ Elektrik, İlçe Sağlık Müdürlüğü. Zemin desenleri ve basamak yükseklikleri places.ts `PAVINGS`te.
+// Şadırvan Eczanesi, Yağmur Optik binası, Uludağ Elektrik, eczanenin yanındaki kamu binası. Zemin desenleri ve basamak yükseklikleri places.ts `PAVINGS`te.
 import { inPoly } from '../geo';
 import { PAVINGS, PIDE_TABLES, TEA_TABLES } from '../places';
 import { building } from './facade';
@@ -323,9 +323,9 @@ function uludag(c: Ctx): void {
   { const r = W.flatMap((p) => [p[0], p[1]]), t = tris(r); flatPoly(g, t.pts, t.t, us - 0.04, { layer: 'FLAT', col: [138, 124, 96] }); c.solidRing(r); const k = Frame.edge(51, 116.7, 58.4, 117.4), kv: Surf = { layer: 'PLASTER', col: [104, 86, 76] }; k.box(g, 0, k.len, us - 0.1, us + 2.45, -2.4, 0, kv, 'B'); k.box(g, -0.15, k.len + 0.15, us + 2.45, us + 2.62, -2.55, 0.15, col([84, 70, 62]), 'B'); if (!lod) for (let i = 0; i < 3; i++) { const a = 0.35 + i * ((k.len - 0.5) / 3), z = a + (k.len - 0.5) / 3 - 0.2, m = (a + z) / 2; k.box(g, a, z, us + 0.12, us + 2.25, 0, 0.05, col([176, 180, 182]), ''); k.rect(g, m - 0.012, m + 0.012, us + 0.12, us + 2.25, 0.055, col([110, 114, 116])); for (const [x, y] of [[a + 0.15, us + 0.35], [m + 0.15, us + 0.35]] as const) k.rect(g, x, x + (z - a) / 2 - 0.3, y, y + 0.4, 0.055, col([140, 144, 146])); } }
 }
 
-// ---------------------------------------------------------------- Biga İlçe Sağlık Müdürlüğü
+// ---------------------------------------------------------------- Eczanenin yanındaki kamu binası: isteğe göre adsız ve levhasız
 /** Uzun, iki katlı bej kamu binası: kat arasında düz beton konsol, ayaklı giriş ve basamaklar; önünde taş bahçe duvarı, küre lambalar, ATM kulübesi, simit arabası. */
-function ilceSaglik(c: Ctx): void {
+function kamuBinasi(c: Ctx): void {
   const { o, P, lod } = c, g = o.solid, E = edgesOf(P), y = P.y0 + 0.5, bot = botOf(P), H = y + 7.1, y2 = y + 3.5, w: Surf = { layer: 'PLASTER', col: [228, 212, 174] }, be = col([214, 198, 164]), gu = E.filter((f) => f.tx > 0.8);
   E.forEach((f) => { f.rect(g, 0, f.len, bot, H, 0, w); if (lod === 2 || f.len < 3.5) return; const n = Math.max(1, Math.round(f.len / 3.1)), s = f.len / n; for (let k = 0; k < n; k++) for (const b of [y + 0.95, y2 + 1.25]) { const u = (k + 0.5) * s, hw = b < y2 ? 0.95 : 0.72; f.box(g, u - hw - 0.08, u + hw + 0.08, b - 0.12, b, 0, 0.12, be); f.pic(g, u - hw, u + hw, b, b + 1.45, 0.03, { layer: 'WIN_PVC', mode: MODE.SUB, variant: (k * 3) % 4, lit: 0.35 + ((k * 5) % 7) / 12 }); if (!lod && k % 3 === 1 && b > y2) { f.box(g, u + hw + 0.2, u + hw + 1, b + 1.1, b + 1.65, 0.05, 0.35, col([232, 232, 228]), ''); halka(g, f, u + hw + 0.5, b + 1.37, 0.2, 0.2, 0.36, col([90, 92, 94]), 1, 12); } } });
   const q = roofShape(P.p, P.blocked, 0.6, 8); slopedRoof(o, q, H, 0.36, { layer: 'TILE', col: [190, 104, 78] }, w, lod, [160, 88, 66]); if (lod < 2) eaves(o, q.ring, H, 0.22, [216, 202, 170], [196, 182, 150]);
@@ -333,11 +333,10 @@ function ilceSaglik(c: Ctx): void {
   const uzun = gu.reduce((a, k) => (k.len > a.len ? k : a), gu[0]!), f = gu.find((k) => k !== uzun && k.len > 6) ?? uzun, m = 7.2, gy = (u: number, d: number) => c.hAt(...xy(f, u, d)); // giriş batıdaki çıkma kütlenin altında
   if (lod < 2) {
     for (const u of [m - 2.7, m - 0.95, m + 1.15, m + 2.7]) f.box(g, u - 0.2, u + 0.2, bot, y2, 0.8, 1.2, be, 'tu'); f.box(g, m - 3, m + 3, bot, y + 0.05, 0, 1.5, mermer([206, 204, 198]), 'u'); c.solidRing(xz(f.p(m - 3, 0, 0), f.p(m - 3, 0, 2.1), f.p(m + 3, 0, 2.1), f.p(m + 3, 0, 0)), bot, y + 0.05); const n = 4; for (let k = 1; k <= n; k++) f.box(g, m - 3, m + 3, bot, y + 0.05 - (k * (y + 0.05 - gy(m, 3))) / (n + 1), 1.5, 1.5 + k * 0.32, mermer([214, 212, 206]), 'u');
-    vitrin(c, f, m - 1.5, m + 1.6, y + 0.05, y + 2.75, 0.1, 'S_OFFICE', [206, 208, 204], 4, 0.4, 2); f.box(g, m - 1.75, m + 1.55, y2 - 0.05, y2 + 1.35, 1.36, 1.44, board([28, 28, 32])); ['T.C.', 'SAĞLIK BAKANLIĞI', 'BİGA İLÇE SAĞLIK', 'MÜDÜRLÜĞÜ'].forEach((t, i) => putText(o.text, f, t, m - 0.1, y2 + 1.06 - i * 0.31, 0.19, 2.9, 1.46, { font: FONT.kalin, col: [238, 238, 234] }));
+    vitrin(c, f, m - 1.5, m + 1.6, y + 0.05, y + 2.75, 0.1, 'S_OFFICE', [206, 208, 204], 4, 0.4, 2);
   }
   { // doğu yüz: ortası yüksek, iki yana basamak basamak inen kalkan duvar, basamak üstleri koyu harpuştalı
     const w: Surf = { layer: 'PLASTER', col: [240, 236, 224] }, d = E.reduce((a, e) => (-e.tz * e.len > -a.tz * a.len ? e : a)), m = d.len / 2, hp = col([112, 98, 86]); d.rect(g, 0, d.len, bot, H, 0.012, w); for (let i = 0; i < 7; i++) { const k = 2.2 + (6 - i) * 1.05, a = Math.max(0, m - k), b = Math.min(d.len, m + k), t = H + 0.35 + i * 0.36; d.box(g, a, b, i ? t - 0.36 : H - 0.2, t, -0.24, 0.02, w, 'u'); if (lod < 2) { const n = 2.2 + (5 - i) * 1.05; for (const [p, q] of i < 6 ? [[a, Math.max(0, m - n)], [Math.min(d.len, m + n), b]] : [[a, b]]) if (q! - p! > 0.05) d.box(g, p! - 0.04, q! + 0.04, t, t + 0.08, -0.3, 0.08, hp, 'B'); } }
-    if (lod < 2) { const u = m, v = c.hAt(...xy(d, u, 0.5)) + 1.5; d.box(g, u - 1.3, u + 1.3, v, v + 1.15, 0.02, 0.08, board([26, 26, 30])); ['T.C.', 'BİGA İLÇE SAĞLIK', 'MÜDÜRLÜĞÜ'].forEach((t, i) => putText(o.text, d, t, u, v + 0.82 - i * 0.33, 0.19, 2.3, 0.1, { font: FONT.kalin, col: [238, 238, 234] })); }
   }
   if (lod < 2) { // doğu bölümünde beyaz borulu uzun sundurma, çatıya çıkan çelik baca
     const L = uzun.len, a = L * 0.52, v = y + 2.75; uzun.box(g, a, L + 0.2, v, v + 0.12, 0, 2.6, { layer: 'WHITE', col: [226, 224, 216] }, 'B'); uzun.box(g, a, L + 0.2, v - 0.1, v + 0.06, 2.45, 2.62, { layer: 'WHITE', col: [240, 240, 236] }, 'B'); for (let u = a + 0.2; u < L; u += 3.4) { const p = xy(uzun, u, 2.5); lathe(g, p[0], p[1], [[0.09, c.hAt(...p) - 0.1], [0.09, v]], 8, { layer: 'WHITE', col: [240, 240, 236] }); c.solidRing(ring(p[0], p[1], 0.14, 5)); }
@@ -371,5 +370,5 @@ export const MEYDAN: Record<string, (c: Ctx) => void> = {
 
 
   m658009c1b8: uludag,
-  w1258522292: (c) => { ilceSaglik(c); ziraatAtm(c); },
+  w1258522292: (c) => { kamuBinasi(c); ziraatAtm(c); },
 };

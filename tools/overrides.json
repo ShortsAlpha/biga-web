@@ -995,7 +995,7 @@
     "w1323975031": {"name": "Pakt Plus AVM", "dukkan": {"10": ["Şehrazat Zade Cafe {kafe}", "Esse {magaza}", "Pakt Plus AVM {magaza}", "Migros {market} [turuncu, beyaz]", "Popeyes {bufe}", "Destimal Moda {giyim}", "Usta Pideci {pide}", "Burger King {burger}", null, "Bayramefendi Osmanlı Kahvecisi {kafe}", "Gönül Kahvesi {kafe}"]}, "kind": "shop", "f": 4, "h": 17, "roof": "flat", "look": "panel", "wc": "#9a4b34", "p": [406.6, 139.5, 428, 140.7, 430.2, 151.8, 430.7, 153.8, 449.2, 155, 450, 133.1, 454.6, 133.3, 455.4, 109.8, 451.5, 109, 452.1, 95.6, 412.4, 94.6, 406, 102.5]},
     "w114125782": {"name": "Kapalı Pazar Yeri", "kind": "public", "f": 1, "h": 8, "roof": "metal"},
     "w1323975883": {"name": "Biga Kaymakamlığı", "kind": "public", "f": 2, "h": 8.5, "roof": "hip", "wc": "#d9c48f", "look": "stone"},
-    "w1258522292": {"name": "Biga İlçe Sağlık Müdürlüğü", "f": 2, "h": 7.4, "wc": "#d9c8a4", "kind": "public", "p": [26.1, 22.9, 26.3, 19.2, 15, 18.5, 13.6, 41.5, 25.5, 42.2, 25.6, 40.8, 52.8, 42.5, 53.8, 24.6]},
+    "w1258522292": {"name": "", "f": 2, "h": 7.4, "wc": "#d9c8a4", "kind": "public", "p": [26.1, 22.9, 26.3, 19.2, 15, 18.5, 13.6, 41.5, 25.5, 42.2, 25.6, 40.8, 52.8, 42.5, 53.8, 24.6]},
     "w1323976057": {"name": "İÇDAŞ Fen Lisesi", "kind": "school", "f": 4, "h": 14, "wc": "#efece4", "look": "panel"},
     "w1323975829": {"name": "Ayşe Doğan Mesleki ve Teknik Anadolu Lisesi", "kind": "school", "f": 2, "h": 7.5, "wc": "#f0eee8", "look": "plaster"},
     "w1323975768": {"name": "Biga Kapalı Spor Salonu", "kind": "public", "f": 1, "h": 9, "roof": "metal", "wc": "#e4e2dc"},
@@ -1242,7 +1242,9 @@
     {"iz": "f7ae3e744bf2e3ab48cf", "x": -347, "z": -541, "r": 300, "yerine": "AYDINLATMA"},
     {"iz": "b538c987b3b06f861b91", "x": -347, "z": -541, "r": 300, "yerine": "UNLU MAMÜLLER"},
     {"iz": "0e397deefc6c047a9826", "x": -281, "z": -606, "r": 300, "yerine": "MAĞAZA"},
-    {"iz": "1c895d9ef813a661f196", "x": -39, "z": 88, "r": 300, "yerine": "EMLAK"}
+    {"iz": "1c895d9ef813a661f196", "x": -39, "z": 88, "r": 300, "yerine": "EMLAK"},
+    {"iz": "bb0508d5422d0156e227", "x": 32.5, "z": 32, "r": 80, "yerine": "KAMU BİNASI"},
+    {"iz": "6e581a5976418fc6de59", "x": 32.5, "z": 32, "r": 80, "yerine": "KAMU BİNASI"}
   ],
   "addPlaces": [
     {"name": "Çiçeklidede Mustafa Münib Efendi Kabri", "x": -143, "z": 662, "cat": "anit"},
