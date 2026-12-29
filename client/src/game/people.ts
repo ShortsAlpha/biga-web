@@ -4,6 +4,7 @@ import { randomLook, type Look } from './models/human';
 import { square, zones } from './quarter';
 import { CYCLE, signalsOf, walkStart, type Group, type Junction } from './signals';
 import { kerb, offset } from './traffic';
+import { wholeRoads } from '../world/yollar';
 import { HASTANE, measure } from '../world/kavsak';
 import { walked } from './npc/siviller';
 import type { Border } from './border';
@@ -19,7 +20,8 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
   // Every street side is one candidate; the busy quarter and its pedestrian streets get most people.
   const sides: { road: number; off: number; weight: number }[] = [];
   const zone = zones(data);
-  data.roads.forEach((r, road) => {
+  const streets = wholeRoads(data.roads).list;
+  streets.forEach((r, road) => {
     if (/motorway|trunk|track|service/.test(r.cls)) return;
     const len = lengthOf(r.p);
     if (len < 25) return;
@@ -57,7 +59,7 @@ export async function buildPeople(data: WorldData, ground: Ground, border: Borde
       else hi = m;
     }
     const s = sides[lo]!;
-    const r = data.roads[s.road]!;
+    const r = streets[s.road]!;
     const line = beside(cut(offset(r.p, s.off + (rnd() - 0.5) * (r.car ? 0.7 : r.w * 0.4)), rnd, 150), road, barred);
     const len = lengthOf(line);
     const look = randomLook(rnd);

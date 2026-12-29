@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
 import { L, type MeshData } from './layers';
 import { SQUARE } from './places';
-import { LAMP_GLSL, U } from './shared';
+import { CORNER, LAMP_GLSL, U } from './shared';
 import { FRAG, FRAG_FAR, FRAG_HEAD, VERT_HEAD } from './groundShader';
 import type { GroundSet } from './materials';
 import { programsOf } from '../render/programs';
@@ -47,7 +47,7 @@ export async function satellite(renderer: THREE.WebGLRenderer, data: WorldData, 
 
 /** The municipality square drawn from above: pale concrete, brick-red bands and patches, thin dark lines fanning out from the door. */
 export function squareTexture(): THREE.Texture {
-  const S = 1536, c = document.createElement('canvas'); c.width = S; c.height = Math.round((S * SQUARE.h) / SQUARE.w); const g = c.getContext('2d')!, k = S / SQUARE.w;
+  const S = TEL.on && TEL.kademe < 2 ? 768 : 1536, c = document.createElement('canvas'); c.width = S; c.height = Math.round((S * SQUARE.h) / SQUARE.w); const g = c.getContext('2d')!, k = S / SQUARE.w;
   g.setTransform(k, 0, 0, k, -SQUARE.x * k, -SQUARE.z * k);
   const poly = (p: number[], f: string) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i]!, p[i + 1]!); g.closePath(); g.fillStyle = f; g.fill(); }, line = (p: number[], w: number, f: string) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i]!, p[i + 1]!); g.lineWidth = w; g.strokeStyle = f; g.stroke(); };
   const PALE = '#c9c2b4', RED = '#a2715c', DARK = '#4a4744', LIGHT = '#d9d4c8';
@@ -90,7 +90,7 @@ export function stainMesh(d: { pos: Float32Array; uv: Float32Array }) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.computeBoundingSphere();
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, toneMapped: false,
     vertexShader: 'varying vec2 u; varying float d; void main(){ u=uv; vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position=projectionMatrix*p; }',
-    fragmentShader: `varying vec2 u; varying float d; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+    fragmentShader: `varying vec2 u; varying float d; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } ${CORNER} float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(k(i),k(i+vec2(1,0)),f.x),mix(k(i+vec2(0,1)),k(i+vec2(1,1)),f.x),f.y); }
       void main(){ float id=floor((u.x+2.)/4.); vec2 p=vec2(u.x-id*4.,u.y); vec2 q=p*2.3+id*7.7; float e=length(p)+(n(q)-.5)*.75+(n(q*3.1)-.5)*.3; float a=smoothstep(.85,.25,e)*(.55+.45*h(vec2(id,2.)))*(1.-smoothstep(35.,70.,d)); float drops=step(.87,n(p*9.+id))*smoothstep(1.,.5,length(p)); a=max(a,drops*.5*(1.-smoothstep(20.,40.,d))); gl_FragColor=vec4(mix(vec3(1.),vec3(.36,.35,.35),clamp(a,0.,1.)*.8),1.); }` });
   const q = new THREE.Mesh(g, m); q.renderOrder = 5; return q;
 }

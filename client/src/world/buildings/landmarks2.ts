@@ -21,7 +21,7 @@ const facing = (E: Frame[], nx: number, nz: number): number => { let b = 0, s = 
 // ---------------------------------------------------------------- ortak parçalar
 interface Grid { bay: number; w: number; h: number; sill: number; win: LayerName; wall: Surf; frame?: RGB; glass?: RGB; seed: number }
 /** Kat kat pencereli duvar. `glass` verilirse pencere aynalı camdır. Dönüş: açıklık sayısı ve genişliği. */
-function grid(c: Ctx, f: Frame, u0: number, u1: number, yb: number, fh: number, rows: number, q: Grid, blind = false): { n: number; s: number } {
+export function grid(c: Ctx, f: Frame, u0: number, u1: number, yb: number, fh: number, rows: number, q: Grid, blind = false): { n: number; s: number } {
   const g = c.o.solid, n = Math.max(1, Math.round((u1 - u0) / q.bay)), s = (u1 - u0) / n, w = Math.min(q.w, s - 0.3), top = yb + rows * fh;
   if (blind || w < 0.4) { f.rect(g, u0, u1, yb, top, 0, q.wall); return { n: 0, s }; }
   if (c.lod === 2 && !q.glass) { g.quad(f.p(u0, yb, 0), f.p(u1, yb, 0), f.p(u1, top, 0), f.p(u0, top, 0), { ...q.wall, mode: MODE.FACADE, variant: q.seed & 255, fac: [w / s, q.sill / fh, (q.sill + q.h) / fh, LAYER[q.win] / 255] }, [0, 0, n, 0, n, rows, 0, rows]); return { n, s }; }
@@ -337,7 +337,7 @@ function kulturMerkezi(c: Ctx): void {
 }
 
 // ---------------------------------------------------------------- Benzinlikler: sundurma, pompalar, fiyat direği; marka yalnız yazı ve renkle
-interface Station { x: number; z: number; tx: number; tz: number; w: number; d: number; brand: string; bg: RGB; fg: RGB; band?: RGB; totem?: [number, number]; h?: number; /** Dükkânın çevresi; `[]`: sundurmadan başka yapı yok. */ dukkan?: number[] }
+interface Station { x: number; z: number; tx: number; tz: number; w: number; d: number; brand: string; bg: RGB; fg: RGB; band?: RGB; totem?: [number, number]; h?: number; /** Sundurma yola dikse fiyat direği onunla değil yolla hizalanır. */ dik?: boolean; /** Dükkânın çevresi; `[]`: sundurmadan başka yapı yok. */ dukkan?: number[] }
 /** Sundurma (x, z merkez; w = t yönündeki boy). Altından araç geçer: yalnız direkler ve pompa adaları katıdır. */
 function station(c: Ctx, q: Station): void {
   const { o, lod } = c, g = o.solid, f = Frame.at(q.x, q.z, q.tx, q.tz), y = c.hAt(q.x, q.z), h = q.h ?? 5, W = q.w / 2, D = q.d / 2, T = y + h, wh = col([244, 245, 245]); if (q.dukkan) c.zeminKat(q.dukkan, T); // haritadaki çevre sundurmayı da içerir; altı açıktır
@@ -348,7 +348,7 @@ function station(c: Ctx, q: Station): void {
     const p = f.p(u, 0, d), a = c.hAt(p[0], p[2]); f.box(g, u - 0.2, u + 0.2, a - 0.4, T, d - 0.2, d + 0.2, wh, 'tuB'); f.box(g, u - 2.3, u + 2.3, a - 0.3, a + 0.16, d - 0.55, d + 0.55, col([206, 204, 198]), 'uB'); c.solidRing(xz(f.p(u - 2.3, 0, d - 0.55), f.p(u - 2.3, 0, d + 0.55), f.p(u + 2.3, 0, d + 0.55), f.p(u + 2.3, 0, d - 0.55))); if (lod === 2) continue;
     for (const v of [u - 1.35, u + 1.35]) { f.box(g, v - 0.45, v + 0.45, a + 0.16, a + 1.95, d - 0.25, d + 0.25, wh, 'uB'); f.box(g, v - 0.47, v + 0.47, a + 1.55, a + 2.05, d - 0.27, d + 0.27, board(q.bg), 'B'); for (const k of [1, -1]) { const e = k > 0 ? f : Frame.at(q.x, q.z, -q.tx, -q.tz), vv = v * k, dd = d * k + 0.26; e.rect(g, vv - 0.32, vv + 0.32, a + 1.02, a + 1.42, dd, board([26, 34, 40])); if (!lod) for (const m of [-0.3, -0.1, 0.1, 0.3]) e.box(g, vv + m - 0.05, vv + m + 0.05, a + 0.5, a + 0.9, dd, dd + 0.1, col(m < 0 ? [30, 30, 32] : [40, 130, 70]), ''); } }
   }
-  if (q.totem) { const [x, z] = q.totem, a = c.hAt(x, z), t = Frame.at(x, z, -q.tz, q.tx); t.box(g, -1, 1, a - 0.4, a + 6.4, -0.18, 0.18, wh, 'B'); t.box(g, -1.05, 1.05, a + 4.7, a + 6.5, -0.22, 0.22, board(q.bg), 'B'); c.solidRing(xz(t.p(-1, 0, -0.2), t.p(-1, 0, 0.2), t.p(1, 0, 0.2), t.p(1, 0, -0.2))); if (lod < 2) for (const e of [t, Frame.at(x, z, q.tz, -q.tx)]) { if (B?.badge) { B.badge(new Pen(g, e, 0, a + 5.85, 0.52, 0.235, q.fg, q.bg, lod ? 10 : 20)); putText(o.text, e, B.name, 0, a + 4.86, 0.3, 1.8, 0.25, { font: FONT.kalin, col: q.fg, lit: 0.01, wide: B.wide, slant: B.slant }); } else putText(o.text, e, q.brand, 0, a + 5.35, 0.5, 1.9, 0.25, { font: FONT.kalin, col: q.fg, lit: 0.01 }); ['KURŞUNSUZ', 'MOTORİN', 'LPG'].forEach((n, i) => { const yy = a + 3.7 - i * 0.95; putText(o.text, e, n, -0.9, yy, 0.17, 1, 0.2, { font: FONT.duz, col: [40, 42, 46] }, 'l'); e.rect(g, 0.15, 0.9, yy - 0.12, yy + 0.3, 0.19, board([18, 20, 22])); putText(o.text, e, ['53.4', '54.8', '27.9'][i]!, 0.52, yy - 0.02, 0.22, 0.66, 0.21, { font: FONT.dar, col: [255, 70, 40], lit: 0.01 }); }); } }
+  if (q.totem) { const [x, z] = q.totem, a = c.hAt(x, z), [ux, uz] = q.dik ? [q.tx, q.tz] : [-q.tz, q.tx], t = Frame.at(x, z, ux, uz); t.box(g, -1, 1, a - 0.4, a + 6.4, -0.18, 0.18, wh, 'B'); t.box(g, -1.05, 1.05, a + 4.7, a + 6.5, -0.22, 0.22, board(q.bg), 'B'); c.solidRing(xz(t.p(-1, 0, -0.2), t.p(-1, 0, 0.2), t.p(1, 0, 0.2), t.p(1, 0, -0.2))); if (lod < 2) for (const e of [t, Frame.at(x, z, -ux, -uz)]) { if (B?.badge) { B.badge(new Pen(g, e, 0, a + 5.85, 0.52, 0.235, q.fg, q.bg, lod ? 10 : 20)); putText(o.text, e, B.name, 0, a + 4.86, 0.3, 1.8, 0.25, { font: FONT.kalin, col: q.fg, lit: 0.01, wide: B.wide, slant: B.slant }); } else putText(o.text, e, q.brand, 0, a + 5.35, 0.5, 1.9, 0.25, { font: FONT.kalin, col: q.fg, lit: 0.01 }); ['KURŞUNSUZ', 'MOTORİN', 'LPG'].forEach((n, i) => { const yy = a + 3.7 - i * 0.95; putText(o.text, e, n, -0.9, yy, 0.17, 1, 0.2, { font: FONT.duz, col: [40, 42, 46] }, 'l'); e.rect(g, 0.15, 0.9, yy - 0.12, yy + 0.3, 0.19, board([18, 20, 22])); putText(o.text, e, ['53.4', '54.8', '27.9'][i]!, 0.52, yy - 0.02, 0.22, 0.66, 0.21, { font: FONT.dar, col: [255, 70, 40], lit: 0.01 }); }); } }
 }
 /** Alçak market/büro binası: camlı ön, üstte marka bandı. */
 function stationShop(c: Ctx, p: number[], y: number, h: number, bg: RGB, fg: RGB, text: string, front: [number, number], wall: RGB = [252, 252, 250], floors = 1): void {
@@ -411,11 +411,11 @@ export function bar(c: Ctx, a: V3, b: V3, w: number, s: Surf): void {
   const g = c.o.solid, d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, up: V3 = Math.abs(d[1]) > l * 0.9 ? [1, 0, 0] : [0, 1, 0], X = (p: V3, q: V3): V3 => { const r: V3 = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], m = Math.hypot(...r) || 1; return [(r[0] / m) * w, (r[1] / m) * w, (r[2] / m) * w]; }, u = X(d, up), v = X(d, u);
   for (const k of c.lod ? [v] : [u, v]) { const A: V3 = [a[0] - k[0], a[1] - k[1], a[2] - k[2]], B: V3 = [b[0] - k[0], b[1] - k[1], b[2] - k[2]], C: V3 = [b[0] + k[0], b[1] + k[1], b[2] + k[2]], D: V3 = [a[0] + k[0], a[1] + k[1], a[2] + k[2]]; g.quad(A, B, C, D, s); g.quad(B, A, D, C, s); }
 }
-/** Gri çelik yaya üst geçidi: boydan pano, iki uçta yola koşut merdiven. text = [yazı, merkez 0..1, genişlik 0..1] */
-function ustGecit(c: Ctx, p0: [number, number], p1: [number, number], bg: RGB, fg: RGB, text: [string, number, number][], stairs: [number[], number[]] = [[-1, 1], [-1, 1]]): void {
+/** Gri çelik yaya üst geçidi: boydan pano (bg yoksa çubuklu korkuluk), iki uçta yola koşut merdiven. text = [yazı, merkez 0..1, genişlik 0..1] */
+function ustGecit(c: Ctx, p0: [number, number], p1: [number, number], bg: RGB | null, fg: RGB, text: [string, number, number][], stairs: [number[], number[]] = [[-1, 1], [-1, 1]]): void {
   const { o, lod } = c, g = o.solid, f = Frame.edge(...p0, ...p1), L = f.len, y = Math.max(...[0.3, 0.5, 0.7].map((t) => c.hAt(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t))), T = y + 5.6, st = col([150, 156, 160]), dk = col([112, 118, 122]), W = 1.4;
   f.box(g, -1.6, L + 1.6, T - 0.35, T, -W, W, st, 'B'); for (const d of [-W, W]) f.box(g, -1.6, L + 1.6, T + 1.15, T + 1.25, d - 0.05, d + 0.05, dk, 'B');
-  for (const e of [f, Frame.edge(...p1, ...p0)]) { e.box(g, 1.2, L - 1.2, T - 0.3, T + 1.55, W + 0.02, W + 0.1, board(bg), ''); if (lod < 2) for (const [t, u, w] of text) putText(o.text, e, t, L * u, T + 0.38, 0.74, L * w, W + 0.13, { font: FONT.kalin, col: fg, lit: 0.01 }); }
+  for (const e of [f, Frame.edge(...p1, ...p0)]) { if (!bg) { if (lod < 2) e.pic(o.cut, 0.4, L - 0.4, T, T + 1.15, W, { layer: 'GRILLE', mode: MODE.SUBREP, variant: 3, col: IRON }, Math.round(L / 2)); continue; } e.box(g, 1.2, L - 1.2, T - 0.3, T + 1.55, W + 0.02, W + 0.1, board(bg), ''); if (lod < 2) for (const [t, u, w] of text) putText(o.text, e, t, L * u, T + 0.38, 0.74, L * w, W + 0.13, { font: FONT.kalin, col: fg, lit: 0.01 }); }
   for (const u of [-0.4, L + 0.4]) {
     const p = f.p(u, 0, 0), b = c.hAt(p[0], p[2]); f.box(g, u - 0.35, u + 0.35, b - 0.6, T - 0.35, -0.9, 0.9, { layer: 'PLASTER', col: [186, 184, 178] }, 'tuB'); c.solidRing(xz(f.p(u - 0.35, 0, -0.9), f.p(u - 0.35, 0, 0.9), f.p(u + 0.35, 0, 0.9), f.p(u + 0.35, 0, -0.9)));
     const o2 = f.p(u + (u < 0 ? -0.5 : 0.5), 0, 0); for (const s of stairs[u < 0 ? 0 : 1]!) { // merdiven: tabladan kaldırıma, caddeye koşut
@@ -495,11 +495,6 @@ function egemenlikParki(c: Ctx): void {
   const f = Frame.at(-443.3, -885.5, -0.342, -0.94), y = c.hAt(-443.3, -885.5), bk = col([30, 31, 34]); for (const u of [-3.6, 3.6]) { f.box(g, u - 0.35, u + 0.35, y - 0.4, y + 4.4, -0.35, 0.35, bk, 'uB'); c.solidRing(xz(f.p(u - 0.35, 0, -0.35), f.p(u - 0.35, 0, 0.35), f.p(u + 0.35, 0, 0.35), f.p(u + 0.35, 0, -0.35))); }
   f.box(g, -4.3, 4.3, y + 3.7, y + 4.9, -0.28, 0.28, bk, 'B'); if (lod < 2) for (const e of [f, Frame.at(-443.3, -885.5, 0.342, 0.94)]) { putText(o.text, e, '85. YIL MİLLİ EGEMENLİK PARKI', 0, y + 4.1, 0.42, 7.8, 0.31, { font: FONT.kalin, col: [240, 206, 110], lit: 0.01 }); }
   const x = -427.6, z = -847, t = Frame.at(x, z, -0.342, -0.94), h = c.hAt(x, z), Y: RGB = [246, 200, 30]; t.box(g, -1.5, 1.5, h - 0.3, h + 2.5, -1.1, 1.1, { layer: 'PLASTER', col: Y }, 'uB'); t.box(g, -1.8, 1.8, h + 2.5, h + 2.65, -1.4, 1.6, col([60, 60, 62]), 'B'); c.solidRing(xz(t.p(-1.5, 0, -1.1), t.p(-1.5, 0, 1.1), t.p(1.5, 0, 1.1), t.p(1.5, 0, -1.1))); if (lod === 2) return; t.pic(g, -1.3, 0.3, h + 0.9, h + 2.1, 1.12, { layer: 'WIN_ANTH', mode: MODE.SUB, variant: 1, lit: 0.05 }); t.pic(g, 0.45, 1.3, h, h + 2.1, 1.12, { layer: 'DOOR', mode: MODE.SUB, variant: 1 }); t.box(g, -1.5, 1.5, h + 2.65, h + 3.2, 1.2, 1.3, board(Y), ''); putText(o.text, t, 'ADA TAKSİ', 0, h + 2.78, 0.3, 2.7, 1.32, { font: FONT.kalin, col: [24, 24, 26], lit: 0.01 });
-}
-/** Adapark ana girişi: kalın beyaz çerçeve biçimli kapı. */
-function adaparkKapisi(c: Ctx): void {
-  building(c.o, c.P, c.lod, c.places); const { o, lod } = c, g = o.solid, x = -274, z = -779, f = Frame.at(x, z, -0.51, -0.86), y = c.hAt(x, z), wh: Surf = { layer: 'PLASTER', col: [250, 250, 248] };
-  for (const u of [-3.7, 3.7]) { f.box(g, u - 0.55, u + 0.55, y - 0.5, y + 4.6, -0.6, 0.6, wh, 'uB'); c.solidRing(xz(f.p(u - 0.55, 0, -0.6), f.p(u - 0.55, 0, 0.6), f.p(u + 0.55, 0, 0.6), f.p(u + 0.55, 0, -0.6))); } f.box(g, -4.25, 4.25, y + 3.6, y + 4.7, -0.6, 0.6, wh, 'B'); if (lod < 2) for (const e of [f, Frame.at(x, z, 0.51, 0.86)]) putText(o.text, e, 'ADAPARK', 0, y + 3.82, 0.62, 5, 0.63, { font: FONT.kalin, col: [28, 96, 60], lit: 0.01 });
 }
 /** Kurşunlu Cami: eski sarı sıva, taş köşeler, kırma kiremit çatı, kemerli pencereler, tek kalın taş minare. */
 function kursunlu(c: Ctx): void {
@@ -717,7 +712,6 @@ export const LANDMARKS2: Record<string, (c: Ctx) => void> = {
   mc0dcbf376f: trafoMerkezi,
   w1558304163: otogar,
   w1323977673: siyahMagaza,
-  w1323977128: adaparkKapisi, // sokağın karşısındaki park girişi
   w1323977231: egemenlikParki, // yanındaki parkın kapısı, çeşmesi, taksi durağı
   w310034033: kursunlu,
   w1323972025: bigaPalas,

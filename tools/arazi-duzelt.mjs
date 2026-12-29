@@ -1,6 +1,6 @@
 // Çarşı ovasının yüksekliği. Yükseklik karoları bir YÜZEY modeli: çatıları da içeriyor, sık merkezde zemini 3-9 m yüksek gösteriyor.
 // Burada binaların bulanık hacmi çıkarılır, Street View'da düz görünen sokaklar ova düzeyine sabitlenir (kareler yer çekimine dik: iki yöne bakışta
-// yolun kaçış noktası ufukta) ve kalan her yer bunlara yumuşak bir yüzeyle bağlanır. Çıktı: tools/arazi-duzeltme.json (10 m ızgara, eklenecek santimetre).
+// yolun kaçış noktası ufukta) ve kalan her yer bunlara yumuşak bir yüzeyle bağlanır. Çıktı: tools/arazi-ova.json (10 m ızgara, eklenecek santimetre); batıdaki yamacı tools/arazi-yamac.mjs bunun üstüne kurar ve arazi-duzeltme.json'u yazar.
 // Çalıştır: node tools/arazi-duzelt.mjs  (yalnız bu varsayımlar değişince; world.json'daki binaları okur, sonucu build.mjs ekler)
 import fs from 'node:fs'; import path from 'node:path';
 import { ROOT, CONFIG, BOUNDS, inPoly, bbox, clamp, lineLen, lineAt, segDist } from './lib/geo.mjs'; import { rawGrid } from './steps/terrain.mjs';
@@ -29,7 +29,7 @@ const lap = a => { const o = new Float64Array(N * M); for (let j = 0; j < M; j++
 const mul = a => { const l = lap(lap(a)), o = new Float64Array(N * M); for (let k = 0; k < o.length; k++) o[k] = wT[k] * a[k] + S * l[k]; return o; }, dot = (a, b) => { let s = 0; for (let k = 0; k < a.length; k++) s += a[k] * b[k]; return s; };
 { const D = wT.map(w => 1 / (w + 20 * S)), b = T.map((t, k) => t * wT[k]); let A = mul(h), r = b.map((v, k) => v - A[k]), z = r.map((v, k) => v * D[k]), p = Float64Array.from(z), rz = dot(r, z); for (let it = 0; it < 4000 && rz > 1e-9; it++) { const q = mul(p), al = rz / dot(p, q); for (let k = 0; k < h.length; k++) { h[k] += al * p[k]; r[k] -= al * q[k]; } z = r.map((v, k) => v * D[k]); const n = dot(r, z), be = n / rz; rz = n; for (let k = 0; k < p.length; k++) p[k] = z[k] + be * p[k]; } }
 const out = Array.from(h, (v, k) => Math.round((v - org[k]) * 100)); for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) if (kept(X(i), Z(j))) out[j * N + i] = 0;
-fs.writeFileSync(path.join(ROOT, 'tools/arazi-duzeltme.json'), JSON.stringify({ not: 'tools/arazi-duzelt.mjs yazar: 10 m izgarada yukseklige eklenecek santimetre', i0: I0, j0: J0, n: N, m: M, d: out }).replace(/((?:-?\d+,){100})/g, '$1\n'));
+fs.writeFileSync(path.join(ROOT, 'tools/arazi-ova.json'), JSON.stringify({ not: 'tools/arazi-duzelt.mjs yazar: 10 m izgarada yukseklige eklenecek santimetre', i0: I0, j0: J0, n: N, m: M, d: out }).replace(/((?:-?\d+,){100})/g, '$1\n'));
 const show = (n, a) => console.log(n.padEnd(6) + a.map(v => (typeof v === 'number' ? v.toFixed(1) : v).padStart(6)).join('')), xs = [-650, -550, -440, -350, -300, -250, -200, -170, -140, -120, -100, -80, -60, -40, -20, 0, 20, 40, 60, 80, 120, 170], g = (a, x, z) => a[id(Math.round((x - X(0)) / cell), Math.round((z - Z(0)) / cell))];
 for (const z of [-550, -400, -300, -200, -100, -50, 0, 50, 100, 150, 200, 250, 300, 400, 500, 650, 800]) { show('z ' + z, xs.map(String)); show(' eski', xs.map(x => g(org, x, z))); show(' yeni', xs.map(x => g(h, x, z))); }
 if (process.env.TABLO) { // en dik 10 m, sokak sokak

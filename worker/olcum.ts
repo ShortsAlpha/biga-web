@@ -1,4 +1,4 @@
-import type { Ziyaret } from '../shared/olcum';
+import { ADIM, type Ziyaret } from '../shared/olcum';
 import type { Hata, OlcumOzeti, Satir } from '../shared/yonetim';
 
 /**
@@ -66,8 +66,12 @@ export class Olcum {
       arti(g.n, 'ulasti');
       arti(g.n, `k:${z.k}`);
       arti(g.n, `y:${z.y}`);
+      // Each step for itself: which of them belonged to one visit is not kept.
+      z.a?.forEach((s, i) => s >= 0 && arti(g.n, `adim-${ADIM[i]}:${s}`));
     } else {
       if (!z.h) (this.geldi(g, z, now), arti(g.n, 'yarida'));
+      // Who left while it was loading: only how far it had come.
+      if (z.a) arti(g.n, `kaldi:${ADIM[z.a.findLastIndex((s) => s >= 0)] ?? 'hic'}`);
       if (z.s >= 0) arti(g.n, `s:${z.s}`);
       if (z.f >= 0) arti(g.n, `f:${z.f}`);
       if (z.foto) arti(g.n, 'foto', z.foto);

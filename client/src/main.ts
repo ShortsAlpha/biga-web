@@ -10,7 +10,7 @@ import type { TrafficJob } from './game/traffic.worker';
 import type { CreateWorld } from './game/worldApi';
 import { invitation } from './net/invite';
 import type { Who } from './net/net';
-import { olcum } from './net/olcum';
+import { olcum, vardi } from './net/olcum';
 import { mount, type Place } from './ui/app';
 import { PLACES, lastPlace } from './ui/places';
 import { flush } from './ui/notlar';
@@ -137,6 +137,7 @@ mount(document.querySelector<HTMLElement>('#ui')!, game, {
 // The sign of the page itself has done its duty (client/index.html); who has already touched its button need not do it again.
 const sign = document.getElementById('ilk');
 sign?.remove();
+vardi('tabela');
 if (sign?.dataset.istendi && !ui.friend.peek()) document.querySelector<HTMLButtonElement>('.gate .go')?.click();
 
 effect(() => {
@@ -257,7 +258,7 @@ async function start(): Promise<void> {
   if (!TEL.on) game.cast();
   const create = await making;
   const from = lastPlace() ?? PLACES[0]!;
-  const town = create({ start: from, scene: game.scene, renderer: game.renderer, quality: ui.settings.value.quality, link: false, onData: (d) => (ui.town.value = d), onProgress: (p, text) => report(p * 0.7, text) });
+  const town = create({ start: from, scene: game.scene, renderer: game.renderer, quality: ui.settings.value.quality, link: false, onData: (d) => (ui.town.value = d), onProgress: (p, text) => (p >= 0.25 && vardi('veri'), p >= 0.9 && vardi('evler'), report(p * 0.7, text)) });
   // Phones: the figures are made while the first files are on their way.
   if (TEL.on) game.cast();
   const world = await town;

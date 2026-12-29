@@ -1,5 +1,5 @@
 import { effect, untracked } from '@preact/signals';
-import { EN_COK, KARE, SURE, YUKLEME, basamak, temizAd, temizArama, temizHata, type Kalite, type Tarayici, type Ziyaret } from '@shared/olcum';
+import { ADIM, EN_COK, KARE, SURE, YUKLEME, basamak, temizAd, temizArama, temizHata, type Adim, type Kalite, type Tarayici, type Ziyaret } from '@shared/olcum';
 import type { Kind } from '@shared/protocol';
 import type { Game } from '../game/game';
 import { TEL } from '../telefon/butce';
@@ -49,6 +49,10 @@ export const bulunamadi = (text: string): void => {
 /** A picture was taken; the picture itself goes nowhere. */
 export const cekildi = (): void => void photos++;
 
+const reached = new Map<Adim, number>();
+/** Loading has come this far; the first time counts. */
+export const vardi = (a: Adim): void => void (reached.has(a) || reached.set(a, basamak(performance.now() / 1000, YUKLEME)));
+const steps = () => (TEL.on ? { a: ADIM.map((a) => reached.get(a) ?? -1) } : {});
 const kalite = (): Kalite => (TEL.on ? `telefon-${TEL.kademe}` : ui.settings.peek().quality);
 const kim = () => ({ v: __BUILD__, c: TEL.on ? 'telefon' as const : 'bilgisayar' as const, b: tarayici(navigator.userAgent) });
 function send(m: Ziyaret): void {
@@ -64,7 +68,7 @@ function leave(): void {
   done = true;
   const fps = ortanca(rates);
   send({
-    t: 'gitti', ...kim(), h: ready, s: ready ? basamak(seconds, SURE) : -1, f: ready && fps > 0 ? basamak(fps, KARE) : -1, ara: [...found], yok: [...missing], yer: ready ? uzunKalinan(stay) : [],
+    t: 'gitti', ...kim(), ...(ready ? {} : steps()), h: ready, s: ready ? basamak(seconds, SURE) : -1, f: ready && fps > 0 ? basamak(fps, KARE) : -1, ara: [...found], yok: [...missing], yer: ready ? uzunKalinan(stay) : [],
     arac: ready ? [...driven].slice(0, EN_COK.arac) : [], foto: ready ? Math.min(photos, EN_COK.foto) : 0, hata: [...errors],
   });
 }
@@ -90,7 +94,8 @@ export function olcum(game: Pick<Game, 'state' | 'stats'>): void {
   effect(() => {
     if (!ui.ready.value || ready || done) return;
     ready = true;
-    send({ t: 'geldi', ...kim(), y: basamak(performance.now() / 1000, YUKLEME), k: kalite() });
+    vardi('sokak');
+    send({ t: 'geldi', ...kim(), ...steps(), y: basamak(performance.now() / 1000, YUKLEME), k: kalite() });
   });
   effect(() => void (ui.failure.value && add(errors, temizHata(ui.failure.value), EN_COK.hata)));
   effect(() => {

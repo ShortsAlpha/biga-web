@@ -192,6 +192,13 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
   photos.build(buildings, heightAt, sh.uNight); group.add(photos.group);
 
   let goal: { x: number; z: number } | null = null, high = false; const eye = new THREE.Vector3(), lru: { c: Cell; l: 0 | 1 }[] = []; let clock = 0, active = 0, uploads = 0, rest = 1;
+  /** Yakın ev düzeyi yalnız bunlarda değişebilir; göz YOL m gidince, hedef ya da uzaklık değişince liste yenilenir ve o karede hepsi bir kez sorulur. Sıra değişmez: karede tek yükleme hakkı listede önce gelenindir. */
+  const YOL = 15, son = { x: 1e9, z: 0, l1: -1, gx: NaN, gz: NaN }; let civar: Cell[] = [];
+  const cevre = (l1: number): Iterable<Cell> => {
+    const gx = goal?.x ?? NaN, gz = goal?.z ?? NaN; if (l1 === son.l1 && Object.is(gx, son.gx) && Object.is(gz, son.gz) && Math.hypot(eye.x - son.x, eye.z - son.z) <= YOL) return civar;
+    Object.assign(son, { x: eye.x, z: eye.z, l1, gx, gz }); const to = (c: Cell, x: number, z: number) => Math.hypot(Math.max(c.x - x, 0, x - c.x - CELL), Math.max(c.z - z, 0, z - c.z - CELL)), far = l1 + 14 + YOL;
+    civar = [...cells.values()].filter((c) => to(c, eye.x, eye.z) <= far || (goal && to(c, goal.x, goal.z) <= far)); return cells.values();
+  };
   const request = async (c: Cell, l: 0 | 1) => {
     const L = c.lv[l]; if (L.group || L.pending) return; L.pending = true; active++;
     const r = await ask({ t: 'cell', list: c.list, lod: l }); active--; L.pending = false; if (dead) return;
@@ -212,7 +219,7 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
       clock++; uploads = 0; const d = 1 - night; sh.uNight.value = night; sh.uDusk.value = Math.min(1, night * 5); sh.uLitFrac.value = 0.44 * Math.min(1, night * 1.4);
       sh.uSky.value.setRGB(0.02 + 0.28 * d, 0.03 + 0.45 * d, 0.06 + 0.68 * d); sh.uHorizon.value.setRGB(0.05 + 0.65 * d, 0.05 + 0.73 * d, 0.07 + 0.79 * d);
       camera.getWorldPosition(eye); const R = TEL.on ? { l0: RANGE[quality].l0 * TEL.pay.bina, l1: RANGE[quality].l1 * TEL.pay.bina } : RANGE[quality], want: { c: Cell; l: 0 | 1; d: number }[] = [], up = Math.max(0, eye.y - heightAt(Math.max(B.minX, Math.min(B.maxX, eye.x)), Math.max(B.minZ, Math.min(B.maxZ, eye.z))) - 12);
-      for (const c of cells.values()) {
+      for (const c of cevre(R.l1)) {
         const dx = Math.max(c.x - eye.x, 0, eye.x - c.x - CELL), dz = Math.max(c.z - eye.z, 0, eye.z - c.z - CELL), far = Math.hypot(dx, dz, up), D = goal ? Math.min(far, Math.hypot(Math.max(c.x - goal.x, 0, goal.x - c.x - CELL), Math.max(c.z - goal.z, 0, goal.z - c.z - CELL))) : far;
         const w = D < R.l0 + (c.shown === 0 ? 10 : 0) ? 0 : D < R.l1 + (c.shown < 2 ? 14 : 0) ? 1 : 2; if (w < 2 && !c.lv[w as 0 | 1].group) want.push({ c, l: w as 0 | 1, d: D }); show(c, w);
       }
@@ -222,7 +229,7 @@ export async function createBuildings(o: BuildingsOptions): Promise<BuildingsHan
       ex = eye.x; ez = eye.z; horizon.look(ex, eye.y, ez); const E = camera.matrixWorld.elements, F = camera.projectionMatrix.elements; let same = !stale && turned === horizon.turn; for (let i = 0; i < 18; i++) { const v = i < 16 ? E[i]! : F[i === 16 ? 0 : 5]!; if (Math.abs(v - lastRot[i]!) > 1e-5) { same = false; lastRot[i] = v; } }
       if (!same) {
         stale = false; turned = horizon.turn; view.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, inv.copy(camera.matrixWorld).invert()));
-        for (const c of cells.values()) if (c.shown < 2) { const seen = pickNear(c, c.shown as 0 | 1), g = c.lv[c.shown as 0 | 1].group; if (g) for (const q of g.children) if (q !== c.lv[c.shown as 0 | 1].body) q.visible = seen; }
+        for (const c of civar) if (c.shown < 2) { const seen = pickNear(c, c.shown as 0 | 1), g = c.lv[c.shown as 0 | 1].group; if (g) for (const q of g.children) if (q !== c.lv[c.shown as 0 | 1].body) q.visible = seen; }
         for (const f of fars) pickFar(f.m, f.rows);
       }
       photos.update(eye);

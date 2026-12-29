@@ -1,0 +1,27 @@
+{
+ "sokak": "Bahçe Sokak",
+ "yan": "iki yan",
+ "yon": 330,
+ "_": "Ziyaretçi notları (docs/notlar-sonuc-2.md). Kaydın kendisi sakarya-kavaklik-baglar.json'da, burada yalnız düzeltmesi.",
+ "duzelt": [
+  {
+   "bina": "w1323973766",
+   "degis": {
+    "kat": 4,
+    "ust_tabela": [
+     {
+      "yazi": "SEMİH MOBİLYA",
+      "kat": 1,
+      "yer": [
+       0.08,
+       0.92
+      ],
+      "h": 0.9,
+      "zemin": "#f2f0ea",
+      "harf": "#3a3632"
+     }
+    ]
+   }
+  }
+ ]
+}

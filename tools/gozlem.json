@@ -190,30 +190,19 @@
  ] },
  { "street": "Atatürk Caddesi", "side": "kuzey", "axis": "lon", "stops": [
   {"at":27.24165,"binalar":[{"kat":2,"duvar":"#b04a42","kaplama":"plaster","dukkan":[null]},{"kat":1,"duvar":"#a5c26e","kaplama":"plaster","dukkan":["Lezzetler Dünyası {magaza} [yeşil]"]},{"kat":5,"duvar":"#b8654a","kaplama":"plaster","dukkan":["{lokanta} [siyah, sarı]"]}]},
-  {"at":27.24199,"binalar":[{"dukkan":["Zevk Av-Kamp-Balık {balikci} [gümüş]"]},{"dukkan":["Ekin Büfe {bufe}"]},{"kat":5,"duvar":"#e0d3b6","kaplama":"plaster","dukkan":[null]}]},
-  {"at":27.24267,"binalar":[{"dukkan":["{bufe} [siyah]"]},{"dukkan":["Barış Erkek Kuaförü {kuafor} [beyaz]"]},{"kat":1,"dukkan":["Gegeler A.Ş. {magaza} [siyah]"]},{"dukkan":["Bade'm Büfe {bufe} [mavi]"]}]}
+  {"at":27.24199,"binalar":[{"dukkan":["Zevk Av-Kamp-Balık {balikci} [gümüş]"]},{"dukkan":["Ekin Büfe {bufe}"]},{"kat":5,"duvar":"#e0d3b6","kaplama":"plaster","dukkan":[null]}]}
  ] },
  { "street": "Atatürk Caddesi", "side": "guney", "axis": "lon", "stops": [
   {"at":27.24165,"binalar":[]},
-  {"at":27.24199,"binalar":[{"dukkan":["{magaza} [mavi, beyaz]"]},{"dukkan":["Korkmaz Et {kasap} [yeşil, kırmızı]"]},{"dukkan":["Biga Ciğercisi {magaza} [kırmızı]"]},{"kat":1,"dukkan":["Tarzan Biga Köfte {kofte} [beyaz, lacivert]"]}]},
-  {"at":27.24229,"binalar":[{"dukkan":["{pide}"]},{"dukkan":["Cadde Erkek Kuaförü {kuafor} [kırmızı]"]},{"kat":4,"duvar":"#e3b9ae","kaplama":"plaster","dukkan":["{elektrik} [mor, beyaz]"]},{"duvar":"#d1a24a","kaplama":"plaster","dukkan":["Kasap İsmail {kasap} [siyah, kırmızı]"]}]},
-  {"at":27.24267,"binalar":[]}
+  {"at":27.24199,"binalar":[{"dukkan":["{magaza} [mavi, beyaz]"]},{"dukkan":["Korkmaz Et {kasap} [yeşil, kırmızı]"]},{"dukkan":["Biga Ciğercisi {magaza} [kırmızı]"]},{"kat":1,"dukkan":["Tarzan Biga Köfte {kofte} [beyaz, lacivert]"]}]}
  ] },
  { "street": "Kurtuluş Caddesi", "side": "bati", "axis": "lat", "stops": [
   {"at":40.22839,"binalar":[{"kat":4,"duvar":"#7e3a40","kaplama":"plaster","dukkan":["A101 {market} [turkuaz]"]}]},
-  {"at":40.2281,"binalar":[{"kat":3,"duvar":"#b04a42","kaplama":"plaster","dukkan":[null]},{"kat":3,"duvar":"#eeece6","kaplama":"plaster","dukkan":[null]}]},
-  {"at":40.22752,"binalar":[{"dukkan":["Ziraat Bankası {banka}"]},{"kat":4,"duvar":"#b4b4b0","kaplama":"kilim","dukkan":["Kurtul Eczanesi {eczane} [beyaz, kırmızı]"]}]},
-  {"at":40.2271,"binalar":[{"duvar":"#d1a24a","kaplama":"plaster","dukkan":["Kasap İsmail {kasap} [kırmızı]"]},{"kat":2,"duvar":"#86aed0","kaplama":"plaster","dukkan":["Yerleşke Kitap Kırtasiye {kirtasiye} [beyaz]"]},{"duvar":"#b4b4b0","kaplama":"plaster","dukkan":["Yapı Kredi {banka} [lacivert]"]}]},
-  {"at":40.2268,"binalar":[{"dukkan":["Merinos {hali} [beyaz, mavi]"]},{"dukkan":["{magaza} [yeşil]"]},{"kat":4,"duvar":"#8a6a50","kaplama":"plaster","dukkan":["Serpirella {magaza} [beyaz, bordo]"]}]},
-  {"at":40.22645,"binalar":[{"dukkan":["Net Duy İşitme Cihazları {isitme} [gri, kırmızı]"]},{"dukkan":["Sağlık Eczanesi {eczane}"]},{"kat":4,"duvar":"#e3b9ae","kaplama":"plaster","dukkan":[null]},{"dukkan":["Profilo {magaza} [beyaz, mavi]"]}]}
+  {"at":40.2281,"binalar":[{"kat":3,"duvar":"#b04a42","kaplama":"plaster","dukkan":[null]},{"kat":3,"duvar":"#eeece6","kaplama":"plaster","dukkan":[null]}]}
  ] },
  { "street": "Kurtuluş Caddesi", "side": "dogu", "axis": "lat", "stops": [
   {"at":40.22839,"binalar":[{"duvar":"#8a6a50","kaplama":"glass","dukkan":["Salı Pazarı {magaza} [sarı, siyah]"]},{"kat":4,"duvar":"#e0d3b6","kaplama":"plaster","dukkan":[null]}]},
-  {"at":40.2281,"binalar":[{"kat":3,"duvar":"#b4b4b0","kaplama":"plaster","dukkan":[null]},{"kat":4,"duvar":"#7e3a40","kaplama":"plaster","dukkan":[null]},{"kat":1,"dukkan":[null]},{"dukkan":["{magaza} [mavi]"]}]},
-  {"at":40.22752,"binalar":[{"kat":1,"kaplama":"brick","dukkan":["{lokanta}"]},{"dukkan":["Türkiye İş Bankası {banka} [mavi]"]}]},
-  {"at":40.2271,"binalar":[{"kat":3,"duvar":"#b4b4b0","kaplama":"mosaic","dukkan":["Çarşı Döner {doner} [kırmızı]"]},{"dukkan":["Tanju Erkek Kuaförü {kuafor}"]},{"kat":5,"duvar":"#b4b4b0","kaplama":"panel","dukkan":["VakıfBank {banka} [sarı, turuncu]"]}]},
-  {"at":40.2268,"binalar":[{"kat":4,"duvar":"#e0d3b6","kaplama":"plaster","dukkan":["Calmen {magaza} [siyah]"]},{"kat":2,"dukkan":["Beko {beyazesya} [beyaz, mavi]"]},{"dukkan":["Uygun {magaza} [lacivert]"]}]},
-  {"at":40.22645,"binalar":[{"kat":2,"dukkan":["Özel Optik {optik} [siyah, sarı]"]}]}
+  {"at":40.2281,"binalar":[{"kat":3,"duvar":"#b4b4b0","kaplama":"plaster","dukkan":[null]},{"kat":4,"duvar":"#7e3a40","kaplama":"plaster","dukkan":[null]},{"kat":1,"dukkan":[null]},{"dukkan":["{magaza} [mavi]"]}]}
  ] },
  { "street": "Cengiz Topel Caddesi", "side": "bati", "axis": "lat", "stops": [
   {"at":40.22727,"binalar":[{"duvar":"#b4b4b0","kaplama":"plaster","dukkan":["Konak Yapı {yapi} [gri]"]},{"kat":4,"duvar":"#a98c70","kaplama":"plaster","dukkan":[null]},{"kat":4,"duvar":"#d3c6de","kaplama":"plaster","dukkan":["Capital Gayrimenkul {emlak} [mavi]"]}]},
@@ -240,7 +229,7 @@
   {"at":40.22577,"binalar":[{"kat":4,"duvar":"#eeece6","kaplama":"plaster","dukkan":["Ayakkabı Fuarı Elit {ayakkabi} [gri]"]},{"dukkan":["Tatlıcı Mehmet {pastane} [turuncu, kırmızı]"]}]},
   {"at":40.22549,"binalar":[{"dukkan":["Aysun Ayakkabı {ayakkabi} [yeşil]"]},{"kat":4,"duvar":"#4a4e52","kaplama":"plaster","dukkan":["Kuveyt Türk {banka} [beyaz, yeşil]"]},{"kaplama":"kilim","dukkan":["Urfa Yörem Baklavaları {pastane} [siyah, turuncu]"]}]},
   {"at":40.22522,"binalar":[{"dukkan":["Nurdan Giyim {giyim}"]},{"dukkan":["İnanç Bilgisayar {bilgisayar} [siyah]"]},{"dukkan":["Aktaş Peynir-Kasap {kasap} [kırmızı]"]}]},
-  {"at":40.22468,"binalar":[{"dukkan":["Arm Home {mobilya} [siyah, altın]"]},{"kat":5,"duvar":"#efe5cc","kaplama":"plaster","dukkan":["Üstün El Yufka-Kadayıf {firin} [mavi]"]},{"kat":2,"duvar":"#eeece6","kaplama":"plaster","dukkan":["{hirdavat}"]}]},
+  {"at":40.22468,"binalar":[{"dukkan":["Arm Home {mobilya} [siyah, altın]"]},{"kat":5,"duvar":"#efe5cc","kaplama":"plaster","dukkan":[]},{"kat":2,"duvar":"#eeece6","kaplama":"plaster","dukkan":["{hirdavat}"]}]},
   {"at":40.22441,"binalar":[{"dukkan":["Öz Sivaslı {magaza} [siyah, sarı]"]},{"dukkan":["İnci Perde {perde}"]},{"dukkan":["{kafe}"]}]}
  ] },
  { "street": "Bayram Sokak", "side": "dogu", "axis": "lat", "stops": [
@@ -254,7 +243,7 @@
   {"at":40.22569,"binalar":[{"kat":6,"duvar":"#86aed0","kaplama":"plaster","dukkan":[null]},{"dukkan":["Murat Büfe & Fast Food {bufe} [siyah, turuncu]"]},{"dukkan":["{cigkofte} [kırmızı]"]},{"kat":6,"dukkan":[null]}]},
   {"at":40.22515,"binalar":[{"kat":5,"duvar":"#b4b4b0","kaplama":"plaster","dukkan":[null]},{"kat":5,"duvar":"#8a6a50","kaplama":"plaster","dukkan":["Penguen {magaza} [gri]"]},{"kat":2,"duvar":"#b4b4b0","kaplama":"plaster","dukkan":["Alternatif Bijuteri {zuccaciye}"]},{"kat":6,"duvar":"#d99a62","kaplama":"plaster","dukkan":[null]}]},
   {"at":40.22461,"binalar":[{"dukkan":["Los Pollos {magaza} [kırmızı]"]},{"kat":6,"duvar":"#e0d3b6","kaplama":"plaster","dukkan":["Vodafone {magaza} [kırmızı]"]},{"kat":5,"duvar":"#eeece6","kaplama":"plaster","dukkan":["Akbank {banka} [kırmızı]"]},{"kat":4,"duvar":"#b4b4b0","kaplama":"plaster","dukkan":[null]}]},
-  {"at":40.22406,"binalar":[{"duvar":"#7e3a40","kaplama":"plaster","dukkan":["{lokanta} [mavi]"]},{"kat":3,"dukkan":["Viva Meyhane {lokanta} [mavi]"]},{"kat":5,"duvar":"#e3b9ae","kaplama":"plaster","dukkan":["Emin Et Lokantası {lokanta} [turuncu, yeşil]"]}]}
+  {"at":40.22406,"binalar":[{"duvar":"#7e3a40","kaplama":"plaster","dukkan":["{lokanta} [mavi]"]},{"kat":3,"dukkan":[null]},{"kat":5,"duvar":"#e3b9ae","kaplama":"plaster","dukkan":["Emin Et Lokantası {lokanta} [turuncu, yeşil]"]}]}
  ] },
  { "street": "Şehit Metin Okatan Caddesi", "side": "kuzey", "axis": "lat", "stops": [
   {"at":40.23759,"binalar":[{"kat":2,"duvar":"#b8654a","kaplama":"siding","dukkan":[null]},{"kat":4,"duvar":"#e0d3b6","kaplama":"plaster","dukkan":[null]}]},

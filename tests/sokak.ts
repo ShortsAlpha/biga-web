@@ -8,7 +8,7 @@ import { DIKIM_AGAC } from '../client/src/world/dikim';
 import { inPoly } from '../client/src/world/geo';
 import { buildLayout, CARS, SPECIES, STRIDE, type Kind } from '../client/src/world/layout';
 import { parkingOf } from '../client/src/world/parking';
-import { GRAVEL_LOTS, TERMINAL_APRON } from '../client/src/world/places';
+import { FORECOURTS, GRAVEL_LOTS } from '../client/src/world/places';
 import { inGrounds, poleFree } from '../client/src/world/stadyum';
 import { buildChannels, buildDeck } from '../client/src/world/structures';
 import { trunkRadius } from '../client/src/world/trees/yerlestir';
@@ -38,6 +38,7 @@ export function solids() {
     else if (k === 'kemer') for (const e of [-4.6, 4.6]) solid.post(x + c * e, z - q * e, 0.5, y - 1, y + 4);
     else if (k === 'oyun') solid.post(x, z, 1.1, y - 1, y + 2.5);
     else if (k === 'parkcit') box(1, 0.14, 1.3);
+    else if (k === 'halatcit') box(1, 0.07, 0.9);
     else if (POSTS[k]) solid.post(x, z, POSTS[k]!, y - 1, y + 3);
     else if (CARS.includes(k)) box(0.9, 2.2, 1.45);
     else if (k === 'bank') box(0.85, 0.28, 0.85);
@@ -56,7 +57,7 @@ export function solids() {
   for (let i = 0; i < yards.duvar.length; i += 7) {
     const [ax, az, bx, bz] = yards.duvar.slice(i, i + 4).map((v) => v / 10) as [number, number, number, number];
     const [x, z] = [(ax + bx) / 2, (az + bz) / 2];
-    if (inGrounds(x, z) || inPoly(x, z, TERMINAL_APRON)) continue;
+    if (inGrounds(x, z) || FORECOURTS.some((q) => inPoly(x, z, q))) continue;
     const y = heightAt(x, z);
     solid.wall(ax, az, bx, bz, y - 1, y + yards.duvar[i + 5]! / 10);
   }

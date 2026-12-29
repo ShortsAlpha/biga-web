@@ -43,10 +43,10 @@ export function swell(t: TileFile): Flat { const pos = new Float32Array(t.p.leng
 /** Short fingerprint of a text. */
 export function print(s: string, h = 2166136261) { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 /** Files whose content decides the result; a change in any of them makes the prepared file stale. */
-export const SOURCES = ['agiz', 'carsi', 'chunk', 'dikim', 'dogankent', 'entrances', 'geo', 'hamdibey', 'sakarya', 'rampa', 'isiklar', 'kavsak', 'kerbs', 'kibris', 'kit', 'layers', 'layout', 'places', 'polygons', 'structures', 'surface'];
+export const SOURCES = ['adapark', 'agiz', 'carsi', 'chunk', 'dikim', 'dogankent', 'entrances', 'geo', 'hamdibey', 'sakarya', 'rampa', 'isiklar', 'kavsak', 'kerbs', 'kibris', 'kit', 'layers', 'layout', 'places', 'polygons', 'sehitlik', 'stadyum', 'structures', 'surface', 'tekel', 'yollar'];
 /** Which data the prepared file belongs to. */
 export const dataKey = (json: string, heights: number) => `${print(json)}|${json.length}|${heights}`;
 /** A plain loop: `Float32Array.from` with a function took a phone a second for the same. */
 const metres = (a: Int16Array): Float32Array => { const o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i]! / 100; return o; };
 /** Heights are kept in centimetres; every thread then works with the same rounded values. */
-export const thaw = (b: Baked): Shape => ({ grid: { ...b.grid, a: metres(b.grid.a) }, decks: b.decks, flats: b.flats, ramps: b.ramps });
+export const thaw = (b: Baked, small = false): Shape => ({ grid: small ? { ...b.grid, u: 0.01 } : { ...b.grid, a: metres(b.grid.a) }, decks: b.decks, flats: b.flats, ramps: b.ramps });

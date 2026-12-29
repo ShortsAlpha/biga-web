@@ -110,11 +110,12 @@ export function buildRoads(raw, blds, obstacles = []) {
   return { roads, nodesOf, pos, turn };
 }
 
-export function buildGraph(roads, nodesOf, pos) {
+/** `order`: yolların ağa girme sırası; trafik turları kenarların sırasına bağlıdır. */
+export function buildGraph(roads, nodesOf, pos, order = roads) {
   const deg = new Map(); roads.forEach((r, i) => { if (r.car) nodesOf[i].forEach((n, k) => { const e = k === 0 || k === nodesOf[i].length - 1; deg.set(n, (deg.get(n) || 0) + (e ? 3 : 2)); }); }); // uçlar her zaman düğüm
   let edges = []; const SP = Object.fromEntries(Object.entries(CLS).map(([k, v]) => [k, v[2]]));
-  roads.forEach((r, i) => {
-    if (!r.car) return; const ids = nodesOf[i]; let s = 0;
+  const at = new Map(roads.map((r, i) => [r, i])); order.forEach(r => {
+    const i = at.get(r); if (!r.car) return; const ids = nodesOf[i]; let s = 0;
     for (let k = 1; k < ids.length; k++) if (k === ids.length - 1 || deg.get(ids[k]) > 2) {
       const seg = ids.slice(s, k + 1), p = seg.flatMap(n => pos.get(n).map(r1)); s = k; const len = lineLen(p); if (len < .05 && seg[0] === seg.at(-1)) continue;
       edges.push({ A: seg[0], B: seg.at(-1), road: i, p, len: r1(len), speed: Math.min(SP[r.cls], r.w < 4 ? 20 : 99), oneway: r.oneway });

@@ -3,6 +3,7 @@ import { POCKETS } from '../../world/carsi';
 import { bbox, polyDist } from '../../world/geo';
 import type { WorldData } from '@shared/world';
 import { WIDE_STREETS } from '../../world/places';
+import { inMemorial } from '../../world/sehitlik';
 import { inside } from '../math';
 
 const boxed = (p: number[]) => ({ p, b: bbox(p) });
@@ -97,7 +98,7 @@ export class Plan {
   /** Nothing of the world stands here, the ground is level and inside the play area. */
   bare(x: number, z: number, r: number): boolean {
     if (this.data.meta.play?.length && !inside(this.data.meta.play, x, z)) return false;
-    if (this.wet(x, z)) return false;
+    if (this.wet(x, z) || inMemorial(x, z)) return false; // nobody has a place in the memorial cemetery
     if (!this.groundAt) return true;
     const y = this.groundAt(x, z);
     for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]] as const) if (Math.abs(this.groundAt(x + a, z + b) - y) > 0.16) return false;

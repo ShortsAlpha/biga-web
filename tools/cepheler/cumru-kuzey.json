@@ -1,0 +1,362 @@
+{
+ "sokak": "Cumru Sokak",
+ "yan": "kuzey",
+ "yon": 220,
+ "binalar": [
+  {
+   "bina": "w1323974282",
+   "kat": 5,
+   "zemin_h": 4.4,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#b9c0aa",
+   "katlar": [
+    "P B P"
+   ],
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "#e6e6e4"
+   },
+   "cikma": 0.8,
+   "dukkanlar": [
+    {
+     "ad": "Saloon Onur",
+     "tur": "kuafor",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "SALOON ONUR",
+      "zemin": "#2a2622",
+      "harf": "#c9a866",
+      "h": 0.8,
+      "bicim": "kalin"
+     },
+     "vitrin": "film",
+     "dograma": "siyah",
+     "ayak": {
+      "renk": "siyah",
+      "en": 0.3
+     },
+     "onu": [
+      "tabure*3"
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323971877",
+   "kat": 4,
+   "zemin_h": 4.2,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#e0e0de",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#4a72a8",
+     "yer": [
+      0.44,
+      0.54
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "ad": "Miyaa Bebek ve Çocuk Giyim",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "MİYAA",
+       "Bebek ve Çocuk Giyim"
+      ],
+      "zemin": "#4c4e5c",
+      "harf": "beyaz",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "#2f3350"
+    }
+   ],
+   "not": "Zeminin üstünde turkuaz saçak bandı. Tabela 1878’e de uzanıyor olabilir."
+  },
+  {
+   "bina": "w1323974248",
+   "kat": 4,
+   "zemin_h": 4,
+   "kat_h": 2.95,
+   "kaplama": "siva",
+   "renk": "#ccd0a6",
+   "katlar": [
+    "B P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "#8a7a5a"
+   },
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Pestasyon Playstation Oyun Salonu",
+     "tur": "magaza",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "Pestasyon",
+      "zemin": "#5a3a2c",
+      "harf": "#d8d4cc",
+      "h": 1,
+      "kaplama": "ahsap",
+      "bicim": "kalin"
+     },
+     "vitrin": "film",
+     "dograma": "siyah",
+     "ayak": {
+      "renk": "#5a3a2c",
+      "en": 0.5
+     }
+    },
+    {
+     "pay": 1.2,
+     "tur": "apartman"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974268",
+   "kat": 5,
+   "zemin_h": 3.7,
+   "kat_h": 2.85,
+   "kaplama": "panel",
+   "renk": "#d6d8dc",
+   "katlar": [
+    "D F D"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#9aa6b8"
+   },
+   "cikma": 0.7,
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "ad": "Hülya Terzi & Butik",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": "HÜLYA TERZİ & BUTİK",
+      "zemin": "#d8402e",
+      "harf": "beyaz",
+      "h": 0.6,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 1.6,
+     "tur": "apartman"
+    }
+   ],
+   "not": "Yonca Apartmanı, no 7."
+  },
+  {
+   "bina": "w1323974244",
+   "kat": 4,
+   "zemin_h": 3.9,
+   "kat_h": 2.9,
+   "kaplama": "siva",
+   "renk": "#c9c3d3",
+   "katlar": [
+    "P B B"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#b88890",
+    "derinlik": 1
+   },
+   "dukkanlar": [
+    {
+     "pay": 3.4,
+     "tur": "mobilya",
+     "tabela": {
+      "tip": "yok"
+     },
+     "tente": {
+      "renk": "#a8a49c",
+      "d": 1.4,
+      "tip": "korfez"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "tabure*2"
+     ]
+    },
+    {
+     "pay": 6,
+     "tur": "mobilya",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "raf",
+      "kasa*2",
+      "saksi*3"
+     ]
+    }
+   ],
+   "not": "Solda lila düz, sağda gül kurusu dolu balkonlar. Zeminde tabelasız eskici: koltuk, sandık, eski eşya."
+  },
+  {
+   "bina": "w1323974205",
+   "kat": 5,
+   "zemin_h": 3.9,
+   "kat_h": 2.85,
+   "kaplama": "siva",
+   "renk": "#c6c6d0",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "ad": "Volkan Parlak Fotoğraf Stüdyosu",
+     "tur": "foto",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "VOLKAN PARLAK",
+       "FOTOĞRAF STÜDYOSU"
+      ],
+      "zemin": "#1e1e20",
+      "harf": "#dcdcda",
+      "h": 1.1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah",
+     "ayak": {
+      "renk": "siyah",
+      "en": 0.3,
+      "yazi": [
+       "FOTOĞRAFÇI",
+       "FOTOĞRAFÇI"
+      ],
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "klima": [
+    [
+     1,
+     0.1
+    ]
+   ],
+   "not": "En üstte camlı teras."
+  },
+  {
+   "bina": "w1323974221",
+   "kat": 6,
+   "zemin_h": 4.2,
+   "kat_h": 2.85,
+   "kaplama": "siding",
+   "renk": "#b8794e",
+   "katlar": [
+    "B F"
+   ],
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "#3a4a6c"
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#e2e2e0",
+     "yer": [
+      0,
+      0.4
+     ],
+     "kaplama": "panel"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4.4,
+     "ad": "Lupinn Moda",
+     "tur": "giyim",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "Lupinn moda",
+      "zemin": "#1c1c1e",
+      "harf": "beyaz",
+      "h": 0.9,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "YILDIRIM İNŞAAT",
+     "kat": 1,
+     "yer": [
+      0.45,
+      1
+     ],
+     "dy": -0.1,
+     "h": 0.4,
+     "zemin": "#4a3428",
+     "harf": "#c8b48a"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974211",
+   "yon": 180,
+   "kat": 4,
+   "zemin_h": 3.8,
+   "kat_h": 2.9,
+   "kaplama": "eski-siva",
+   "renk": "#9c9890",
+   "katlar": [
+    "P P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Bilgi Evi ara sokağının kuzeyi; uzun, eski beton. Dükkân adları okunamadı."
+  }
+ ]
+}

@@ -63,9 +63,12 @@ it('a note without a word says only where, if the kind says nothing either', () 
 });
 
 describe('quarters', () => {
+  // The list itself is empty while nothing is in work.
+  const WORK = [{ ad: 'Örnek Meydanı', x: -115, z: 320, r: 140, metin: 'Örnek Meydanı’nı şu an yapıyoruz.' }];
   it('a note goes to the nearest one, to the place in work first, and outside the town to neither', () => {
     for (const [name, x, z] of QUARTERS) if (!yapilan(x, z)) expect(mahalle(x, z)).toBe(name);
-    expect(mahalle(YAPILIYOR[0]!.x, YAPILIYOR[0]!.z)).toBe(YAPILIYOR[0]!.ad);
+    for (const y of YAPILIYOR) expect(mahalle(y.x, y.z)).toBe(y.ad);
+    expect([mahalle(-115, 320, WORK), mahalle(-115, 320, [])]).toEqual(['Örnek Meydanı', 'Gazikemal']);
     expect(mahalle(-2800, 2800)).toBe(DISI);
   });
   it('every place in work lies in the town and has something to say to the visitor', () => {
@@ -75,8 +78,8 @@ describe('quarters', () => {
       expect(y.ad).not.toContain('|');
       expect(y.metin).toMatch(/^\p{Lu}.{10,120}\.$/u);
     }
-    expect(yapilan(-115, 320)?.metin).toContain('Tekel Meydanı');
-    expect([yapilan(-115 + 139, 320), yapilan(-115 + 141, 320)].map(Boolean)).toEqual([true, false]);
+    expect(yapilan(-115, 320, WORK)?.metin).toContain('Örnek Meydanı');
+    expect([yapilan(-115 + 139, 320, WORK), yapilan(-115 + 141, 320, WORK)].map(Boolean)).toEqual([true, false]);
   });
   it('the busiest places come first, a single note is none', () => {
     const cards = kartlar([note({ at: [500, 0, 0], p: [500, 0, 5, 1, 0], s: 'Kasap', n: 3 }), note({ at: [530, 0, 0], k: 'yol', s: 'Fırın' }), note({ at: [0, 0, 900], n: 2 }), note({ at: [900, 0, 900] })]);

@@ -66,6 +66,7 @@ class Pool {
     this.mesh.castShadow = shadow;
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
     this.mesh.count = 0;
     this.mesh.visible = false;
     const simple = geo.userData.shadow as [number, number] | undefined;
@@ -174,13 +175,22 @@ export class VehicleMesh {
   best = true;
 
   constructor(private readonly kinds: readonly CarKind[] = CAR_KINDS) {
-    for (const kind of kinds) this.place(kind, 0, buildCar(kind, 0));
+    // Phones: with the first cars (`models`), a second of work that stood before the start page.
+    if (!TEL.on) for (const kind of kinds) this.place(kind, 0, buildCar(kind, 0));
     this.wheelMid = new Pool(this.drum, this.mat, 400, false);
     this.wheelFar = new Pool(disc(), this.mat, 1200, false);
     this.beams = makeBeams(160);
+    this.group.matrixAutoUpdate = false;
     this.group.add(this.wheelMid.mesh, this.wheelFar.mesh, this.signs.mesh, this.shade.mesh, this.beams);
     // The better models with their windows arrive late; the shader of the glass is translated with the others.
     this.group.add(new Pool(new THREE.BufferGeometry().copy(this.drum), this.glassMat, 1, false).mesh);
+  }
+  /** The simplest body of every kind; without it a vehicle is not drawn. */
+  async models(tick: () => Promise<void> | undefined): Promise<void> {
+    for (const kind of this.kinds) {
+      if (!this.built_.has(kind)) this.place(kind, 0, buildCar(kind, 0));
+      await tick();
+    }
   }
   /** Asks for a better model the first time one is needed; the middle one always comes first, it casts the shadows of the others. */
   private want(kind: CarKind, level: Level, near = 1000): void {

@@ -28,6 +28,7 @@ import { Input } from './input';
 import type { Lines } from './lines';
 import { clamp, ease, inside, lerp, lerpAngle, besides, slicer, smooth, wrap, yawOf } from './math';
 import { KAHVE_MASA } from '../world/places';
+import { inMemorial } from '../world/sehitlik';
 import { atWheel, driverLook, seated } from './drivers';
 import { type Look } from './models/human';
 import { createAnimals, type Animals } from './hayvan';
@@ -235,6 +236,8 @@ export class Game {
       },
       pose: () => (this.world ? this.myPose() : undefined),
     });
+    // It stays where it is; what moves in it still says so for itself.
+    this.scene.matrixAutoUpdate = false;
     this.head.target.position.set(0, 0, -1);
     this.scene.add(this.head, this.head.target);
     this.beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 160, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffb020', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -286,6 +289,8 @@ export class Game {
       onProgress(0, 'Arabalar yola çıkıyor');
       // Nobody plays yet, so the pieces may be longer than a frame.
       const tick = later ? besides() : slicer(24);
+      if (!later) await world.late?.(tick);
+      await this.cars.models(tick);
       const plan = await traffic();
       await letter(tick);
       const signs = (world.fittings ?? []).filter((f) => f.kind === 'minibus');
@@ -438,6 +443,10 @@ export class Game {
     const pieces = uncover();
     // His first steps belong to him.
     await new Promise((r) => setTimeout(r, 1200));
+    adim('+geç gelenler');
+    await this.cars.models(besides());
+    await this.world.late?.(besides());
+    adim('-geç gelenler');
     adim('+öteki programlar');
     await this.view.warm();
     adim('-öteki programlar');
@@ -449,6 +458,8 @@ export class Game {
     }
     pbrWorkers(2);
     await pieces;
+    // Its shaders are there and stay; the figures themselves, with all their bones, need no place in every picture any more.
+    this.scene.getObjectByName('prova')?.removeFromParent();
     adim('her şey geldi');
   }
 
@@ -1048,7 +1059,7 @@ export class Game {
       const px = x + Math.cos(i * 2.4) * d;
       const pz = z + Math.sin(i * 2.4) * d;
       const y = w.groundAt(px, pz);
-      if (!this.border.contains(px, pz, 6) || w.indoors?.(px, pz, y)) continue;
+      if (!this.border.contains(px, pz, 6) || w.indoors?.(px, pz, y) || (spec && inMemorial(px, pz, 2))) continue;
       const free = spec
         ? shapeOf(spec).at.every((f) => !w.collide(px - Math.sin(yaw) * f, pz - Math.cos(yaw) * f, shapeOf(spec).r + 0.15, y).hit)
         : !w.collide(px, pz, i ? 0.8 : 0.5, y).hit;
@@ -1484,6 +1495,7 @@ export class Game {
       const s = Math.sin(this.rig.yaw);
       const c = Math.cos(this.rig.yaw);
       const input = { dx: (-s * f + c * r) / l, dz: (-c * f - s * r) / l, run: i.is('ShiftLeft', 'ShiftRight'), jump: this.jump };
+      if (inMemorial(this.me.x, this.me.z)) input.run = input.jump = false; // one walks there
       const near = this.obstacles(this.me.x, this.me.z, 8, null);
       for (const p of this.world.rooms?.people() ?? []) if (Math.abs(p.x - this.me.x) < 4 && Math.abs(p.z - this.me.z) < 4 && Math.abs(p.y - this.me.y) < 1.5) near.push({ id: p.id, x: p.x, z: p.z, r: p.r, vx: p.vx, vz: p.vz });
       // Seated people and their tables are in the way, but never a trap: whoever gets nowhere for a moment slips through.
@@ -1631,15 +1643,17 @@ export class Game {
     }
     this.signals?.update(t);
     const waited = this.taxis.map((x) => x.flow.wait);
+    // Asked for three times in a picture.
+    const gone = this.taxis.map((x, i) => i >= out || this.vehs.has(x.loop.id));
     this.street.thin = TEL.on && !this.bird?.on && !this.net.open_;
-    this.street.step(t, dt, eyes[0]!.id, eyes, block, (i) => i >= out || this.vehs.has(this.taxis[i]!.loop.id));
+    this.street.step(t, dt, eyes[0]!.id, eyes, block, (i) => gone[i]!);
     // Numbers of other cars would hold up the wrong ones at everybody's.
     if (!this.ownCars && this.net.open_ && this.playing) {
       const held = this.street.news(t);
       if (held) this.net.send({ t: 'q', k: Math.round(server), l: held });
     }
     this.taxis.forEach((x, i) => {
-      if (i >= out || this.vehs.has(x.loop.id)) {
+      if (gone[i]) {
         x.near = false;
         return;
       }
@@ -2043,8 +2057,8 @@ export class Game {
   private sounds(dt: number, night: number, hour: number): void {
     const c = this.car;
     const heard: Heard[] = [];
-    for (const v of this.vehs.values()) if (v.seats[0] && v !== this.ride) heard.push({ x: v.x, z: v.z, speed: Math.hypot(v.vx, v.vz), spec: SPECS[v.kind], horn: !!(v.f & FLAG.horn), skid: !!(v.f & FLAG.skid) });
-    for (const t of this.taxis) if (t.near && Math.abs(t.spot.x - this.camera.position.x) < 140 && Math.abs(t.spot.z - this.camera.position.z) < 140) heard.push({ x: t.spot.x, z: t.spot.z, speed: t.spot.v * t.flow.rate, spec: SPECS[t.loop.kind], horn: t.honk > 0, skid: false });
+    for (const v of this.vehs.values()) if (v.seats[0] && v !== this.ride) heard.push({ who: v, x: v.x, z: v.z, speed: Math.hypot(v.vx, v.vz), spec: SPECS[v.kind], horn: !!(v.f & FLAG.horn), skid: !!(v.f & FLAG.skid) });
+    for (const t of this.taxis) if (t.near && Math.abs(t.spot.x - this.camera.position.x) < 140 && Math.abs(t.spot.z - this.camera.position.z) < 140) heard.push({ who: t, x: t.spot.x, z: t.spot.z, speed: t.spot.v * t.flow.rate, spec: SPECS[t.loop.kind], horn: t.honk > 0, skid: false });
     const ride = this.ride;
     const own = c
       ? { spec: c.spec, speed: forward(c), throttle: this.input.axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), skid: c.grounded ? c.skid : 0, horn: this.horn, inside: this.rig.view === 'on', x: c.x, z: c.z, wet: this.wet.has('ben') }

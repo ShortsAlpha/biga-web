@@ -1,0 +1,8 @@
+{
+  "sokak": "Atatürk Caddesi", "yan": "güney", "yon": 31,
+  "kaynak": "Google Street View, Ağustos 2024 (data/ref/kurtulus/sv/ataturk-*), 2026-12-28. VakıfBank'ın iki yüzü ve köşesi kurtulus-dogu.json içinde.",
+  "binalar": [
+    {"bina":"ata-garancer","kat":5,"zemin_h":3.5,"kat_h":2.8,"kaplama":"eski-siva","renk":"#8f8a80","katlar":["G"],"pencere":{"dograma":"gri","en":2.9,"h":1.6},"cikma":0.7,"cati":{"tip":"duz"},"yan_sag":{"kaplama":"tugla","renk":"#8f4a30"},"dukkanlar":[{"ad":"Garançer Kundura","tur":"ayakkabi","tabela":[{"tip":"kutu","yazi":["Garançer","Kundura"],"zemin":"#ecebe8","harf":"#4a2a34","h":0.72,"y":2.62,"en":0.31,"hiza":"sol","bicim":"serif","cizgi":"#d2688c"},{"tip":"kutu","yazi":["Garançer","Kundura"],"zemin":"#ecebe8","harf":"#4a2a34","h":0.72,"y":2.62,"en":0.31,"hiza":"orta","bicim":"serif","cizgi":"#d2688c"},{"tip":"kutu","yazi":["Garançer","Kundura"],"zemin":"#ecebe8","harf":"#4a2a34","h":0.72,"y":2.62,"en":0.31,"hiza":"sag","bicim":"serif","cizgi":"#d2688c"}],"vitrin":"cam","dograma":"#c9c9c4","etek":{"h":0.5,"renk":"#d6d2ca"},"kapi":"orta"}],"not":"Lider'in batısına bitişik dar, sıvasız gri beton bina: her katta boydan geniş pencere. Otoparka bakan batı duvarı kızıl tuğla dolgu ve beton kolon; altında yıkılmış eski evin üçgen izi (kayitEk.ts, vakifbank)."},
+    {"bina":"w1323975355","yon":330,"kat":4,"zemin_h":3.6,"kat_h":3,"kaplama":"eski-siva","renk":"#a3988a","tek":true,"katlar":["P P P"],"pencere":{"dograma":"beyaz","sove":"#3f9a80","en":1.1,"h":1.2},"not":"Otoparkın dibine bakan arka yüz: yeşil doğramalı küçük pencereler, su borusu."}
+  ]
+}

@@ -47,8 +47,8 @@ export function standing(data: WorldData): Coach[] {
 export const LOT_COACHES: readonly { id: string; kind: Coach['kind']; x: number; z: number; /** Yerinde bu kadar metre geride durur: burnu sokaktan geçen trafiğe yakın kalmasın. */ back?: number }[] = [
   { id: COACH_IDS.plain[2], kind: 'otokar', x: 158.9, z: -198.5, back: 0.5 }, { id: COACH_IDS.striped[2], kind: 'otokar', x: 171.3, z: -240.6 }, { id: COACH_IDS.temsa[2], kind: 'temsa', x: 125.3, z: -255.9 },
 ];
-/** İlkinin yanında boş kalan yerler: sokağa onların üstünden döner. */
-export const LOT_FREE: readonly { x: number; z: number }[] = [{ x: 160.65, z: -195.45 }, { x: 162.4, z: -192.4 }];
+/** Boş kalan yerler: ilki sokağa yanındaki ikisinin, ikincisi karşısındaki üç küçük yerin üstünden döner. */
+export const LOT_FREE: readonly { x: number; z: number }[] = [{ x: 160.65, z: -195.45 }, { x: 162.4, z: -192.4 }, { x: 167.02, z: -233.79 }, { x: 168.25, z: -231.61 }, { x: 169.48, z: -229.43 }];
 
 /** How they get from the platforms to the D200: nobody leaves a car in that lane. */
 export const TERMINAL_EXIT: readonly (readonly [number, number])[] = [[-1470, -1738], [-1484, -1755], [-1494, -1769], [-1491, -1786], [-1478, -1798.5]];

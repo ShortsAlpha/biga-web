@@ -57,6 +57,8 @@ const LOCK = 0.2;
 const BRAKE = 4;
 /** Seconds until that has taken effect: hands, steering and tyres. */
 const LAG = 0.25;
+/** So many looks ahead nothing he does can change much. */
+const SURELY = 3;
 const CHOICES = [[-GRIP, 0], [GRIP, 0], [0, BRAKE], [-0.85 * GRIP, BRAKE], [0.85 * GRIP, BRAKE]] as const;
 
 /** Where a vehicle will be: x, z and the direction of its length, one place after another. */
@@ -125,13 +127,23 @@ export class Course {
     const a = (dx * t.vx + dz * t.vz) / v;
     return a > -this.l - t.r - m && a < v * AHEAD + this.l + t.r + m;
   }
-  /** Has it left the carriageway with its front? */
-  private out(kerb: Kerb): boolean {
+  /** Has it left the carriageway with its front, or can its driver do nothing any more about leaving it? */
+  out(kerb: Kerb): boolean {
     if (this.left !== null) return this.left;
     const { t } = this;
-    const [ux, uz] = [t.vx / this.v, t.vz / this.v];
     const f = t.body?.l ?? 0;
-    return (this.left = [-1, 1].some((g) => kerb(t.x + ux * f - uz * g * t.r, t.z + uz * f + ux * g * t.r) > OVER + 0.1));
+    const over = (x: number, z: number, ux: number, uz: number) => [-1, 1].some((g) => kerb(x + ux * f - uz * g * t.r, z + uz * f + ux * g * t.r) > OVER + 0.1);
+    if (over(t.x, t.z, t.vx / this.v, t.vz / this.v)) return (this.left = true);
+    // Whoever stands a step from the kerb would else learn of it when it is upon him. Only the next moment is as sure as that: in a bend he
+    // has more ways to stay on the street than the few reckoned with here.
+    return (this.left = CHOICES.every((_, k) => {
+      const way = this.other(k);
+      for (let i = 0; i <= SURELY * 4; i += 4) if (over(way[i]!, way[i + 1]!, way[i + 2]!, way[i + 3]!)) return true;
+      return false;
+    }));
+  }
+  private other(k: number): Way {
+    return (this.else_[k] ??= this.way(SOON, ...CHOICES[k]!));
   }
   /**
    * How close it comes to somebody who is at `at(s)` after s seconds, in metres from its side, and when. Whoever is beside the carriageway
@@ -148,8 +160,7 @@ export class Course {
     }
     if (g.d >= near || !sure || g.road || this.out(kerb)) return g;
     for (let k = 0; k < CHOICES.length; k++) {
-      const way = (this.else_[k] ??= this.way(SOON, ...CHOICES[k]!));
-      if (this.along(way, at, kerb, near, SOON, SOON).d >= near) return { d: Infinity, s: Infinity };
+      if (this.along(this.other(k), at, kerb, near, SOON, SOON).d >= near) return { d: Infinity, s: Infinity };
     }
     return g;
   }

@@ -14,7 +14,7 @@ export interface Traffic { loops: Loop[]; lines: { loops: Loop[]; lines: Line[] 
 const FINE = 500;
 const MS = 1000;
 
-export function flatten(l: Loop): Flat {
+export function flatten({ last: _, ...l }: Loop): Flat {
   /** Two bytes a number, four where one of them is too long (a car that waits for minutes, a long straight). */
   const small = (q: number[]): Steps => {
     const [low, high] = [Math.min(...q), Math.max(...q)];
