@@ -340,6 +340,8 @@ export function* settle(a: Around, out: Zoo): Generator<void> {
     }
     return best;
   };
+  /** A flock takes up all of the room: at the edge of the map its middle may be inside and its birds not. */
+  const edge = data.meta.play;
   const room = (x: number, z: number, r: number): boolean => {
     // Solid things, the street and other people's places are asked for as a whole, the ground at some points.
     if (!free.bare(x, z, 0.1) || a.kerb(x, z) < r + 0.35 || free.taken(x, z, r)) return false;
@@ -347,7 +349,7 @@ export function* settle(a: Around, out: Zoo): Generator<void> {
     if (a.collide(x, z, r + 0.05, y).hit) return false;
     for (let q = Math.min(0.7, r); ; q = Math.min(r, q + 1)) {
       const n = Math.ceil(q * 3.5);
-      for (let k = 0; k < n; k++) { const t = (k / n) * 6.283; const [px, pz] = [x + Math.cos(t) * q, z + Math.sin(t) * q]; if (free.wet(px, pz) || free.plan.wall(px, pz) < 0 || Math.abs(a.groundAt(px, pz) - y) > 0.12 + q * 0.07) return false; }
+      for (let k = 0; k < n; k++) { const t = (k / n) * 6.283; const [px, pz] = [x + Math.cos(t) * q, z + Math.sin(t) * q]; if (free.wet(px, pz) || (edge?.length && !inside(edge, px, pz)) || free.plan.wall(px, pz) < 0 || Math.abs(a.groundAt(px, pz) - y) > 0.12 + q * 0.07) return false; }
       if (q >= r) return true;
     }
   };

@@ -10,6 +10,8 @@ const RIM_E = [300, 490, 305, 450, 282, 415, 245, 385, 215, 352, 235, 320, 222, 
 export const FLOOR = [...FLOOR_W, ...FLOOR_E], RIM = [...RIM_W, ...RIM_E];
 /** The town side of the car parks from Kasaplar Sokak to Hasan Özden Sokak is as high as the head of the main bridge right up to the edge; the coarse height file sags there towards the river. From x eastwards to the rim, over z0..z1. */
 export const SHELF = { x: 58, z0: -70, z1: 320, y: 26.9 };
+/** Ramps for cars down to the car parks, even all along: line, height at each of its points, half width with the stairs beside it (docs/gezi/not-resimleri.md). */
+export const RAMPS: { p: number[]; y: number[]; half: number }[] = [{ p: [79.5, -4.7, 84, -5.4, 95, -6.9, 99, -7.2], y: [27.05, 27.05, 24.15, 24.1], half: 4.9 }];
 export const floorLevel = (z: number) => 24.1 + z * 0.0005;
 
 /** Where the shopping streets' own furniture and paving belong: bollards, banded slabs with the yellow strip, curled lamps, shop boards. Elsewhere sidewalks are plain. */

@@ -262,11 +262,15 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
       const x = items[i]!, y = items[i + 1]!, z = items[i + 2]!, yaw = items[i + 3]!;
       if (k === 'saz' || k === 'raf' || k === 'izgara' || k === 'ayrac' || k === 'teker') continue; if (k === 'trafikkoni') continue; if (k === 'vezne') { solid.box(x, z, yaw, 0.78, 0.53, y - 0.5, y + 2.5); continue; } if (k === 'kafes' || k === 'moloz') { solid.box(x, z, yaw, 1.05, k === 'moloz' ? 0.2 : 0.08, y - 0.5, y + (k === 'moloz' ? 1.6 : 1.1)); continue; } if (k === 'reklam' || k === 'dolap' || k === 'sarma' || k === 'havuz' || k === 'oymabank' || k === 'misir') { const [a, b, h] = k === 'reklam' ? [0.66, 0.1, 2.5] : k === 'dolap' ? [0.48, 0.22, 1.4] : k === 'sarma' ? [2, 0.76, 1.5] : k === 'havuz' ? [1.3, 2.05, 0.75] : k === 'misir' ? [0.85, 0.5, 2.1] : [1.1, 0.4, 0.9]; solid.box(x, z, yaw, a!, b!, y - 0.5, y + h!); continue; } if (k === 'midibus' || k === 'minibus') solid.box(x, z, yaw, 1.05, k === 'midibus' ? 3.6 : 2.9, y - 0.5, y + 2.6); else if (k === 'kemer') { for (const e of [-4.6, 4.6]) solid.post(x + Math.cos(yaw) * e, z - Math.sin(yaw) * e, 0.5, y - 1, y + 4); } else if (k === 'oyun') solid.post(x, z, 1.1, y - 1, y + 2.5); else if (k === 'parkcit') solid.box(x, z, yaw, 1, 0.14, y - 0.5, y + 1.3); else if (SOLID[k]) solid.post(x, z, SOLID[k]!, y - 1, y + 3); else if (CARS.includes(k)) solid.box(x, z, yaw, 0.9, 2.2, y - 0.5, y + 1.45);
       else if (k === 'bank') solid.box(x, z, yaw, 0.85, 0.28, y - 0.5, y + 0.85); else if (k === 'moto') solid.box(x, z, yaw, 0.25, 0.85, y - 0.5, y + 1); else if (k === 'bariyer') solid.box(x, z, yaw, 2, 0.12, y - 0.5, y + 0.8); else if (k === 'cit' || k === 'parmaklik') solid.box(x, z, yaw, 0.75, k === 'cit' ? 0.28 : 0.04, y - 0.5, y + 0.7); else if (k === 'saksi') solid.box(x, z, yaw, 0.47, 0.47, y - 0.5, y + 0.8); else if (k === 'pano') solid.box(x, z, yaw, 0.3, 0.25, y - 0.5, y + 1);
-      else if (k === 'firinci' || k === 'duvarresmi' || k === 'basamak') continue;
+      else if (k === 'firinci' || k === 'duvarresmi' || k === 'basamak' || k === 'rampabasamak' || k === 'uzunbasamak') continue;
       else if (k === 'kitabe') solid.box(x, z, yaw, 1, 0.55, y - 0.5, y + 2.8);
       else if (k === 'caykirmizi' || k === 'caymavi') solid.post(x, z, 0.55, y - 0.5, y + 0.8);
       else if (k === 'golgelik') { const c = Math.cos(yaw), q = Math.sin(yaw); solid.box(x + q * 1.5, z + c * 1.5, yaw, 2.1, 0.38, y - 0.5, y + 1.1); }
       else if (k === 'beyazcit') solid.box(x, z, yaw, 0.98, 0.06, y - 0.5, y + 0.6);
+      else if (k === 'lastik') solid.post(x, z, 1.4, y - 0.5, y + 1.3);
+      else if (k === 'tascesme') solid.box(x, z, yaw, 2.85, 0.65, y - 0.5, y + 3);
+      else if (k === 'ramparay') solid.box(x, z, yaw, 0.56, 0.05, y - 0.6, y + 1.15);
+      else if (k === 'tuglaset') solid.box(x + Math.sin(yaw) * 0.7, z + Math.cos(yaw) * 0.7, yaw, 1.01, 0.9, y - 1, y + 3.4);
       else if (k === 'demircit') solid.box(x, z, yaw, 1.02, 0.12, y - 0.5, y + 1.2);
       else if (k === 'tasset') solid.box(x, z, yaw, 1.02, 0.16, y - 0.6, y + 2);
       else if (k === 'tirtiltas') solid.box(x + Math.cos(yaw) * 0.3, z - Math.sin(yaw) * 0.3, yaw, 0.76, 0.32, y - 0.5, y + 2.7);

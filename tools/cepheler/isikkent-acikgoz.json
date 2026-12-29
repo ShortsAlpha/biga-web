@@ -1,0 +1,817 @@
+{
+ "sokak": "Açıkgöz Caddesi x 501. Sokak",
+ "yan": "karışık",
+ "yon": 36,
+ "_": "Street View Ağustos 2024; Özel Biga Hastanesi yolu Eylül 2023. Gezgin kaydı; oyunda denenmedi. ŞOK ve BİM karede yok: ziyaretçi notu (29 Aralık 2026) ve OSM (Eylül 2026).",
+ "binalar": [
+  {
+   "bina": "w1577635302",
+   "yon": 125,
+   "kat": 5,
+   "zemin_h": 5,
+   "kat_h": 3,
+   "kaplama": "siding",
+   "renk": "#a89c8a",
+   "katlar": "F B K P P P F K F B F",
+   "pencere": {
+    "dograma": "gri"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "turkuaz",
+    "kapama": "gri"
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#efece6",
+     "yer": [
+      0.3,
+      0.58
+     ],
+     "kat": [
+      1,
+      3
+     ]
+    }
+   ],
+   "sacak": {
+    "tip": "duz",
+    "renk": "#8c8274"
+   },
+   "kose": "yuvarlak",
+   "dukkanlar": [
+    {
+     "pay": 16,
+     "ad": "ŞOK",
+     "tur": "market",
+     "tabela": {
+      "yazi": "ŞOK",
+      "zemin": "#f0c820",
+      "harf": "mor",
+      "tip": "bant",
+      "h": 1.1
+     },
+     "vitrin": "film"
+    },
+    {
+     "pay": 3,
+     "tur": "apartman"
+    },
+    {
+     "pay": 32,
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Uzun bina. Ağustos 2024: üst katlar oturulur, zemin boş ve camsız, kolonlar açık; boydan siyah çelik sundurma. Apartman kapısı (1511, -636), üstünde kavisli saçak ve çapa amblemi. ŞOK Açıkgöz ucunda (not + OSM), boyu tahmin. Arka yüz (yön 306) pencereli değil, gri sağır duvar."
+  },
+  {
+   "bina": "w1577635302",
+   "yon": 192,
+   "kat": 5,
+   "zemin_h": 5,
+   "kat_h": 3,
+   "kaplama": "siding",
+   "renk": "#a89c8a",
+   "katlar": "F F",
+   "pencere": {
+    "dograma": "gri"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "turkuaz",
+    "kapama": "gri"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#8c8274"
+   },
+   "kose": "yuvarlak",
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "not": "Açıkgöz ucu: yuvarlak köşe, zemin boş ve camsız (uzun-bina-kose-h330)."
+  },
+  {
+   "bina": "w1577635299",
+   "yon": 305,
+   "kat": 4,
+   "zemin_h": 4,
+   "renk": "#e6dfcc",
+   "katlar": [
+    "B B P B",
+    "B B P B",
+    "B B P C"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah",
+    "derinlik": 1.4
+   },
+   "klima": [
+    [
+     2,
+     0.45
+    ],
+    [
+     3,
+     0.25
+    ]
+   ],
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "#e6dfcc"
+   },
+   "dukkanlar": [
+    {
+     "pay": 16,
+     "ad": "Eczane Suzan",
+     "tur": "eczane",
+     "tabela": {
+      "yazi": [
+       "ECZANE",
+       "SUZAN"
+      ],
+      "zemin": "beyaz",
+      "harf": "#b01c30",
+      "tip": "bant",
+      "h": 1.1,
+      "uc": {
+       "renk": "#c02034",
+       "en": 0.35
+      }
+     },
+     "ayak": {
+      "renk": "#c02034",
+      "yazi": [
+       "",
+       "ECZANE"
+      ],
+      "harf": "beyaz"
+     },
+     "vitrin": "film",
+     "onu": [
+      "araba*2"
+     ]
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "ÇAKIR LASTİK KAPLAMA",
+     "zemin": "siyah",
+     "harf": "beyaz",
+     "kat": 3,
+     "dy": 2.6,
+     "yer": [
+      0.2,
+      0.8
+     ],
+     "h": 1
+    }
+   ],
+   "not": "Eczane bütün zemini kaplar, Açıkgöz yüzünde de (yön 204) kırmızı uçlu ECZANE SUZAN bandı var. Her katı boydan balkon dolanır. Bizde 5 kat, gerçekte zemin + 3 + teras katı. Önünde engelli rampası."
+  },
+  {
+   "bina": "w1577635299",
+   "yon": 204,
+   "kat": 4,
+   "zemin_h": 4,
+   "renk": "#e6dfcc",
+   "katlar": "B B P",
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah",
+    "derinlik": 1.4
+   },
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "#e6dfcc"
+   },
+   "dukkanlar": [
+    {
+     "pay": 12,
+     "ad": "Eczane Suzan",
+     "tur": "eczane",
+     "tabela": {
+      "yazi": [
+       "ECZANE",
+       "SUZAN"
+      ],
+      "zemin": "beyaz",
+      "harf": "#b01c30",
+      "tip": "bant",
+      "h": 1.1,
+      "uc": {
+       "renk": "#c02034",
+       "en": 0.35
+      }
+     },
+     "ayak": {
+      "renk": "#c02034",
+      "yazi": [
+       "",
+       "ECZANE"
+      ],
+      "harf": "beyaz"
+     },
+     "vitrin": "film"
+    }
+   ],
+   "not": "Açıkgöz yüzü (eczane-suzan-h40): kırmızı uçlu bant bu yüze de döner, balkonlar boydan."
+  },
+  {
+   "bina": "w1577635300",
+   "yon": 306,
+   "kat": 1,
+   "zemin_h": 4.2,
+   "renk": "#d8d4cc",
+   "kaplama": "eski-siva",
+   "cati": {
+    "tip": "sac",
+    "renk": "#b05848"
+   },
+   "dukkanlar": [
+    {
+     "pay": 24,
+     "ad": "Çakır Lastik Kaplama",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "ÇAKIR LASTİK KAPLAMA",
+      "zemin": "siyah",
+      "harf": "beyaz",
+      "tip": "bant",
+      "en": 0.35
+     },
+     "vitrin": "acik",
+     "tente": {
+      "renk": "gri",
+      "d": 3,
+      "tip": "egik"
+     }
+    },
+    {
+     "pay": 24,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Tek katlı uzun atölye, bizde 3 kat. Önünde sac sundurma ve üst üste kamyon lastikleri; bütün yol kenarı lastik."
+  },
+  {
+   "bina": "w1577635301",
+   "yon": 132,
+   "kat": 1,
+   "zemin_h": 4,
+   "renk": "#c8c8c4",
+   "kaplama": "sac",
+   "cati": {
+    "tip": "sac",
+    "renk": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 16,
+     "ad": "Çakır Lastik",
+     "tur": "oto",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "not": "Yanları açık sac sundurma, altında lastik rafları; önü beyaz oluklu sac çit. 501. Sokak iki yanında traktör ve kamyon lastiği yığınları. Tabela görülmedi; hastane yolundaki atölyenin arkası olduğu için aynı ad yazıldı."
+  },
+  {
+   "bina": "w1558304178",
+   "yon": 30,
+   "kat": 3,
+   "renk": "#cdb48c",
+   "katlar": [
+    "B P",
+    "B P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#d8c4a0",
+    "kapama": "gri"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 12,
+     "ad": "Yeşil Market",
+     "tur": "market",
+     "tabela": {
+      "tip": "yok"
+     },
+     "tente": {
+      "renk": "kiremit",
+      "d": 2.6,
+      "tip": "egik"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "sebze*3",
+      "raf*2",
+      "cuval"
+     ]
+    }
+   ],
+   "yan_sag": {
+    "renk": "#cdb48c",
+    "pencere": true
+   },
+   "not": "Yeşil Market. Tabela binada değil, köşede beyaz totemde: yeşil el yazısı \"Yeşil\", altında turuncu \"market\". Batı yüzü (yön 303) ahşap kaplamalı, üçgen alınlı konut girişi."
+  },
+  {
+   "bina": "w1582840081",
+   "durum": "bol",
+   "parca": [
+    0.33,
+    1
+   ],
+   "yon": 38,
+   "kat": 4,
+   "renk": "#8e8678",
+   "kaplama": "beton",
+   "katlar": [
+    "P B P P B",
+    "P B P P B",
+    "P B P P B"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8e8678"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "#7c7468"
+   },
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "BİM",
+     "tur": "market",
+     "tabela": {
+      "yazi": "BİM",
+      "zemin": "kırmızı",
+      "harf": "beyaz",
+      "en": 0.3
+     },
+     "dograma": "mavi",
+     "vitrin": "film",
+     "etek": {
+      "h": 0.4,
+      "renk": "mavi"
+     }
+    },
+    {
+     "pay": 8,
+     "ad": "Saklı Bahçe",
+     "tur": "manav",
+     "tabela": {
+      "yazi": "SAKLI BAHÇE",
+      "zemin": "#3c444c",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 0.9,
+      "isaret": {
+       "sekil": "daire",
+       "renk": "#3c8c3c",
+       "yer": "sol"
+      }
+     },
+     "dograma": "kahve",
+     "vitrin": "acik",
+     "onu": [
+      "sebze*6",
+      "kasa*3"
+     ]
+    }
+   ],
+   "not": "Sıvasız gri beton 4 kat; gerçek köşeleri (1553, -567) ile (1538, -578). BİM ziyaretçi notu: karede mavi doğramalı, camı beyaz kaplı, tabelasız üç dükkân. Tabela rengi tahmin. Dükkân sırası soldan sağa, sokaktan bakarak."
+  },
+  {
+   "bina": "w1582840081",
+   "durum": "bol",
+   "parca": [
+    0,
+    0.33
+   ],
+   "yon": 38,
+   "kat": 1,
+   "zemin_h": 3,
+   "renk": "#a89c90",
+   "kaplama": "eski-siva",
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "tur": "bos",
+     "vitrin": "kepenk",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "not": "505. Sokak köşesinde tek katlı eski garaj, beyaz kepenk."
+  },
+  {
+   "bina": "w1582840106",
+   "yon": 31,
+   "kat": 3,
+   "renk": "#c4d4a4",
+   "kaplama": "siding",
+   "katlar": [
+    "P P P",
+    "P K P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "silme": "#d8dcc8",
+   "dukkanlar": [
+    {
+     "pay": 11,
+     "tur": "bos",
+     "vitrin": "yarim",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "not": "Fıstık yeşili kaplamalı, bizde 5 kat. Zemini beyaz doğramalı kapalı cam, tabela yok."
+  },
+  {
+   "bina": "w1582840105",
+   "yon": 31,
+   "kat": 2,
+   "renk": "#f0efea",
+   "katlar": [
+    "P P P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "cati": {
+    "tip": "besik",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "tur": "duvar",
+     "vitrin": "yarim"
+    }
+   ],
+   "not": "Beyaz iki katlı, kiremit çatılı, önü sık çalı. Bizde Saklı Bahçe burada, YANLIŞ. Köşedeki direkte mavi \"POTKAL PLUS\" ok levhası."
+  },
+  {
+   "bina": "w1597254670",
+   "yon": 217,
+   "kat": 6,
+   "zemin_h": 4,
+   "renk": "#f0e8d4",
+   "kaplama": "panel",
+   "katlar": "F B F B F",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#f0e8d4"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#cc6434",
+     "yer": [
+      0.02,
+      0.1
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#cc6434",
+     "yer": [
+      0.42,
+      0.56
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#cc6434",
+     "yer": [
+      0.88,
+      0.96
+     ]
+    }
+   ],
+   "sacak": {
+    "tip": "duz",
+    "renk": "antrasit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 24,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "not": "Bizde 3 kat. Ağustos 2024'te zemin açık, önünde siyah çelik sundurma kuruluyordu; dükkânlar sonradan açılmış olabilir."
+  },
+  {
+   "bina": "w1597254669",
+   "yon": 217,
+   "kat": 6,
+   "zemin_h": 4,
+   "renk": "#f0e8d4",
+   "kaplama": "panel",
+   "katlar": "F B F B F",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#f0e8d4"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#cc6434",
+     "yer": [
+      0.02,
+      0.1
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#cc6434",
+     "yer": [
+      0.42,
+      0.56
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#cc6434",
+     "yer": [
+      0.88,
+      0.96
+     ]
+    }
+   ],
+   "sacak": {
+    "tip": "duz",
+    "renk": "antrasit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 24,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "not": "Batıdakinin eşi, bizde 3 kat. OSM BİM'i (Eylül 2026) burada gösteriyor; ziyaretçi 75 m batıda diyor."
+  },
+  {
+   "bina": "e69",
+   "yon": 125,
+   "kat": 5,
+   "zemin_h": 3.2,
+   "renk": "#ddd8cc",
+   "kaplama": "siva",
+   "katlar": "P P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#c9c4b8"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 20,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Işık Kent Sitesi: TAHMİN. Bitmiş hâlinin karesi yok; bilerek sade, tabelasız, balkonsuz."
+  },
+  {
+   "bina": "e69",
+   "yon": 305,
+   "kat": 5,
+   "zemin_h": 3.2,
+   "renk": "#ddd8cc",
+   "kaplama": "siva",
+   "katlar": "P P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#c9c4b8"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 20,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Işık Kent Sitesi: TAHMİN. Bitmiş hâlinin karesi yok; bilerek sade, tabelasız, balkonsuz."
+  },
+  {
+   "bina": "e70",
+   "yon": 125,
+   "kat": 5,
+   "zemin_h": 3.2,
+   "renk": "#ddd8cc",
+   "kaplama": "siva",
+   "katlar": "P P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#c9c4b8"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 20,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Işık Kent Sitesi: TAHMİN. Bitmiş hâlinin karesi yok; bilerek sade, tabelasız, balkonsuz."
+  },
+  {
+   "bina": "e70",
+   "yon": 305,
+   "kat": 5,
+   "zemin_h": 3.2,
+   "renk": "#ddd8cc",
+   "kaplama": "siva",
+   "katlar": "P P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#c9c4b8"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 20,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Işık Kent Sitesi: TAHMİN. Bitmiş hâlinin karesi yok; bilerek sade, tabelasız, balkonsuz."
+  },
+  {
+   "bina": "e71",
+   "yon": 125,
+   "kat": 5,
+   "zemin_h": 3.2,
+   "renk": "#ddd8cc",
+   "kaplama": "siva",
+   "katlar": "P P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#c9c4b8"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 20,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Işık Kent Sitesi: TAHMİN. Bitmiş hâlinin karesi yok; bilerek sade, tabelasız, balkonsuz."
+  },
+  {
+   "bina": "e71",
+   "yon": 305,
+   "kat": 5,
+   "zemin_h": 3.2,
+   "renk": "#ddd8cc",
+   "kaplama": "siva",
+   "katlar": "P P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#c9c4b8"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 20,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Işık Kent Sitesi: TAHMİN. Bitmiş hâlinin karesi yok; bilerek sade, tabelasız, balkonsuz."
+  },
+  {
+   "bina": "e72",
+   "yon": 125,
+   "kat": 5,
+   "zemin_h": 3.2,
+   "renk": "#ddd8cc",
+   "kaplama": "siva",
+   "katlar": "P P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#c9c4b8"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 20,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Işık Kent Sitesi: TAHMİN. Bitmiş hâlinin karesi yok; bilerek sade, tabelasız, balkonsuz."
+  },
+  {
+   "bina": "e72",
+   "yon": 305,
+   "kat": 5,
+   "zemin_h": 3.2,
+   "renk": "#ddd8cc",
+   "kaplama": "siva",
+   "katlar": "P P P P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "sacak": {
+    "tip": "duz",
+    "renk": "#c9c4b8"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 20,
+     "tur": "duvar"
+    }
+   ],
+   "not": "Işık Kent Sitesi: TAHMİN. Bitmiş hâlinin karesi yok; bilerek sade, tabelasız, balkonsuz."
+  }
+ ]
+}
