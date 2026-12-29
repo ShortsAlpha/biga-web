@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import type { WorldData } from '@shared/world';
 import type { Baked } from './bake';
-import { bodies } from './bodies'; import type { Kati } from './buildings/builder';
+import { footed } from './bodies'; import type { Kati } from './buildings/builder';
 import type { Interiors } from './interiors';
 import { SHRUBS } from './kavsak';
 import { Junctions, type Signals } from './signals';
-import { Collision, type Hit } from './collision';
+import { Collision, type Footing, type Hit } from './collision';
 import { bbox, Grid, hash2, inPoly, segDist } from './geo';
 import { BOARDS } from './isiklar';
 import { FORECOURTS, GRAVEL_LOTS, PLACED_TREES, ROAD_SIGNS } from './places';
+import { AMFI_SEATS, inAmfi } from './amfi';
 import { inMemorial } from './sehitlik';
 import { bare, BARRIERS, inGrounds, OPEN_STANDS } from './stadyum';
 import { adaLawn } from './adapark';
@@ -113,8 +114,10 @@ const GARDEN: Species[] = ['meyve', 'meyve', 'ihlamur', 'zeytin', 'akasya', 'ser
 const LEVEL = { dusuk: { tiles: 200, reach: 0.45, lights: 0, shadow: 0 }, orta: { tiles: 320, reach: 0.75, lights: 2, shadow: 45 }, yuksek: { tiles: 320, reach: 1, lights: 3, shadow: 42 } } as const;
 const LEANS = new Set<Kind>([...CARS, 'midibus', 'minibus', 'moto']);
 const SOLID: Partial<Record<Kind, number>> = { ulucinar: 1.75, anitcesme: 1.6, heykel: 2.2, fici: 0.5, sebil: 1.55, cesme: 1, taksi: 1.4, servili: 0.35, sarmal: 0.3, top: 0.4 };
-const foundRooms = import.meta.glob<{ createInteriors(o: { data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number }): Promise<Interiors> }>('./interiors/index.ts')['./interiors/index.ts'];
+const foundRooms = import.meta.glob<{ createInteriors(o: { data: WorldData; renderer: THREE.WebGLRenderer; quality: Quality; heightAt: (x: number, z: number) => number; lean?: boolean }): Promise<Interiors> }>('./interiors/index.ts')['./interiors/index.ts'];
 const need = async (r: Response) => { if (!r.ok) throw new Error(`Dünya dosyası okunamadı: ${r.url} (${r.status})`); return r; };
+/** Small phones build no rooms (interiors/), but the ground storey of those two houses is drawn there and nowhere else. */
+const thinShops = TEL.on && !TEL.ic, byShops = (p?: { x: number; z: number } | null) => !!p && Math.hypot(p.x + 26, p.z - 55) < 170;
 const pause = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 
 /** `link: false`: the caller waits for the shaders itself, together with those of what it adds to the scene. */
@@ -144,7 +147,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   }); soil.catch(() => {});
 
   // --- data, workers and the shape of the ground
-  const ready = timed('zemin.bin', prepared()), yarder = TEL.bahce ? foundYards && fetchPart(foundYards) : undefined, roomer = TEL.ic ? foundRooms && fetchPart(foundRooms) : undefined, grove = grown?.catch((e: unknown) => { console.error('Ağaç modülü yüklenemedi', e); return null; }) ?? Promise.resolve(null), garage = (foundParked && fetchPart(foundParked).catch(() => null)) ?? Promise.resolve(null); // asked for early, used later
+  const ready = timed('zemin.bin', prepared()), yarder = TEL.bahce ? foundYards && fetchPart(foundYards) : undefined, roomer = TEL.ic || (thinShops && byShops(o.start)) ? foundRooms && fetchPart(foundRooms) : undefined, grove = grown?.catch((e: unknown) => { console.error('Ağaç modülü yüklenemedi', e); return null; }) ?? Promise.resolve(null), garage = (foundParked && fetchPart(foundParked).catch(() => null)) ?? Promise.resolve(null); // asked for early, used later
   // Growing takes longest and needs only the kinds: it begins with the first file
   void Promise.all([ready, grove]).then(([b, m]) => { if (!b) return; const kinds = new Set<Species>([...GARDEN, 'cinar']), t = b.layout.trees; for (let k = 0; k < t.length; k += TREE_STRIDE) kinds.add(SPECIES[t[k]!]!); m?.startTrees?.({ quality, trees: [...kinds], greens: [...(Object.entries(CLIPPED) as [Kind, GreenItem['kind']][]).filter(([k]) => b.layout.items[k]?.length).map(([, q]) => q), ...(b.layout.items.saksi?.length ? ['cicek' as const] : [])] }); }).catch(() => {});
   link('ağaç', grove.then((m) => m?.seedTrees?.({ renderer, quality })), TEL.on); for (const p of [quarry, yarder, roomer]) p?.catch(() => {}); void yarder?.then((m) => m.startYards?.());
@@ -161,7 +164,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   const jobs = done ? { layout: Promise.resolve(done.layout), frame: Promise.resolve(done.frame) } : { layout: crew().run<Layout>({ t: 'layout' }, () => -9), frame: crew().run<{ parts: Structure[]; walls: Wall[]; piers: Pier[] }>({ t: 'structures' }, () => -8) };
   const tex = TEL.on ? TEL.uydu : quality === 'dusuk' ? 2048 : 4096, picture = async (k: 'low' | 'high') => { const p = await satellite(renderer, data, BASE, k, tex); if (p) { sat[k] = p; keep(p.rt); } }, pictures = timed('uydu', TEL.on ? picture('low').then(() => (sat.low ? undefined : picture('high'))) /* the finer one follows when somebody walks already */ : Promise.all([picture('low'), picture('high')]).then(() => undefined)).then(() => { const main = sat.low ?? sat.high; if (!main) throw new Error('Uydu görüntüsü yok'); return main; }); pictures.catch(() => {});
   const building = quarry ? quarry.then(async (m) => m.createBuildings({ early: await masons, data, renderer, quality, heightAt, onProgress: (p) => step(0.4 + p * 0.45) })).catch((e: unknown) => { console.error('Binalar kurulamadı, düz kutular çiziliyor', e); return plainBuildings(data, heightAt); }) : plainBuildings(data, heightAt); void timed('binalar', building);
-  const rooming = roomer ? timed<Interiors | null>('iç mekân', roomer.then((m) => m.createInteriors({ data, renderer, quality, heightAt }))).catch((e: unknown) => { console.error('İç mekânlar kurulamadı', e); return null; }) : Promise.resolve(null);
+  const rooming = roomer ? timed<Interiors | null>('iç mekân', roomer.then((m) => m.createInteriors({ data, renderer, quality, heightAt, lean: thinShops }))).catch((e: unknown) => { console.error('İç mekânlar kurulamadı', e); return null; }) : Promise.resolve(null);
   const yarding = yarder ? yarder.then((m) => m.createYards({ renderer, data, quality, heightAt })).catch((e: unknown) => { console.error('Bahçeler kurulamadı', e); return null; }) : Promise.resolve(null); void timed('bahçeler', yarding);
   const soils = await soil, { props, copies, water, farMat } = soils;
 
@@ -171,7 +174,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   /** Large pieces that rest while they are completely behind houses; `keep`: this close they stay, for their shadows. */
   const large: { mesh: THREE.Mesh; box: THREE.Box3; keep: number }[] = [], rests = (mesh: THREE.Mesh, keep: number) => { mesh.geometry.computeBoundingBox(); large.push({ mesh, keep, box: mesh.geometry.boundingBox!.clone().translate(mesh.position) }); };
   let { ground, paint }: Record<'ground' | 'paint', THREE.MeshStandardMaterial> = soils; far.mask = mask;
-  await pause(); for (const f of farGeometry(surface)) { const m = new THREE.Mesh(keep(f), farMat); m.name = 'zemin-uzak'; m.receiveShadow = true; root.add(m); rests(m, 0); agBirak(f); }
+  await pause(); for (const f of await farGeometry(surface, pause)) { const m = new THREE.Mesh(keep(f), farMat); m.name = 'zemin-uzak'; m.receiveShadow = true; root.add(m); rests(m, 0); agBirak(f); }
   const skin = [ground]; interface Tile { state: 'wait' | 'ready'; ground?: THREE.Mesh; paint?: THREE.Mesh; squares?: Squares; marks?: Painted } const live = new Map<number, Tile>(), from = o.start ?? data.spawns[0] ?? { x: 0, z: 0 }, eye = new THREE.Vector3(from.x, 30, from.z); let gone = false, coming = 0, dirty = true; const line = nearestFirst(6);
   let goal: { x: number; z: number } | null = null; const gapTo = (i: number, j: number, p: { x: number; z: number }) => Math.hypot(Math.max(g.minX + i * CHUNK - p.x, 0, p.x - g.minX - (i + 1) * CHUNK), Math.max(g.minZ + j * CHUNK - p.z, 0, p.z - g.minZ - (j + 1) * CHUNK)), gap = (i: number, j: number) => (goal ? Math.min(gapTo(i, j, eye), gapTo(i, j, goal)) : gapTo(i, j, eye));
   const mesh = (d: MeshData, m: THREE.Material | THREE.Material[], x: number, z: number) => { const q = new THREE.Mesh(meshGeometry(d), m); agBirak(q.geometry); q.position.set(x, 0, z); q.matrixAutoUpdate = false; q.updateMatrix(); q.receiveShadow = true; return q; };
@@ -248,7 +251,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   let parked: Parked | null = null; const cars = await garage, park = (m: NonNullable<typeof cars>) => { parked = new m.ParkedCars(Object.fromEntries(PARKED.map((k) => [k, layout.items[k] ?? []]))); keep(parked); root.add(parked.group); }; if (cars && !TEL.on) try { park(cars); } catch (e) { console.error('Park hâlindeki araçlar kurulamadı, basit modeller çiziliyor', e); }
   { const q = stainMesh(layout.stains); agBirak(q.geometry); if (TEL.on) layout.stains = { pos: new Float32Array(0), uv: new Float32Array(0) }; root.add(q); trash.push(q.geometry, q.material); }
   const glow = lampHalos(layout.lights); { const q = glow; root.add(q); trash.push(q.geometry, q.material as THREE.Material); }
-  const models = propModels(), flag = flagModel(); keep(flag.geometry); keep(flag.material); await pause();
+  await pause(); const models = propModels(); await pause(); const flag = flagModel(); keep(flag.geometry); keep(flag.material); await pause();
   const plainTrees = () => {
     const woods = keep(buildTrees(renderer)), by = new Map<string, number[]>();
     for (const t of items) { const name = STAND_IN[t.kind], m = woods.models[name as keyof typeof woods.models]; if (!m) continue; let a = by.get(name); if (!a) by.set(name, (a = [])); const g = Math.round(205 + ((t.seed % 97) / 97) * 50); a.push(t.x, t.y, t.z, t.seed % 6.28, t.h / m.h, (g << 16) | (g << 8) | Math.round(g * 0.93)); }
@@ -264,11 +267,15 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
       const x = items[i]!, y = items[i + 1]!, z = items[i + 2]!, yaw = items[i + 3]!;
       if (k === 'saz' || k === 'raf' || k === 'izgara' || k === 'ayrac' || k === 'teker') continue; if (k === 'trafikkoni') continue; if (k === 'halatcit') { solid.box(x, z, yaw, 1, 0.07, y - 0.5, y + 0.9); continue; } if (k === 'vezne') { solid.box(x, z, yaw, 0.78, 0.53, y - 0.5, y + 2.5); continue; } if (k === 'kafes' || k === 'moloz') { solid.box(x, z, yaw, 1.05, k === 'moloz' ? 0.2 : 0.08, y - 0.5, y + (k === 'moloz' ? 1.6 : 1.1)); continue; } if (k === 'reklam' || k === 'dolap' || k === 'sarma' || k === 'havuz' || k === 'oymabank' || k === 'misir') { const [a, b, h] = k === 'reklam' ? [0.66, 0.1, 2.5] : k === 'dolap' ? [0.48, 0.22, 1.4] : k === 'sarma' ? [2, 0.76, 1.5] : k === 'havuz' ? [1.3, 2.05, 0.75] : k === 'misir' ? [0.85, 0.5, 2.1] : [1.1, 0.4, 0.9]; solid.box(x, z, yaw, a!, b!, y - 0.5, y + h!); continue; } if (k === 'midibus' || k === 'minibus') solid.box(x, z, yaw, 1.05, k === 'midibus' ? 3.6 : 2.9, y - 0.5, y + 2.6); else if (k === 'kemer') { for (const e of [-4.6, 4.6]) solid.post(x + Math.cos(yaw) * e, z - Math.sin(yaw) * e, 0.5, y - 1, y + 4); } else if (k === 'oyun') solid.post(x, z, 1.1, y - 1, y + 2.5); else if (k === 'parkcit') solid.box(x, z, yaw, 1, 0.14, y - 0.5, y + 1.3); else if (SOLID[k]) solid.post(x, z, SOLID[k]!, y - 1, y + 3); else if (CARS.includes(k)) solid.box(x, z, yaw, 0.9, 2.2, y - 0.5, y + 1.45);
       else if (k === 'bank') solid.box(x, z, yaw, 0.85, 0.28, y - 0.5, y + 0.85); else if (k === 'moto') solid.box(x, z, yaw, 0.25, 0.85, y - 0.5, y + 1); else if (k === 'bariyer') solid.box(x, z, yaw, 2, 0.12, y - 0.5, y + 0.8); else if (k === 'cit' || k === 'parmaklik') solid.box(x, z, yaw, 0.75, k === 'cit' ? 0.28 : 0.04, y - 0.5, y + 0.7); else if (k === 'saksi') solid.box(x, z, yaw, 0.47, 0.47, y - 0.5, y + 0.8); else if (k === 'ovalsaksi') solid.box(x, z, yaw, 0.98, 0.5, y - 0.5, y + 0.9); else if (k === 'pano') solid.box(x, z, yaw, 0.3, 0.25, y - 0.5, y + 1);
-      else if (k === 'firinci' || k === 'duvarresmi' || k === 'basamak') continue;
+      else if (k === 'firinci' || k === 'duvarresmi' || k === 'basamak' || k === 'rampabasamak' || k === 'uzunbasamak') continue;
       else if (k === 'kitabe') solid.box(x, z, yaw, 1, 0.55, y - 0.5, y + 2.8);
       else if (k === 'caykirmizi' || k === 'caymavi') solid.post(x, z, 0.55, y - 0.5, y + 0.8);
       else if (k === 'golgelik') { const c = Math.cos(yaw), q = Math.sin(yaw); solid.box(x + q * 1.5, z + c * 1.5, yaw, 2.1, 0.38, y - 0.5, y + 1.1); }
       else if (k === 'beyazcit') solid.box(x, z, yaw, 0.98, 0.06, y - 0.5, y + 0.6);
+      else if (k === 'lastik') solid.post(x, z, 1.4, y - 0.5, y + 1.3);
+      else if (k === 'tascesme') solid.box(x, z, yaw, 2.85, 0.65, y - 0.5, y + 3);
+      else if (k === 'ramparay') solid.box(x, z, yaw, 0.56, 0.05, y - 0.6, y + 1.15);
+      else if (k === 'tuglaset') solid.box(x + Math.sin(yaw) * 0.7, z + Math.cos(yaw) * 0.7, yaw, 1.01, 0.9, y - 1, y + 3.4);
       else if (k === 'demircit') solid.box(x, z, yaw, 1.02, 0.12, y - 0.5, y + 1.2);
       else if (k === 'tasset') solid.box(x, z, yaw, 1.02, 0.16, y - 0.6, y + 2);
       else if (k === 'tirtiltas') solid.box(x + Math.cos(yaw) * 0.3, z - Math.sin(yaw) * 0.3, yaw, 0.76, 0.32, y - 0.5, y + 2.7);
@@ -290,11 +297,15 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   // --- buildings
   link('eşya', Promise.resolve(root)); step(0, 'Binalar ve dükkânlar kuruluyor'); // furniture, parked cars, signs
   const t1 = performance.now(), houses = keep(await building); took('bina bekleme', t1); root.add(houses.group); step(0.9);
-  const rooms = await rooming; if (rooms) { keep(rooms); root.add(rooms.group); for (const s of rooms.solids) if (s.walk) solid.poly(s.p, s.y0, s.y1); }
+  let fronts: Interiors | null = null, fetching = false; const roomed = await rooming, rooms = thinShops ? null : roomed; if (thinShops && roomed) { fronts = keep(roomed); root.add(roomed.group); }
+  /** Small phones: the two shops one can enter elsewhere, as they look from outside; the houses leave their ground storey to them. Fetched before one is there. */
+  const shopFronts = () => { if (!thinShops || fronts || fetching || !foundRooms || !byShops(pos)) return; fetching = true; void fetchPart(foundRooms).then((m) => m.createInteriors({ data, renderer, quality, heightAt, lean: true })).then(async (q) => { if (gone) return q.dispose(); await programs.warm(scene, eyeCam, q.group); fronts = keep(q); root.add(q.group); }).catch((e: unknown) => { setTimeout(() => { fetching = false; }, 5000); console.error('Dükkân cepheleri kurulamadı', e); }); };
+  if (rooms) { keep(rooms); root.add(rooms.group); for (const s of rooms.solids) if (s.walk) solid.poly(s.p, s.y0, s.y1); }
   let turn = 0; const breathe = async () => { if (++turn % 4000 === 0) await pause(); }; // no long blocks while tens of thousands of solids are filed
   for (const q of BARRIERS) { const ya = surface.groundAt(q.a[0], q.a[1]), yb = surface.groundAt(q.b[0], q.b[1]); solid.wall(q.a[0], q.a[1], q.b[0], q.b[1], Math.min(ya, yb) + q.y0 - 0.5, Math.max(ya, yb) + q.y1); }
-  for (const q of bodies(data.buildings, houses.colliders, heightAt, (id) => !!rooms?.open.has(id) || OPEN_STANDS.includes(id))) { solid.poly(...q); if (turn % 4000 === 3999) await breathe(); else turn++; }
-  if (yards) for (const c of yards.colliders) { const y = heightAt(c.p[0]!, c.p[1]!); solid.poly(c.p, y - 1, y + (c.h ?? 2)); if (turn % 4000 === 3999) await breathe(); else turn++; }
+  const footing: Footing[] = [0, 1, 2, 3, 4, 5, 6, 7].map((fixed) => ({ at: heightAt, fixed })); // how high the ground is under each is asked when somebody comes near (collision.ts)
+  for (const [p, y0, y1, fixed] of footed(data.buildings, houses.colliders, (id) => !!rooms?.open.has(id) || OPEN_STANDS.includes(id))) { solid.poly(p, y0, y1, (fixed & 3) === 3 ? null : footing[fixed]!); if (turn % 4000 === 3999) await breathe(); else turn++; }
+  if (yards) for (const c of yards.colliders) { solid.poly(c.p, -1, c.h ?? 2, footing[4]!); if (turn % 4000 === 3999) await breathe(); else turn++; }
   await first; await timed('ağaç bekleme', plants);
   { // what could not be grown is drawn simply
     const from = many.length; if (planting && own) plainTrees(); if (sowing && !clipped) for (const k of [...Object.keys(CLIPPED), 'saz'] as Kind[]) if (models[k] && layout.items[k]) place(models[k]!, layout.items[k]!, k);
@@ -303,7 +314,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   step(0.95);
 
   const view = new THREE.Frustum(), m4 = new THREE.Matrix4(), wide = new THREE.PerspectiveCamera(), lastPos = new THREE.Vector3(1e9, 0, 0), lastQ = new THREE.Quaternion(0, 0, 0, 0), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), tilePos = new THREE.Vector3(1e9, 0, 0), size = new THREE.Vector3(); let lampTick = 0; dirty = true;
-  const setQuality = (q: Quality) => { quality = q; sky.setQuality(q); stream.setQuality(q); houses.setQuality(q); rooms?.setQuality(q); yards?.setQuality(q); for (const l of layers) l.setQuality(q); parked?.setShadows(q !== 'dusuk'); for (const l of lamps) l.visible = LEVEL[q].lights > 0; dirty = true; tilePos.set(1e9, 0, 0); };
+  const setQuality = (q: Quality) => { quality = q; sky.setQuality(q); stream.setQuality(q); houses.setQuality(q); rooms?.setQuality(q); fronts?.setQuality(q); yards?.setQuality(q); for (const l of layers) l.setQuality(q); parked?.setShadows(q !== 'dusuk'); for (const l of lamps) l.visible = LEVEL[q].lights > 0; dirty = true; tilePos.set(1e9, 0, 0); };
   setQuality(quality);
   const nearestLamps = () => { // real light on walls and cars from the lamps next to the camera
     const n = LEVEL[quality].lights, best: { d: number; i: number }[] = []; if (!n || sky.night <= 0.01) { for (const l of lamps) l.intensity = 0; return; }
@@ -313,10 +324,10 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
 
   const slots: World['slots'] = Array.from({ length: layout.slots.length / 3 }, (_, i) => ({ kind: 'otobus' as const, x: layout.slots[i * 3]!, z: layout.slots[i * 3 + 1]!, yaw: layout.slots[i * 3 + 2]! })); for (const q of GRAVEL_LOTS) if (q.van) slots.push({ kind: 'ikikapili', ...q.van });
   const fittings = (['bank', 'durak', 'taksi', 'minibus'] as const).flatMap((kind) => { const v = layout.items[kind === 'minibus' ? 'duraklevha' : kind] ?? new Float32Array(0); return Array.from({ length: v.length / STRIDE }, (_, i) => ({ kind, x: v[i * STRIDE]!, z: v[i * STRIDE + 2]!, yaw: v[i * STRIDE + 3]! })); }).concat(Array.from({ length: (layout.items.camdurak?.length ?? 0) / STRIDE }, (_, i) => { const v = layout.items.camdurak!; return { kind: 'durak' as const, x: v[i * STRIDE]!, z: v[i * STRIDE + 2]!, yaw: v[i * STRIDE + 3]! + Math.PI }; }));
-  const horizon = houses.horizon ?? new Horizon(new Int16Array(0));
+  const horizon = houses.horizon ?? new Horizon(new Int16Array(0)); await pause(); const parking = parkingOf(surface, layout.gaps); await pause();
   const world: World = {
-    data, slots, horizon, stream, stand: { cars: { ...(layout.items.hatch ? { hatch: layout.items.hatch } : {}), ...(layout.items.suv ? { suv: layout.items.suv } : {}) }, trees: items, yards: yards?.plan }, parking: parkingOf(surface, layout.gaps), fittings, rooms, seats: rooms?.seats ?? [], indoors: (x, z) => !!rooms && rooms.inside(x, z) !== null, groundAt: (x, z, y) => rooms?.floorAt(x, z, y) ?? surface.groundAt(x, z, y) + surface.lift(x, z), collide: (x, z, r, y) => solid.collide(x, z, r, y), kerb: kerbLine(surface), clearance: (a, b) => (rooms ? Math.min(solid.clearance(a, b), rooms.clearance(a, b)) : solid.clearance(a, b)), roadNameAt: (x, z) => surface.roadNameAt(x, z),
-    night: () => sky.night, here: () => { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (live.get(j * nx + i)?.state === 'wait' && gap(i, j) < 90) return false; return houses.settled?.() ?? true; }, settled: () => (staff?.waiting ?? 0) === 0 && coming === 0 && (houses.settled?.() ?? true),
+    data, slots, horizon, stream, stand: { cars: { ...(layout.items.hatch ? { hatch: layout.items.hatch } : {}), ...(layout.items.suv ? { suv: layout.items.suv } : {}) }, trees: items, yards: yards?.plan }, parking, fittings, rooms, seats: [...(rooms?.seats ?? []), ...AMFI_SEATS.map((q) => ({ ...q, y: surface.groundAt(q.x, q.z) + surface.lift(q.x, q.z) + 0.44 }))], indoors: (x, z) => !!rooms && rooms.inside(x, z) !== null, groundAt: (x, z, y) => rooms?.floorAt(x, z, y) ?? surface.groundAt(x, z, y) + surface.lift(x, z), collide: (x, z, r, y) => solid.collide(x, z, r, y), kerb: kerbLine(surface), clearance: (a, b) => (rooms ? Math.min(solid.clearance(a, b), rooms.clearance(a, b)) : solid.clearance(a, b)), roadNameAt: (x, z) => surface.roadNameAt(x, z),
+    night: () => sky.night, here: () => { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (live.get(j * nx + i)?.state === 'wait' && gap(i, j) < 90) return false; if (thinShops && !fronts && byShops(pos)) return false; return houses.settled?.() ?? true; }, settled: () => (staff?.waiting ?? 0) === 0 && coming === 0 && (houses.settled?.() ?? true),
     above(p) { sky.over = p && { ...p, y: surface.groundAt(p.x, p.z) }; houses.above?.(!!p); },
     aim(p) { if (p?.x === goal?.x && p?.z === goal?.z) return; goal = p && { x: p.x, z: p.z }; houses.aim?.(goal); tilePos.set(1e9, 0, 0); },
     there: (x, z) => { const p = { x, z }; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (gapTo(i, j, p) < 70 && live.get(j * nx + i)?.state !== 'ready') return false; return houses.there?.(x, z) ?? true; },
@@ -328,7 +339,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
         view.setFromProjectionMatrix(m4); const reach = LEVEL[quality].reach * TEL.pay.uzak; for (const i of many) i.update(pos, view, reach, LEVEL[quality].shadow, horizon); parked?.update(pos, view, reach, LEVEL[quality].shadow, undefined, horizon); for (const t of live.values()) { if (t.squares) chooseSquares(t.squares, view, horizon); if (t.marks) choosePaint(t.marks, view, horizon); } for (const { mesh: m, box: b, keep: k } of large) { m.userData.rests = (!k || b.distanceToPoint(pos) > k) && horizon.hides(b.min.x, b.min.z, b.max.x, b.max.z, b.max.y); m.visible = !m.userData.rests && !m.userData.off; }
       }
       if (lampTick-- <= 0) { lampTick = 12; nearestLamps(); for (const f of fine) { f.mesh.userData.off = Math.hypot(f.x - pos.x, f.z - pos.z) >= f.r + 330 * LEVEL[quality].reach; f.mesh.visible = !f.mesh.userData.off && !f.mesh.userData.rests; } }
-      houses.update(dt, camera, sky.night, hour); rooms?.update(dt, camera, sky.night, hour); yards?.update(dt, camera, sky.night, horizon); signals?.update(); glow.visible = sky.night > 0.01; /* by day its shader throws every point away */ const wind = 0.45 + 0.35 * Math.sin(U.uTime.value * 0.11) * Math.sin(U.uTime.value * 0.037 + 1); for (const l of layers) l.update(dt, camera, sky.night, wind, horizon);
+      houses.update(dt, camera, sky.night, hour); rooms?.update(dt, camera, sky.night, hour); fronts?.update(dt, camera, sky.night, hour); shopFronts(); yards?.update(dt, camera, sky.night, horizon); signals?.update(); glow.visible = sky.night > 0.01; /* by day its shader throws every point away */ const wind = 0.45 + 0.35 * Math.sin(U.uTime.value * 0.11) * Math.sin(U.uTime.value * 0.037 + 1); for (const l of layers) l.update(dt, camera, sky.night, wind, horizon);
     },
     setQuality,
     dispose() { gone = true; renderer.debug.onShaderError = say; for (const t of live.values()) for (const q of [t.ground, t.paint]) q?.geometry.dispose(); for (const t of stand.values()) for (const q of t.meshes ?? []) q.geometry.dispose(); for (const t of trash) t.dispose(); scene.remove(root); },
@@ -375,7 +386,7 @@ async function greenMap(renderer: THREE.WebGLRenderer, sat: { rt: THREE.WebGLRen
   return (x: number, z: number): 'cim' | 'ot' | 'saz' | 'cali' | null => {
     for (const k of walks.at(x, z)) if (segDist(x, z, walk[k * 5]!, walk[k * 5 + 1]!, walk[k * 5 + 2]!, walk[k * 5 + 3]!) < walk[k * 5 + 4]!) return null; // nothing grows on footpaths
     const n = s.near(x, z); if (n.s < 0.05 || n.c < 0.25 || n.pl < 0.1) return null; const c = s.inChannel(x, z); if (c) { const k = c.c.prof[c.i]!; return k === 'canal' || k === 'walled' || s.inWater(x, z, 0.1) ? null : k === 'reed' ? (hash2(x, z) < 0.4 ? 'saz' : 'ot') : 'ot'; }
-    if (bare(x, z) || inMemorial(x, z, 0.3) || FORECOURTS.some((p) => inPoly(x, z, p))) return null; const own = adaLawn(x, z); if (own !== undefined) return own && s.wallAt(x, z, 0.4) >= 0.4 ? 'cim' : null; let soft = false; for (const a of areas) if (x > a.b[0] && x < a.b[2] && z > a.b[1] && z < a.b[3] && inPoly(x, z, a.p)) { if (hard.has(a.k)) return null; if (a.k === 'pitch') return null; if (lawn.has(a.k)) soft = true; } if (inHead(x, z) && (onZigzag(x, z) || s.medianH(x, z, 0.1) || YARDS.some((q) => q.c !== 26 && inPoly(x, z, q.p)))) return null; if (x > 1240 && x < 1712 && z < -840 && z > -1540 && (FLOORS.some((q) => q.c !== 26 && inPoly(x, z, q.p)) || DIKIM_ZEMIN.some((q) => inPoly(x, z, q.p)))) return null; const garden = x > 1240 && x < 1712 && z < -840 && z > -1540 && DIKIM_CIM.some((p) => inPoly(x, z, p));
+    if (bare(x, z) || inMemorial(x, z, 0.3) || inAmfi(x, z, 0.2) || FORECOURTS.some((p) => inPoly(x, z, p))) return null; const own = adaLawn(x, z); if (own !== undefined) return own && s.wallAt(x, z, 0.4) >= 0.4 ? 'cim' : null; let soft = false; for (const a of areas) if (x > a.b[0] && x < a.b[2] && z > a.b[1] && z < a.b[3] && inPoly(x, z, a.p)) { if (hard.has(a.k)) return null; if (a.k === 'pitch') return null; if (lawn.has(a.k)) soft = true; } if (inHead(x, z) && (onZigzag(x, z) || s.medianH(x, z, 0.1) || YARDS.some((q) => q.c !== 26 && inPoly(x, z, q.p)))) return null; if (x > 1240 && x < 1712 && z < -840 && z > -1540 && (FLOORS.some((q) => q.c !== 26 && inPoly(x, z, q.p)) || DIKIM_ZEMIN.some((q) => inPoly(x, z, q.p)))) return null; const garden = x > 1240 && x < 1712 && z < -840 && z > -1540 && DIKIM_CIM.some((p) => inPoly(x, z, p));
     if (s.wallAt(x, z, 0.4) < 0.4 || s.decksAt(x, z).some((d) => s.onDeck(d, x, z, 0.3))) return null; if (soft || garden) return 'cim';
     const u = (x - sat.box.x) * sat.box.z, v = (z - sat.box.y) * sat.box.w, green = tone[Math.min(N - 1, Math.max(0, Math.floor(v * N))) * N + Math.min(N - 1, Math.max(0, Math.floor(u * N)))]!; if (!green) return null;
     if (s.zoneAt(x, z) > 0 && (n.s < 8 || n.pl < 9 || s.density(x, z) > 0.28 || s.wallAt(x, z, 11) < 11)) return null; return green > 1 && hash2(x * 0.31, z * 0.31) > 0.985 ? 'cali' : 'ot';

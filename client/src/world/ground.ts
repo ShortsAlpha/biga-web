@@ -100,7 +100,7 @@ export function meshGeometry(d: MeshData): THREE.BufferGeometry {
 }
 
 /** Whole world in 25 m cells, in sectors that can be left out when they are not in view, plus a ring of made-up hills outside so that the edge is never seen. */
-export function farGeometry(s: Surface): THREE.BufferGeometry[] {
+export async function farGeometry(s: Surface, tick: () => Promise<void>): Promise<THREE.BufferGeometry[]> {
   const g = s.grid, C = (g.cols - 1) * CELL, R = (g.rows - 1) * CELL, nx = Math.round(C / CHUNK), nz = Math.round(R / CHUNK), sectors = new Map<string, { pos: number[]; nrm: number[]; lay: number[]; tile: number[]; idx: number[] }>(), step = 25, q = CHUNK / step;
   const maxX = g.minX + C, maxZ = g.minZ + R;
   const out = (x: number, z: number) => { const cx = Math.min(maxX, Math.max(g.minX, x)), cz = Math.min(maxZ, Math.max(g.minZ, z)), d = Math.hypot(x - cx, z - cz), k = Math.min(1, d / 1800); return s.h(cx, cz) + k * k * (70 + 60 * Math.sin(x * 0.0011 + z * 0.0007) + 45 * Math.sin(z * 0.0019 - x * 0.0008) + 18 * Math.sin(x * 0.0051) * Math.cos(z * 0.0043)); };
@@ -109,8 +109,8 @@ export function farGeometry(s: Surface): THREE.BufferGeometry[] {
     const b = pos.length / 3; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = x0 + i * st, z = z0 + j * st, e = st * 0.7, ax = h(x - e, z) - h(x + e, z), az = h(x, z - e) - h(x, z + e), l = Math.hypot(ax, 2 * e, az); pos.push(x, h(x, z) - (ti < 0 ? 0 : 0.05), z); nrm.push(ax / l, (2 * e) / l, az / l); lay.push(L.terrain, 255, 0, 0); tile.push(ti, tj); }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = b + j * (n + 1) + i, c = a + n + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
   };
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) block(g.minX + i * CHUNK, g.minZ + j * CHUNK, q, step, i, j, (x, z) => s.h(x, z));
-  const B = CHUNK * 4, ring = 5; for (let j = -ring; j < Math.ceil(nz / 4) + ring; j++) for (let i = -ring; i < Math.ceil(nx / 4) + ring; i++) { // clipped to the outside
+  for (let j = 0; j < nz; j++) { await tick(); for (let i = 0; i < nx; i++) block(g.minX + i * CHUNK, g.minZ + j * CHUNK, q, step, i, j, (x, z) => s.h(x, z)); }
+  const B = CHUNK * 4, ring = 5; for (let j = -ring; j < Math.ceil(nz / 4) + ring; j++, await tick()) for (let i = -ring; i < Math.ceil(nx / 4) + ring; i++) { // clipped to the outside
     const x0 = g.minX + i * B, z0 = g.minZ + j * B; for (let v = 0; v < 2; v++) for (let u = 0; u < 2; u++) { const x = x0 + (u * B) / 2, z = z0 + (v * B) / 2; if (x >= g.minX && x + B / 2 <= maxX && z >= g.minZ && z + B / 2 <= maxZ) continue; const inside = x + B / 2 > g.minX && x < maxX && z + B / 2 > g.minZ && z < maxZ; if (!inside) block(x, z, 5, 100, -1, -1, out); else for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const xx = x + a * CHUNK, zz = z + b * CHUNK; if (xx < maxX && zz < maxZ && xx >= g.minX && zz >= g.minZ) continue; block(xx, zz, 5, 50, -1, -1, out); } }
   }
   return [...sectors.values()].map(({ pos, nrm, lay, tile, idx }) => { const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); o.setAttribute('lay', new THREE.Uint8BufferAttribute(lay, 4)); o.setAttribute('run', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1)); o.setAttribute('tile', new THREE.Float32BufferAttribute(tile, 2)); o.setIndex(idx); o.computeBoundingSphere(); return o; });

@@ -8,10 +8,11 @@ import { BARE_MIDDLE, EAST_BANK, inHead, lowAt, LOW_PATH, onCrossing, onQuay, on
 import { junctionAt, JUNCTIONS, kerbAt, measure } from './kavsak';
 import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, MEDIAN_TOWN, PLAZA_RUN, RAMP, rampAt, ROUND } from './kerbs';
 import { adaLift } from './adapark';
+import { amfiLift } from './amfi';
 import { terraceLift } from './sehitlik';
 import { standLift } from './stadyum';
 import { inTekel } from './tekel';
-import { ARCH_BRIDGE, archParts, ASPHALT_STREETS, BLOCK_STRETCHES, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SHELF, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
+import { ARCH_BRIDGE, archParts, ASPHALT_STREETS, BLOCK_STRETCHES, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RAMPS, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SHELF, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
 
 /** Where the ground is. One description of terrain, kerbs, river channel and bridge decks, used by the mesh worker, by physics and by placement. */
 
@@ -165,7 +166,7 @@ export class Surface {
       let u = 0, v = 1; const inA = inPoly(r.p[k - 2]!, r.p[k - 1]!, RIM);
       for (let it = 0; it < 12; it++) { const m = (u + v) / 2; if (inPoly(lerp(r.p[k - 2]!, r.p[k]!, m), lerp(r.p[k - 1]!, r.p[k + 1]!, m), RIM) === inA) u = m; else v = m; }
       const ex = lerp(r.p[k - 2]!, r.p[k]!, u), ez = lerp(r.p[k - 1]!, r.p[k + 1]!, u);
-      if (!ends.some(([a, b]) => Math.hypot(a - ex, b - ez) < 14)) entries.push(ex, ez); // approaches of a bridge stay up
+      if (!ends.some(([a, b]) => Math.hypot(a - ex, b - ez) < 14) && !RAMPS.some((q) => lineDist(ex, ez, q.p) < 12)) entries.push(ex, ez); // approaches of a bridge stay up
     }
     const rim = bbox(RIM);
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
@@ -365,6 +366,8 @@ export class Surface {
       const p = resample(r.p, CELL), N = p.length / 2, y: number[] = [], w: number[] = []; for (let k = 0; k < N; k++) { const h = this.h(p[k * 2]!, p[k * 2 + 1]!); y.push(h); w.push(Math.max(0, ...near.map((c) => (Math.abs(h - c[2]) < 2 ? 1 - smooth(25, 45, Math.hypot(p[k * 2]! - c[0], p[k * 2 + 1]! - c[1])) : 0)))); }
       for (let k = 0; k < N - 1; k++) if (w[k]! > 0 || w[k + 1]! > 0) flats.push(p[k * 2]!, p[k * 2 + 1]!, y[k]!, w[k]!, p[k * 2 + 2]!, p[k * 2 + 3]!, y[k + 1]!, w[k + 1]!, r.w / 2, OWN + i);
     });
+    // ramps to the car parks carry their own slope; the bank closes up to them on both sides
+    for (const q of RAMPS) for (let k = 0; k < q.y.length - 1; k++) flats.push(q.p[k * 2]!, q.p[k * 2 + 1]!, q.y[k]!, k ? 1 : 0, q.p[k * 2 + 2]!, q.p[k * 2 + 3]!, q.y[k + 1]!, k === q.y.length - 2 ? 0 : 1, q.half, 2 * OWN + k);
     this.useFlats(new Float32Array(flats));
   }
   /** Makes the ground meet a deck end without a step; `d` points away from the bridge. */
@@ -567,7 +570,7 @@ export class Surface {
   }
 
   /** How far a laid floor stands above the ground (platforms, steps); drawn by chunk.ts, walked on by everybody. */
-  lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return terraceLift(x, z) || standLift(x, z) || adaLift(x, z); for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
+  lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return terraceLift(x, z) || amfiLift(x, z) || standLift(x, z) || adaLift(x, z); for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
 
   roadNameAt(x: number, z: number): string | null {
     let b = 1e3, name: string | null = null; const s = this.named;

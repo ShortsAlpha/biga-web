@@ -100,6 +100,8 @@ export function indexOf(d: WorldData): Index {
       // Twelve times A101: the street tells them apart.
       add(p.name, all.length > 1 && at ? `${kind}, ${at}` : kind, p.x, p.z, 1 - p.conf * 0.5, `${p.name}${Math.round(p.x / 30)}|${Math.round(p.z / 30)}`, fold(kind));
     }
+  // Signs on the upper floors: a dentist, a furniture shop above the boutique.
+  for (const b of d.buildings) for (const u of b.upper ?? []) { const j = (u.edge * 2 + 2) % b.p.length; add(u.name, u.floor > 1 ? `${u.floor}. kat` : 'Üst kat', (b.p[u.edge * 2]! + b.p[j]!) / 2, (b.p[u.edge * 2 + 1]! + b.p[j + 1]!) / 2, 0.8); }
   for (const b of d.buildings) if (b.name && !list.some((e) => e.name === b.name)) add(b.name, 'Bina', middle(b.p).x, middle(b.p).z, 0.5);
   known.set(d, list);
   return list;

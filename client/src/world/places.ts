@@ -2,6 +2,7 @@
 import { FLOORS } from './stadyum';
 import { ADA_CARPARK } from './adapark';
 import { TEKEL_LOT, TEKEL_TAXIS } from './tekel';
+import { AMFI } from './amfi';
 import { GATE, MEMORIAL, TREES } from './sehitlik';
 
 /* The car parks along the river lie on the old flood plain, some metres under the streets; steps lead down to them and every
@@ -13,6 +14,8 @@ const RIM_E = [300, 490, 305, 450, 282, 415, 245, 385, 215, 352, 235, 320, 222, 
 export const FLOOR = [...FLOOR_W, ...FLOOR_E], RIM = [...RIM_W, ...RIM_E];
 /** The town side of the car parks from Kasaplar Sokak to Hasan Özden Sokak is as high as the head of the main bridge right up to the edge; the coarse height file sags there towards the river. From x eastwards to the rim, over z0..z1. */
 export const SHELF = { x: 58, z0: -70, z1: 320, y: 26.9 };
+/** Ramps for cars down to the car parks, even all along: line, height at each of its points, half width with the stairs beside it (docs/gezi/not-resimleri.md). */
+export const RAMPS: { p: number[]; y: number[]; half: number }[] = [{ p: [79.5, -4.7, 84, -5.4, 95, -6.9, 99, -7.2], y: [27.05, 27.05, 24.15, 24.1], half: 4.9 }];
 export const floorLevel = (z: number) => 24.1 + z * 0.0005;
 
 /** Where the shopping streets' own furniture and paving belong: bollards, banded slabs with the yellow strip, curled lamps, shop boards. Elsewhere sidewalks are plain. */
@@ -64,7 +67,8 @@ export const FORECOURTS: number[][] = [
 export const STATION_ISLAND = [-1285.6, -1714, -1267, -1694.6, -1273, -1689.8, -1287.4, -1705];
 /** Coloured rubber and sports floors: 0 = blue with yellow islands, 1 = brick red, 2 = pale stone, 3 = rose stone, 4 = yellow court. */
 export const PATCHES: { c: number; p: number[] }[] = [
-  ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND }, { c: 35, p: MEMORIAL },
+  ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND }, { c: 35, p: MEMORIAL }, { c: 27, p: circle(AMFI.x, AMFI.z, AMFI.in + 0.5) },
+  { c: 21, p: [-63, -173.6, -57.6, -176.4, -51.6, -171.4, -46.6, -164, -48.4, -159.6, -53.7, -160, -54.2, -160.8] }, // in front of Kurşunlu Camii
   ...FLOORS, // stadium: 5..11, see stadyum.ts
   ...starPark(),
   { c: 0, p: [178, -318, 181, -334, 195, -342, 204, -330, 203, -304, 184, -302] }, { c: 0, p: circle(232, -306, 14) }, { c: 1, p: [268, -254, 274, -282, 288, -277, 282, -249] }, { c: 1, p: [284, -249, 289, -276, 302, -271, 295, -243] }, { c: 0, p: circle(141, 151, 7) }, { c: 0, p: circle(185, 272, 10) },
@@ -113,7 +117,7 @@ export function archParts(): { at: (u: number, d: number) => [number, number]; l
   return { at, len, span: [...at(-q.land, 0), ...at(len + q.land, 0)], ramps: [[...at(-q.land / 2, e), ...q.west.flat()], [...at(len + q.land / 2, e), ...q.east.flat()]], stairs: [...at(q.stairs.u, -e), ...at(q.stairs.u, -e - run)] };
 }
 /** Ground taken by buildings that are modelled by hand elsewhere (Büfe 17 and its waiting room). */
-export const KEEP_OUT = [{ x: GATE.x - 1.5, z: GATE.z + 3.2, r: 4 }, { x: 212.5, z: -149.6, r: 5 }, { x: 219.5, z: -149.6, r: 5 }, { x: 210.5, z: -161.5, r: 3.2 }, { x: 214.5, z: -161.5, r: 3.2 }, { x: 40, z: -11, r: 7 }, { x: 55, z: -11, r: 7 }, { x: 40, z: 8, r: 7 }, { x: 55, z: 8, r: 7 }, { x: 48, z: -1, r: 7 }, { x: -22.2, z: 54.2, r: 1.1 }, { x: -23.6, z: 58.5, r: 1.1 }, { x: -30.6, z: 58.3, r: 1.1 }, { x: 39, z: 14, r: 4 }, { x: 47, z: 14, r: 4 }, { x: 55, z: 15, r: 4 }, ...[[817, 309, 7], [822, 299, 5], [813.5, 320, 5], [849.5, 318, 7], [846, 329, 6], [1158.9, -576.9, 2.8], [1164, -581.6, 2.8], [1169.2, -586.4, 2.8], [1174.3, -591.1, 2.8], [1179.5, -595.8, 2.8], [1184.6, -600.6, 2.8], [153.7, -195.5, 1.2], [150.7, -193.7, 1.2], [166.1, -237.6, 1.2], [163.1, -235.8, 1.2], [120.1, -252.9, 1.2], [117.1, -251.1, 1.2], ...archParts().ramps.flatMap((p) => { const o: number[][] = []; for (let i = 2; i < p.length; i += 2) { const l = Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!), n = Math.ceil(l / 4); for (let k = 0; k < n; k++) o.push([p[i - 2]! + ((p[i]! - p[i - 2]!) * k) / n, p[i - 1]! + ((p[i + 1]! - p[i - 1]!) * k) / n, 3]); } return o; })].map(([x, z, r]) => ({ x: x!, z: z!, r: r! }))]; // no tree grows through the footbridge over the D555, nor between Köşdere Otel's cypresses; and nothing is left in front of the three Biga Birlik coaches among the village buses (game/birlik.ts LOT_COACHES)
+export const KEEP_OUT = [{ x: AMFI.x, z: AMFI.z, r: AMFI.out + 1 }, { x: GATE.x - 1.5, z: GATE.z + 3.2, r: 4 }, { x: 212.5, z: -149.6, r: 5 }, { x: 219.5, z: -149.6, r: 5 }, { x: 210.5, z: -161.5, r: 3.2 }, { x: 214.5, z: -161.5, r: 3.2 }, { x: 40, z: -11, r: 7 }, { x: 55, z: -11, r: 7 }, { x: 40, z: 8, r: 7 }, { x: 55, z: 8, r: 7 }, { x: 48, z: -1, r: 7 }, { x: -22.2, z: 54.2, r: 1.1 }, { x: -23.6, z: 58.5, r: 1.1 }, { x: -30.6, z: 58.3, r: 1.1 }, { x: 39, z: 14, r: 4 }, { x: 47, z: 14, r: 4 }, { x: 55, z: 15, r: 4 }, ...[[817, 309, 7], [822, 299, 5], [813.5, 320, 5], [849.5, 318, 7], [846, 329, 6], [1158.9, -576.9, 2.8], [1164, -581.6, 2.8], [1169.2, -586.4, 2.8], [1174.3, -591.1, 2.8], [1179.5, -595.8, 2.8], [1184.6, -600.6, 2.8], [153.7, -195.5, 1.2], [150.7, -193.7, 1.2], [166.1, -237.6, 1.2], [163.1, -235.8, 1.2], [120.1, -252.9, 1.2], [117.1, -251.1, 1.2], ...archParts().ramps.flatMap((p) => { const o: number[][] = []; for (let i = 2; i < p.length; i += 2) { const l = Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!), n = Math.ceil(l / 4); for (let k = 0; k < n; k++) o.push([p[i - 2]! + ((p[i]! - p[i - 2]!) * k) / n, p[i - 1]! + ((p[i + 1]! - p[i - 1]!) * k) / n, 3]); } return o; })].map(([x, z, r]) => ({ x: x!, z: z!, r: r! }))]; // no tree grows through the footbridge over the D555, nor between Köşdere Otel's cypresses; and nothing is left in front of the three Biga Birlik coaches among the village buses (game/birlik.ts LOT_COACHES)
 /** The square of Kapalı Çarşı, Tevfik Güremen Sokak and the pavements around them (docs/gezi/meydan.md). Building, planters, steps and stalls are drawn by buildings/meydan.ts.
  *  Floors, first match wins. k: 1 pale plates, 2 striped sidewalk, 3 grey and white squares, 4 red and white squares, 5 street with light zigzags, 6 polished travertine, 7 grey slabs, 10 pink and grey slabs,
  *  8 plain blocks, 9 lane with zigzags. up: height above the ground as a + b x + c z. rest: not on sidewalks; road: on the carriageway only. */
@@ -150,11 +154,13 @@ export const PLACED_TREES: { kind: 'sedir' | 'servi' | 'cam' | 'fistikcami' | 'l
   { kind: 'fistikcami', x: 57, z: 41, h: 12.5, r: 6.6 }, { kind: 'fistikcami', x: 59.6, z: 36.4, h: 12, r: 6 }, { kind: 'palmiye', x: 28.2, z: 43.2, h: 4.4, r: 1.5 }, { kind: 'cam', x: 33.4, z: 43.9, h: 5.8, r: 1.6 }, { kind: 'ihlamur', x: 11, z: 38.6, h: 5.5, r: 2.4 },
   { kind: 'sedir', x: -1314.5, z: -1716, h: 9.5, r: 4.6 }, // behind the tall sign of the Petrol Ofisi
   { kind: 'akcaagac', x: -169.3, z: 288.8, h: 10.5, r: 4.6 }, { kind: 'akcaagac', x: -161.8, z: 284.8, h: 8, r: 3.3 }, { kind: 'akcaagac', x: -163.9, z: 292, h: 6.5, r: 2.2 }, // yard behind Sezai Suda Caddesi (satellite)
+  { kind: 'palmiye', x: -55.9, z: -169.7, h: 5.6, r: 2.2, own: true }, // Kurşunlu Camii
   ...TREES.map(([kind, x, z, h, r, egim]) => ({ kind, x, z, h, r, own: true, ...(egim && { egim }) })), // Biga Şehitliği
   ...Array.from({ length: 27 }, (_, i) => ({ kind: 'servi' as const, x: 1161.4 + i * 1.03, z: -576 - i * 0.948, h: 6.3 + ((i * 7) % 5) * 0.22, r: 1.25 })), // the screen in front of Köşdere Otel (docs/gezi/sirintepe-guney.md)
   { kind: 'cinar', x: -0.73, z: 84.0, h: 9.5, r: 4.2 }, { kind: 'cinar', x: 32.1, z: 11.6, h: 9.2, r: 5, kirec: true, egim: [0.42, 0.1] },
 ];
 export const PLACED: { kind: 'top' | 'sarmal' | 'bank' | 'cop' | 'moto' | 'cift' | 'bayrak'; x: number; z: number; yaw?: number; tint?: number; dy?: number }[] = [
+  { kind: 'bank', x: -59.3, z: -170.4, yaw: -0.974 }, { kind: 'bank', x: -55.6, z: -165, yaw: -0.974 }, // Kurşunlu Camii
   { kind: 'top', x: 49.6, z: 62.7, dy: 0.42 }, { kind: 'top', x: 50.9, z: 62.9, dy: 0.42 }, { kind: 'top', x: 47.4, z: 62.4, dy: 0.42 }, { kind: 'top', x: 56.3, z: 63.4, dy: 0.42 }, { kind: 'top', x: 53.2, z: 62.9, dy: 0.42 }, { kind: 'top', x: 54, z: 76.4, dy: 0.42 }, { kind: 'top', x: 53.8, z: 79.6, dy: 0.42 }, { kind: 'top', x: 53.3, z: 87.2, dy: 0.42 }, { kind: 'top', x: 56.8, z: 68.6, dy: 0.42 }, { kind: 'top', x: 55.2, z: 71.4, dy: 0.42 }, { kind: 'top', x: 51, z: 95.5, dy: 0.42 }, { kind: 'sarmal', x: 46.2, z: 62.3, dy: 0.42 }, { kind: 'top', x: 50.8, z: 97.4, dy: 0.42 }, { kind: 'top', x: 51.2, z: 65.6, dy: 0.42 }, { kind: 'top', x: 53.6, z: 66.4, dy: 0.42 },
   { kind: 'bank', x: 55.1, z: 87.2, yaw: -1.57 }, { kind: 'bank', x: 52.9, z: 97, yaw: -1.57 }, { kind: 'bank', x: 54.3, z: 78.3, yaw: -1.57 }, { kind: 'bank', x: 49.5, z: 64.3, yaw: 3.05 }, { kind: 'bank', x: 46.4, z: 63.9, yaw: 3.05 }, { kind: 'bank', x: 53.1, z: 68.8, yaw: 1.9 }, { kind: 'cop', x: 45.4, z: 60.6 }, { kind: 'cop', x: 24.2, z: 56.4 },
   { kind: 'moto', x: 10.6, z: 52.62, yaw: 3.79, tint: 0xb01e22 }, { kind: 'moto', x: 33.6, z: 8.9, yaw: 2.5, tint: 0x1d3a8e }, { kind: 'moto', x: 34.7, z: 8.5, yaw: 2.6, tint: 0x8e1b1b }, { kind: 'moto', x: 38.4, z: 8.2, yaw: 0.2, tint: 0x202225 }, { kind: 'moto', x: 12.02, z: 52.75, yaw: 3.91, tint: 0xe8e8e8 }, { kind: 'moto', x: 13.44, z: 52.88, yaw: 4.04, tint: 0x9e1b1b }, { kind: 'moto', x: 14.86, z: 53.01, yaw: 3.79, tint: 0x202225 }, { kind: 'moto', x: 16.28, z: 53.14, yaw: 3.91, tint: 0x1d3fae }, { kind: 'moto', x: 17.7, z: 53.27, yaw: 4.04, tint: 0xededea }, { kind: 'moto', x: 19.12, z: 53.4, yaw: 3.79, tint: 0x2b2d30 }, { kind: 'moto', x: 20.54, z: 53.53, yaw: 3.91, tint: 0xe8e8e8 }, { kind: 'moto', x: 21.96, z: 53.66, yaw: 4.04, tint: 0xededea },
