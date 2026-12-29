@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { Programs } from '../client/src/render/programs';
 
 /** As much of three's renderer as the gate touches: a list of programs, and a draw that asks one for its inputs. */
@@ -42,7 +42,9 @@ function stage() {
     programs.push(p);
     return p;
   };
-  return { keeper, make, state, draw: (p: Fake) => (renderer.renderBufferDirect as (p: Fake) => void)(p) };
+  // As three calls it: camera, scene, shape, material, thing, group. The first carries the program here.
+  const thing = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+  return { keeper, make, state, draw: (p: Fake) => (renderer.renderBufferDirect as (...a: unknown[]) => void)(p, null, thing.geometry, thing.material, thing, null) };
 }
 
 describe('gölgelendirici kapısı', () => {

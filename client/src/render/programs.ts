@@ -22,6 +22,17 @@ const known = new WeakMap<THREE.WebGLRenderer, Programs>();
 const pause = (ms = 0) => new Promise<void>((r) => { setTimeout(r, ms); });
 const BACK: Record<number, THREE.Side> = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
 
+/** Nothing in it: no copies, no pieces, no corners. three would set up its whole program and then draw nothing. */
+const empty = (g: THREE.BufferGeometry, o: Drawable & { count?: number; _multiDrawCount?: number }, group: { count: number } | null): boolean =>
+  g.drawRange.count === 0 || group?.count === 0 || (o.isBatchedMesh ? o._multiDrawCount === 0 : o.isInstancedMesh ? o.count === 0 : (g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry && (g as THREE.InstancedBufferGeometry).instanceCount === 0);
+let twinId = -2;
+/** The same material seen from one side, with a place of its own in three's books. */
+function twin(m: THREE.Material, side: THREE.Side): THREE.Material {
+  const own = <T>(value: T) => ({ value, writable: true, enumerable: true }), q = Object.create(m, {
+    id: own(twinId--), side: own(side), version: own(0), _listeners: own(undefined), uniformsNeedUpdate: { get: () => (m as THREE.ShaderMaterial).uniformsNeedUpdate, set: (v: boolean) => { (m as THREE.ShaderMaterial).uniformsNeedUpdate = v; } },
+  }) as THREE.Material; m.addEventListener('dispose', () => q.dispose()); return q;
+}
+
 /** The one keeper of a renderer's programs. */
 export function programsOf(renderer: THREE.WebGLRenderer): Programs {
   let p = known.get(renderer); if (!p) known.set(renderer, (p = new Programs(renderer))); return p;
@@ -50,13 +61,35 @@ export class Programs {
   private readonly askAt = new WeakMap<Program, number>();
   private readonly checked = new WeakSet<Program>();
   private asked: Set<Program> | null = null;
+  /** What was drawn at least once, and with which material. */
+  private readonly drawn = new WeakMap<THREE.Object3D, WeakSet<THREE.Material>>();
+  private readonly twins = new WeakMap<THREE.Material, { version: number; both: boolean; far: THREE.Material | null; near: THREE.Material | null }>();
   private readonly shadowTarget = new THREE.WebGLRenderTarget(1, 1);
   private readonly depth = new Map<string, THREE.MeshDepthMaterial>();
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     const draw = renderer.renderBufferDirect;
-    renderer.renderBufferDirect = (...a: Parameters<typeof draw>) => { try { draw.apply(renderer, a); } catch (e) { if (e !== WAIT) throw e; this.missing++; } };
+    renderer.renderBufferDirect = (...a: Parameters<typeof draw>) => {
+      const m = (a[3] = this.oneSided(a[3])), o = a[4]; let had = this.drawn.get(o);
+      // The first time it goes through all the same: that is when its pictures and its program are made ready, behind the entry screen
+      if (had?.has(m) && empty(a[2], o as Drawable, a[5])) return;
+      try { draw.apply(renderer, a); if (!had) this.drawn.set(o, (had = new WeakSet())); had.add(m); } catch (e) { if (e !== WAIT) throw e; this.missing++; }
+    };
     this.watch();
+  }
+  /**
+   * See-through things with two sides are drawn twice by three, the far side first, and each time it declares the material changed: the
+   * program is then looked up anew, twice for every such thing in every picture. Here each side has a twin of the material that
+   * stays as it is; everything else is read from the material itself.
+   */
+  private oneSided(m: THREE.Material): THREE.Material {
+    if (!m.transparent || m.side === THREE.DoubleSide || m.forceSinglePass) return m;
+    let t = this.twins.get(m); if (!t) this.twins.set(m, (t = { version: -9, both: false, far: null, near: null }));
+    const next = m.version === t.version + 1, far = m.side === THREE.BackSide, changed = t.both && !next; t.version = m.version;
+    if (!far && !next) t.both = false; // a material with one side only
+    if (!t.both) { t.both = !far && next; return m; }
+    if (changed) for (const q of [t.far, t.near]) if (q) q.needsUpdate = true;
+    return far ? (t.far ??= twin(m, m.side)) : (t.near ??= twin(m, m.side));
   }
   /** Every new program passes the gate; the list is a new one after the graphics card was lost, and then unguarded until the next call. */
   private watch(): Program[] {

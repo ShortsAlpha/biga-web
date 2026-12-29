@@ -1,5 +1,6 @@
 import { clamp, ease, lerp, smooth } from '../math';
 import type { CarSpec } from '../specs';
+import { TEL } from '../../telefon/butce';
 import { type Desk, type Ground, FAR, airCut, filter, gain, glide, loop, nearness, once, panner, side } from './nodes';
 import { ENGINES, Gearbox, profileOf, type Profile } from './profiles';
 
@@ -213,8 +214,8 @@ export class VehicleVoice {
   }
 }
 
-export interface Heard { x: number; z: number; speed: number; spec: CarSpec; horn: boolean; skid: boolean }
-interface Followed { voice: VehicleVoice; x: number; z: number; d: number; away: number; speed: number; pedal: number; ground: Ground; look: number }
+export interface Heard { /** Whose sound it is, so that a car keeps its voice even after a picture that took long. */ who?: object; x: number; z: number; speed: number; spec: CarSpec; horn: boolean; skid: boolean }
+interface Followed { who: object | undefined; voice: VehicleVoice; x: number; z: number; d: number; away: number; speed: number; pedal: number; ground: Ground; look: number }
 
 /** Gives the few voices to the vehicles that are loudest at the ear. */
 export class Street {
@@ -233,8 +234,14 @@ export class Street {
       const d = Math.hypot(h.x - ear.x, h.z - ear.z);
       return { h, d, old: null as Followed | null, score: nearness(d) * profileOf(h.spec).loud * (h.horn ? 4 : 1) };
     }).filter((o) => o.d < FAR);
-    // A vehicle is the one of the last time if it is the same model about where that one must be by now.
+    const lost: Followed[] = [];
     for (const f of this.list) {
+      const same = f.who && all.find((o) => !o.old && o.h.who === f.who && o.h.spec === f.voice.spec);
+      if (same) (same.old = f), (same.score *= 1.5);
+      else lost.push(f);
+    }
+    // Otherwise (somebody has just taken it over) it is the same model about where that one must be by now.
+    for (const f of lost) {
       let best: (typeof all)[number] | null = null;
       let near = 2.5 + (Math.abs(f.speed) + 6) * dt * 1.6;
       for (const o of all) {
@@ -244,16 +251,19 @@ export class Street {
       if (best) (best.old = f), (best.score *= 1.5);
     }
     const chosen = all.filter((o) => o.score > 0.004 && (o.old || VehicleVoice.ready(this.desk, o.h.spec))).sort((a, b) => b.score - a.score).slice(0, this.most);
+    // Phones: one voice at a time. A dozen parts for each of eight cars at once made one picture three times as long; the loudest comes first.
+    const fresh = TEL.sesAz ? chosen.find((o) => !o.old) : null;
+    if (fresh) chosen.splice(0, chosen.length, ...chosen.filter((o) => o.old || o === fresh));
     const kept = new Set(chosen.map((o) => o.old));
     for (const f of this.list) if (!kept.has(f)) f.voice.stop(0.07);
     this.list = chosen.map(({ h, d, old }) => {
-      const f = old ?? { voice: new VehicleVoice(this.desk, h.spec, false, false, h.speed), x: h.x, z: h.z, d, away: 0, speed: h.speed, pedal: 0.25, ground: 'asfalt' as Ground, look: 0 };
+      const f = old ?? { who: h.who, voice: new VehicleVoice(this.desk, h.spec, false, false, h.speed), x: h.x, z: h.z, d, away: 0, speed: h.speed, pedal: 0.25, ground: 'asfalt' as Ground, look: 0 };
       const away = (d - f.d) / dt;
       f.away += ((Math.abs(away) > 90 ? 0 : away) - f.away) * ease(9, dt);
       const push = (Math.abs(h.speed) - Math.abs(f.speed)) / dt / h.spec.accel;
       f.pedal += (clamp(push > -0.12 ? 0.22 + push * 1.2 : 0, 0, 1) * (Math.abs(h.speed) > 0.3 ? 1 : 0) - f.pedal) * ease(5, dt);
       if ((f.look -= dt) <= 0) (f.look = 0.3), (f.ground = this.groundAt(h.x, h.z));
-      Object.assign(f, { x: h.x, z: h.z, d, speed: h.speed });
+      Object.assign(f, { who: h.who, x: h.x, z: h.z, d, speed: h.speed });
       f.voice.update(dt, { speed: h.speed, pedal: f.pedal, skid: h.skid ? 0.75 : 0, horn: h.horn, ground: f.ground }, f);
       return f;
     });

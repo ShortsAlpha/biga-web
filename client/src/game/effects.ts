@@ -16,6 +16,7 @@ export class Marks {
     const idx = new Uint32Array(max * 6);
     for (let i = 0; i < max; i++) idx.set([0, 1, 2, 2, 1, 3].map((k) => i * 4 + k), i * 6);
     g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.setDrawRange(0, 0);
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
@@ -44,6 +45,9 @@ export class Marks {
     if (Number.isNaN(l.ax)) (l.ax = l.x + nx), (l.az = l.z + nz), (l.bx = l.x - nx), (l.bz = l.z - nz);
     const i = this.next;
     this.next = (i + 1) % this.max;
+    // Only as much as was ever written; before the first mark nothing.
+    const range = this.mesh.geometry.drawRange;
+    range.count = Math.max(range.count, (i + 1) * 6);
     const h = 0.025;
     this.pos.array.set([l.ax, l.y + h, l.az, l.bx, l.y + h, l.bz, x + nx, y + h, z + nz, x - nx, y + h, z - nz], i * 12);
     const a = strength * 0.42;

@@ -2055,8 +2055,8 @@ export class Game {
   private sounds(dt: number, night: number, hour: number): void {
     const c = this.car;
     const heard: Heard[] = [];
-    for (const v of this.vehs.values()) if (v.seats[0] && v !== this.ride) heard.push({ x: v.x, z: v.z, speed: Math.hypot(v.vx, v.vz), spec: SPECS[v.kind], horn: !!(v.f & FLAG.horn), skid: !!(v.f & FLAG.skid) });
-    for (const t of this.taxis) if (t.near && Math.abs(t.spot.x - this.camera.position.x) < 140 && Math.abs(t.spot.z - this.camera.position.z) < 140) heard.push({ x: t.spot.x, z: t.spot.z, speed: t.spot.v * t.flow.rate, spec: SPECS[t.loop.kind], horn: t.honk > 0, skid: false });
+    for (const v of this.vehs.values()) if (v.seats[0] && v !== this.ride) heard.push({ who: v, x: v.x, z: v.z, speed: Math.hypot(v.vx, v.vz), spec: SPECS[v.kind], horn: !!(v.f & FLAG.horn), skid: !!(v.f & FLAG.skid) });
+    for (const t of this.taxis) if (t.near && Math.abs(t.spot.x - this.camera.position.x) < 140 && Math.abs(t.spot.z - this.camera.position.z) < 140) heard.push({ who: t, x: t.spot.x, z: t.spot.z, speed: t.spot.v * t.flow.rate, spec: SPECS[t.loop.kind], horn: t.honk > 0, skid: false });
     const ride = this.ride;
     const own = c
       ? { spec: c.spec, speed: forward(c), throttle: this.input.axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), skid: c.grounded ? c.skid : 0, horn: this.horn, inside: this.rig.view === 'on', x: c.x, z: c.z, wet: this.wet.has('ben') }
