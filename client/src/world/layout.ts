@@ -6,6 +6,7 @@ import { junctionAt, JUNCTIONS, measure, PLANTED } from './kavsak';
 import { beforeStop, CORNER, CORNER_CEDARS, FLEX, inHead, KERBSIDE, KIOSK, MOSQUE_CEDAR, MOSQUE_PALMS, onStop, QUAY_CARS, QUAY_WALL, onCrossing, WALLED_FROM } from './kibris';
 import { KERB } from './kerbs';
 import { bare, flood, FLOOD_BOX, inGrounds, MASTS, MAST_H, PLANTING } from './stadyum';
+import { ADA_TREES, inAdapark } from './adapark';
 import { TEKEL_OPEN } from './tekel';
 import { BUS_LOT, BUS_STOPS, DRESSED_MEDIANS, DUR_SIGNS, EXTRA_LIGHTS, FENCED, GRAVEL_LOTS, KEEP_CLEAR, KEEP_OUT, GROVES, LANDMARKS, PLACED, PLACED_TREES, PATCHES, railOf, ROUNDABOUTS, SQUARE_LAWNS, TAXIS, TREE_ROWS, WIDE_STREETS } from './places';
 import { Mesh } from './chunk';
@@ -13,7 +14,7 @@ import { L, type MeshData } from './layers';
 import { type Surface } from './surface';
 
 /** Decides where trees and street furniture stand. Runs in a worker; the same data always gives the same town. */
-export const KINDS = [ 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duba', 'yay', 'raf', 'kafes', 'reklam', 'dolap', 'yuk', 'kova', 'teker', 'havuz', 'oymabank', 'misir', 'koni', 'sarma', 'ayrac', 'tabla', 'izgara', 'camdurak', 'moloz', 'trafikkoni', 'solayok', 'ilerisag', 'girilmez', 'tekyon', 'duraklevha', 'dur', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet'] as const;
+export const KINDS = [ 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duba', 'yay', 'raf', 'kafes', 'reklam', 'dolap', 'yuk', 'kova', 'teker', 'havuz', 'oymabank', 'misir', 'koni', 'sarma', 'ayrac', 'tabla', 'izgara', 'camdurak', 'moloz', 'trafikkoni', 'solayok', 'ilerisag', 'girilmez', 'tekyon', 'duraklevha', 'dur', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet', 'halatcit'] as const;
 export type Kind = (typeof KINDS)[number];
 /** Trees by species; height and crown radius in metres, `kirec` = trunk whitewashed. The order is the number stored in `Layout.trees`. */
 export const SPECIES = ['cinar', 'fistikcami', 'cam', 'sedir', 'ladin', 'servi', 'palmiye', 'akcaagac', 'ihlamur', 'kavak', 'sogut', 'akasya', 'zeytin', 'meyve', 'fidan'] as const;
@@ -251,6 +252,7 @@ export function buildLayout(s: Surface): Layout {
   byHand = true;
   for (const [k, x, z, yaw, tint] of PIECES) { if (k === 'yay' || k === 'direk' || k === 'tabla') { lamp(k, x, z, yaw); continue; } add(k, x, z, yaw, 1, tint ?? 0xffffff); put(x, z, 0.4); }
   for (const [sp, x, z, h, r, grate] of STANDING) { plant(sp, x, z, { h, r, kirec: !grate, own: true }); if (grate) add('izgara', x, z); put(x, z, 0.5); }
+  for (const [sp, x, z, h, r] of ADA_TREES) { plant(sp, x, z, { h, r, own: true }); put(x, z, 0.5); }
   for (const p of BEDS) for (let i = 0, n = p.length; i < n; i += 2) { const ax = p[i]!, az = p[i + 1]!, dx = p[(i + 2) % n]! - ax, dz = p[(i + 3) % n]! - az, l = Math.hypot(dx, dz); for (let t = 0.45; t < l - 0.2; t += 0.72) add('cit', ax + (dx / l) * t, az + (dz / l) * t, Math.atan2(-dz, dx), 0.5); }
   for (const { p, k = 'kafes' } of FENCES) for (let t = 1, L = lineLen(p); t < L; t += 2) { const [x, z, dx, dz] = lineAt(p, t); if (s.near(x, z).c > 0.3) add(k, x, z, Math.atan2(-dz, dx)); }
   for (const r of d.roads) {
@@ -306,7 +308,7 @@ export function buildLayout(s: Surface): Layout {
     const sp = speciesAt(x, z);
     for (let i = 0; i < 13; i++) { const r = i ? (i < 7 ? 1.3 : 2.6) : 0, a = i * 1.047, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!free(px, pz, gap, 0.45, 0.9)) continue; const n = s.near(px, pz), room = wall(px, pz, 7) + 0.6, g = GROWN[sp], big = hash2(pz, px), r0 = g[2] + (g[3] - g[2]) * big, k = clamp(room / r0, 0.45, 1); plant(sp, px, pz, { h: (g[0] + (g[1] - g[0]) * big) * (0.45 + 0.55 * k), r: r0 * k, kirec: s.zoneAt(px, pz) === 2 && n.s < 6 && sp !== 'palmiye' }); put(px, pz, gap); return; } // crowns stay clear of walls
   };
-  const open = OPEN.map((p) => ({ p, b: bbox(p) })), kept0 = (x: number, z: number) => TEKEL_OPEN(x, z) || open.some(({ p, b }) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, p));
+  const open = OPEN.map((p) => ({ p, b: bbox(p) })), kept0 = (x: number, z: number) => TEKEL_OPEN(x, z) || inAdapark(x, z) || open.some(({ p, b }) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, p));
   for (let i = 0; i < d.trees.length; i += 2) if (!kept0(d.trees[i]!, d.trees[i + 1]!) && !(s.lookAt(d.trees[i]!, d.trees[i + 1]!) && (s.near(d.trees[i]!, d.trees[i + 1]!).s < 0.5 || s.medianH(d.trees[i]!, d.trees[i + 1]!, 1) > 0))) tree(d.trees[i]!, d.trees[i + 1]!, 0.7);
   for (const a of areas) { // fill green areas that were surveyed only as outlines
     const per = a.kind === 'forest' ? 60 : a.kind === 'cemetery' ? 110 : a.kind === 'park' ? 230 : 0; if (!per) continue;
@@ -352,7 +354,7 @@ export function buildLayout(s: Surface): Layout {
   }
   // --- benches and bins along park paths, flags at public buildings
   for (const r of d.roads) if (!r.car && !r.bridge && r.surface !== 'asphalt' && /^(footway|pedestrian|path)$/.test(r.cls) && inPlay(r.p[0]!, r.p[1]!)) for (let t = 8, L = lineLen(r.p); t < L - 4; t += 19) {
-    const g = R() < 0.5 ? 1 : -1, p = walkSide(r, t, g, 0.75); if (!areaAt(p.x, p.z, /^(park|plaza|grass)$/) || !free(p.x, p.z, 0.8, 0.4)) continue; const k: Kind = R() < 0.72 ? 'bank' : 'cop'; add(k, p.x, p.z, p.yaw + Math.PI); put(p.x, p.z, 0.9);
+    const g = R() < 0.5 ? 1 : -1, p = walkSide(r, t, g, 0.75); if (inAdapark(p.x, p.z) || !areaAt(p.x, p.z, /^(park|plaza|grass)$/) || !free(p.x, p.z, 0.8, 0.4)) continue; const k: Kind = R() < 0.72 ? 'bank' : 'cop'; add(k, p.x, p.z, p.yaw + Math.PI); put(p.x, p.z, 0.9);
     const q = walkSide(r, t + 6, -g, 0.6); if (t % 38 < 19 && free(q.x, q.z, 0.3, 0.4)) lamp('lamba', q.x, q.z, 0);
   }
   for (const b of d.buildings) if (/^(school|public)$/.test(b.kind) && b.front.length && inPlay(b.p[0]!, b.p[1]!) && !TEKEL_OPEN(b.p[0]!, b.p[1]!)) {

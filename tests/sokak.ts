@@ -38,6 +38,7 @@ export function solids() {
     else if (k === 'kemer') for (const e of [-4.6, 4.6]) solid.post(x + c * e, z - q * e, 0.5, y - 1, y + 4);
     else if (k === 'oyun') solid.post(x, z, 1.1, y - 1, y + 2.5);
     else if (k === 'parkcit') box(1, 0.14, 1.3);
+    else if (k === 'halatcit') box(1, 0.07, 0.9);
     else if (POSTS[k]) solid.post(x, z, POSTS[k]!, y - 1, y + 3);
     else if (CARS.includes(k)) box(0.9, 2.2, 1.45);
     else if (k === 'bank') box(0.85, 0.28, 0.85);

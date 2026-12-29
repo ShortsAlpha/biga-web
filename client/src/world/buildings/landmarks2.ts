@@ -500,11 +500,6 @@ function egemenlikParki(c: Ctx): void {
   f.box(g, -4.3, 4.3, y + 3.7, y + 4.9, -0.28, 0.28, bk, 'B'); if (lod < 2) for (const e of [f, Frame.at(-443.3, -885.5, 0.342, 0.94)]) { putText(o.text, e, '85. YIL MİLLİ EGEMENLİK PARKI', 0, y + 4.1, 0.42, 7.8, 0.31, { font: FONT.kalin, col: [240, 206, 110], lit: 0.01 }); }
   const x = -427.6, z = -847, t = Frame.at(x, z, -0.342, -0.94), h = c.hAt(x, z), Y: RGB = [246, 200, 30]; t.box(g, -1.5, 1.5, h - 0.3, h + 2.5, -1.1, 1.1, { layer: 'PLASTER', col: Y }, 'uB'); t.box(g, -1.8, 1.8, h + 2.5, h + 2.65, -1.4, 1.6, col([60, 60, 62]), 'B'); c.solidRing(xz(t.p(-1.5, 0, -1.1), t.p(-1.5, 0, 1.1), t.p(1.5, 0, 1.1), t.p(1.5, 0, -1.1))); if (lod === 2) return; t.pic(g, -1.3, 0.3, h + 0.9, h + 2.1, 1.12, { layer: 'WIN_ANTH', mode: MODE.SUB, variant: 1, lit: 0.05 }); t.pic(g, 0.45, 1.3, h, h + 2.1, 1.12, { layer: 'DOOR', mode: MODE.SUB, variant: 1 }); t.box(g, -1.5, 1.5, h + 2.65, h + 3.2, 1.2, 1.3, board(Y), ''); putText(o.text, t, 'ADA TAKSİ', 0, h + 2.78, 0.3, 2.7, 1.32, { font: FONT.kalin, col: [24, 24, 26], lit: 0.01 });
 }
-/** Adapark ana girişi: kalın beyaz çerçeve biçimli kapı. */
-function adaparkKapisi(c: Ctx): void {
-  building(c.o, c.P, c.lod, c.places); const { o, lod } = c, g = o.solid, x = -274, z = -779, f = Frame.at(x, z, -0.51, -0.86), y = c.hAt(x, z), wh: Surf = { layer: 'PLASTER', col: [250, 250, 248] };
-  for (const u of [-3.7, 3.7]) { f.box(g, u - 0.55, u + 0.55, y - 0.5, y + 4.6, -0.6, 0.6, wh, 'uB'); c.solidRing(xz(f.p(u - 0.55, 0, -0.6), f.p(u - 0.55, 0, 0.6), f.p(u + 0.55, 0, 0.6), f.p(u + 0.55, 0, -0.6))); } f.box(g, -4.25, 4.25, y + 3.6, y + 4.7, -0.6, 0.6, wh, 'B'); if (lod < 2) for (const e of [f, Frame.at(x, z, 0.51, 0.86)]) putText(o.text, e, 'ADAPARK', 0, y + 3.82, 0.62, 5, 0.63, { font: FONT.kalin, col: [28, 96, 60], lit: 0.01 });
-}
 /** Kurşunlu Cami: eski sarı sıva, taş köşeler, kırma kiremit çatı, kemerli pencereler, tek kalın taş minare. */
 function kursunlu(c: Ctx): void {
   const { o, P, lod } = c, g = o.solid, y = P.y0, H = 5.8, E = edgesOf(P), st: Surf = { layer: 'PLASTER_OLD', col: [244, 214, 138] }, tr: Surf = { layer: 'ASHLAR', col: [226, 206, 172] }, F = P.b.front[0] ?? 0;
@@ -722,7 +717,6 @@ export const LANDMARKS2: Record<string, (c: Ctx) => void> = {
   w1323973263: canCesmesi, // yanındaki meydanda çeşme
   w1558304163: otogar,
   w1323977673: siyahMagaza,
-  w1323977128: adaparkKapisi, // sokağın karşısındaki park girişi
   w1323977231: egemenlikParki, // yanındaki parkın kapısı, çeşmesi, taksi durağı
   w310034033: kursunlu,
   w1323972025: bigaPalas,

@@ -1,5 +1,6 @@
 /** Hand-made places of the ground: the only file here with fixed coordinates (docs/sozlesme.md, "Genişleme"). */
 import { FLOORS } from './stadyum';
+import { ADA_CARPARK } from './adapark';
 import { TEKEL_LOT, TEKEL_TAXIS } from './tekel';
 
 /* The car parks along the river lie on the old flood plain, some metres under the streets; steps lead down to them and every
@@ -93,7 +94,7 @@ export const LANDMARKS: { kind: 'anitcesme' | 'cesme' | 'ulucinar' | 'taksi' | '
   ...[[-183, -120], [-176, -122.5], [-160, -113], [-155, -98]].map(([x, z]) => ({ kind: 'palmiye' as const, x: x!, z: z!, r: 0.5, scale: 0.85 })), ...[[-176, -104, 0.9], [-172, -99, 0.9], [-163, -104, -2.2]].map(([x, z, yaw]) => ({ kind: 'bank' as const, x: x!, z: z!, r: 0.8, yaw: yaw! })),
 ];
 /** Empty plots used as car parks: gravel, no lines, cars left anyhow. `van` = place of the drivable İkikapılı van. */
-export const GRAVEL_LOTS: { ring: number[]; cars: number; van?: { x: number; z: number; yaw: number } }[] = [{ ring: [-119, 28, -97, 28, -97, 50, -119, 50], cars: 8, van: { x: -101, z: 45, yaw: 0.5 } }, { ring: TEKEL_LOT, cars: 0 }];
+export const GRAVEL_LOTS: { ring: number[]; cars: number; van?: { x: number; z: number; yaw: number } }[] = [{ ring: [-119, 28, -97, 28, -97, 50, -119, 50], cars: 8, van: { x: -101, z: 45, yaw: 0.5 } }, { ring: TEKEL_LOT, cars: 0 }, { ring: ADA_CARPARK, cars: 0 }];
 /** Ground taken by buildings that are modelled by hand elsewhere (Büfe 17 and its waiting room). */
 export const KEEP_OUT = [{ x: 212.5, z: -149.6, r: 5 }, { x: 219.5, z: -149.6, r: 5 }, { x: 210.5, z: -161.5, r: 3.2 }, { x: 214.5, z: -161.5, r: 3.2 }, { x: 40, z: -11, r: 7 }, { x: 55, z: -11, r: 7 }, { x: 40, z: 8, r: 7 }, { x: 55, z: 8, r: 7 }, { x: 48, z: -1, r: 7 }, { x: -22.2, z: 54.2, r: 1.1 }, { x: -23.6, z: 58.5, r: 1.1 }, { x: -30.6, z: 58.3, r: 1.1 }, { x: 39, z: 14, r: 4 }, { x: 47, z: 14, r: 4 }, { x: 55, z: 15, r: 4 }];
 /** The square of Kapalı Çarşı, Tevfik Güremen Sokak and the pavements around them (docs/gezi/meydan.md). Building, planters, steps and stalls are drawn by buildings/meydan.ts.
