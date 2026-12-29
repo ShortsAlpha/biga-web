@@ -1,4 +1,5 @@
 import type { WorldData } from '@shared/world';
+import { inMemorial } from '../../world/sehitlik';
 import { inside, random, yawOf } from '../math';
 import { Plan } from '../npc/ground';
 import { zones } from '../quarter';
@@ -79,7 +80,7 @@ class Free {
   bare(x: number, z: number, r: number, edge = 0.35, level?: number): boolean {
     const { a } = this;
     const play = a.data.meta.play;
-    if (a.kerb(x, z) < r + edge || this.wet(x, z) || (play?.length && !inside(play, x, z))) return false;
+    if (a.kerb(x, z) < r + edge || this.wet(x, z) || inMemorial(x, z, r + 0.5) || (play?.length && !inside(play, x, z))) return false;
     const y = a.groundAt(x, z);
     // `level`: the height it should have; else the ground around it is asked for.
     if (level !== undefined && Math.abs(y - level) > 0.3) return false;

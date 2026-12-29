@@ -106,7 +106,8 @@ export const FRAG = /* glsl */ `
   else if(Lr==${L.square}) tA=texture2D(uSquare,(P-vec2(${SQUARE.x.toFixed(1)},${SQUARE.z.toFixed(1)}))/vec2(${SQUARE.w.toFixed(1)},${SQUARE.h.toFixed(1)})).rgb*(.86+macro*.24);
   else if(Lr==${L.grass}){ kA=${S.cim}; tA=mix(mix(${v3(0x4b6829)},${v3(0x70823a)},smoothstep(.32,.68,mid*.7+macro*.3)),${v3(0x8c8b49)},smoothstep(.48,.72,big)*.5); kB=${S.kuru_ot}; tB=mix(${v3(0x8b8750)},${v3(0xa59c68)},macro); wB=smoothstep(.54,.72,mid*.62+big*.38)*.62; kC=${S.toprak}; tC=${v3(0x87765c)}; wC=smoothstep(.62,.76,spot*.55+mid*.45)*.6*near1; leaves=.1; } // lawn in summer: paler and dry patches, a few bare spots
   else if(Lr==${L.rubber}&&vUse.x>19.5){ /* floors of the walk along the road to Çan and of Doğankent, tones in dogankent.ts */
-    if(vUse.x<20.5){ kA=${S.asfalt}; mA=.7; tA=mix(${v3(0x4a4a4b)},${v3(0x595957)},macro); leaves=.1; }
+    if(vUse.x>34.5){ kA=${S.toprak}; tA=mix(${v3(0x6d523c)},${v3(0x86684d)},macro*.6+mid*.4); kB=${S.kuru_ot}; tB=mix(${v3(0x847048)},${v3(0x958156)},mid); wB=smoothstep(.5,.72,mid*.5+big*.5)*.5; leaves=.2; } /* under old pines: needles, brown earth, a little dry grass (sehitlik.ts) */
+    else if(vUse.x<20.5){ kA=${S.asfalt}; mA=.7; tA=mix(${v3(0x4a4a4b)},${v3(0x595957)},macro); leaves=.1; }
     else if(vUse.x<21.5){ kA=${S.parke}; oA=false; mA=.8; tA=mix(${v3(0x85827c)},${v3(0x9b968d)},macro); leaves=.05; }
     else if(vUse.x<22.5){ kA=${S.parke_duz}; oA=false; float col=step(1286.6+(P.y+1416.)*-.03,P.x); tA=mix(${v3(0xaaa49b)},${v3(0x96665c)},mod(floor(P.y/2.62)+col,2.)); }
     else if(vUse.x<23.5){ kA=${S.parke_duz}; oA=false; tA=mix(${v3(0xa27468)},${v3(0xb18a7d)},mid); leaves=.08; }

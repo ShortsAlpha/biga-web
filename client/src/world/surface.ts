@@ -6,6 +6,7 @@ import { APRONS, CARSI, inCarsi, LAWNS, lookOf, POCKETS, runOf } from './carsi';
 import { BARE_MIDDLE, EAST_BANK, inHead, lowAt, LOW_PATH, onCrossing, onQuay, onStop, QUAY_EDGE, onZigzag, WALL, WALLED_FROM } from './kibris';
 import { junctionAt, JUNCTIONS, kerbAt, measure } from './kavsak';
 import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, MEDIAN_TOWN, PLAZA_RUN, RAMP, rampAt, ROUND } from './kerbs';
+import { terraceLift } from './sehitlik';
 import { standLift } from './stadyum';
 import { ARCH_BRIDGE, archParts, ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AREAS, floorLevel, GREY_KERBS, PAVED_BOX, PAVED_STREETS, PAVINGS, type Paving, PAVED_UNTIL_X, PLAZAS, railOf, RED_STRIP, RIM, riverProfile, ROUNDABOUTS, SHELF, SIDE_PARKING, WIDE_STREETS, SQUARE_NAME, SQUARE_RING, YELLOW_KERBS } from './places';
 
@@ -563,7 +564,7 @@ export class Surface {
   }
 
   /** How far a laid floor stands above the ground (platforms, steps); drawn by chunk.ts, walked on by everybody. */
-  lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return standLift(x, z); for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
+  lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return terraceLift(x, z) || standLift(x, z); for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
 
   roadNameAt(x: number, z: number): string | null {
     let b = 1e3, name: string | null = null; const s = this.named;
