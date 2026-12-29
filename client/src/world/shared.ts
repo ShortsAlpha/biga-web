@@ -1,4 +1,12 @@
 import * as THREE from 'three';
+import { TEL } from '../telefon/butce';
+
+/**
+ * GLSL: a number for the corner `p` of a noise cell. Four cells share a corner and reach it by different sums; `h` (fract(sin(x)*43758.)) turns
+ * the last bit of difference into another number altogether, and on many phones the clouds had straight edges along the cells. So the
+ * corner is rounded first; phones count in whole numbers, which leaves nothing to the graphics chip.
+ */
+export const CORNER = TEL.on ? 'float k(vec2 p){ uvec2 q=uvec2(ivec2(floor(p+.5)))*uvec2(1597334673u,3812015801u); return float((q.x^q.y)*1597334673u)*(1./4294967295.); }' : 'float k(vec2 p){ return h(floor(p+.5)); }';
 
 /** Values every world material reads; one object, so one assignment per frame reaches all shaders. */
 export const U = {

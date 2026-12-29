@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from './geo';
-import { U } from './shared';
+import { CORNER, U } from './shared';
 import type { Quality } from './types';
 
 /** Sun, moon, sky dome, clouds, stars, fog and shadows for an hour of the day in Biga (UTC+3; late spring sun, as in the satellite picture). */
@@ -38,8 +38,8 @@ export class Sky {
       uniforms: { zen: { value: C(0) }, hor: { value: C(0) }, sunCol: { value: C(0) }, sun: { value: new THREE.Vector3() }, moon: { value: new THREE.Vector3() }, night: U.uNight, dark: { value: 0 }, uTime: U.uTime, glow: { value: 1 }, env: { value: 0 } },
       vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.0); gl_Position=p.xyww; gl_Position.z=p.w*.999999; }',
       fragmentShader: /* glsl */ `varying vec3 d; uniform vec3 zen,hor,sunCol,sun,moon; uniform float dark,uTime,glow,env;
-        float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-        float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+        float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } ${CORNER}
+        float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(k(i),k(i+vec2(1,0)),f.x),mix(k(i+vec2(0,1)),k(i+vec2(1,1)),f.x),f.y); }
         float fb(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=n(p)*a; p=p*2.03+17.; a*=.5; } return s; }
         void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(hor,zen,pow(smoothstep(0.,.75,y),.55));
           float sd=max(dot(v,sun),0.); c+=sunCol*(pow(sd,6.)*.13+pow(sd,60.)*.22)*glow; c+=sunCol*smoothstep(.99965,.9998,sd)*14.*glow;
