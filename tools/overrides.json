@@ -167,8 +167,8 @@
           {
             "at": 40.2228,
             "binalar": [
-              {"dukkan": ["Beylerbeyi Erkek Kuaförü [antrasit]"]},
-              {"kat": 5, "duvar": "#dcdcd8", "kaplama": "kilim", "dukkan": ["Marshall Yapı Market {hirdavat} [mavi]", "Arı Kömürcülük {hirdavat}"]},
+              {"dukkan": [null]},
+              {"kat": 5, "duvar": "#dcdcd8", "kaplama": "kilim", "dukkan": [null]},
               {"duvar": "#d2d2ce", "kaplama": "panel", "dukkan": ["Deniz İnşaat", "Yılmazlar Unlu Mamulleri {firin}"]}
             ]
           }
@@ -407,7 +407,7 @@
             "at": 40.22919,
             "binalar": [
               {"dukkan": ["{market} [beyaz, turuncu]"]},
-              {"kat": 3, "duvar": "#a9a9a4", "kaplama": "plaster", "dukkan": ["Yurtiçi Kargo [gri, turuncu]"]},
+              {"kat": 3, "duvar": "#a9a9a4", "kaplama": "plaster", "dukkan": [null]},
               {"dukkan": ["Kanaat Fırını {firin} [siyah, altın]"]},
               {"kat": 5, "duvar": "#a8583f", "kaplama": "brick", "dukkan": [null]}
             ]
@@ -591,8 +591,8 @@
             "at": 40.23944,
             "binalar": [
               {"kat": 3, "duvar": "#b8413a", "kaplama": "plaster", "dukkan": ["{magaza} [sarı]"]},
-              {"dukkan": ["Bizim Tatlı ve Dondurma {pastane} [siyah, sarı]"]},
-              {"kat": 3, "duvar": "#cbb39a", "kaplama": "plaster", "dukkan": ["Hanımeli {lokanta} [kırmızı, altın]"]},
+              {"dukkan": [null]},
+              {"kat": 3, "duvar": "#cbb39a", "kaplama": "plaster", "dukkan": [null]},
               {"kat": 3, "duvar": "#cdb79a", "kaplama": "plaster", "dukkan": ["A101 [turkuaz]"]}
             ]
           },
@@ -778,6 +778,27 @@
     "m9c3d12601e": {"drop": true},
     "w1323977343": {"drop": true},
     "w1323977354": {"drop": true},
+    "w1323973864": {"dukkan": {"7": ["Biga Çiğköfte {cigkofte}"]}},
+    "w1323975749": {"dukkan": {"10": [null, "Tenekeci Meze Tavuk {lokanta}"]}},
+    "w1323975811": {"dukkan": {"3": ["Foto Konak {foto}", "Baytar Ticaret {oto}"]}},
+    "w1323972684": {"dukkan": {"7": ["Bereket Fırın {firin} [kırmızı, beyaz]"]}},
+    "mf73dae49d4": {"kind": "shop", "f": 1, "h": 5.2, "roof": "flat", "wc": "#b9b0a2", "look": "panel", "dukkan": {"1": ["BİM {market}"]}},
+    "w1323974768": {"dukkan": {"1": ["Golden Horse {diger}"], "2": [null], "7": ["Kavaklık Et Lokantası {lokanta} [gri, altın]"], "8": [null, null, null]}, "wc": "#efeeea"},
+    "w1323974304": {"dukkan": {"1": ["Güler Çiçekçilik {cicekci} [siyah, beyaz]", "Turkcell {telefon} [lacivert, sarı]", null]}},
+    "mc12caec781": {"dukkan": {"5": ["Altın Et Market {kasap} [kırmızı, beyaz]", "Hanımeli {kafe}"]}},
+    "w1323976217": {"dukkan": {"2": ["Yurtiçi Kargo {kargo} [mavi, beyaz]"]}},
+    "w1323976175": {"dukkan": {"0": ["Uludağ Elektrik {elektrik} [beyaz, kırmızı]", null]}},
+    "w1323973937": {"dukkan": {"1": ["Tatlıses Çiğköfte {cigkofte}"]}, "ust": ["Sinobil@1"]},
+    "w1323973932": {"dukkan": {"0": ["Beylerbeyi Erkek Kuaförü {kuafor} [antrasit]", "Marshall {hirdavat} [mavi]"]}},
+    "w1323973902": {"dukkan": {"3": [null, "Arı Kömürcülük {hirdavat}"]}},
+    "w1323973943": {"kind": "public", "f": 1, "h": 4.4, "roof": "dome", "rc": "#c9a24c", "wc": "#d9d2c2", "look": "stone", "bosKenar": [0, 1, 2, 3, 4, 5, 6, 7]},
+    "w1323976926": {"f": 2, "h": 6.2, "wc": "#b2b4b4"},
+    "m4ee629e758": {"dukkan": {"7": [null, "Acar Kıraathanesi Şirintepe {cayevi}", null, null], "6": [null, "Bizim Tatlı ve Dondurma {pastane} [siyah, altın]", "ŞOK {market} [sarı]", null]}, "pay": {"6": [2.8, 3.2, 3.2, 1.6]}},
+    "m6cf43b7319": {"dukkan": {"12": [null, null], "16": [null]}},
+    "w1558304178": {"dukkan": {"3": ["Yeşil Market {market}"]}},
+    "w1577635302": {"kind": "apt", "h": 12.4},
+    "w1323975912": {"dukkan": {"13": ["Terzi Uğur {terzi}"]}},
+    "m6a7f1cc637": {"f": 1, "h": 3, "roof": "hip", "rc": "#b5573a", "wc": "#7a4e34", "look": "timber", "dukkan": {"2": [null]}},
     "w1323974036": {"dukkan": {"10": [null, "Elit Kuaför {kuafor} [siyah, beyaz]", "Vitamin Döner {doner} [kırmızı, beyaz]"]}, "pay": {"10": [2.6, 3.4, 4]}},
     "w1323974003": {"dukkan": {"0": [null, "Vestel {beyazesya} [kırmızı, beyaz]"]}},
     "w1583881674": {"f": 2, "h": 6.4, "wc": "#e6dcc4", "roof": "hip"},
@@ -793,7 +814,7 @@
     "w1583881686": {"f": 2, "h": 6.4, "wc": "#e6dcc4", "roof": "hip"},
     "w1583881687": {"f": 2, "h": 6.4, "wc": "#e6dcc4", "roof": "hip"},
     "w1583881688": {"f": 2, "h": 6.4, "wc": "#e6dcc4", "roof": "hip"},
-    "w1323974275": {"dukkan": {"2": [null, "Garançer Restoran {lokanta}", "Klava Cafe {kafe}"]}},
+    "w1323974275": {"dukkan": {"2": ["Tow Kundura {ayakkabi}", "Klava Cafe {kafe}", "Garançer Restoran {lokanta}"]}, "pay": {"2": [4.2, 1.8, 4]}},
     "w1323972162": {"dukkan": {"7": ["ŞOK {market} [sarı]"]}},
     "w1323973935": {"dukkan": {"7": ["Saray Lokantası {lokanta}"], "9": [null, null, "Yılmazlar Un Mamulleri {pastane}"], "10": [null]}},
     "w1323973766": {"f": 4, "h": 12.6, "ust": ["Semih Mobilya@1"]},
@@ -1106,6 +1127,8 @@
   ],
   "_yerAdlari": "dükkânı ya da binası olmayan yerlerin adı: [{name, cat, x, z}]",
   "yerAdlari": [
+    {"name": "Bademlik Camii", "cat": "cami", "x": -193, "z": 494},
+    {"name": "Çiçeklidede TOKİ", "cat": "site", "x": -650, "z": 1525},
     {"name": "Şehir Parkı Amfisi", "cat": "kultur", "x": 217.6, "z": -380.8},
     {"name": "Köşdere Düğün Salonu", "cat": "kultur", "x": 1210, "z": -567.8},
     {"name": "Biga Şehitliği", "cat": "anit", "x": -461, "z": -232},
@@ -1148,6 +1171,7 @@
     {"ad": "^toki market$", "x": -506, "z": -737, "r": 60}, {"ad": "istikbal", "x": -502, "z": -1173, "r": 60}, {"ad": "tekzen", "x": -374, "z": -775, "r": 40}, {"ad": "oskar erkek", "x": -564, "z": -808, "r": 40},
     "^saglik lokali$", "^ustun el yufka.kadayif", "^canbaz kiraathanesi$", "^ekmek arasi$",
     "^kipa$", "^piyono bar$", "^muti", "^manay otomotiv", "^tatlises", "^oner otomotiv", "^cicek lokantasi", "^viva meyhane", "^ates doner", "^kasapoglu et pazari", "^gonul kahvesi pakt", "^semih mobilya$", "^the others$", "^elif vitamin", "^elit kuafor", "^yetkin bilisim", "^edessa kuafor", "^inova kisisel", "^guler cicekcilik", "^newbar", "^avcilar cay bahcesi", "^erdem kinay", "^kosdere otel$", "^kosdere aktivite",
+    "^sinobil", "^altin et market", "^bigacigkofte", "^park market$", "^sulunoglu", "^korkmaz et market", "^uludag elektrik biga yim", "^iskenderci yusuf", "^market im$",
     "^biga belediyesi$",
     "^belediye onu",
     "mezbaha",
@@ -1213,6 +1237,7 @@
   },
   "landmarkNames": {"Özel Biga Can Hastanesi": "Özel Biga Royal Hastanesi"},
   "roadNames": {
+    "w1455737502": "Kardelen Sokak",
     "w322513771": "Küçük Köprü Sokak",
     "w1455923497": "Sanayi 30. Sokak",
     "w678494953": "451. Sokak",
@@ -1468,7 +1493,7 @@
     {"id": "e43", "name": "Seda Park Otel", "kind": "shop", "f": 2, "h": 7.4, "roof": "flat", "rc": "#763c38", "wc": "#484c54", "look": "plaster", "p": [1516.7, -939.9, 1536.2, -957.1, 1520.3, -975.1, 1500.8, -957.9]},
     {"id": "e44", "kind": "shop", "f": 2, "h": 9, "roof": "flat", "rc": "#e2e4e2", "wc": "#d3d6d8", "look": "panel", "p": [1437.6, -928.4, 1467.6, -903.5, 1478.4, -916.6, 1448.4, -941.5], "dukkan": {"guneydogu": ["Kelebek {mobilya} [antrasit, kırmızı]", "Lova Yatak {mobilya} [beyaz, mavi]"]}},
     {"id": "e45", "kind": "shop", "f": 3, "h": 9.4, "roof": "flat", "rc": "#dcdcd8", "wc": "#7d736b", "look": "panel", "p": [1431.8, -909.4, 1457.9, -887.6, 1466.2, -897.6, 1440.1, -919.4]},
-    {"id": "e46", "kind": "shop", "f": 1, "h": 4.2, "roof": "flat", "rc": "#c8c6c0", "wc": "#d6d0c4", "look": "plaster", "p": [275.86, 88.4, 239.9, 86.4, 239.39, 95.48, 275.35, 97.49]},
+    {"id": "e46", "kind": "shop", "f": 1, "h": 4.2, "roof": "flat", "rc": "#c8c6c0", "wc": "#d6d0c4", "look": "plaster", "p": [275.86, 88.4, 239.9, 86.4, 239.39, 95.48, 275.35, 97.49], "dukkan": {"0": [null, null, null, null, "100. Yıl Aile Çay Bahçesi {cayevi}", "Şencan Köfte {kofte}"]}},
     {"id": "e49", "kind": "shop", "f": 1, "h": 4.4, "roof": "flat", "rc": "#b25c46", "wc": "#e2844a", "look": "plaster", "p": [697.3, -132.1, 703.4, -137.2, 698.9, -142.6, 692.8, -137.5]},
     {"id": "e50", "kind": "shop", "f": 1, "h": 4.6, "roof": "flat", "rc": "#965c4e", "wc": "#4a4e54", "look": "plaster", "p": [489.93, -22.82, 495.98, -27.08, 492.82, -31.58, 486.76, -27.32]}
   ],
@@ -1480,6 +1505,7 @@
       "3125952349": [-86.1, 235.2], "3292881387": [-105.4, 283.1], "1856784711": [-107.6, 289.8], "tk_b1": [-114.8, 299], "tk_b2": [-121.6, 306.8], "tk_b3": [-121.8, 310.8], "3292881376": [-120.8, 316.4], "tk_g1": [-120.4, 320.5], "tk_g2": [-122.3, 336], "12319143484": [-132.3, 367.4], "tk_g3": [-139.4, 386], "tk_g4": [-145.6, 402.5], "tk_g5": [-155.6, 430], "1293169133": [-161.6, 451.2], "tk_c1": [-113.4, 317], "tk_c2": [-105.6, 324], "3292881365": [-89.6, 334.9], "tk_y1": [-131.4, 310.6], "11163891224": [-146.3, 311.4], "3292881383": [-126.4, 298], "tk_u1": [-130.6, 316], "tk_u2": [-133.9, 335], "tk_u3": [-137.2, 352], "tk_u4": [-142, 363.7],
       "12319143506": [-102.4, 667], "1293168345": [-109.6, 676.2], "3292788213": [-117.4, 688.6],
       "3292882403": [-521, -727.6], "1293168155": [-523.8, -734.1], "1293168952": [-510.5, -706.8], "1293168573": [-490.2, -679.8], "hb_n": [-487.3, -675.7], "3292882380": [-481.6, -668.4], "1293169445": [-463.2, -651.4], "3292882374": [-459, -649.5], "hb_w3": [-487.3, -665], "hb_w2": [-488.1, -652], "hb_w1": [-488.1, -641], "3292882258": [-484.8, -627.9], "hb_e1": [-479.5, -638], "hb_e2": [-472.5, -645], "3292882371": [-493.6, -650.1],
+      "ky1": [-826, -583], "ky2": [-836, -571], "ky3": [-846, -559],
       "12091704618": [216.9, -378.7],
       "3292882017": [-498.5, -220.1], "3292882008": [-459.6, -205.5], "3292882011": [-453.1, -220.6], "3292882029": [-440, -251.1],
       "cs_": [0, 0], "3292881630": [-37.3, -45.6], "3292881615": [-36, -20.5], "3292881588": [-34.9, 42.4], "ku_1": [-35.4, 10], "ku_2": [-34.7, 56], "ku_3": [-34, 66], "ku_4": [-32.8, 77], "3292881621": [14.7, -27.9], "3125948125": [-14.2, -130.1], "1293168816": [12.7, -92.4], "cs_s1": [18.5, -83.4], "cs_s2": [21.5, -76.1], "1293168226": [23.9, -69.6], "1293168931": [24.4, -58.4], "1293168515": [18.9, -41], "cs_a1": [10.6, -17.5], "cs_a2": [7.4, -7], "3125952334": [3.6, 3], "cs_a3": [0.9, 11], "cs_a4": [-2.6, 21.5], "cs_a5": [-7, 33], "cs_a6": [-11, 41], "1293168880": [-13.7, 47], "cs_b1": [-19, 62], "cs_b2": [-24.2, 74], "3292881561": [-30.8, 88.9], "cs_b3": [-33.4, 98], "1293168378": [-35.6, 105], "cs_c0": [-41.6, 116], "3292881449": [-44.2, 121.5], "cs_c1": [-44.9, 127], "cs_c2": [-48, 136], "3292881431": [-51.7, 145.7], "3125952330": [-81.8, 221.4], "cs_d1": [-30.7, 115], "3292881443": [-30.1, 127.6], "cs_d2": [-30, 147], "3292881411": [-29.7, 187], "3292881409": [-29.2, 203], "cs_d3": [-28.4, 222], "3292881392": [-27, 248.7], "cs_h1": [15, 267.5], "1293168890": [67.3, 54.2], "cs_i1": [69.6, 42], "cs_i3": [71.5, 30], "1293168453": [72.2, 20], "cs_i2": [73, 5], "3292881611": [73.2, -3.5], "1293169155": [77.3, -33], "1293168838": [79.8, -66], "cs_k1": [21.5, -22.6], "cs_k0": [29.5, -20], "12951559147": [34.5, -18.3], "3292881614": [52, -12.9], "cs_k2": [60, -10.5], "cs_k3": [66.6, -6.9], "1293169446": [65.9, 126], "cs_n1": [65.7, 95], "cs_n2": [66, 72], "cs_m3": [66.2, 133], "cs_m4": [63.6, 146], "cs_m5": [60.5, 160], "cs_m6": [58.5, 175], "cs_m7": [56.5, 190], "1293168186": [52, 220], "cs_m8": [50.5, 250], "3125948126": [49.7, 282], "cs_m9": [49.6, 306],
@@ -1538,6 +1564,7 @@
       {"id": 9000073, "like": "w114113706", "nodes": ["3292882380", "1293169445", "3292882374", "3292882246", "1293168894", "12441802533", "1293168451", "1293169154", "1293169044", "1293168665", "1293169405", "1293168876", "1293168592", "3125948128", "3125952354", "3125952346", "3125952329", "1293169273", "3292881989", "3125948125"], "not": "hb"},
       {"id": 9000070, "like": "w322513794", "tags": {"name": "Kozpınar Caddesi", "genislik": 5.5, "oneway": "yes"}, "nodes": ["hb_n", "hb_w3", "hb_w2", "hb_w1", "3292882258"], "not": "hb: adanın batısı; yön levhası görülmedi, İstiklal'e çıkış doğu kolunda"},
       {"id": 9000071, "like": "w322513794", "tags": {"name": "Kozpınar Caddesi", "genislik": 5.6}, "nodes": ["1293169445", "hb_e2", "hb_e1", "3292882258"], "not": "hb: adanın doğusu, ortasında turuncu dubalar"},
+      {"id": 9000090, "like": "w1455917474", "tags": {"genislik": 3.5}, "nodes": ["3292882249", "ky1", "ky2", "ky3", "13352568933"], "not": "Kültür Sokak'tan yukarı ara yol, docs/gezi/not-resimleri.md"},
       {"id": 9000074, "like": "w1344820429", "tags": {"genislik": 4}, "nodes": ["3125948127", "3292881630", "3292881615", "ku_1", "3292881588", "ku_2", "ku_3", "ku_4", "3292881561"], "not": "ku"},
       {"id": 9000060, "like": "w1204538243", "tags": {"genislik": 5.2}, "nodes": ["3125948126", "cs_m8", "1293168186", "cs_m7", "cs_m6", "cs_m5", "cs_m4", "cs_m3", "1293169446"], "not": "cs"},
       {"id": 9000061, "like": "w1204538243", "tags": {"genislik": 7.6, "oneway": "yes", "lanes": "2"}, "nodes": ["1293169446", "cs_n1", "cs_n2", "1293168890"], "not": "cs"},
@@ -1647,6 +1674,7 @@
     {"way": "w322513794", "surface": "paving", "not": "hb: kozpinar-z-589, kozpinar-bag-agzi: kilit taş"},
     {"way": "w9000070", "surface": "paving", "w": 5.5, "lanes": 1, "kaldirim": 2, "yan": 1, "not": "hb"},
     {"way": "w9000071", "surface": "paving", "w": 5.6, "lanes": 2, "kaldirim": 2, "yan": -1, "not": "hb"},
+    {"way": "w9000090", "surface": "paving", "w": 3.5, "kaldirim": 0},
     {"way": "w322513744", "tam": true, "surface": "paving", "w": 5.5, "kaldirim": 1.3}, {"way": "w322513841", "tam": true, "surface": "paving", "w": 5.5, "kaldirim": 1.3}, {"way": "w322513841.1", "tam": true, "surface": "paving", "w": 5.5, "kaldirim": 1.3},
     {"way": "w9000030", "surface": "paving"}, {"way": "w9000031", "surface": "paving"}, {"way": "w435620254", "yan": -1, "kaldirim": 1.8},
     {"way": "w699221504", "kaldirim": 1.8, "yan": 1},

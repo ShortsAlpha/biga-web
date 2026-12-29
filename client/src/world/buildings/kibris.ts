@@ -29,7 +29,7 @@ function uzunKafe(c: Ctx): void {
 function dukkanSirasi(c: Ctx): void {
   const { f, W, D, y: y0, bot } = govde(c, ...N), g = c.o.solid, Y = yuzler(f, W, D), y = y0 + 0.1, h = 3.8; taban(c, Y, bot, y); duvarlar(c, Y, y, y + h, siva([214, 208, 196])); duz(c, Y, y + h, 0.35, siva([210, 206, 198]), [150, 150, 150], [214, 212, 206]); const q = [0, 0.11, 0.22, 0.39, 0.59, 0.8, 1].map((t) => t * W), s = q[6]! - q[5]!;
   // ahşap dikmeli açık dükkân
-  for (let k = 0; k <= 3; k++) f.box(g, q[5]! + 0.1 + (k * (s - 0.35)) / 3, q[5]! + 0.28 + (k * (s - 0.35)) / 3, y, y + 2.9, 0, 0.2, { layer: 'WOOD', col: [128, 86, 58] }, 'u'); dukkan(c, f, y, h, { a: q[5]!, b: W - 0.1, ad: '', pano: [118, 82, 58], yazi: BEYAZ, oda: 'S_FOOD2', dog: [110, 76, 54] });
+  for (let k = 0; k <= 3; k++) f.box(g, q[5]! + 0.1 + (k * (s - 0.35)) / 3, q[5]! + 0.28 + (k * (s - 0.35)) / 3, y, y + 2.9, 0, 0.2, { layer: 'WOOD', col: [128, 86, 58] }, 'u'); dukkan(c, f, y, h, { a: q[5]!, b: W - 0.1, ad: 'ŞENCAN KÖFTE', pano: [118, 82, 58], yazi: BEYAZ, oda: 'S_FOOD2', dog: [110, 76, 54] });
   // gri sac alınlı, mavi tezgâhlı
   dukkan(c, f, y, h, { a: q[4]!, b: q[5]!, ad: '', pano: [156, 160, 164], yazi: BEYAZ, oda: 'S_MARKET2', dog: [60, 92, 150] }); f.box(g, q[4]! + 0.4, q[5]! - 0.4, c.hAt(...xy(f, (q[4]! + q[5]!) / 2, 0.9)), y + 0.85, 0.5, 1.1, col([44, 104, 178]), 'u');
   dukkan(c, f, y, h, { a: q[3]!, b: q[4]!, ad: 'İSTANBUL PİLAVCISI', pano: [28, 98, 184], yazi: [250, 250, 250], oda: 'S_FOOD', ph: 1 }); for (const u of [q[3]! + 0.5, q[4]! - 0.5]) f.box(g, u - 0.3, u + 0.3, y + h - 0.98, y + h - 0.18, 0.2, 0.25, board([46, 142, 74]), '');
