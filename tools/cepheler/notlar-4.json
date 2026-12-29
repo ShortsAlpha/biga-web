@@ -1,0 +1,306 @@
+{
+ "sokak": "Ziyaretçi notları, 29 Aralık akşam",
+ "yan": "karışık",
+ "yon": 0,
+ "_": "Ad ziyaretçi notundan; renk bilinmediği için düz. Yalnız duzelt: gezginlerin kaydı değişmez.",
+ "binalar": [],
+ "duzelt": [
+  {
+   "not": "e91882,8f271d,3d3c9a",
+   "bina": "w1323974653",
+   "yon": 90,
+   "degis": {
+    "dukkanlar": [
+     {
+      "ad": "PTT",
+      "tur": "kargo",
+      "tabela": {
+       "tip": "bant",
+       "yazi": "PTT",
+       "zemin": "#f6c500",
+       "harf": "#1c3f7c",
+       "h": 1
+      },
+      "vitrin": "cam"
+     }
+    ]
+   }
+  },
+  {
+   "not": "2c82e4,c0719b",
+   "bina": "w1323976869",
+   "yon": 270,
+   "degis": {
+    "dukkanlar.1.ad": "Şahin Ekmek Fırını",
+    "dukkanlar.1.tur": "firin",
+    "dukkanlar.1.tabela": {
+     "tip": "bant",
+     "yazi": "ŞAHİN EKMEK FIRINI",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "42d42e",
+   "bina": "w1323972048",
+   "yon": 45,
+   "degis": {
+    "dukkanlar.1.ad": "Böğürtlen Kırtasiye",
+    "dukkanlar.1.tur": "kirtasiye",
+    "dukkanlar.1.tabela": {
+     "tip": "bant",
+     "yazi": "BÖĞÜRTLEN KIRTASİYE",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "123293",
+   "bina": "w1323977129",
+   "yon": 245,
+   "degis": {
+    "dukkanlar.2.ad": "Monster Fitness",
+    "dukkanlar.2.tur": "spor",
+    "dukkanlar.2.tabela": {
+     "tip": "bant",
+     "yazi": "MONSTER FITNESS",
+     "zemin": "#26282c",
+     "harf": "#f2f0ea",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "760911",
+   "bina": "w1323977117",
+   "yon": 70,
+   "degis": {
+    "dukkanlar.0.ad": "Savaş Kıraathanesi",
+    "dukkanlar.0.tur": "cayevi",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "SAVAŞ KIRAATHANESİ",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "8c419d",
+   "bina": "w1323974371",
+   "yon": 290,
+   "degis": {
+    "dukkanlar.0.ad": "Aşçı Sami",
+    "dukkanlar.0.tur": "lokanta",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "AŞÇI SAMİ",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "4b71d7",
+   "bina": "w1323974082",
+   "yon": 133,
+   "degis": {
+    "dukkanlar.0.ad": "Akdeniz Cafe",
+    "dukkanlar.0.tur": "kafe",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "AKDENİZ CAFE",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "685040,8387d7",
+   "bina": "w1323975365",
+   "yon": 105,
+   "degis": {
+    "dukkanlar.0.ad": "Saraçoğlu Döner",
+    "dukkanlar.0.tur": "doner",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "SARAÇOĞLU DÖNER",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "685040,8387d7",
+   "bina": "w1323975365",
+   "yon": 15,
+   "degis": {
+    "dukkanlar.0.ad": "Saraçoğlu Döner",
+    "dukkanlar.0.tur": "doner",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "SARAÇOĞLU DÖNER",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "bae69e",
+   "bina": "w1323974765",
+   "yon": 90,
+   "degis": {
+    "dukkanlar.0.ad": "Selin Coşkuner Çanta",
+    "dukkanlar.0.tur": "magaza",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "SELİN COŞKUNER ÇANTA",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "5f1c69",
+   "bina": "w1323974913",
+   "yon": 270,
+   "degis": {
+    "dukkanlar.1.ad": "Seç Al Kuruyemiş",
+    "dukkanlar.1.tur": "kuruyemis",
+    "dukkanlar.1.tabela": {
+     "tip": "bant",
+     "yazi": "SEÇ AL KURUYEMİŞ",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "9abf00",
+   "bina": "w1323974970",
+   "yon": 270,
+   "degis": {
+    "dukkanlar.0.ad": "Çıtır Simit",
+    "dukkanlar.0.tur": "firin",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "ÇITIR SİMİT",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "f1cf21",
+   "bina": "w1323974515",
+   "yon": 90,
+   "degis": {
+    "dukkanlar.0.ad": null,
+    "dukkanlar.0.tur": "pastane",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "HELVACI",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "4b6fee",
+   "bina": "w1323974598",
+   "yon": 90,
+   "degis": {
+    "dukkanlar.0.ad": "Fuzul Ev",
+    "dukkanlar.0.tur": "emlak",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "FUZUL EV",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "c1f0c9",
+   "bina": "w1323975214",
+   "yon": 90,
+   "parca": [
+    0.62,
+    1
+   ],
+   "degis": {
+    "dukkanlar.0.ad": null,
+    "dukkanlar.0.tur": "optik",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "GÖZLÜK",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "c35d88",
+   "bina": "w1323974941",
+   "yon": 13,
+   "degis": {
+    "dukkanlar.1.ad": "Ayaz İletişim",
+    "dukkanlar.1.tur": "telefon",
+    "dukkanlar.1.tabela": {
+     "tip": "bant",
+     "yazi": "AYAZ İLETİŞİM",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "edb4ad",
+   "bina": "w1323973766",
+   "yon": 330,
+   "degis": {
+    "dukkanlar.1.ad": "Tanem Meze",
+    "dukkanlar.1.tur": "lokanta",
+    "dukkanlar.1.tabela": {
+     "tip": "bant",
+     "yazi": "TANEM MEZE",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "9b0dee",
+   "bina": "w1323974355",
+   "yon": 23,
+   "degis": {
+    "dukkanlar.0.ad": "Coffee Vista",
+    "dukkanlar.0.tur": "kafe",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "COFFEE VISTA",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  }
+ ]
+}
