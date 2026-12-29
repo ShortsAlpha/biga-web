@@ -95,7 +95,7 @@ export class Places {
       const c = h.kind === 'shed' ? -1 : this.cell(h.p[0]!, h.p[1]!);
       if (c < 0) continue;
       this.houses[c]!++;
-      this.shops[c]! += h.shops?.length ?? 0;
+      this.shops[c]! += h.shops?.reduce((n, s) => n + (s.place === -2 ? 0 : 1), 0) ?? 0;
       if (h.kind === 'industrial') this.works[c]!++;
     }
     for (let i = 0; i < data.trees.length; i += 2) put(this.trees, this.cell(data.trees[i]!, data.trees[i + 1]!), data.trees[i]!, data.trees[i + 1]!);

@@ -39,7 +39,7 @@ export function prepare(list: Building[], ground: Float32Array, onRoad: (x: numb
     if (ringArea(b.p) < 0) { // sözleşme dışı yön: çevir, kenar numaralarını eşle
       const p: number[] = []; for (let k = n - 1; k >= 0; k--) p.push(b.p[k * 2]!, b.p[k * 2 + 1]!);
       const m = (e: number) => (n - 2 - e + n) % n;
-      b = { ...b, p, front: b.front.map(m), shops: b.shops?.map((s) => ({ ...s, edge: m(s.edge), t0: 1 - s.t1, t1: 1 - s.t0 })) }; g = ground0.slice().reverse();
+      b = { ...b, p, front: b.front.map(m), shops: b.shops?.map((s) => ({ ...s, edge: m(s.edge), t0: 1 - s.t1, t1: 1 - s.t0 })), homes: b.homes?.map(m) }; g = ground0.slice().reverse();
     }
     const blocked: boolean[] = [], clear: number[] = [], street: boolean[] = [];
     for (let e = 0; e < n; e++) {

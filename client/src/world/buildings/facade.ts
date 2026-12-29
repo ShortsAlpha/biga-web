@@ -14,6 +14,7 @@ import { FONT, putText, upperTr } from './text';
 
 const paint = (col: RGB, ao = 1): Surf => ({ layer: 'WHITE', col, ao });
 type Col = 'W' | 'B' | 'S' | 'N';
+const HOME = -2; // Building.shops[].place: burada dükkân değil ev var (tools/steps/evler.mjs)
 
 /** photo: fotoğrafla kaplanan kenarlar; orada üretilen cephe çizilmez. */
 export function building(o: Out, P: Prep, lod: number, places: Place[], photo?: Set<number>, omit?: Set<number>): void {
@@ -36,7 +37,7 @@ export function building(o: Out, P: Prep, lod: number, places: Place[], photo?: 
 
 /** Ayrıntılı bölgede sokağa bakan ama verisi olmayan kenar: adsız dükkân yerleri. */
 function ownSlots(P: Prep, L: Look, e: number, W: number): { edge: number; t0: number; t1: number; place: number }[] {
-  const b = P.b; if (b.zone !== 'carsi' || !P.street[e] || P.blocked[e] || W < 1.35 || L.timber || !(b.kind === 'apt' || b.kind === 'shop' || (b.kind === 'house' && b.shops?.length))) return [];
+  const b = P.b; if (b.zone !== 'carsi' || b.homes?.includes(e) || !P.street[e] || P.blocked[e] || W < 1.35 || L.timber || !(b.kind === 'apt' || b.kind === 'shop' || (b.kind === 'house' && b.shops?.length))) return [];
   if (W < 3.2) { // pahlı köşe: tabela köşeyi döner, yandaki dükkân sürer
     const near = b.shops?.filter((s) => s.place >= 0 && (s.edge === (e + 1) % P.n || s.edge === (e + P.n - 1) % P.n)); if (!near?.length) return [];
     const s = near.find((q) => q.edge === (e + 1) % P.n) ?? near[near.length - 1]!; return [{ edge: e, t0: 0, t1: 1, place: s.place }];
@@ -87,14 +88,15 @@ function edge(o: Out, P: Prep, L: Look, e: number, fr: Frame, gf: Frame, ga: num
   if (L.type === 'atolye') { workshop(o, P, L, e, fr, ga, gb, lod, places, (u0, u1, y0, y1, s) => { if (y0 === null) skirt(o, fr, u0, u1, ga, gb, y1, s, lod, scale(L.wall, 0.6)); else fr.rect(g, u0, u1, y0, y1, 0, s); }); return; }
   const nb = W < (P.street[e] ? 1.35 : 1.7) ? 0 : Math.max(1, Math.round(W / L.bay)), bay = nb ? W / nb : W, cols = columns(P, L, e, nb, r);
   const st = P.type === 'merdivenli' && nb > 0 ? stairSpot(P, L) : null; if (st?.e === e) for (let c = 0; c < nb; c++) if ((c + 1) * bay > 0.3 + st.n * 0.27 - 0.4 && c * bay < 0.3 + st.len + 0.3) cols[c] = 'N'; // sahanlık kapısının yeri boş kalır
-  const isFront = b.front.includes(e) || P.street[e]!, slots = (b.shops?.some((s) => s.edge === e) ? b.shops.filter((s) => s.edge === e) : ownSlots(P, L, e, W)).map((s) => ({ ...s, u0: Math.max(0, s.t0) * W, u1: Math.min(1, s.t1) * W })).filter((s) => s.u1 - s.u0 > 0.9).sort((x, y) => x.u0 - y.u0);
+  const isFront = b.front.includes(e) || P.street[e]!, bays = (b.shops?.some((s) => s.edge === e) ? b.shops.filter((s) => s.edge === e) : ownSlots(P, L, e, W)).map((s) => ({ ...s, u0: Math.max(0, s.t0) * W, u1: Math.min(1, s.t1) * W })).filter((s) => s.u1 - s.u0 > 0.9).sort((x, y) => x.u0 - y.u0),
+    flats = bays.filter((s) => s.place === HOME), slots = flats.length ? bays.filter((s) => s.place !== HOME) : bays, home = flats.length > 0 || !!b.homes?.includes(e); // evin zemin katı: pencere ve kapı, dükkân yok
   const rows = L.f - 1, hw = Math.min(W < 2.4 ? 0.6 : 0.86, L.winW / bay);
 
   // --- Zemin kat ---
   if (own) { /* cephe, cam, tabela interiors/ içinde */ } else if (slots.length) {
     let u = 0; const inn = L.f >= 2 && lod < 2 && !open?.flush.includes(e) ? -0.42 : 0;
     const gap = (a: number, c: number) => {
-      if (c - a < 0.02) return; skirt(o, fr, a, c, ga, gb, yG, up, lod, c - a > 1 ? scale(L.accent, 0.8) : undefined);
+      if (c - a < 0.02) return; if (c - a > 1.25 && flats.some((s) => Math.min(s.u1, c) - Math.max(s.u0, a) > 0.9)) { flatWall(o, P, L, e, fr, a, c, ga, gb, up, lod, r, seed); return; } skirt(o, fr, a, c, ga, gb, yG, up, lod, c - a > 1 ? scale(L.accent, 0.8) : undefined);
       if (c - a > 1.25 && lod < 2) { const m = (a + c) / 2, yb = groundAt(m); door(o, fr, m, yb, r, lod, P.room[e]!); }
     };
     const groundAt = (x: number) => ga + ((gb - ga) * x) / W;
@@ -110,7 +112,7 @@ function edge(o: Out, P: Prep, L: Look, e: number, fr: Frame, gf: Frame, ga: num
   } else {
     const gw = gf.len, gbay = nb ? gw / nb : gw; let doorCol = -1;
     if (isFront && b.front[0] === e && nb > 0 && b.kind !== 'shed') doorCol = nb === 1 ? 0 : r.int(nb);
-    const sill = 0.95, head = Math.min(L.gfh - 0.45, 2.35), wideDoor = b.kind === 'industrial' && isFront, car = L.type === 'villa' && doorCol >= 0 && nb >= 3 && gbay > 2.7 ? (doorCol + (doorCol > 0 ? nb - 1 : 1)) % nb : -1;
+    const lift = home ? Math.max(0, Math.min(0.35, L.gfh - 3.3)) : 0, sill = 0.95 + lift, head = Math.min(L.gfh - 0.45, 2.35 + lift), wideDoor = b.kind === 'industrial' && isFront, car = L.type === 'villa' && doorCol >= 0 && nb >= 3 && gbay > 2.7 ? (doorCol + (doorCol > 0 ? nb - 1 : 1)) % nb : -1;
     if (nb === 0 || lod === 2 || head - sill < 0.5) skirt(o, gf, 0, gw, ga, gb, yG, low, lod, lod < 2 && !L.timber ? scale(L.accent, 0.85) : undefined);
     if (lod === 2 && nb > 0 && head - sill >= 0.5 && P.clear[e]! > 2.2 && y0 + sill > Math.max(ga, gb)) facadeQuad(o, gf, 0, gw, 0, nb, y0, yG, 1, low, hw, sill / L.gfh, head / L.gfh, L.win, seed + 50, 0.02);
     for (let c = 0; lod < 2 && c < nb && head - sill >= 0.5; c++) {
@@ -166,12 +168,23 @@ function edge(o: Out, P: Prep, L: Look, e: number, fr: Frame, gf: Frame, ga: num
     if (L.timber && isFront) for (let u = 0.3; u < W; u += 2.1) { const q = (d: number, y: number) => fr.p(u, y, d), q2 = (d: number, y: number) => fr.p(u + 0.14, y, d), s: Surf = { layer: 'WOOD', col: [74, 52, 38] }; g.quad(q(-0.5, yG - 0.55), q2(-0.5, yG - 0.55), q2(0, yG), q(0, yG), s); g.quad(q(-0.5, yG - 0.55), q(0, yG), q(-0.5, yG), q(-0.5, yG), s); g.quad(q2(0, yG), q2(-0.5, yG - 0.55), q2(-0.5, yG), q2(-0.5, yG), s); }
   }
 }
+/** Aynı yüzde dükkânın yanında kalan ev parçası: ortada kapı, iki yanında pencereler. */
+function flatWall(o: Out, P: Prep, L: Look, e: number, fr: Frame, a: number, c: number, ga: number, gb: number, wall: Surf, lod: number, r: Rng, seed: number): void {
+  const yG = P.y0 + L.gfh, g = o.solid, G = (u: number) => ga + ((gb - ga) * u) / fr.len, band = scale(L.accent, 0.85), n = Math.max(1, Math.round((c - a) / 3.1)), w = (c - a) / n, sill = P.y0 + 1.25, head = Math.min(yG - 0.45, P.y0 + 2.65), at = n >> 1, hw = Math.min(L.winW, w * 0.8) / 2;
+  if (lod === 2) { skirt(o, fr, a, c, ga, gb, yG, wall, lod); if (head - sill >= 0.5 && P.clear[e]! > 2.2 && sill > Math.max(ga, gb)) facadeQuad(o, fr, a, c, 0, n, P.y0, yG, 1, wall, hw / w, 1.25 / L.gfh, (head - P.y0) / L.gfh, L.win, seed + 50, 0.02); return; }
+  for (let k = 0; k < n; k++) {
+    const u0 = a + k * w, u1 = u0 + w, m = (u0 + u1) / 2;
+    if (k === at || P.clear[e]! < 2.2 || head - sill < 0.5 || sill < Math.max(G(u0), G(u1)) + 0.25) { skirt(o, fr, u0, u1, ga, gb, yG, wall, lod, band); if (k === at) door(o, fr, m, G(m), r, lod, P.room[e]!); continue; }
+    skirt(o, fr, u0, u1, ga, gb, sill, wall, lod, band); fr.rect(g, u0, m - hw, sill, head, 0, wall); fr.rect(g, m + hw, u1, sill, head, 0, wall); fr.rect(g, u0, u1, head, yG, 0, wall); windowAt(o, fr, m - hw, m + hw, sill, head, L.win, k, 50, seed, lod, L);
+    if (L.grille && lod === 0) fr.pic(o.cut, m - hw, m + hw, sill, head, 0.05, { layer: 'GRILLE', mode: MODE.SUBREP, variant: 3, col: [56, 54, 52] });
+  }
+}
 const UPPER = ['KUAFÖR SALONU', 'DİŞ HEKİMİ', 'AVUKATLIK BÜROSU', 'SİGORTA', 'EMLAK', 'GÜZELLİK SALONU', 'MALİ MÜŞAVİR'];
 /** Birinci kat ve üstü tabelalar: veride ad varsa o, yoksa çarşıda seyrek olarak yalnız meslek adı. */
 function upperSigns(o: Out, P: Prep, L: Look, e: number, fr: Frame, W: number, lod: number): { floor: number; u0: number; u1: number }[] {
   const b = P.b as BuildingX, r = new Rng(L.seed ^ (e * 977 + 5)), out: { floor: number; u0: number; u1: number }[] = []; if (W < 3) return out;
   let list = (b.upper ?? []).filter((s) => s.edge === e && s.floor >= 1 && s.floor < L.f).map((s) => ({ floor: s.floor, a: s.t0 * W, c: s.t1 * W, name: s.name }));
-  if (!b.upper && b.zone === 'carsi' && b.shops?.some((s) => s.edge === e) && L.f >= 3 && r.chance(0.26)) { const w = Math.min(4, W * 0.7), a = r.range(0.2, W - w - 0.2); list = [{ floor: 1, a, c: a + w, name: r.pick(UPPER) }]; }
+  if (!b.upper && b.zone === 'carsi' && b.shops?.some((s) => s.edge === e && s.place !== HOME) && L.f >= 3 && r.chance(0.26)) { const w = Math.min(4, W * 0.7), a = r.range(0.2, W - w - 0.2); list = [{ floor: 1, a, c: a + w, name: r.pick(UPPER) }]; }
   for (const s of list) {
     const y = P.y0 + L.gfh + (s.floor - 1) * L.fh + 0.06, h = 0.62, c = Math.max(1.8, Math.min(4.6, s.c - s.a - 0.2)), m = (s.a + s.c) / 2, u0 = Math.max(0.05, m - c / 2), u1 = Math.min(W - 0.05, m + c / 2);
     const [bg, fg] = r.pick<[RGB, RGB]>([[[250, 250, 248], [30, 60, 130]], [[190, 24, 30], [255, 255, 255]], [[34, 36, 40], [240, 240, 236]], [[250, 214, 40], [30, 30, 32]], [[36, 84, 150], [255, 255, 255]], [[240, 232, 240], [130, 40, 90]]]);

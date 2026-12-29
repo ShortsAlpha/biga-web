@@ -27,7 +27,8 @@ export interface Building {
   zone: Zone;
   name?: string;
   front: number[];           // sokağa bakan kenar indeksleri, en işlek önce
-  shops?: { edge: number; t0: number; t1: number; place: number }[]; // t kenar boyunca 0..1; place = -1 boş dükkân
+  shops?: { edge: number; t0: number; t1: number; place: number }[]; // t kenar boyunca 0..1; place = -1 adsız dükkân, -2 dükkân değil ev (zemin katı pencere ve kapı)
+  homes?: number[];          // dükkân bölmesi olmayan ama zemininin ev olduğu bilinen kenarlar; cephe çizici oraya dükkân koymaz
   upper?: { edge: number; t0: number; t1: number; floor: number; name: string }[]; // üst kat tabelaları; floor 1 = zeminin üstü
   open?: boolean;            // altından geçilen sundurma (benzinlik); çarpışmaya girmez
   look?: string;             // duvar: plaster | siding | mosaic | kilim | panel | glass | stone | brick | timber
