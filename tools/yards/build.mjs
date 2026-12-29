@@ -1,8 +1,9 @@
 // Mahalle verisi: uydu + bina + yol -> client/public/world/yards.json. Yineleme: node tools/yards/build.mjs (tools/build.mjs'ten sonra)
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { ROOT, PLAY, Grid, bbox, area, centroid, inPoly, inPlay, segDist, polyDist, lineAt, lineLen, rnd, segHit, toX, toZ, clipPoly, clamp } from '../lib/geo.mjs'; import { readRaw } from '../lib/raw.mjs';
-import { view, world, minRect, HERE, hsv, ground } from './lib.mjs'; import { crowns } from './agac.mjs';
+import { view, world, minRect, HERE, hsv, ground } from './lib.mjs'; import { crowns } from './agac.mjs'; import { wholeRoads } from '../../client/src/world/yollar.ts';
 const zemin = await ground(), read = f => JSON.parse(fs.readFileSync(path.join(HERE, f), 'utf8')), W = world(), V = await view(), E = read('elle.json'), ST = read('bolgeler.json').bolgeler, raw = readRaw(path.join(ROOT, 'data/raw-genis'));
+W.roads = wholeRoads(W.roads).list; // direkler ve duvarlar bütün yola dizilir: adı yüzünden ikiye ayrılan yol hiçbirini kaydırmaz
 export const TUR = ['siva', 'briket', 'tas', 'tugla', 'demir', 'tel', 'ahsap', 'cimcit', 'mazi', 'sac', 'panel', 'file', 'kafes', 'pres'];
 const ESYA = ['bostan', 'cardak', 'odun', 'baraka', 'kumes', 'camasir', 'masa', 'salincak', 'depo', 'firin', 'kulube', 'branda', 'hurda', 'hurdayigin', 'lastik', 'palet', 'varil', 'kamyon', 'forklift', 'ibc', 'konteyner', 'profil', 'pulluk', 'kum', 'briketyigin', 'cop', 'portal', 'trafo', 'traktor', 'garaj'];
 const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', ...a), dm = v => Math.round(v * 10), cnt = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; }, rect = (x, z, a, l, w) => { const c = Math.cos(a), s = Math.sin(a); return [[l, w], [l, -w], [-l, -w], [-l, w]].flatMap(([u, v]) => [x + (u * c - v * s) / 2, z + (u * s + v * c) / 2]); };

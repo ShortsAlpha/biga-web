@@ -1,5 +1,6 @@
 import type { WorldData } from '@shared/world';
 import { PIECES } from '../../world/carsi';
+import { wholeRoads } from '../../world/yollar';
 import { TAXIS } from '../../world/places';
 import { along, lerp, lengthOf, pick, random, yawOf } from '../math';
 import { PART } from './body';
@@ -130,7 +131,7 @@ export function* civilians(o: Tools): Generator<void> {
     // Its gate is on the nearest street.
     let gate: { d: number; p: P } | null = null;
     const q = { x: 0, z: 0, dx: 0, dz: 0 };
-    for (const w of data.roads) {
+    for (const w of wholeRoads(data.roads).list) {
       if (!w.car || /motorway|trunk|track|service/.test(w.cls) || Math.hypot(w.p[0]! - s.x, w.p[1]! - s.z) > 500) continue;
       const len = lengthOf(w.p);
       for (let t = 0; t < len; t += 6) {

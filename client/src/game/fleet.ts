@@ -1,4 +1,4 @@
-import type { WorldData } from '@shared/world';
+import type { Road, WorldData } from '@shared/world';
 import { KINDS, type Kind } from '@shared/protocol';
 import { along, clamp, inside, lengthOf, pick, random, yawOf } from './math';
 import { paint, type Loop } from './traffic';
@@ -7,6 +7,7 @@ import type { Border } from './border';
 import { shapeOf } from './car';
 import { FRIEND, FRIEND_WHITE, friendPlace } from './friend';
 import { LOT, VAN, VAN_WHITE, minibusHome } from './lines';
+import { wholeRoads } from '../world/yollar';
 import { fields } from './quarter';
 import { SPECS } from './specs';
 import type { Ground, Slot, World } from './worldApi';
@@ -24,7 +25,9 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   const taken = new Map<number, { x: number; z: number; r: number }[]>();
   const key = (x: number, z: number) => Math.floor(x / 12) * 65536 + Math.floor(z / 12);
   let n = 0;
-  const lane = lanes(data);
+  // By the whole streets: their places in the list are the seeds.
+  const streets = wholeRoads(data.roads).list;
+  const lane = lanes(streets);
   const field = fields(data);
   const driven = await swept(way.loops ?? [], tick);
   const put = (kind: Kind, color: string, x: number, z: number, yaw: number, gap = 0.4, sure = false, own?: string) => {
@@ -96,7 +99,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
   /** At the right-hand edge of a street, on one side only: the other one stays free to drive. */
   const p = { x: 0, z: 0, dx: 0, dz: 0 };
   const edge = (i: number, d: number, kind: Kind): Place | null => {
-    const r = data.roads[i]!;
+    const r = streets[i]!;
     const { width } = SPECS[kind];
     if (r.w < width + 2.9) return null;
     const side = r.oneway || (i % 2 ? 1 : -1);
@@ -106,13 +109,13 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
     return lane(x, z, i) || !level(x, z, p) ? null : { x, z, yaw: yawOf(p.dx * side, p.dz * side) };
   };
   // Every place that may do, by squares: edges of streets nobody drives through, and free bays.
-  const quiet = data.roads.map((r) => r.car && !r.bridge && !/motorway|trunk|primary|link|service|track/.test(r.cls));
+  const quiet = streets.map((r) => r.car && !r.bridge && !/motorway|trunk|primary|link|service|track/.test(r.cls));
   const spots = new Map<number, { x: number; z: number; at: (kind: Kind) => Place | null }[]>();
   const spot = (x: number, z: number, at: (kind: Kind) => Place | null) => {
     const k = key(x / 4, z / 4);
     (spots.get(k) ?? spots.set(k, []).get(k)!).push({ x, z, at });
   };
-  for (const [i, r] of data.roads.entries()) {
+  for (const [i, r] of streets.entries()) {
     if (!quiet[i]) continue;
     await tick();
     for (let d = 9, len = lengthOf(r.p); d < len - 9; d += 3.1) {
@@ -134,7 +137,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
       if (kind === 'traktor' && !field(o.x, o.z)) continue;
       const q = o.at(kind);
       n = id;
-      if (q && put(kind, color, q.x, q.z, q.yaw, gap)) return true;
+      if (q && (kind !== 'traktor' || field(q.x, q.z)) && put(kind, color, q.x, q.z, q.yaw, gap)) return true;
     }
     n = id + 1;
     return false;
@@ -202,7 +205,7 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
 
   // Along the streets, never in the way of the traffic. One that finds no place is left out; no other takes its number.
   let homeless = 0;
-  for (const [i, r] of data.roads.entries()) {
+  for (const [i, r] of streets.entries()) {
     if (!r.car || r.bridge || /motorway|trunk|primary|link/.test(r.cls)) continue;
     await tick();
     const len = lengthOf(r.p);
@@ -229,7 +232,9 @@ export async function buildFleet(data: WorldData, ground: Ground, border: Border
         n++;
         continue;
       }
-      const q = quiet[i] ? edge(i, d, kind) : null;
+      let q = quiet[i] ? edge(i, d, kind) : null;
+      // What counts is where it stands in the end: the edge may be close to a main road when the middle of the street is not.
+      if (kind === 'traktor' && q && !field(q.x, q.z)) (kind = 'pikap'), (q = edge(i, d, kind));
       if (q && put(kind, color, q.x, q.z, q.yaw)) continue;
       n = id;
       if (!near(kind, color, x, z, 300)) homeless++;
@@ -300,10 +305,10 @@ function frame(p: number[]) {
 const parked = (rnd: () => number) => pick(rnd, ['hatchback', 'hatchback', 'hatchback', 'sedan', 'sedan', 'sedan', 'suv', 'ticari', 'ticari', 'eski', 'eski', 'pikap', 'motor', 'traktor', 'minibus'] as const);
 
 /** Is a place on the carriageway of a street other than `self`? */
-function lanes(data: WorldData): (x: number, z: number, self: number) => boolean {
+function lanes(streets: readonly Road[]): (x: number, z: number, self: number) => boolean {
   const grid = new Map<number, [number, number, number, number, number, number][]>();
   const S = 24;
-  data.roads.forEach((r, i) => {
+  streets.forEach((r, i) => {
     if (!r.car) return;
     for (let k = 0; k + 3 < r.p.length; k += 2) {
       const [ax, az, bx, bz] = [r.p[k]!, r.p[k + 1]!, r.p[k + 2]!, r.p[k + 3]!];

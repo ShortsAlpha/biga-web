@@ -1,4 +1,5 @@
 import type { WorldData } from '@shared/world';
+import { wholeRoads } from '../../world/yollar';
 import { inside, random, yawOf } from '../math';
 import { Plan } from '../npc/ground';
 import { zones } from '../quarter';
@@ -313,7 +314,7 @@ export function* settle(a: Around, out: Zoo): Generator<void> {
       yield;
     }
   }
-  for (const [i, r] of data.roads.entries()) {
+  for (const [i, r] of wholeRoads(data.roads).list.entries()) {
     if (/motorway|trunk|track|service/.test(r.cls) || r.p.length < 4) continue;
     const k = Math.floor(hash(i, 91) * (r.p.length / 2 - 1)) * 2;
     const [x, z] = [(r.p[k]! + r.p[k + 2]!) / 2, (r.p[k + 1]! + r.p[k + 3]!) / 2];
