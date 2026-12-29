@@ -356,8 +356,12 @@ export class Game {
       world.rooms.clock = () => this.net.now();
       void world.rooms.photos(photo);
     }
+    // Phones: the page may answer a finger between the pieces.
+    const breath = () => (TEL.on ? new Promise<void>((r) => setTimeout(r)) : undefined);
+    await breath();
     this.sound.town(world.data, world.slots);
     this.sound.time(() => this.net.now());
+    await breath();
     if (later) {
       this.quality(ui.settings.value.quality);
       const far = await this.front(onProgress, start);
