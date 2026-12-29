@@ -11,7 +11,7 @@ export const CARSI = [-112, -126, 92, 345] as const;
 export const inside = (x: number, z: number) => (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) || inTekel(x, z);
 /** Centre line and half width, in the drawing direction of the road. */
 const IST = { h: 2.3, p: [14.7, -27.9, 10.6, -17.5, 7.4, -7, 3.6, 3, 0.9, 11, -2.6, 21.5, -7, 33, -11, 41, -13.7, 47, -19, 62, -24.2, 74, -30.8, 88.9] };
-const BAY = { h: 2.25, p: [-35.6, 105, -40.6, 116, -43.4, 121.5, -44.9, 127, -48, 136, -51.7, 145.7, -81.8, 221.4] };
+const BAY = { h: 2.25, p: [-35.6, 105, -41.6, 116, -44.2, 121.5, -44.9, 127, -48, 136, -51.7, 145.7, -81.8, 221.4] };
 const CAN = { h: 2, p: [-27, 248.7, -28.4, 222, -29.2, 203, -29.7, 187, -30, 147, -30.1, 127.6, -30.7, 115, -35.6, 105] };
 /** İstiklal before Kasaplar, coming down past Uğur Mumcu. */
 const ISN = { h: 2.3, p: [-14.2, -130.1, 12.7, -92.4, 18.5, -83.4, 21.5, -76.1, 23.9, -69.6, 24.4, -58.4, 18.9, -41, 14.7, -27.9] };
@@ -21,7 +21,7 @@ const MUA = { h: 2.6, p: [49.7, 282, 50.5, 250, 52, 220, 56.5, 190, 58.5, 175, 6
 const MUK = { h: 3.5, p: [65.9, 126, 65.7, 95, 66, 72, 67.3, 54.2] };
 const INO = { h: 6, p: [67.3, 54.2, 69.6, 42, 71.5, 30, 72.2, 20, 73, 5, 73.2, -3.5] };
 const KAS = { h: 2.8, p: [14.7, -27.9, 21.5, -22.6, 29.5, -20, 43.4, -15.2, 52, -12.9, 60, -10.5, 66.6, -6.9, 73.2, -3.5] };
-type Line = typeof IST;
+type Line = { h: number; p: number[]; /** What points along the lane is turned round, because cars drive (or the painted arrows point) against the drawing direction: metres are counted down from here. */ back?: number };
 /** Metres along a line of the point nearest to x, z. */
 function along(p: number[], x: number, z: number) { let best = 1e9, at = 0, run = 0; for (let i = 2; i < p.length; i += 2) { const ax = p[i - 2]!, az = p[i - 1]!, dx = p[i]! - ax, dz = p[i + 1]! - az, l = Math.hypot(dx, dz), t = Math.max(0, Math.min(l, ((x - ax) * dx + (z - az) * dz) / l)), d = Math.hypot(ax + (dx * t) / l - x, az + (dz * t) / l - z); if (d < best) (best = d), (at = run + t); run += l; } return at; }
 /** Strip beside a street, from `a` to `b` metres out of the kerb (g: 1 = right of the drawing direction), between two places; `cut` slants its ends. */
@@ -41,12 +41,14 @@ export const POCKETS: { c: 0 | 1 | 2; p: number[] }[] = [
   ...TEKEL_STREET.map((p) => ({ c: 1 as const, p })), { c: 1, p: strip(TEKEL_OKUL, 1, -0.05, 2.1, [-121.6, 327], [-128.4, 354.6], 1) }, { c: 1, p: strip(TEKEL_OKUL, -1, -0.05, 2.1, [-127.4, 352], [-131.4, 364.6], 1) }, { c: 1, p: strip(TEKEL_UP, 1, -0.05, 2.1, [-139.8, 387], [-157.4, 436], 1) },
   { c: 0, p: strip(KAS, -1, -0.05, 5, [36.4, -17.6], [42.9, -15.4]) }, { c: 0, p: strip(KAS, -1, -0.05, 5, [44.6, -14.9], [47.6, -14.1]) }, { c: 0, p: strip(KAS, -1, -0.05, 5, [54.6, -12.1], [57.4, -11.3]) }, { c: 0, p: strip(KAS, -1, -0.05, 5, [58.8, -10.8], [61.8, -9.4]) },
 ];
+/** Junctions that are one open space: İstiklal runs on into Bayram, Çan leaves it with a wide mouth, Park comes in from the east. Kerbs read off the street pictures laid on the ground. */
+export const OPEN_SPACE: { at: readonly [number, number]; p: number[] }[] = [{ at: [-35.6, 105], p: [-29.9, 96.4, -30.3, 98.2, -30.2, 100.2, -29.7, 101.9, -28.6, 103.5, -26.9, 104.7, -24.8, 105.35, -22.8, 105.75, -22.8, 108, -22.8, 110, -24.9, 109.65, -26.6, 109.9, -27.8, 110.8, -28.5, 112.3, -28.72, 114.2, -28.75, 117.2, -31, 117.2, -32.8, 117.2, -33, 115.2, -33.5, 113.6, -34.3, 112.4, -35.3, 111.8, -36.3, 111.8, -37.1, 112.3, -37.8, 113.4, -38.4, 114.7, -41, 114.7, -43.4, 114.7, -42.7, 112.8, -41.8, 110.4, -40.2, 106.2, -38.4, 101.6, -36.9, 97.4, -33, 96.4] }];
 /** More sidewalk than a strip along the road: forecourts, the square round the plane tree, the island with the pool. */
 export const APRONS: number[][] = [
   ...TEKEL_WALK,
   strip(MUA, -1, 3.6, 10, [50.2, 263], [65.5, 132]), strip(KAS, -1, 1.2, 9.5, [31, -19.5], [67, -6.7]), strip(IST, 1, 3, 5, [14, -26], [-9, 37]), strip(IST, -1, 3, 4.6, [14, -26], [-28, 82]),
   [76, -3, 84.8, 0.5, 84.6, 37.5, 82.2, 39.8, 81.4, 46, 80, 50.4, 72, 50.4, 74, 36, 77, 20], [36.1, -13.6, 37.3, -13.2, 37, -4, 35.9, -4.4], [57.4, -2, 68, -3, 66, 20, 64, 46, 61, 49, 55, 46, 55.4, 23, 57.4, 12], // both sides of İnönü Caddesi before the bridge
-  [-37.4, 50, -20, 49.5, -20.6, 60, -26, 73.6, -31.6, 85.6, -33.4, 86, -36, 80], [-33, 115.5, -38.2, 115.2, -42.4, 124, -45.6, 133, -36, 133, -32.2, 128],
+  [-37.4, 50, -20, 49.5, -20.6, 60, -26, 73.6, -31.6, 85.6, -33.4, 86, -36, 80], [-33, 111.4, -38.4, 111.4, -43, 121, -47, 131, -45.6, 133, -36, 133, -31.8, 128, -31.8, 116],
 ];
 /** Lawns with a low kerb between the sidewalk and the concrete fence above the car park; paved nooks reach into them. */
 export const LAWNS: { p: number[]; h: number }[] = [[[60, 149], [55.2, 195.5]], [[54.6, 199.5], [52.8, 214.5]], [[52.4, 219.5], [51.4, 233]]].map(([a, b]) => ({ h: 0.12, p: strip(MUA, 1, 3.9, 8.9, [a![0]!, a![1]!], [b![0]!, b![1]!], 0.3) })).concat({ h: 0.12, p: [-82.2, 213, -83.9, 217.6, -84.8, 220, -86.4, 223.2, -87.2, 221.5, -88.2, 217.6, -89.2, 213.4] }, { h: 0.12, p: strip(MUK, 1, 3.4, 8.6, [65.8, 101], [66, 73], 0.4) }, ...TEKEL_ISLES);
@@ -57,18 +59,35 @@ export const GROUND: { c: number; p: number[] }[] = [...TEKEL_FLOORS, { c: 34, p
 
 /** Sidewalk patterns, as numbers the ground shader knows: grey slabs with a yellow strip and pinkish slabs (Park Sokak); the usual one with dark cross bands and a brick strip along the houses; dark slabs with cream bands (Bayram); pink and grey fields with slanting bands; pink blocks (both Muammer Aksoy). */
 export const WALKS = { plaka: 160, bant: 180, krem: 215, alan: 235, pembe: 247, /** Tekel Meydanı and Okul Sokak: the same as bant and pembe, paler, no yellow strip */ levha: 192, parke: 251 } as const;
+/**
+ * How traffic flows in the middle of the town, as the owner drew it on the satellite picture (data/ref/trafik-akisi-carsi.webp): beginning and
+ * end of every street, all of them one-way. This drawing wins over the map; the directions themselves are in tools/overrides.json, and
+ * tests/akis.test.ts holds the two together. `sign`: signs stand at its ends (layout.ts).
+ */
+export const FLOW: { name: string; from: readonly [number, number]; to: readonly [number, number]; sign?: boolean; /** The sign at the far end stands so many metres inside: at the corner it would seem to close the next street. */ deep?: number }[] = [
+  { name: 'İstiklal Caddesi', from: [14.7, -27.9], to: [-13.7, 47] }, { name: 'İstiklal Caddesi', from: [-13.7, 47], to: [-35.6, 105], sign: true },
+  { name: 'Kıbrıs Şehitleri Caddesi', from: [-13.7, 47], to: [67.3, 54.2], sign: true },
+  { name: 'Kıbrıs Şehitleri Caddesi', from: [67.3, 54.2], to: [170.7, 73.6] }, { name: 'Kıbrıs Şehitleri Caddesi', from: [171.6, 64.9], to: [67.3, 54.2] }, // the main bridge
+  { name: 'İnönü Caddesi', from: [67.3, 54.2], to: [73.2, -3.5] },
+  { name: 'Kasaplar Sokak', from: [73.2, -3.5], to: [14.7, -27.9], sign: true },
+  { name: 'Muammer Aksoy Caddesi', from: [49.7, 282], to: [65.9, 126] }, { name: 'Muammer Aksoy Caddesi', from: [65.9, 126], to: [67.3, 54.2], sign: true },
+  { name: 'Park Sokak', from: [65.9, 126], to: [-35.6, 105], sign: true, deep: 9 },
+  { name: 'Bayram Sokak', from: [-35.6, 105], to: [-81.8, 221.4], sign: true },
+  { name: 'Hasan Özden Sokak', from: [-81.8, 221.4], to: [-27, 248.7], sign: true }, { name: 'Hasan Özden Sokak', from: [-27, 248.7], to: [49.7, 282], sign: true },
+  { name: 'Çan Caddesi', from: [-35.6, 105], to: [-27, 248.7], sign: true },
+];
 /** Block paving with pale arrows across it, close together or every eight metres; old cobbles laid in fans. */
 export const ROADS = { sik: 212, /** lighter blocks, as in Hasan Özden Sokak */ acik: 222, ok: 228, /** the same blocks without arrows, at junctions */ duz: 237, /** no gutter either: the open space before the bridge */ acikalan: 239, kup: 190, /** smooth, pale old asphalt */ soluk: 120 } as const;
 /** Metres along the whole street, across its pieces: bands and arrows run on without a jump. */
-const LINES: Record<string, Line[]> = { 'İstiklal Caddesi': [IST, { h: 3.4, p: [-30.8, 88.9, -33.4, 98, -35.6, 105] }, ISN], 'Bayram Sokak': [BAY, TEKEL_BAY], 'Okul Sokak': [TEKEL_OKUL, TEKEL_UP], 'Çan Caddesi': [CAN], 'Hasan Özden Sokak': [HAS], 'Muammer Aksoy Caddesi': [MUA, MUK], 'Kasaplar Sokak': [KAS], 'Park Sokak': [PAR], 'İnönü Caddesi': [INO] };
-export function runOf(name: string, x: number, z: number): number | undefined { const l = LINES[name]; if (!l || !inside(x, z)) return undefined; let best = 1e9, run = 0; for (const q of l) { const t = along(q.p, x, z), [px, pz] = lineAt(q.p, t), d = Math.hypot(px - x, pz - z); if (d < best) (best = d), (run = t); } return best < 14 ? run : undefined; }
+const LINES: Record<string, Line[]> = { 'İstiklal Caddesi': [IST, { h: 3.4, p: [-30.8, 88.9, -33.4, 98, -35.6, 105] }, ISN], 'Bayram Sokak': [BAY, TEKEL_BAY], 'Okul Sokak': [TEKEL_OKUL, TEKEL_UP], 'Çan Caddesi': [{ ...CAN, back: 400 }], 'Hasan Özden Sokak': [HAS], 'Muammer Aksoy Caddesi': [MUA, MUK], 'Kasaplar Sokak': [{ ...KAS, back: 400 }], 'Park Sokak': [{ ...PAR, back: 400 }], 'İnönü Caddesi': [INO] };
+export function runOf(name: string, x: number, z: number): number | undefined { const l = LINES[name]; if (!l || !inside(x, z)) return undefined; let best = 1e9, run = 0; for (const q of l) { const t = along(q.p, x, z), [px, pz] = lineAt(q.p, t), d = Math.hypot(px - x, pz - z); if (d < best) (best = d), (run = q.back ? q.back - t : t); } return best < 14 ? run : undefined; }
 export interface Row { k: Kind; /** 1 = right of the drawing direction, -1 = left. */ g: 1 | -1; /** Metres from the kerb, negative on the carriageway. */ off: number; step: number; /** First one after so many metres of street. */ t?: number; tint?: readonly number[]; yaw?: number; /** Only inside x0, z0, x1, z1. */ in?: readonly number[] }
 export interface Look { name: string; in?: readonly number[]; road?: keyof typeof ROADS; walk?: keyof typeof WALKS; /** Left side, where it differs. */ left?: keyof typeof WALKS; /** Yellow and white kerb on the right side. */ kerb?: boolean; rows: Row[]; cars?: { g: 1 | -1; off: number; step: number; fill: number; in: readonly number[] }[] }
 const posts = (step: number, ...more: Partial<Row>[]): Row[] => ([1, -1] as const).map((g, i) => ({ k: 'baba' as const, g, off: 0.32, step, t: 3 + i * step * 0.5, ...more[i] }));
 export const LOOKS: Look[] = [
   { name: 'İstiklal Caddesi', in: [-45, -28, 14, 110], road: 'ok', walk: 'bant', rows: [...posts(4.6), { k: 'yay', g: 1, off: 0.5, step: 27, t: 12 }, { k: 'kova', g: -1, off: 0.7, step: 47, t: 33 }], cars: [{ g: 1, off: 1.05, step: 5.6, fill: 0.85, in: [-14, 24, 0, 41] }] },
   { name: 'İstiklal Caddesi', in: [-14, -126, 40, -26], road: 'ok', walk: 'bant', rows: [{ k: 'baba', g: 1, off: 0.32, step: 4.6, t: 3, in: [0, -61, 40, -26] }, { k: 'baba', g: -1, off: 0.32, step: 4.6, t: 5, in: [0, -61, 40, -26] }, { k: 'yay', g: -1, off: 0.5, step: 27, t: 14 }, { k: 'kova', g: 1, off: 0.7, step: 44, t: 38 }] },
-  { name: 'Çan Caddesi', in: [-40, 100, -20, 250], road: 'soluk', walk: 'bant', rows: [...posts(4.5), { k: 'direk', g: 1, off: 0.5, step: 18, t: 8 }, { k: 'kova', g: -1, off: 0.7, step: 52, t: 30 }] },
+  { name: 'Çan Caddesi', in: [-40, 100, -20, 250], road: 'soluk', walk: 'bant', rows: [...posts(4.5), { k: 'direk', g: 1, off: 0.5, step: 18, t: 8, in: [-40, 118, -20, 250] }, { k: 'kova', g: -1, off: 0.7, step: 52, t: 30, in: [-40, 132, -20, 250] }] },
   { name: 'Bayram Sokak', in: [-90, 100, -30, 226], road: 'ok', walk: 'krem', rows: [{ k: 'teker', g: 1, off: 0.2, step: 7.5, t: 4 }, { k: 'teker', g: -1, off: 0.2, step: 7.5, t: 6, in: [-72, 100, -30, 194] }, { k: 'baba', g: -1, off: 0.32, step: 1.5, in: [-90, 195, -60, 219] }, { k: 'yay', g: -1, off: 0.5, step: 25, t: 14 }], cars: [{ g: 1, off: 0.8, step: 5.8, fill: 0.7, in: [-80, 170, -57, 210] }] },
   { name: 'Bayram Sokak', in: [-126, 226, -80, 318], road: 'ok', walk: 'levha', rows: [{ k: 'teker', g: 1, off: 0.2, step: 2.6, t: 14 }, { k: 'teker', g: -1, off: 0.2, step: 2.6, t: 14 }, { k: 'yay', g: 1, off: 0.5, step: 26, t: 20 }] },
   { name: 'Okul Sokak', in: [-140, 314, -112, 372], road: 'ok', walk: 'parke', rows: [], cars: [{ g: 1, off: 1.05, step: 5.7, fill: 0.8, in: [-134, 331, -120, 349] }, { g: -1, off: 1.05, step: 5.7, fill: 0.7, in: [-130, 356, -116, 361.5] }] },
@@ -91,16 +110,16 @@ export const PIECES: readonly (readonly [Kind, number, number, number, number?])
   ...[0xb23a30, 0x17191b, 0xcdbf9c, 0x17191b, 0x3c8a4a, 0xb23a30].map((tint, i) => ['camdurak', 80.85 - i * 0.215, 4.6 + i * 4.3, -1.62, tint] as const), ['duraklevha', 78.9, 32.3, Math.PI] as const, ['direk', 76.7, 42.6, 1.4] as const, ['direk', 79.9, 0.6, 1.62] as const,
   ...[[65.9, 10.2], [65.2, 20], [64.4, 31]].map(([x, z]) => ['trafikkoni', x!, z!, 0] as const), ['kova', 58.4, 21.6, 1.57] as const, ['kova', 59.2, 26.4, 1.57] as const, ['bank', 82.9, 32.8, 1.57] as const, ['bank', 82.9, 35.4, 1.57] as const,
    ...[[72.2, 131], [71.6, 141], [66.6, 176], [63.6, 192], [59.4, 224], [71.4, 78], [71.2, 94]].map(([x, z]) => ['tabla', x!, z!, 0] as const),
-  ...Array.from({ length: 14 }, (_, i) => ['ayrac', 65.95 - (i > 9 ? 0 : 0.1), 72.5 + i * 3.7, 0] as const), ['saksi', ...spot(PAR, -1, 0.7, -2.2, 112.6), -0.2], ['saksi', ...spot(PAR, -1, 0.7, 0.4, 113.2), -0.2],
-  ['solayok', 22, -34, Math.atan2(-0.305, 0.952)], ['ilerisag', 18.85, -76.1, Math.atan2(0.38, 0.925)], ['kova', 17.4, -75.9, 1.9], ['saksi', 9.2, -27.2, 0.3], ['saksi', 17.6, -21.6, 0.3], ['havuz', -37.9, 119.7, 0.4], ['oymabank', -36.1, 117.1, 0.4], ['oymabank', -39.7, 123.4, 0.4], ['misir', -36.3, 123.6, 0.4], ...[[-43.4, 121.5], [-43.9, 123.4], [-44.4, 125.3], [-44.9, 127.2]].map(([x, z]) => ['koni', ...spot(BAY, -1, 0.35, x!, z!), 0] as const),
+  ['saksi', ...spot(PAR, -1, 0.7, -2.2, 112.6), -0.2], ['saksi', ...spot(PAR, -1, 0.7, 0.4, 113.2), -0.2],
+  ['solayok', 22, -34, Math.atan2(-0.305, 0.952)], ['ilerisag', 18.85, -76.1, Math.atan2(0.38, 0.925)], ['kova', 17.4, -75.9, 1.9], ['saksi', 9.2, -27.2, 0.3], ['saksi', 17.2, -20.7, 0.3], ['havuz', -37.9, 119.7, 0.4], ['bank', -36.2, 117.4, -1.35], ['oymabank', -39.7, 123.4, 0.4], ['misir', -36.3, 123.6, 0.4], ...[[-43.4, 121.5], [-43.9, 123.4], [-44.4, 125.3], [-44.9, 127.2]].map(([x, z]) => ['koni', ...spot(BAY, -1, 0.35, x!, z!), 0] as const),
   ['yuk', ...spot(CAN, -1, 1.75, -30, 142), 1.57], ['yuk', ...spot(CAN, 1, 1.75, -28.7, 214), -1.57], ['yuk', ...spot(IST, 1, 0.5, -2.8, 22), 1.95], ['yuk', ...spot(BAY, 1, 0.5, -59, 165), 1.95], ['yuk', ...spot(BAY, 1, 2.35, -73.6, 201), 1.95], ['yuk', 44, 276.4, 0.42],
-  ...[[-26.7, 118.6, 1.57], [-33.8, 131.6, -1.57], [-33.6, 164, -1.57], [-26, 205, 1.57], [-32.6, 213, -1.57], [-24.4, 243, 1.57], [-62.4, 160.6, -1.2], [9.4, 262.2, 2.7], [46.2, 277.4, 0]].map(([x, z, a]) => ['dolap', x!, z!, a!] as const),
+  ...[[-26.7, 118.6, 1.57], [-33.8, 131.6, -1.57], [-33.6, 164, -1.57], [-26, 205, 1.57], [-32.6, 213, -1.57], [-24.4, 243, 1.57], [-62.4, 160.6, -1.2], [9.4, 262.2, 2.7], [45, 276.7, 0]].map(([x, z, a]) => ['dolap', x!, z!, a!] as const),
   ...[[62.6, 150], [61.6, 157], [60, 167], [56.4, 192], [54.7, 203], [52.4, 222]].map(([x, z]) => ['reklam', x! + 8.4, z!, 1.5] as const),
   ['bank', 62.2, 197.4, -1.45], ['bank', 60, 217, -1.45], ['kova', 58.9, 200.5, 1.6],
   ...TEKEL_PIECES,
   // motorcycles where they always stand: x, z of the first, how many, metres between them
   ...([[BAY, -1, 0.9, -51.2, 147, 6, 1.15], [MUA, -1, 1.1, 60.6, 160, 5, 1.05], [MUA, -1, 1.1, 57.9, 180, 6, 1.05], [MUA, -1, 1.1, 55.1, 200, 6, 1.05], [HAS, 1, 0.9, 20, 269.6, 3, 1.1], [IST, 1, 1, -17.6, 58, 3, 1.1]] as const).flatMap(([q, g, o, x, z, n, d], k) => Array.from({ length: n }, (_, i) => { const t = along(q.p, x, z) + i * d, [px, pz, dx, dz] = lineAt(q.p, t), w = g * (q.h + o); return ['moto', px - dz * w, pz + dx * w, Math.atan2(dz * g, -dx * g) + ((i * 7 + k) % 5) * 0.06, [0xb01e22, 0x202225, 0xe8e8e8, 0x1d3a8e, 0x9e1b1b, 0x5b6066][(i + k) % 6]!] as const; })),
-  ['sarma', -86.9, 216.4, 1.33], ['cift', -84.6, 218.8, 1.2],
+  ['sarma', -86.9, 216.4, 1.33], ['cift', -85.4, 219, 1.2],
   ...[[43.7, -15.1], [53.4, -12.5], [58, -11.1], [64.4, -8.1]].map(([x, z], i) => ['yay', ...spot(KAS, -1, 5.7, x!, z!), Math.PI + (i > 1 ? 0.4 : 0.25)] as const), ['yay', ...spot(KAS, 1, 0.4, 27, -20.8), 0.3],
   ...([['duba', 0.6, 43.5, -15.2], ['duba', 2.6, 43.5, -15.2], ['duba', 4.6, 43.5, -15.2], ['duba', 0.6, 58, -11.1], ['duba', 2.6, 58, -11.1], ['duba', 4.6, 58, -11.1], ['top', 1.6, 49.4, -13.7], ['katmer', 3.6, 49.4, -13.7], ['katmer', 2.4, 53.5, -12.5], ['katmer', 2, 63.6, -8.6], ['top', 3.8, 64.4, -8.1]] as const).map(([k, o, x, z]) => [k, ...spot(KAS, -1, o, x, z), 0, k === 'duba' ? 0xe8b01e : 0xffffff] as const),
 ];

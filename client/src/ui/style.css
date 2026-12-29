@@ -344,7 +344,7 @@ h1, h2, h3, p { margin: 0; }
   .feed { top: 7px; bottom: auto; }
   .loadline { max-width: none; white-space: nowrap; }
   .dot { width: 28px; height: 28px; }
-  .fix { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 62%; padding: 20px 20px 16px; animation-name: up; }
+  .fix { left: 8px; right: 8px; top: auto; bottom: calc(8px + var(--klavye, 0px)); width: auto; max-height: min(62%, calc(100% - var(--klavye, 0px) - 24px)); padding: 20px 20px 16px; animation-name: up; }
   .fix header h2 { font-size: 25px; }
   .shade { padding: 8px; }
   .people { top: 58px; }
@@ -463,3 +463,10 @@ body.shooting { background: #10151b; }
 .wrong-here .kinds .first[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--amber); }
 .wrong-here .small { max-height: 104px; overflow-y: auto; }
 .wrong-here .go { min-height: 50px; }
+.wrong-here .only-place { background: none; color: var(--white); box-shadow: inset 0 0 0 2px var(--white); }
+.wrong-here .only-place:hover { background: #08336e; }
+/* There before it is needed, so that the first tap can open the keyboard; until then nobody sees it. */
+.wrong-here form { position: relative; }
+.wrong-here .waits { position: absolute; bottom: 0; left: 0; width: 100%; opacity: 0; pointer-events: none; }
+.in-work { padding: 10px 14px 7px; border-radius: 8px; background: var(--amber); color: #241700; font-weight: 600; }
+

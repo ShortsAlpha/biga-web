@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Note, NoteDraft, NoteKind, NoteState } from '@shared/protocol';
+import type { NoteDraft, NoteKind, NoteState } from '@shared/protocol';
+import type { Gruplar, Kayit } from '@shared/yonetim';
 
 /** The owner's side of the book, with a clock that can be turned. The way into it is tested against the real worker in server/not.test.ts. */
 vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(readonly ctx: unknown, readonly env: unknown) {} } }));
 /** The types of worker/defter.ts belong to Cloudflare's world, not to this one. */
-type Kayit = Note & { engellenebilir: boolean };
 interface Defter {
-  ekle(d: NoteDraft, ver: string, visitor: string, net: string): Promise<'ok' | 'cok'>;
+  ekle(d: NoteDraft, ver: string, visitor: string, net: string): Promise<{ s: 'ok' | 'cok'; gelen: number; duzelen: number }>;
+  gruplu(s?: { durum?: NoteState; bos?: boolean; sade?: boolean; ara?: string; sirala?: 'kisi' | 'yeni' | 'eski'; acik?: string[]; adet?: number }): Gruplar;
   liste(s?: { durum?: NoteState; konu?: NoteKind; ara?: string; sirala?: 'kisi' | 'yeni' | 'eski'; bas?: number; adet?: number }): { notlar: Kayit[]; toplam: number };
   ozet(): object;
   isaretle(ids: string[], h: NoteState): Kayit[];
@@ -53,7 +54,7 @@ const note = (extra: Partial<NoteDraft> = {}): NoteDraft => ({ id: `not${String(
 const street = (y: string, ad: string) => note({ b: '', k: 'sokak', y, ad });
 /** From `many` different people. */
 const say = async (book: Defter, d: NoteDraft, many = 1, ver = '20261228120000') => {
-  for (let i = 0; i < many; i++) expect(await book.ekle({ ...d, id: i ? note().id : d.id }, ver, `kisi-${n++}`, `ev-${n}`)).toBe('ok');
+  for (let i = 0; i < many; i++) expect((await book.ekle({ ...d, id: i ? note().id : d.id }, ver, `kisi-${n++}`, `ev-${n}`)).s).toBe('ok');
   return d.id;
 };
 beforeEach(() => {
@@ -125,14 +126,14 @@ describe('the owner', () => {
     expect(book.liste().notlar[0]!.engellenebilir).toBe(true);
     expect(book.engelle(d.id)).toBe(true);
     book = await open();
-    expect(await book.ekle(note(), 'dev', 'bozguncu', 'baska-ev')).toBe('cok');
-    expect(await book.ekle(note(), 'dev', 'komsusu', 'onun-evi')).toBe('cok');
-    expect(await book.ekle(note(), 'dev', 'baskasi', 'kendi-evi')).toBe('ok');
+    expect((await book.ekle(note(), 'dev', 'bozguncu', 'baska-ev')).s).toBe('cok');
+    expect((await book.ekle(note(), 'dev', 'komsusu', 'onun-evi')).s).toBe('cok');
+    expect((await book.ekle(note(), 'dev', 'baskasi', 'kendi-evi')).s).toBe('ok');
     book = await later(25 * HOUR, book);
-    expect(await book.ekle(note(), 'dev', 'komsusu', 'onun-evi')).toBe('ok');
-    expect(await book.ekle(note(), 'dev', 'bozguncu', 'baska-ev')).toBe('cok');
+    expect((await book.ekle(note(), 'dev', 'komsusu', 'onun-evi')).s).toBe('ok');
+    expect((await book.ekle(note(), 'dev', 'bozguncu', 'baska-ev')).s).toBe('cok');
     book.engelleriKaldir();
-    expect(await book.ekle(note(), 'dev', 'bozguncu', 'baska-ev')).toBe('ok');
+    expect((await book.ekle(note(), 'dev', 'bozguncu', 'baska-ev')).s).toBe('ok');
   });
 
   it('hears again of something that is done but still wrong in a newer town', async () => {
@@ -173,4 +174,74 @@ it('a full book lets go of what matters least, never of a removal, of what is ac
   expect(ids).toHaveLength(10);
   expect(ids).toEqual(expect.arrayContaining([out, yes, many]));
   expect(ids).not.toContain(done);
+});
+
+describe('hundreds of notes', () => {
+  const at = (x: number, z: number, more: Partial<NoteDraft> = {}) => note({ b: '', k: 'baska', e: -1, at: [x, 0, z], p: [x, 0, z, 0, 0], ...more });
+  it('are read by quarter and card, those without a word apart', async () => {
+    const book = await open();
+    const said = await say(book, at(-470, -700, { b: 'w5', x: 'Has Ticaret' }), 2);
+    const mute = await say(book, at(-470, -700, { b: 'w5', k: 'diger' }));
+    const lone = await say(book, at(-400, -690));
+    const far = await say(book, at(2046, -1391, { k: 'kapandi', b: 'w6' }));
+    const all = book.gruplu({ durum: 'yeni' });
+    expect(all.gruplar.map((g) => [g.ad, g.kart, g.kisi, g.ids.length, !!g.kartlar])).toEqual([['Hamdibey', 2, 4, 3, true], ['Şirintepe', 1, 1, 1, false]]);
+    expect(all.gruplar[0]!.kartlar![0]).toMatchObject({ kisi: 3, bos: false, notlar: [{ id: said }, { id: mute, bos: true, engellenebilir: true }] });
+    expect(all.sicak[0]).toMatchObject({ mahalle: 'Hamdibey', kisi: 3 });
+    const ids = (s: Parameters<Defter['gruplu']>[0]) => book.gruplu({ durum: 'yeni', ...s }).gruplar.flatMap((g) => g.ids);
+    expect(ids({ bos: true })).toEqual([lone]);
+    expect(ids({ bos: false })).toEqual([said, mute, far]);
+    expect(ids({ ara: 'has tic' })).toEqual([said, mute]);
+    expect(ids({ ara: 'sirintepe' })).toEqual([far]);
+    // The badge: what the tab "Yalnız yer" holds is not on it.
+    expect(book.ozet()).toMatchObject({ durum: { yeni: 4 }, bos: 1 });
+    const open2 = book.gruplu({ durum: 'yeni', acik: ['Şirintepe', 'yok'], adet: 1 });
+    expect(open2.gruplar.map((g) => g.kartlar?.length)).toEqual([undefined, 1]);
+    book.isaretle(all.gruplar[0]!.ids, 'kabul');
+    expect(book.gruplu({ durum: 'yeni' }).not).toBe(1);
+    expect(book.gruplu({ durum: 'kabul' }).not).toBe(3);
+    expect(JSON.stringify(all)).not.toMatch(/kisi-|ev-|"kim"|"sil"/);
+  });
+  it('leaves removals and names of streets out when a whole quarter is to be marked', async () => {
+    const book = await open();
+    const plain = await say(book, at(-470, -700, { x: 'Has Ticaret' }));
+    await say(book, at(-470, -700, { k: 'kaldir', b: 'w8' }));
+    await say(book, street('w900', 'Gül Sokak'));
+    expect(book.gruplu({ durum: 'yeni', sade: true }).gruplar.flatMap((g) => g.ids)).toEqual([plain]);
+    expect(book.gruplu({ durum: 'yeni' }).not).toBe(3);
+  });
+  it('one person with two notes about one building is one person', async () => {
+    const book = await open();
+    await book.ekle(at(0, 0, { b: 'w7', x: 'Kuaför' }), 'dev', 'ayni', 'ev');
+    await book.ekle(at(0, 0, { b: 'w7', k: 'kapandi' }), 'dev', 'ayni', 'ev');
+    await say(book, at(0, 0, { b: 'w7', k: 'tabela' }));
+    expect(book.gruplu().gruplar[0]!.kartlar![0]).toMatchObject({ kisi: 2, notlar: [{}, {}, {}] });
+  });
+});
+
+describe('what the thanks can tell', () => {
+  it('how many have come and how many are done, also after notes have left the book', async () => {
+    let book = await open();
+    const [a, b] = [note(), note()];
+    await say(book, a, 3);
+    await say(book, b);
+    const told = async () => (({ gelen, duzelen }) => [gelen, duzelen])(await book.ekle(a, 'dev', 'x', 'y'));
+    expect(await told()).toEqual([4, 0]);
+    book.isaretle([a.id], 'bitti');
+    // Sent again after a lost answer: not one more.
+    expect(await told()).toEqual([4, 3]);
+    await book.sil([a.id]);
+    book = await later(HOUR, book);
+    book = await open();
+    expect((await book.ekle(note(), 'dev', 'x', 'y')).gelen).toBe(5);
+    expect((await book.ekle(note(), 'dev', 'x', 'y')).duzelen).toBe(3);
+  });
+  it('a book from before the count starts with what is in it', async () => {
+    const book = await open();
+    await say(book, note(), 2);
+    kept.delete('sayi');
+    const again = await open();
+    expect((await again.ekle(note(), 'dev', 'x', 'y')).gelen).toBe(3);
+    expect(kept.get('sayi')).toEqual({ gelen: 3, eski: 0 });
+  });
 });

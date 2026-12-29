@@ -1,5 +1,6 @@
 import type { Kind, NoteKind } from '@shared/protocol';
-import { KARE, SURE, YUKLEME } from '@shared/olcum';
+import { ADIM, KARE, SURE, YUKLEME, type Adim } from '@shared/olcum';
+import type { Sicak } from '@shared/gruplar';
 import type { Kayit, Satir } from '@shared/yonetim';
 import { SPECS } from '../game/specs';
 
@@ -40,6 +41,44 @@ export function satirlar(kind: string, list: readonly Satir[] = []): Satir[] {
   return list.map(({ ad, n }) => ({ ad: kind === 'v' ? surum(ad) : kind === 'arac' ? (SPECS[ad as Kind]?.label ?? ad) : (ADLAR[kind]?.[ad] ?? ad), n }));
 }
 
+const ADIM_ADI: Record<Adim, string> = { tabela: 'Tabela göründü', veri: 'Harita ve zemin geldi', evler: 'Evler kuruldu', sokak: 'Sokağa girilebiliyor' };
+/** `gelen`: phones that saw this step; `cikan`: those who left while they waited for it; `en`: nowhere did more people leave. */
+export interface AcilisAdimi { ad: string; gelen: number; cikan: number; bekleme: string; en: boolean }
+export interface Acilis { telefon: number; varan: number; cikan: number; adimlar: AcilisAdimi[] }
+/** How phones come into the town, step by step. Null as long as none has told it. */
+export function acilis(n: Record<string, readonly Satir[]>): Acilis | null {
+  const count = (list: readonly Satir[] = []) => list.reduce((s, r) => s + r.n, 0);
+  const last = (ad: string) => n.kaldi?.find((r) => r.ad === ad)?.n ?? 0;
+  // Times come only from those who arrived; each of them has seen every step.
+  const varan = Math.max(...ADIM.map((a) => count(n[`adim-${a}`])));
+  const cikan = count(n.kaldi);
+  const telefon = varan + cikan;
+  if (!telefon) return null;
+  let here = telefon;
+  const adimlar = ADIM.map((a, i) => {
+    // Whoever saw the step before as his last one gave up waiting for this one.
+    const left = i ? last(ADIM[i - 1]!) + (i === ADIM.length - 1 ? last(a) : 0) : last('hic');
+    here -= left;
+    return { ad: ADIM_ADI[a], gelen: here, cikan: left, bekleme: bekleme(n[`adim-${a}`]), en: false };
+  });
+  const most = Math.max(...adimlar.map((a) => a.cikan));
+  const worst = adimlar.find((a) => a.cikan === most);
+  if (most && worst) worst.en = true;
+  return { telefon, varan, cikan, adimlar };
+}
+/** Of steps one only knows between which seconds the middle one lies; the slow ones are named apart. */
+function bekleme(list: readonly Satir[] = []): string {
+  const of = YUKLEME.map((_, i) => i).concat(YUKLEME.length).map((i) => list.find((r) => r.ad === String(i))?.n ?? 0);
+  const all = of.reduce((a, b) => a + b, 0);
+  if (!all) return '';
+  let sum = 0;
+  const middle = of.findIndex((v) => (sum += v) * 2 >= all);
+  const end = YUKLEME.at(-1)!;
+  if (middle === YUKLEME.length) return `Yarıdan çoğu ${end} saniyeden uzun bekledi`;
+  const slow = of.at(-1)!;
+  return `Yarısı ${YUKLEME[middle]} saniye dolmadan gördü${slow ? `, ${end} saniyeden uzun bekleyen ${yuzde(slow, all)}` : ''}`;
+}
+
 export const KONULAR: Record<NoteKind, string> = {
   kaldir: 'İşletme benim, kaldırılsın', tabela: 'Tabelası yanlış', gorunus: 'Rengi ya da katı yanlış', baska: 'Burada başka yer var', kapandi: 'Kapandı', yol: 'Yol yanlış', sokak: 'Sokağın adı', diger: 'Başka bir şey',
 };
@@ -52,8 +91,10 @@ export function yer(n: Pick<Kayit, 'k' | 's' | 'ad' | 'now' | 'b'>): string {
   return n.s || n.now?.name || (n.b ? 'Adsız bina' : 'Sokakta bir yer');
 }
 export const simdiki = (n: Pick<Kayit, 'k' | 'now'>): string => (n.k === 'gorunus' && n.now ? `Oyunda ${n.now.f} kat, duvar ${n.now.wc || 'bilinmiyor'}` : n.k === 'tabela' && n.now?.signs ? `Oyundaki tabela: ${n.now.signs}` : '');
+const git = (x: number, z: number, yaw: number) => `/#yer=${x.toFixed(1)},${z.toFixed(1)},${yaw.toFixed(2)}`;
 /** Opens the game where the writer stood, looking where he looked. */
-export const oyunda = (n: Pick<Kayit, 'p'>): string => `/#yer=${n.p[0].toFixed(1)},${n.p[2].toFixed(1)},${n.p[3].toFixed(2)}`;
+export const oyunda = (n: Pick<Kayit, 'p'>): string => git(n.p[0], n.p[2], n.p[3]);
+export const oradaBak = (s: Pick<Sicak, 'x' | 'z' | 'yaw'>): string => git(s.x, s.z, s.yaw);
 
 export interface Sokak { y: string; simdi: string; adlar: Kayit[]; oy: number }
 /** Proposed names by street, the street most people wrote about first. */

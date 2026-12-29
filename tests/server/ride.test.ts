@@ -118,10 +118,11 @@ describe('a broken line', () => {
     await sleep(3500);
     for (let i = 0; i < 42; i++) a.drive((x += step), 0, undefined, 28);
     x = await drive(a, x, 6, step);
+    // The last place arrives, however busy this computer is, and nothing after it says otherwise.
+    await b.wait('d', (m) => Math.abs(m.d[0] - x) < 0.05, 10_000);
     await sleep(150);
     expect(backs(a)).toBe(0);
-    const seen = b.got.filter((m) => m.t === 'd');
-    expect(seen.at(-1)!.d[0]).toBeCloseTo(x, 1);
+    expect(b.got.filter((m) => m.t === 'd').every((m) => m.d[0] < x)).toBe(true);
   });
 
   it('that is silent for too long is closed in a way that lets the client return', async () => {

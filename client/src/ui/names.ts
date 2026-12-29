@@ -1,17 +1,11 @@
+import { QUARTERS } from '@shared/mahalle';
 import type { WorldData } from '@shared/world';
 import { clamp, inside } from '../game/math';
 
+export { QUARTERS };
 /** What is written over the town when one sees it from above. `top`: only below this camera height. */
 export interface Label { text: string; kind: 'mahalle' | 'yer' | 'sokak' | 'dukkan'; x: number; z: number; /** Smaller goes first where there is no room for all. */ rank: number; top: number }
 
-/**
- * Quarters: places of OpenStreetMap, two of them moved to the middle of the addresses that carry their name, and the three
- * parts of the town that everybody calls by their own name.
- */
-export const QUARTERS: [string, number, number][] = [
-  ['Hamdibey', -470, -700], ['İstiklal', 26, -110], ['Turan', -260, -20], ['Gazikemal', -190, 190], ['Sakarya', 200, 210], ['Cumhuriyet', -230, 690], ['Yeniceköy', 1030, 458], ['Şirintepe', 2046, -1391], ['Esentepe', 2180, -1900],
-  ['Sanayi', 925, -890], ['Açıkgöz', 2170, -290], ['Doğankent', 1504, -1129],
-];
 /** Known to everybody; written in the yellow of the road signs. */
 export const SIGHTS: [string, number, number][] = [
   ['Çarşı Camii', -131, -58], ['Belediye', 299, 129], ['Şehir Parkı', 290, -290], ['Atatürk Köprüsü', 53, -325], ['İkikapılı', -23, 56], ['Hükümet Meydanı', -166, -106], ['Kaymakamlık', -213, -94], ['Stadyum', 1062, -400], ['Otogar', -1400, -1705], ['Devlet Hastanesi', 1850, -1330],

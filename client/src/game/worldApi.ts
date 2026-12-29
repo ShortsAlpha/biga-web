@@ -20,6 +20,8 @@ export interface World {
   dispose(): void;
   /** Traffic lights: the game switches them. */
   signals?: LampHeads;
+  /** Phones: what nobody misses in the first second, parked cars and traffic lights; called once, when somebody walks already. */
+  late?(tick: () => Promise<void> | undefined): Promise<void>;
   /** Ground and houses around the camera are there: what somebody sees who arrives. */
   here?(): boolean;
   /** A place that shall be ready in detail although the camera is far above it, and whether it is. */

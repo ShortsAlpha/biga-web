@@ -157,6 +157,8 @@ export class VehicleMesh {
   private readonly lives = new Map<string, Life>();
   /** Everything of this frame, drawn at its end: only then it is known which are the closest. */
   private readonly list: { v: Drawn; d: number }[] = [];
+  /** Ids of the vehicles that were drawn with clear windows in the last picture: whoever sits in them can be seen. */
+  readonly clear = new Set<string>();
   private readonly base = new THREE.Matrix4();
   private readonly lean = new THREE.Matrix4();
   private readonly m = new THREE.Matrix4();
@@ -172,13 +174,21 @@ export class VehicleMesh {
   best = true;
 
   constructor(private readonly kinds: readonly CarKind[] = CAR_KINDS) {
-    for (const kind of kinds) this.place(kind, 0, buildCar(kind, 0));
+    // Phones: with the first cars (`models`), a second of work that stood before the start page.
+    if (!TEL.on) for (const kind of kinds) this.place(kind, 0, buildCar(kind, 0));
     this.wheelMid = new Pool(this.drum, this.mat, 400, false);
     this.wheelFar = new Pool(disc(), this.mat, 1200, false);
     this.beams = makeBeams(160);
     this.group.add(this.wheelMid.mesh, this.wheelFar.mesh, this.signs.mesh, this.shade.mesh, this.beams);
     // The better models with their windows arrive late; the shader of the glass is translated with the others.
     this.group.add(new Pool(new THREE.BufferGeometry().copy(this.drum), this.glassMat, 1, false).mesh);
+  }
+  /** The simplest body of every kind; without it a vehicle is not drawn. */
+  async models(tick: () => Promise<void> | undefined): Promise<void> {
+    for (const kind of this.kinds) {
+      if (!this.built_.has(kind)) this.place(kind, 0, buildCar(kind, 0));
+      await tick();
+    }
   }
   /** Asks for a better model the first time one is needed; the middle one always comes first, it casts the shadows of the others. */
   private want(kind: CarKind, level: Level, near = 1000): void {
@@ -285,6 +295,7 @@ export class VehicleMesh {
     const spec = SPECS[v.kind];
     pool.body.put(this.lean, c, l.trim, l.look, v.far, v.stop, v.back, anim);
     pool.glass?.put(this.lean, WHITE, l.trim, l.look, v.far, 0, 0, anim);
+    if (pool.glass && v.id) this.clear.add(v.id);
     if (level) this.shade.put(this.base, spec);
     if (level > 0) for (const sign of pool.model.signs) if (level > 1 || sign.far || sign.what === 'hedef') this.signs.put(this.lean, sign, key, v.far, l.variant, v.line, v.plate);
     const frame = spec.leans ? this.lean : this.base;
@@ -304,6 +315,7 @@ export class VehicleMesh {
     if (next) this.place(...next);
     // The one we sit in and the two nearest get the best model.
     const near = this.best ? this.list.filter((o) => o.d < 9).sort((a, b) => a.d - b.d).slice(0, 3) : [];
+    this.clear.clear();
     for (const o of this.list) this.draw(o.v, o.d, near.includes(o));
     this.list.length = 0;
     for (const k of this.built_.values()) for (const b of k) (b?.body.flush(), b?.glass?.flush());

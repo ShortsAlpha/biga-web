@@ -3,9 +3,15 @@ import { rng } from './geo';
 import { Kit, made, rgb, type KitData, type Rgb, type V3 } from './kit';
 import type { Kind } from './layout';
 import type { RoadSign } from './places';
+import type { KitSmall } from './yer';
 import { lampLit, U } from './shared';
 
 /** Shapes of street furniture, cars and trees. Heading 0 looks north (-z); white vertices take the copy's own colour. */
+/** What `shrink` (yer.ts) has made of a kit. */
+export function smallGeometry(k: KitSmall): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(), no = new THREE.InterleavedBuffer(k.no, 4), co = new THREE.InterleavedBuffer(k.co, 4); g.setAttribute('position', new THREE.BufferAttribute(k.pos, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(no, 3, 0, true));
+  g.setAttribute('color', new THREE.InterleavedBufferAttribute(co, 3, 0, true)); g.setAttribute('mt', new THREE.InterleavedBufferAttribute(co, 1, 3, false)); g.setIndex(new THREE.BufferAttribute(k.idx, 1)); g.computeBoundingSphere(); return g;
+}
 export const kitGeometry = (k: KitData) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(k.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(k.nrm, 3)); g.setAttribute('color', new THREE.BufferAttribute(k.col, 3)); g.setAttribute('mt', new THREE.BufferAttribute(k.mt, 1)); g.computeBoundingSphere(); return g; };
 const PAINT: Rgb = [1, 1, 1], IRON = made(0x232527, 'iron'), STEEL = made(0x969ca0, 'steel'), WOOD = made(0x8f6440, 'wood'), GLASS = made(0x161d22, 'glass'), RUBBER = made(0x1b1c1e, 'plastic'), CHROME = made(0xb8bcc0, 'steel'), LAMP: Rgb = [0.93, 0.9, 0.8];
 
@@ -156,6 +162,9 @@ function roundSign(left: boolean) { const k = new Kit(), y = 2.62, red = made(0x
   if (left) { bar(-0.05, -0.06, 0.05, 0.22); bar(0.03, 0.05, 0.16, 0.05); tip([0.17, 0.05], [0.09, 0.12], [0.09, -0.02]); for (let i = 0; i < 9; i++) k.box(0.16 - i * 0.04, y + 0.16 - i * 0.04, -0.066, 0.055, 0.055, 0.008, red); }
   else { bar(0.04, -0.02, 0.05, 0.3); tip([0.04, 0.24], [-0.03, 0.13], [0.11, 0.13]); bar(-0.03, -0.04, 0.12, 0.05); tip([-0.18, -0.04], [-0.08, 0.03], [-0.08, -0.11]); }
   return k; }
+/** No entry: red disc with a white bar. And the blue one at the beginning of a one-way street, its arrow pointing ahead. Both face -z. */
+function noEntry() { const k = new Kit(), y = 2.5; k.tube([0, 0, 0], [0, 2.82, 0], 0.03, 0.03, STEEL, 8); plate(k, y, 0.32, -0.036, WHITE, 28); plate(k, y, 0.3, -0.042, made(0xb8202a, 'paint'), 28); k.box(0, y, -0.052, 0.42, 0.1, 0.008, WHITE); return k; }
+function oneWay() { const k = new Kit(), y = 2.45; k.tube([0, 0, 0], [0, 2.8, 0], 0.03, 0.03, STEEL, 8); k.box(0, y, -0.04, 0.54, 0.66, 0.016, WHITE); k.box(0, y, -0.05, 0.5, 0.62, 0.014, BLUE); k.box(0, y - 0.07, -0.06, 0.09, 0.34, 0.01, WHITE); k.tri([-0.15, y + 0.08, -0.066], [0, y + 0.26, -0.066], [0.15, y + 0.08, -0.066], WHITE); k.tri([-0.15, y + 0.08, -0.066], [0.15, y + 0.08, -0.066], [0, y + 0.26, -0.066], WHITE); return k; }
 /** Orange road cone with white rings. */
 function roadCone() { const k = new Kit(), o = made(0xe2512a, 'paint'); k.box(0, 0.025, 0, 0.36, 0.05, 0.36, o); k.lathe(0, 0, [[0.14, 0.05], [0.09, 0.28]], o, 10); k.lathe(0, 0, [[0.092, 0.28], [0.072, 0.42]], WHITE, 10); k.lathe(0, 0, [[0.072, 0.42], [0.03, 0.68], [0, 0.68]], o, 10); return k; }
 /** Round beige tree grate, flat on the slabs. */
@@ -257,7 +266,7 @@ export function propModels(): Partial<Record<Kind, Model>> {
   const g = (k: Kit) => kitGeometry(k.done()), m: Partial<Record<Kind, Model>> = {};
   const thin = (h: number, arm: number) => { const k = new Kit(); k.tube([0, 0, 0], [0, h, 0], 0.06, 0.05, arm ? STEEL : IRON, 3); if (arm) k.box(0, h, -arm / 2, 0.12, 0.08, arm, LAMP, 0, true); else k.box(0, h + 0.2, 0, 0.8, 0.26, 0.2, LAMP, 0, true); return g(k); };
   for (const n of ['sedan', 'hatch', 'suv', 'kamyonet'] as const) m[n] = { near: g(car(BODIES[n]!, true)), far: g(car(BODIES[n]!, false)), nearTo: 32, to: 380, radius: 3 };
-  for (const [n, f, to] of [['isik', trafficLight, 180], ['bariyer', guardRail, 260], ['ikiz', lampPair, 700], ['dortlu', lampFour, 600], ['katmer', tierCypress, 170], ['duba', flexPost, 130], ['duraklevha', stopSign, 160], ['dur', durSign, 160], ['koprutabela', bridgeBoard, 300], ['yay', lampBow, 300], ['raf', rack, 70], ['reklam', posterCase, 160], ['dolap', cabinet, 110], ['yuk', loadingSign, 110], ['kova', bucket, 80], ['teker', halfDisc, 60], ['havuz', pool, 160], ['oymabank', lacedBench, 120], ['misir', cornCart, 140], ['koni', fatCone, 90], ['sarma', turfBox, 200], ['ayrac', divider, 80], ['tabla', discLamp, 220], ['izgara', grate, 40], ['camdurak', glassStop, 260], ['trafikkoni', roadCone, 90], ['solayok', () => roundSign(true), 160], ['ilerisag', () => roundSign(false), 160]] as const) m[n] = { near: g(f()), nearTo: to, to, radius: 11 };
+  for (const [n, f, to] of [['isik', trafficLight, 180], ['bariyer', guardRail, 260], ['ikiz', lampPair, 700], ['dortlu', lampFour, 600], ['katmer', tierCypress, 170], ['duba', flexPost, 130], ['duraklevha', stopSign, 160], ['dur', durSign, 160], ['koprutabela', bridgeBoard, 300], ['yay', lampBow, 300], ['raf', rack, 70], ['reklam', posterCase, 160], ['dolap', cabinet, 110], ['yuk', loadingSign, 110], ['kova', bucket, 80], ['teker', halfDisc, 60], ['havuz', pool, 160], ['oymabank', lacedBench, 120], ['misir', cornCart, 140], ['koni', fatCone, 90], ['sarma', turfBox, 200], ['ayrac', divider, 80], ['tabla', discLamp, 220], ['izgara', grate, 40], ['camdurak', glassStop, 260], ['trafikkoni', roadCone, 90], ['solayok', () => roundSign(true), 160], ['ilerisag', () => roundSign(false), 160], ['girilmez', noEntry, 160], ['tekyon', oneWay, 160]] as const) m[n] = { near: g(f()), nearTo: to, to, radius: 11 };
   m.moloz = { near: g(rubble()), far: g(rubble(true)), nearTo: 45, to: 260, radius: 2 };
   m.kafes = { near: g(pierced()), far: g(pierceFar()), nearTo: 26, to: 260, radius: 2 };
   m.midibus = { near: g(bus(7.2, 2.2, 2.35, true)), far: g(bus(7.2, 2.2, 2.35, false)), nearTo: 34, to: 450, radius: 5 }; m.minibus = { near: g(bus(5.8, 1.98, 2.1, true)), far: g(bus(5.8, 1.98, 2.1, false)), nearTo: 34, to: 450, radius: 4 };

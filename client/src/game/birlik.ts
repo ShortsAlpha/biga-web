@@ -49,9 +49,20 @@ export const LOT_COACHES: readonly { id: string; kind: Coach['kind']; x: number;
 ];
 /** İlkinin yanında boş kalan yerler: sokağa onların üstünden döner. */
 export const LOT_FREE: readonly { x: number; z: number }[] = [{ x: 160.65, z: -195.45 }, { x: 162.4, z: -192.4 }];
-/** Terminalden D200'e çıkan dönüş: kenarına da araç bırakılmaz, midibüs bütün yolu kullanır. */
-const EXIT = [[-1488, -1760], [-1494, -1769], [-1491, -1786], [-1478, -1798.5]] as const;
-export const onExit = (x: number, z: number): boolean => EXIT.some(([ax, az], i) => { const b = EXIT[i + 1]; if (!b) return false; const [dx, dz] = [b[0] - ax, b[1] - az], t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < 6; });
+
+/** How they get from the platforms to the D200: nobody leaves a car in that lane. */
+export const TERMINAL_EXIT: readonly (readonly [number, number])[] = [[-1470, -1738], [-1484, -1755], [-1494, -1769], [-1491, -1786], [-1478, -1798.5]];
+/** Metres from a place to it. */
+export function toExit(x: number, z: number): number {
+  let best = Infinity;
+  for (let i = 1; i < TERMINAL_EXIT.length; i++) {
+    const [[ax, az], [bx, bz]] = [TERMINAL_EXIT[i - 1]!, TERMINAL_EXIT[i]!];
+    const [dx, dz] = [bx - ax, bz - az];
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z));
+  }
+  return best;
+}
 
 /** At the right-hand kerb of the carriageway that leads west there. */
 function kerb(data: WorldData, x: number, off: number): { x: number; z: number; yaw: number } | null {

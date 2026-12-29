@@ -1,5 +1,5 @@
 import type { NoteKind, NoteState } from '@shared/protocol';
-import type { Durum, Kayit } from '@shared/yonetim';
+import type { Durum, Gruplar, Kayit } from '@shared/yonetim';
 
 /** `kod`: the status of the answer, 0 if there was none. */
 export class Red extends Error {
@@ -44,7 +44,10 @@ export async function sor<T>(path: string, body?: object): Promise<T> {
 export const durum = (gun: number) => sor<Durum>(`durum?gun=${gun}`);
 export const gordum = (en: number) => sor('gordum', { en });
 export interface Istek { durum?: NoteState; konu?: NoteKind; ara?: string; sirala?: string; bas?: number; adet?: number }
-export const notlar = (i: Istek) => sor<{ notlar: Kayit[]; toplam: number }>(`notlar?${new URLSearchParams(Object.entries(i).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`);
+const soru = (i: object) => new URLSearchParams(Object.entries(i).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]));
+export const notlar = (i: Istek) => sor<{ notlar: Kayit[]; toplam: number }>(`notlar?${soru(i)}`);
+/** Cards by quarter; `acik`: those whose cards are wanted, null leaves it to the server. */
+export const gruplar = ({ acik, bos, sade, ...i }: Pick<Istek, 'durum' | 'ara' | 'sirala' | 'adet'> & { bos?: boolean; sade?: boolean; acik: string[] | null }) => sor<Gruplar>(`notlar?${soru({ ...i, grup: 1, ...(bos === undefined ? {} : { bos: bos ? 1 : 0 }), ...(sade ? { sade: 1 } : {}) })}${acik ? `&acik=${encodeURIComponent(acik.join('|'))}` : ''}`);
 export const isaretle = (ids: string[], h: NoteState) => sor<{ degisen: Kayit[] }>('notlar', { is: 'isaretle', ids, h });
 export const sil = (ids: string[]) => sor<{ silinen: string[]; geri: number }>('notlar', { is: 'sil', ids });
 export const geriAl = (ids: string[]) => sor<{ degisen: Kayit[] }>('notlar', { is: 'geriAl', ids });

@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { FIX_TEXT_MAX, STREET_MAX, type NoteDraft, type NoteKind } from '@shared/protocol';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { yapilan } from '@shared/mahalle';
+import { type NoteDraft, type NoteKind } from '@shared/protocol';
 import type { Game } from '../game/game';
 import { Close, trap } from './bits';
 import { nowOf, newId } from './fixes';
 import { near, sight, useAim } from './fixpanel';
 import { KINDS, sendNote, streetFirst } from './notlar';
+import { dugme, soru, yalnizYer } from './notsoru';
 import type { Outline } from './outline';
 import { shopsOf, type Hit } from './pick';
 import { streetAt } from './sokak';
@@ -20,6 +22,8 @@ export function NotePanel({ game, close, outline }: { game: Game; close: (relock
   const [kind, setKind] = useState<NoteKind | null>(() => (streetFirst.peek() ? 'sokak' : null));
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLInputElement>(null);
   const { data } = game.world;
   const { b } = hit;
   const shops = useMemo(() => (b ? shopsOf(b, data, hit) : { list: [], looked: null }), [hit]);
@@ -45,7 +49,27 @@ export function NotePanel({ game, close, outline }: { game: Game; close: (relock
   const nameless = !!road && !road.name;
   const list: NoteKind[] = [...(nameless ? ['sokak' as const] : []), ...(b ? AT_BUILDING : AT_SPOT), ...(road?.name ? ['sokak' as const] : [])];
   const naming = kind === 'sokak' && !!road;
-  const ready = !!kind && !busy && (naming ? /[\p{L}\p{N}]/u.test(text) : kind !== 'sokak' && (kind !== 'diger' || !!text.trim()));
+  const ready = !!kind && !busy && (naming ? /[\p{L}\p{N}]/u.test(text) : kind !== 'sokak');
+  const work = yapilan(hit.x, hit.z) ?? yapilan(me[0], me[2]);
+  const ask = kind && (kind !== 'sokak' || road) ? soru(kind, !!road?.name) : null;
+  const choose = (k: NoteKind) => {
+    // A name of a street is no answer to anything else.
+    if ((kind === 'sokak') !== (k === 'sokak')) setText('');
+    // Inside the tap: a phone opens its keyboard only there. The field is there before it is seen.
+    if (soru(k, false).odak) words.current?.focus({ preventScroll: true });
+    else words.current?.blur();
+    setKind(k);
+  };
+  // The question and the button stay in sight, also when the keyboard has taken half of the picture.
+  useEffect(() => {
+    if (!kind) return;
+    const down = () => box.current?.scrollTo({ top: 1e5 });
+    down();
+    visualViewport?.addEventListener('resize', down);
+    return () => visualViewport?.removeEventListener('resize', down);
+  }, [kind]);
+  // Opened with the street's name already chosen.
+  useEffect(() => void (kind && soru(kind, false).odak && words.current?.focus({ preventScroll: true })), []);
   const submit = async (e: Event) => {
     e.preventDefault();
     if (!ready || !kind) return;
@@ -65,7 +89,7 @@ export function NotePanel({ game, close, outline }: { game: Game; close: (relock
   };
 
   return (
-    <div class="fix sign wrong-here" role="dialog" aria-label="Burası böyle değil" onKeyDown={trap}>
+    <div class="fix sign wrong-here" ref={box} role="dialog" aria-label="Burası böyle değil" onKeyDown={trap}>
       <header>
         <div>
           <h2>{naming ? road!.name || 'Adsız sokak' : title}</h2>
@@ -73,6 +97,7 @@ export function NotePanel({ game, close, outline }: { game: Game; close: (relock
         </div>
         <Close close={() => close(false)} />
       </header>
+      {work && <p class="in-work">{work.metin} Yeni bir şey biliyorsan yine yaz.</p>}
       <form onSubmit={submit}>
         {b && !naming && names.length > 1 && (
           <div class="picks small" role="group" aria-label="Hangisi?">
@@ -81,20 +106,13 @@ export function NotePanel({ game, close, outline }: { game: Game; close: (relock
           </div>
         )}
         <div class="picks kinds" role="group" aria-label="Ne yanlış?">
-          {list.map((k) => <button type="button" key={k} class={k === 'sokak' && nameless ? 'first' : ''} aria-pressed={kind === k} onClick={() => ((kind === 'sokak') !== (k === 'sokak') && setText(''), setKind(k))}>{k === 'sokak' && nameless ? 'Bu sokağın adını biliyor musun?' : KINDS[k]}</button>)}
+          {list.map((k) => <button type="button" key={k} class={k === 'sokak' && nameless ? 'first' : ''} aria-pressed={kind === k} onClick={() => choose(k)}>{k === 'sokak' && nameless ? 'Bu sokağın adını biliyor musun?' : KINDS[k]}</button>)}
         </div>
-        {naming && (
-          <label class="words">{road!.name ? 'Doğrusu ne?' : 'Bu sokağın adı'}
-            <input key="ad" value={text} maxLength={STREET_MAX} autoComplete="off" autoCapitalize="words" enterKeyHint="send" placeholder="Gül Sokak" aria-describedby="kisisel" onInput={(e) => setText(e.currentTarget.value)} />
-          </label>
-        )}
-        {kind && !naming && (
-          <label class="words">{kind === 'diger' ? 'Kısaca yaz' : 'Eklemek istersen (şart değil)'}
-            <input value={text} maxLength={FIX_TEXT_MAX} autoComplete="off" enterKeyHint="send" placeholder={kind === 'baska' ? 'Şimdi ne var?' : kind === 'gorunus' ? '4 katlı, sarı' : ''} aria-describedby="kisisel" onInput={(e) => setText(e.currentTarget.value)} />
-          </label>
-        )}
+        <label class={`words${ask ? '' : ' waits'}`}>{ask?.sor ?? 'Ne olmalı?'}
+          <input ref={words} value={text} maxLength={ask?.en} tabIndex={ask ? 0 : -1} aria-hidden={!ask} autoComplete="off" autoCapitalize={naming || kind === 'kaldir' ? 'words' : 'sentences'} enterKeyHint="send" placeholder={ask?.ornek} aria-describedby="kisisel" onInput={(e) => setText(e.currentTarget.value)} />
+        </label>
         {kind && <p class="quiet" id="kisisel">{naming ? 'Yalnız sokağın adını yaz. Bakıp haritaya biz ekleriz.' : 'Notu yalnız oyunu yapanlar görür. Ad, telefon gibi kişisel bilgi yazma.'}</p>}
-        <button type="submit" class="go" disabled={!ready}>Gönder</button>
+        <button type="submit" class={yalnizYer(kind, text) ? 'go only-place' : 'go'} disabled={!ready}>{dugme(kind, text)}</button>
       </form>
     </div>
   );

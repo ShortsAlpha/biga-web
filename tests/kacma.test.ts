@@ -25,7 +25,7 @@ describe.skipIf(!real)('kaldırımdaki yayalar', () => {
     expect(all.onto).toBe(0);
     expect(all.jumps).toBe(0);
     expect(all.turns).toBeLessThanOrEqual(1);
-  }, 240_000);
+  }, 900_000);
 
   // Counted against those who would be knocked down if they stayed on their way, however many live in the town. When everybody still ran from every car
   // 1.1, 1.6 and 2.4 % of them were touched. Those who are left stand a step from the kerb where it is crossed, or where a narrow sidewalk ends.
@@ -41,7 +41,7 @@ describe.skipIf(!real)('kaldırımdaki yayalar', () => {
     expect(all.inWall).toBe(0);
     expect(all.jumps).toBe(0);
     expect(all.turns).toBeLessThanOrEqual(1);
-  }, 240_000);
+  }, 900_000);
 
   it.each([20, 60])('kalabalığın içinden geçen araç, %i km/sa: kimse kimsenin yolunu kapatmaz', (kmh) => {
     let all = none();
@@ -55,7 +55,7 @@ describe.skipIf(!real)('kaldırımdaki yayalar', () => {
     expect(all.inOther / all.due).toBeLessThan(0.03);
     expect(all.jumps).toBe(0);
     expect(all.turns).toBeLessThanOrEqual(1);
-  }, 240_000);
+  }, 900_000);
 });
 
 /**

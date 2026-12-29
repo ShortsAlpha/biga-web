@@ -134,6 +134,18 @@ describe.runIf(existsSync(dir + 'world.json'))('Biga', () => {
     // both school yards are one level terrace beside it
     for (const [x, z] of [[-128, 405], [-125, 420], [-133, 440]] as const) expect(Math.abs(s.h(x, z) - 39.2)).toBeLessThan(0.6);
   });
+  it('keeps the junction of İstiklal, Bayram, Çan and Park one open space', () => {
+    // every way through it, two and a half metres wide: no kerb, no step, nothing standing there
+    const ways = [[-31.5, 91, -35, 103, -41.6, 116, -46, 130], [-31.5, 91, -34, 103, -31, 114, -30.4, 128], [-15, 109.8, -26, 107.4, -36, 107.5, -41.6, 116, -46, 130], [-15, 109.8, -26, 107.4, -30.2, 109.2, -31, 114.5, -30.4, 128]];
+    const bad: string[] = [], stands: [string, number, number][] = [];
+    for (const [k, v] of Object.entries(l.items)) for (let i = 0; i < v.length; i += STRIDE) stands.push([k, v[i]!, v[i + 2]!]);
+    for (const p of ways) for (let t = 0, L = lineLen(p); t < L; t += 0.5) { const [x, z, dx, dz] = lineAt(p, t); for (const o of [-1.25, 0, 1.25]) { const a = x - dz * o, b = z + dx * o; if (s.near(a, b).c > -0.15) bad.push(`kerb ${a.toFixed(1)}, ${b.toFixed(1)}`); if (Math.abs(s.lift(a, b)) > 0.01) bad.push(`step ${a.toFixed(1)}, ${b.toFixed(1)}`); } for (const q of stands) if (Math.hypot(q[1] - x, q[2] - z) < 1.3) bad.push(`${q[0]} ${q[1].toFixed(1)}, ${q[2].toFixed(1)}`); }
+    expect([...new Set(bad)]).toEqual([]);
+    expect(s.crossings.zebras.filter((q) => Math.hypot(q.x + 35.6, q.z - 105) < 17)).toEqual([]);
+    // the tip with the pool is sidewalk again, and it is round: the kerb turns by less than 50° within a metre
+    expect(s.near(-35.8, 114).c).toBeGreaterThan(0.5);
+    for (const f of s.mouths.fills) for (let i = 4; i + 5 < f.p.length - 6; i += 2) { const [ax, az, bx, bz, cx, cz] = f.p.slice(i, i + 6) as [number, number, number, number, number, number], turn = Math.abs(Math.atan2((bx - ax) * (cz - bz) - (bz - az) * (cx - bx), (bx - ax) * (cx - bx) + (bz - az) * (cz - bz))); if (f.p.length < 40) expect(turn).toBeLessThan(0.9); }
+  });
   it('keeps the plain of the çarşı level', () => { // the height tiles contain the roofs: without tools/arazi-duzeltme.json the centre is a dome
     const steep: string[] = [], grade = (r: (typeof data.roads)[number], t: number) => { const a = lineAt(r.p, t), b = lineAt(r.p, t + 10); return { x: a[0], z: a[1], g: Math.abs(s.groundAt(a[0], a[1]) - s.groundAt(b[0], b[1])) * 10 }; };
     for (const r of data.roads) if (r.car && !r.bridge) for (let t = 0, L = lineLen(r.p); t + 10 <= L; t += 5) { const q = grade(r, t); if (q.x > -60 && q.x < 66 && q.z > -60 && q.z < 440 && q.g > 6) steep.push(`${r.name ?? r.id} ${q.x.toFixed(0)},${q.z.toFixed(0)} %${q.g.toFixed(1)}`); }

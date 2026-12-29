@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { parseNote, type NoteDraft, type NoteKind } from '@shared/protocol';
 import { sessionId } from '../net/net';
+import { tesekkur } from './notsoru';
 import * as ui from './state';
 
 /**
@@ -24,6 +25,8 @@ const load = (): NoteDraft[] => {
 let waiting = load();
 const keep = (list: NoteDraft[]) => ui.save(KEY, (waiting = list.slice(-10)));
 
+/** What has come and what has been corrected so far, from the answer to one's own note. */
+let sayilar = { gelen: 0, duzelen: 0 };
 async function post(d: NoteDraft): Promise<'tamam' | 'cok' | 'olmaz' | 'ad' | 'soz' | 'yok'> {
   try {
     const r = await fetch('/api/not', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ d, sid: sessionId(), b: __BUILD__ }), signal: AbortSignal.timeout(10_000) });
@@ -31,7 +34,12 @@ async function post(d: NoteDraft): Promise<'tamam' | 'cok' | 'olmaz' | 'ad' | 's
       const { neden } = (await r.json()) as { neden?: string };
       return neden === 'ad' || neden === 'soz' ? neden : 'olmaz';
     }
-    return r.ok ? 'tamam' : r.status === 429 ? 'cok' : r.status < 500 ? 'olmaz' : 'yok';
+    if (r.ok) {
+      const { gelen, duzelen } = (await r.json().catch(() => ({}))) as { gelen?: unknown; duzelen?: unknown };
+      sayilar = Number.isInteger(gelen) && Number.isInteger(duzelen) ? { gelen: gelen as number, duzelen: duzelen as number } : { gelen: 0, duzelen: 0 };
+      return 'tamam';
+    }
+    return r.status === 429 ? 'cok' : r.status < 500 ? 'olmaz' : 'yok';
   } catch {
     return 'yok';
   }
@@ -39,7 +47,7 @@ async function post(d: NoteDraft): Promise<'tamam' | 'cok' | 'olmaz' | 'ad' | 's
 /** What the writer is told. The note itself is never lost for want of a connection. */
 export async function sendNote(d: NoteDraft): Promise<string> {
   const said = await post(d);
-  if (said === 'tamam') return void flush(), d.k === 'sokak' ? 'Teşekkürler! Sokağın adı bize ulaştı.' : 'Teşekkürler! Notun bize ulaştı.';
+  if (said === 'tamam') return void flush(), tesekkur(sayilar, d.k === 'sokak' ? 'Sokağın adı bize ulaştı.' : undefined);
   if (said === 'ad') return 'Bu ad olmadı. Yalnız sokağın adını yaz, “Gül Sokak” gibi.';
   if (said === 'cok') return 'Çok not yazdın, sağ ol! Bir saat sonra yine yaz.';
   if (said === 'soz') return 'Bunu daha nazik yazar mısın?';
