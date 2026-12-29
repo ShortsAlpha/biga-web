@@ -1,6 +1,6 @@
 import type { Road } from '@shared/world';
 import { bbox, clamp, Grid, hash2, inPoly, lineAt, lineLen, polyDist, rng, segDist } from './geo';
-import { BEDS, FENCES, inPocket, lookOf, PIECES, TREES as STANDING } from './carsi';
+import { BEDS, FENCES, FLOW, inPocket, lookOf, OPEN_SPACE, PIECES, TREES as STANDING } from './carsi';
 import { BENCHES_ALONG, HEDGES, LAMPS_ALONG, OPEN, ROWS, TOPIARY } from './dogankent';
 import { junctionAt, JUNCTIONS, measure, PLANTED } from './kavsak';
 import { beforeStop, CORNER, CORNER_CEDARS, FLEX, inHead, KERBSIDE, KIOSK, MOSQUE_CEDAR, MOSQUE_PALMS, onStop, QUAY_CARS, QUAY_WALL, onCrossing, WALLED_FROM } from './kibris';
@@ -13,7 +13,7 @@ import { LOT_COACHES, LOT_FREE } from '../game/birlik';
 import { type Surface } from './surface';
 
 /** Decides where trees and street furniture stand. Runs in a worker; the same data always gives the same town. */
-export const KINDS = [ 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duba', 'yay', 'raf', 'kafes', 'reklam', 'dolap', 'yuk', 'kova', 'teker', 'havuz', 'oymabank', 'misir', 'koni', 'sarma', 'ayrac', 'tabla', 'izgara', 'camdurak', 'moloz', 'trafikkoni', 'solayok', 'ilerisag', 'duraklevha', 'dur', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet', 'ovalsaksi', 'sagayok', 'levhacik'] as const;
+export const KINDS = [ 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duba', 'yay', 'raf', 'kafes', 'reklam', 'dolap', 'yuk', 'kova', 'teker', 'havuz', 'oymabank', 'misir', 'koni', 'sarma', 'ayrac', 'tabla', 'izgara', 'camdurak', 'moloz', 'trafikkoni', 'solayok', 'ilerisag', 'girilmez', 'tekyon', 'duraklevha', 'dur', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet', 'ovalsaksi', 'sagayok', 'levhacik'] as const;
 export type Kind = (typeof KINDS)[number];
 /** Trees by species; height and crown radius in metres, `kirec` = trunk whitewashed. The order is the number stored in `Layout.trees`. */
 export const SPECIES = ['cinar', 'fistikcami', 'cam', 'sedir', 'ladin', 'servi', 'palmiye', 'akcaagac', 'ihlamur', 'kavak', 'sogut', 'akasya', 'zeytin', 'meyve', 'fidan'] as const;
@@ -259,12 +259,23 @@ export function buildLayout(s: Surface): Layout {
     for (const q of look.rows) for (let t = q.t ?? q.step / 2, i = 0; t < len; t += q.step, i++) {
       const [x0, z0, dx, dz] = lineAt(r.p, t), o = q.g * (r.w / 2 + q.off), x = x0 - dz * o, z = z0 + dx * o, away = Math.atan2(dz * q.g, -dx * q.g), b = q.in; if (b && (x < b[0]! || x > b[2]! || z < b[1]! || z > b[3]!)) continue;
       const n = s.near(x, z), road = q.off < 0; if (road ? n.c > 0.1 || s.crossings.junctionNear(x, z, 3) : n.c < 0.1 || crowded(x, z, 0.1)) continue; if (s.passage(x, z, 0.2) || wall(x, z, 1) < 0.15) continue;
+      if (q.k === 'baba' && OPEN_SPACE.some((o) => Math.hypot(o.at[0] - x, o.at[1] - z) < 11)) continue; // the tip between two streets stays clear for whoever turns
       if (q.k === 'yay' || q.k === 'direk') { lamp(q.k, x, z, away + Math.PI + (q.yaw ?? 0)); continue; } add(q.k, x, z, away + (q.yaw ?? 0), 1, q.tint ? q.tint[i % q.tint.length]! : 0xffffff); put(x, z, 0.15);
     }
     for (const q of look.cars ?? []) for (let t = 3; t < len - 3; t += q.step) { // nose to tail in the lay-by
       const [x0, z0, dx, dz] = lineAt(r.p, t), o = q.g * (r.w / 2 + q.off), x = x0 - dz * o, z = z0 + dx * o, b = q.in; if (x < b[0]! || x > b[2]! || z < b[1]! || z > b[3]!) continue;
-      const u = hash2(x, z), v = hash2(z, x); if (u > q.fill || crowded(x, z, 1.3)) continue; const yaw = Math.atan2(-dx, -dz) + (v - 0.5) * 0.05; put(x, z, 1.7);
+      const u = hash2(x, z), v = hash2(z, x); if (u > q.fill || crowded(x, z, 1.3)) continue; const yaw = Math.atan2(-dx, -dz) + (r.oneway === -1 ? Math.PI : 0) + (v - 0.5) * 0.05; put(x, z, 1.7);
       add(v < 0.36 ? 'sedan' : v < 0.7 ? 'hatch' : v < 0.88 ? 'suv' : 'kamyonet', x, z, yaw, 1, CAR_PAINT[Math.floor(hash2(x + 3, z) * CAR_PAINT.length)]!);
+    }
+  }
+  // Signs of the one-way streets: a blue one where one drives in, no entry at the other end wherever somebody may arrive there
+  for (const q of FLOW) if (q.sign) for (const out of [false, true]) {
+    const [ex, ez] = out ? q.to : q.from, meets = (x: number, z: number) => Math.hypot(x - ex, z - ez) < 1.5, r = d.roads.find((o) => o.car && !o.bridge && o.oneway && o.name === q.name && meets(...(o.oneway === (out ? 1 : -1) ? [o.p.at(-2)!, o.p.at(-1)!] : [o.p[0]!, o.p[1]!]) as [number, number])); if (!r) continue;
+    const L = lineLen(r.p), atEnd = r.oneway === (out ? 1 : -1), into = atEnd ? -1 : 1; // `into`: from the junction into the street
+    if (out && !d.graph.edges.some((e) => { const n = d.graph.nodes, a = meets(n[e.a * 2]!, n[e.a * 2 + 1]!), b = meets(n[e.b * 2]!, n[e.b * 2 + 1]!); return d.roads[e.road] !== r && ((b && e.oneway >= 0) || (a && e.oneway <= 0)); })) continue;
+    let done = false; for (const side of [1, -1]) for (let b = (out && q.deep) || 2; b < Math.min(16, L / 2) && !done; b += 0.5) for (const off of [0.45, 0.8, 1.3]) {
+      const [ax, az, tx, tz] = lineAt(r.p, atEnd ? L - b : b), dx = tx * into, dz = tz * into, o = side * (r.w / 2 + off), x = ax - dz * o, z = az + dx * o; if (done || s.near(x, z).c < 0.25 || wall(x, z, 1) < 0.4 || crowded(x, z, 0.3) || s.passage(x, z, 0.3) || onCrossing(x, z) || BEDS.some((p) => polyDist(x, z, p) < 1.8) /* between a hedge and a post nobody would get through */ || (OPEN_SPACE.some((c) => Math.hypot(c.at[0] - x, c.at[1] - z) < 9) && s.near(x, z).c < 1)) continue;
+      add(out ? 'girilmez' : 'tekyon', x, z, Math.atan2(dx, dz)); put(x, z, 0.4); done = true;
     }
   }
   byHand = false;

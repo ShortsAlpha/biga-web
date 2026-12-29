@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Game } from '../game/game';
 import { Close } from './bits';
-import { donkey } from './donkey';
 import { Guide, WORDS, type Seen, type TipId } from './guide';
 import { forgetPlace, readPlace, sendHere } from './send';
 import * as ui from './state';
@@ -9,7 +8,8 @@ import * as ui from './state';
 const KEY = 'biga-ipucu';
 const kept = (): Seen => {
   try {
-    return (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Seen | null) ?? {};
+    const { ilk, davet, sn } = (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Seen | null) ?? {};
+    return { ...(ilk ? { ilk } : {}), ...(davet ? { davet } : {}), ...(sn ? { sn } : {}) };
   } catch {
     return {};
   }
@@ -40,7 +40,7 @@ export function Tips({ game }: { game: Game }) {
       if (ui.speed.peek() === null && step < 3) d.walked += step;
       if (ui.speed.peek() !== null) d.drove = true;
       if (ui.panel.peek() === 'harita') d.mapped = true;
-      setTip(guide.tick(dt, { ...d, busy: ui.panel.peek() !== 'yok' || ui.air.peek(), found: !!donkey.peek() }));
+      setTip(guide.tick(dt, { ...d, busy: ui.panel.peek() !== 'yok' || ui.air.peek() }));
       setDone(guide.done);
     }, 200);
     return () => clearInterval(t);

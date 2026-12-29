@@ -34,7 +34,9 @@ export class Junctions implements Signals {
   private readonly counters: Counters;
   private readonly on: Float32Array; private readonly uOn: { value: Float32Array }; private readonly trash: { dispose(): void }[] = []; private driven = false; private readonly index = new Map<string, number>(); private last = -1;
 
-  constructor(private readonly s: Surface, props: THREE.Material) {
+  /** Phones: the rest of the work in pieces, while somebody walks already. */
+  readonly grow: (tick: () => Promise<void> | undefined) => Promise<void>;
+  constructor(private readonly s: Surface, props: THREE.Material, slowly = false) {
     const k = new Kit(), lens: number[] = [], tint: number[] = [], no: number[] = [], halo: number[] = [], hTint: number[] = [], hNo: number[] = [];
     for (const j of JUNCTIONS) for (const a of j.arms) this.arms.push({ id: a.id, junction: j.id, phase: a.phase, inner: a.inner, x: a.x, z: a.z, dx: a.dx, dz: a.dz, w: a.w });
     for (const j of signalsOf(s.data)) if (!JUNCTIONS.some((q) => q.id === j.id)) j.lines.forEach((l, i) => this.arms.push({ id: `${j.id}/${i + 1}`, junction: j.id, phase: l.group, inner: l.inner, x: l.x, z: l.z, dx: l.dx, dz: l.dz, w: l.w })); // the other junctions with lights, worked out from the streets
@@ -50,7 +52,7 @@ export class Junctions implements Signals {
       const rows: [number, V3, number][] = walk ? [[0.15, RED, 3], [-0.15, GREEN, 4]] : [[0.32, RED, 0], [0, AMBER, 1], [-0.32, GREEN, 2]];
       for (const [v, c, q] of rows) { light(F(0, v, -0.108), dx, dz, 0.118, c, arm * 5 + q); for (let i = 0; i < 7; i++) { const a = 0.35 + (i / 7) * 2.44, b = 0.35 + ((i + 1) / 7) * 2.44, R = 0.138, P = (t: number, f: number): V3 => F(Math.cos(t) * R, v + Math.sin(t) * R, f); k.quad(P(a, -0.1), P(b, -0.1), P(b, -0.34), P(a, -0.34), DARK); k.quad(P(b, -0.1), P(a, -0.1), P(a, -0.34), P(b, -0.34), DARK); } } // hood
     };
-    this.build(k);
+    const work = this.build(k), end = () => {
     const t = this.trash, mesh = new THREE.Mesh(kitGeometry(k.done()), props); mesh.castShadow = mesh.receiveShadow = true; this.group.add(mesh); t.push(mesh.geometry);
 
     const n = this.on.length, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lens, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); g.setAttribute('no', new THREE.Float32BufferAttribute(no, 1));
@@ -61,6 +63,9 @@ export class Junctions implements Signals {
       vertexShader: `attribute float no; attribute vec3 tint; uniform float uOn[${n}]; uniform float uNight; uniform float uH; varying vec3 c; void main(){ float on=uOn[int(no+.5)]; vec4 p=modelViewMatrix*vec4(position,1.); float d=max(-p.z,.1),s=projectionMatrix[1][1]*uH*.5*mix(.5,.85,uNight)/d; c=tint*mix(.45,1.,uNight)*min(1.,s/3.)*smoothstep(1.5,6.,d); gl_PointSize=clamp(s,3.,72.); gl_Position=on>.5&&d<700.?projectionMatrix*p:vec4(0.,0.,9.,1.); }`,
       fragmentShader: 'varying vec3 c; void main(){ float r=length(gl_PointCoord-.5)*2.,q=max(0.,1.-r); gl_FragColor=vec4(c*(q*q*.7+pow(q,8.)*2.),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
     const hp = new THREE.Points(hg, hm), size = new THREE.Vector2(); hp.renderOrder = 6; hp.onBeforeRender = (r) => { const q = r.getRenderTarget(); hm.uniforms.uH!.value = q ? q.height : r.getDrawingBufferSize(size).y; }; this.group.add(hp); t.push(hg, hm); this.group.add(this.counters.done()); t.push(this.counters);
+    };
+    this.grow = async (tick) => { while (!work.next().done) await tick(); end(); };
+    if (!slowly) { while (!work.next().done); end(); }
   }
 
   private head: (x: number, y: number, z: number, dx: number, dz: number, arm: number, walk?: boolean) => void = () => {};
@@ -71,7 +76,7 @@ export class Junctions implements Signals {
   dispose() { this.trash.forEach((q) => q.dispose()); }
 
   // ------------------------------------------------------------ what stands on the junction by the hospital
-  private build(k: Kit) {
+  private *build(k: Kit): Generator<void, void> {
     const s = this.s, J = HASTANE, Y = (x: number, z: number) => s.groundAt(x, z), boards = new Boards(k);
     const post = (x: number, z: number, h: number, r = 0.055, c: Rgb = STEEL) => { const y = Y(x, z); k.tube([x, y - 0.3, z], [x, y + h, z], r, r * 0.92, c, 8, true); k.tube([x, y, z], [x, y + 0.05, z], r * 2.4, r * 2.4, c, 8, true); this.posts.push([x, z, r + 0.05]); return y; };
     /** Mast on the edge of a carriageway, its arm bent over the lanes: one signal above, one at eye level. */
@@ -84,18 +89,18 @@ export class Junctions implements Signals {
     };
     const white = rgb(0xd6d5cd), bar = (a: SignalArm) => { const n = Math.ceil(a.w / 1.5), h = a.w / 2 - 0.4, P = (u: number, f: number): V3 => { const x = a.x - a.dz * u + a.dx * f, z = a.z + a.dx * u + a.dz * f; return [x, Y(x, z) + 0.016, z]; }; for (let i = 0; i < n; i++) { const u = -h + (2 * h * i) / n, v = -h + (2 * h * (i + 1)) / n; k.quad(P(u, -0.2), P(v, -0.2), P(v, 0.2), P(u, 0.2), white); } }; // stop line
     // The shopping district: plain posts exactly where the pictures have them, an eye with the seconds on top, those for people at the side.
-    const read = new Set<string>(); for (const q of LIT) { if (!this.index.has(`${q.id}/1`)) continue; read.add(q.id); const arm = (g: number) => this.index.get(`${q.id}/${Math.max(0, q.lines.findIndex((l) => l.group === g)) + 1}`)!;
+    const read = new Set<string>(); for (const q of LIT) { yield; if (!this.index.has(`${q.id}/1`)) continue; read.add(q.id); const arm = (g: number) => this.index.get(`${q.id}/${Math.max(0, q.lines.findIndex((l) => l.group === g)) + 1}`)!;
       for (const p of q.poles) { const cars = p.heads.some((h) => h.line !== undefined), y = post(p.x, p.z, cars ? 3.6 : 2.7, 0.05); let level = 2.05;
         for (const h of p.heads) { const { dx, dz } = h, yaw = Math.atan2(-dx, -dz) + Math.PI, bx = p.x - dx * 0.17, bz = p.z - dz * 0.17; if (h.line !== undefined) { const i = this.index.get(`${q.id}/${h.line + 1}`)!; this.head(bx, y + 2.76, bz, dx, dz, i);
             if (h.count) { k.box(bx, y + 3.43, bz, 0.34, 0.32, 0.2, DARK, yaw, true); this.counters.add(i, (u, v) => [bx - dz * u - dx * 0.106, y + 3.43 + v, bz + dx * u - dz * 0.106]); } }
           else { this.head(bx, y + level, bz, dx, dz, arm(q.walks[h.walk!]!.group), true); level -= 0.02; } }
         if (cars) k.box(p.x + 0.1, y + 1.35, p.z, 0.16, 0.24, 0.12, DARK, 0, true); } }
-    this.arms.forEach((a, i) => { if (read.has(a.junction)) return; if (a.junction !== J.id) { bar(a); mast(a, i, 1, Math.min(4.4, a.w * 0.5)); if (a.w > 6.4) mast(a, i, -1, 3.2); return; }
-      if (!a.inner) { mast(a, i, 1, a.w > 11 ? 4.6 : 4); mast(a, i, -1, 3.6); return; }
+    for (const [i, a] of this.arms.entries()) { yield; if (read.has(a.junction)) continue; if (a.junction !== J.id) { bar(a); mast(a, i, 1, Math.min(4.4, a.w * 0.5)); if (a.w > 6.4) mast(a, i, -1, 3.2); continue; }
+      if (!a.inner) { mast(a, i, 1, a.w > 11 ? 4.6 : 4); mast(a, i, -1, 3.6); continue; }
       // low posts for those who go round: one on the island, one on the outer edge if an island or a kerb is there
       const ix = J.x + (a.x - J.x) * (8.9 / 15.4), iz = J.z + (a.z - J.z) * (8.9 / 15.4), y = post(ix, iz, 3.3, 0.06); this.head(ix - a.dx * 0.2, y + 2.7, iz - a.dz * 0.2, a.dx, a.dz, i);
       for (let R = 19.5; R < 30; R += 0.5) { const x = J.x + ((a.x - J.x) * R) / 15.4, z = J.z + ((a.z - J.z) * R) / 15.4, m = measure(J, x, z); if (m.isle > -0.5 && m.out < 0.5) continue; const yy = post(x, z, 3.3, 0.06); this.head(x - a.dx * 0.2, yy + 2.7, z - a.dz * 0.2, a.dx, a.dz, i); break; }
-    });
+    }
 
     // --- direction boards on the medians, facing whoever crosses towards them
     const portal = (x: number, z: number, dx: number, dz: number, list: [string, number, number, number][]) => { const y = Y(x, z), l = Math.hypot(dx, dz); dx /= l; dz /= l; k.tube([x, y - 0.3, z], [x, y + 6.9, z], 0.15, 0.12, STEEL, 10, true); this.posts.push([x, z, 0.2]); const far = Math.max(...list.map((q) => Math.abs(q[1]) + q[2] / 2)); for (const v of [5.1, 6.1]) k.tube([x + dz * far, y + v, z - dx * far], [x - dz * far, y + v, z + dx * far], 0.055, 0.055, STEEL, 6, true); for (const [t, u, w, h] of list) boards.add(x - dz * u - dx * 0.16, y + 5.6, z + dx * u - dz * 0.16, dx, dz, w, h, t); };
@@ -108,21 +113,23 @@ export class Junctions implements Signals {
     // keep right and chevrons on the tips
     for (const [x, z, dx, dz] of [[1326.4, -773.5, 0, -1], [1344.6, -730.6, 0, 1], [1354.4, -766.4, 0.72, -0.69], [1318.6, -737.8, -0.72, 0.69], [1337.5, -744.2, 0, -1], [1334.5, -760.8, 0, 1]] as const) { const y = post(x, z, 2.1, 0.035); boards.add(x - dx * 0.06, y + 1.75, z - dz * 0.06, dx, dz, 0.6, 0.6, 'sagdan'); boards.add(x - dx * 0.06, y + 0.95, z - dz * 0.06, dx, dz, 0.55, 0.9, 'ok'); }
 
+    yield;
     // --- the island: golden thujas cut into spirals and tiers, beds of flowers
     const twist = (x: number, z: number, h: number) => { const y = Y(x, z), turns = 3.4, n = 52; k.tube([x, y, z], [x, y + h * 0.95, z], 0.05, 0.03, WOOD, 6); let p: V3 | null = null, r0 = 0; for (let i = 0; i <= n; i++) { const t = i / n, a = t * turns * 6.2832, R = 0.3 * (1 - t) ** 0.8 + 0.02, q: V3 = [x + Math.cos(a) * R, y + 0.2 + t * h * 0.9, z + Math.sin(a) * R], r = 0.25 * (1 - t * 0.72); if (p) k.tube(p, q, r0, r, GOLD, 8, i === n || i === 1); p = q; r0 = r; } this.posts.push([x, z, 0.4]); };
     const tiers = (x: number, z: number, h: number) => { const y = Y(x, z); k.tube([x, y, z], [x, y + h * 0.8, z], 0.045, 0.03, WOOD, 6); k.tube([x + 0.13, y, z], [x + 0.13, y + h * 0.7, z], 0.025, 0.025, WOOD, 5); k.ball(x, y + 0.24, z, 0.52, GOLD, 10, 0.55); k.ball(x, y + h * 0.45, z, 0.44, GOLD, 10, 0.6); k.lathe(x, z, [[0, y + h * 0.66], [0.34, y + h * 0.68], [0.38, y + h * 0.74], [0.2, y + h * 0.88], [0.05, y + h], [0, y + h + 0.03]], GOLD, 12); this.posts.push([x, z, 0.4]); };
     const at = (deg: number, R: number): [number, number] => [J.x + Math.cos((deg * Math.PI) / 180) * R, J.z + Math.sin((deg * Math.PI) / 180) * R];
     for (const [a, R, h] of [[100, 6.8, 2.5], [128, 7.4, 2.2], [20, 7.2, 2.4], [-52, 7.2, 2.3], [-100, 6.9, 2.4], [-160, 7.3, 2.5]] as const) twist(...at(a, R), h);
     for (const [a, R, h] of [[62, 7.2, 2], [150, 6.4, 1.9], [-15, 7, 2], [-78, 7.6, 1.9], [-130, 7.2, 2]] as const) tiers(...at(a, R), h);
-    for (const [t, x, z, h] of TOPIARY) if (t === 'sarmal') twist(x, z, h * 1.9); else if (t === 'katmer') tiers(x, z, h * 1.8); // the corner park beside the junction
+    for (const [t, x, z, h] of TOPIARY) if ((yield, t === 'sarmal')) twist(x, z, h * 1.9); else if (t === 'katmer') tiers(x, z, h * 1.8); // the corner park beside the junction
     let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const YELLOW = made(0xf0c01e, 'leaf'), ORANGE = made(0xe8691a, 'leaf'), CRIMSON = made(0xc8211d, 'leaf'), PALE = made(0xf3efe4, 'leaf'), HERB = made(0x4c6b2c, 'leaf');
     const flower = (x: number, z: number, c: Rgb) => { const y = Y(x, z), h = 0.13 + rnd() * 0.13, r = 0.06 + rnd() * 0.045, a = rnd() * 6.28, tx = (rnd() - 0.5) * 0.08, tz = (rnd() - 0.5) * 0.08, q = (i: number): V3 => [x + Math.cos(a + i * 1.571) * r, y + h + (i % 2 ? tx : tz), z + Math.sin(a + i * 1.571) * r]; k.quad(q(3), q(2), q(1), q(0), c); const b = 0.09, u = Math.cos(a) * b, v = Math.sin(a) * b; k.quad([x - u, y, z - v], [x + u, y, z + v], [x + u * 0.8, y + h, z + v * 0.8], [x - u * 0.8, y + h, z - v * 0.8], HERB); k.quad([x + u, y, z + v], [x - u, y, z - v], [x - u * 0.8, y + h, z - v * 0.8], [x + u * 0.8, y + h, z + v * 0.8], HERB); };
-    for (let i = 0; i < 620; i++) { const R = 4.2 * Math.sqrt(rnd()), a = rnd() * 360; flower(...at(a, R), R < 2.1 ? CRIMSON : YELLOW); }
-    for (let i = 0; i < 560; i++) { const a = 84 + rnd() * 72; flower(...at(a, 7.9 + (rnd() - 0.5) * 1.5), rnd() < 0.86 ? ORANGE : PALE); } // towards the town
-    for (let i = 0; i < 460; i++) { const a = -68 + rnd() * 74; flower(...at(a, 7.9 + (rnd() - 0.5) * 1.3), rnd() < 0.9 ? YELLOW : PALE); }
-    for (let i = 0; i < 260; i++) { const a = 165 + rnd() * 46; flower(...at(a, 7.9 + (rnd() - 0.5)), rnd() < 0.7 ? CRIMSON : PALE); }
+    for (let i = 0; i < 620; i++) { if (i % 40 === 0) yield; const R = 4.2 * Math.sqrt(rnd()), a = rnd() * 360; flower(...at(a, R), R < 2.1 ? CRIMSON : YELLOW); }
+    for (let i = 0; i < 560; i++) { if (i % 40 === 0) yield; const a = 84 + rnd() * 72; flower(...at(a, 7.9 + (rnd() - 0.5) * 1.5), rnd() < 0.86 ? ORANGE : PALE); } // towards the town
+    for (let i = 0; i < 460; i++) { if (i % 40 === 0) yield; const a = -68 + rnd() * 74; flower(...at(a, 7.9 + (rnd() - 0.5) * 1.3), rnd() < 0.9 ? YELLOW : PALE); }
+    for (let i = 0; i < 260; i++) { if (i % 40 === 0) yield; const a = 165 + rnd() * 46; flower(...at(a, 7.9 + (rnd() - 0.5)), rnd() < 0.7 ? CRIMSON : PALE); }
 
+    yield;
     // --- wall of the crane yard and the row of hoardings
     const wall = (ax: number, az: number, bx: number, bz: number, h: number, c: Rgb) => { const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 3); for (let i = 0; i < n; i++) { const x = ax + ((bx - ax) * (i + 0.5)) / n, z = az + ((bz - az) * (i + 0.5)) / n; k.box(x, Y(x, z) + h / 2 - 0.2, z, l / n + 0.02, h + 0.4, 0.18, c, Math.atan2(-(bz - az), bx - ax)); this.posts.push([x, z, 0.3]); } };
     wall(1364.6, -726.5, 1366.6, -703.5, 2.3, made(0xdedfda, 'stone')); boards.add(1364.95, Y(1365.4, -716) + 1.5, -716.6, 0.996, -0.087, 11, 1, 'vinc');

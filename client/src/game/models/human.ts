@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lampLit } from '../../world/shared';
+import { agBirak } from '../../telefon/bellek';
 import { clamp, lerp, pick, smooth } from '../math';
 import { B, BONES, CUT, SLOT, figure, type Level, type Shape } from './body/figure';
 import { gather, shiftOf, worn, type Arrays } from './body/gather';
@@ -140,6 +141,10 @@ export function personMesh(a: Arrays, own: OwnPaint = nothing()): { mesh: THREE.
   mesh.bind(sk, new THREE.Matrix4());
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
+  // Said here, or three works it out from every corner and its bones with the first picture, when phones have let go of them. It only sorts by it.
+  g.computeBoundingSphere();
+  mesh.boundingSphere = g.boundingSphere!.clone();
+  agBirak(g);
   return { mesh, bones };
 }
 

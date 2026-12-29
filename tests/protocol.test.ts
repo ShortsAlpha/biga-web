@@ -28,26 +28,43 @@ it('the page leaves an open line before it sends anything, except at home', () =
   for (const same of ['https://biga.example.com/', 'http://localhost:5190/', 'http://127.0.0.1:5190/?solo=1', 'http://[::1]:5190/']) expect(visit(same)).toBe('');
 });
 
-it('the page is loaded once more when its script is missing, and only once', () => {
+it('the page is loaded once more when its script is missing, then it says so', () => {
   const script = [...readFileSync('client/index.html', 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)][1]![1]!;
   const kept = new Map<string, string>();
   const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
-  /** One loading of the page; says how often it asks for another. */
-  const visit = (what: 'error' | 'load', tagName = 'SCRIPT', sessionStorage: object = store) => {
+  /** One loading of the page; says how often it asks for another, and what the plain page is told (client/public/kapi.js). */
+  const at = 'https://biga.example.com';
+  const game = { tagName: 'SCRIPT', type: 'module', src: `${at}/assets/index-AbCd1234.js` };
+  const door = { tagName: 'SCRIPT', type: '', src: `${at}/kapi.js` };
+  const visit = (what: 'error' | 'load', target: object = game, sessionStorage: object = store, window: object | null = null) => {
     const on: Record<string, (e: object) => void> = {};
+    const said: string[] = [];
     let again = 0;
-    new Function('addEventListener', 'sessionStorage', 'location', 'setTimeout', script)(
-      (k: string, f: (e: object) => void, early: boolean) => early && (on[k] = f), sessionStorage, { reload: () => again++ }, (f: () => void) => f());
-    on[what]!({ target: { tagName } });
-    return again;
+    new Function('addEventListener', 'sessionStorage', 'location', 'setTimeout', 'window', script)(
+      (k: string, f: (e: object) => void, early: boolean) => early && (on[k] = f), sessionStorage, { origin: at, reload: () => again++ }, (f: () => void) => f(), window ?? { kapi: (why: string) => said.push(why) });
+    on[what]!({ target });
+    return [again, ...said];
   };
-  expect(visit('error', 'IMG')).toBe(0);
-  expect([visit('error'), visit('error'), visit('error')]).toEqual([1, 0, 0]);
+  expect(visit('error', { tagName: 'IMG', src: `${at}/kapi-1.webp` })).toEqual([0]);
+  // What others put into the page and blockers stop: neither another loading nor the plain page, however often, and no note either.
+  const foreign = ['https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da', `${at}/cdn-cgi/challenge-platform/scripts/jsd/main.js`, 'chrome-extension://abc/x.js', `${at}.evil.example/x.js`, ''];
+  for (const src of foreign) for (const type of ['module', '']) expect([visit('error', { ...game, type, src }), visit('error', { ...game, type, src })], src).toEqual([[0], [0]]);
+  expect(kept.size).toBe(0);
+  // Once more by itself; after that a plain page with a button.
+  expect([visit('error'), visit('error'), visit('error')]).toEqual([[1], [0, 'dosya'], [0, 'dosya']]);
+  // The small script before the game always comes; it must not wipe out the note, or the page would be loaded for ever.
+  expect(visit('load', door)).toEqual([0]);
+  // Nor may a foreign one that did come.
+  expect(visit('load', { ...game, src: foreign[0]! })).toEqual([0]);
+  expect(visit('error')).toEqual([0, 'dosya']);
+  // When that small script is what is missing, there is nobody to tell.
+  expect(visit('error', door, store, {})).toEqual([0]);
+  expect(visit('error', undefined, store, {})).toEqual([0]);
   // It came after all: the next update may do it again.
-  expect(visit('load')).toBe(0);
-  expect([visit('error'), visit('error')]).toEqual([1, 0]);
+  expect(visit('load')).toEqual([0]);
+  expect([visit('error'), visit('error')]).toEqual([[1], [0, 'dosya']]);
   const shut = { getItem() { throw new Error('zu'); } };
-  expect(visit('error', 'SCRIPT', shut)).toBe(0);
+  expect(visit('error', undefined, shut)).toEqual([0]);
 });
 
 describe('parseClient', () => {

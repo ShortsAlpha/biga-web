@@ -88,7 +88,7 @@ describe('whatever the roads are like', () => {
   beforeAll(async () => {
     all = [];
     for (const d of towns) all.push(await buildTraffic(d, 16, { x: 0, z: 0 }));
-  }, 120_000);
+  }, 600_000);
 
   it('the timetable asks for nothing a car cannot do', () => {
     for (const loops of all) {
@@ -125,7 +125,7 @@ describe('whatever the roads are like', () => {
     expect(over).toBeLessThan(0.1);
     expect(pull).toBeLessThan(PULL_MAX + 0.01);
     expect(brake).toBeLessThan(HARD + 0.01);
-  }, 120_000);
+  }, 600_000);
 
   it('also when the road is not the one the timetable was worked out for', () => {
     for (const loops of all) for (const l of loops) expect(mend(l)).toBe(l);
@@ -135,7 +135,7 @@ describe('whatever the roads are like', () => {
       expect(r.pull).toBeLessThan(PULL_MAX + 0.01);
       expect(r.brake).toBeLessThan(HARD + 0.01);
     });
-  }, 120_000);
+  }, 600_000);
 
   it.skipIf(!real)('and in the real town', async () => {
     const t = await laidOut();

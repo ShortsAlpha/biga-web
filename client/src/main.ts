@@ -4,23 +4,27 @@ import { createStub, stubData } from './game/stub';
 import { files, filesFrom } from './files';
 import type { TrafficPlan } from './game/game';
 import type { Lines } from './game/lines';
-import { readTraffic } from './game/prepared';
+import { readTraffic, type Traffic } from './game/prepared';
 import type { Loop } from './game/traffic';
 import type { TrafficJob } from './game/traffic.worker';
 import type { CreateWorld } from './game/worldApi';
 import { invitation } from './net/invite';
 import type { Who } from './net/net';
-import { olcum } from './net/olcum';
+import { olcum, vardi } from './net/olcum';
 import { mount, type Place } from './ui/app';
 import { PLACES, lastPlace } from './ui/places';
 import { flush } from './ui/notlar';
 import * as ui from './ui/state';
 import { donus } from './telefon/bekci';
+import { oku } from './telefon/cihaz';
+import { kartBellegi } from './telefon/glSayac';
+import { adim, basla, oynuyor } from './telefon/kutu';
 import { TEL } from './telefon/butce';
 import { dinle, isteniyor, pencere } from './telefon/olcum';
 import { hazirla, kapat, kopunca } from './telefon/tarayici';
 import { guestName } from './ui/guest';
-import { timed } from './world/olcum';
+import { tell, timed } from './world/olcum';
+import { arrived, guardWorkers, Missing, part } from './yukle';
 
 const query = new URLSearchParams(location.search);
 /** The real town; the glob is empty as long as the file does not exist, and the build works either way. */
@@ -30,6 +34,7 @@ const real = import.meta.glob<{ createWorld: CreateWorld }>('./world/index.ts');
 const asked = (['dusuk', 'orta', 'yuksek'] as const).find((q) => q === query.get('kalite'));
 if (asked) ui.settings.value = { ...ui.settings.value, quality: asked, auto: false };
 
+guardWorkers();
 // Phones: their own budget on top of `dusuk`, fingers instead of keys, and a decent page where the town cannot be drawn.
 if (isteniyor() || TEL.on) dinle();
 hazirla();
@@ -37,6 +42,13 @@ if (TEL.on) ui.settings.value = { ...ui.settings.value, quality: 'dusuk', auto: 
 if (TEL.olmaz) {
   kapat(TEL.olmaz);
   throw new Error(`Bu cihaz kaldırmıyor: ${TEL.olmaz}`);
+}
+
+if (TEL.on) {
+  // The diary for the case that Safari closes the page: it can only be read afterwards.
+  const c = oku(TEL.kart);
+  basla(TEL.kademe, `${c.ua}\nekran ${c.kisa}x${c.uzun} @${c.oran}, ${TEL.kart}, hız ${TEL.hiz}, çekirdek ${c.cekirdek}, sürüm ${__BUILD__}`, () => kartBellegi().toplam);
+  tell(adim);
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#oyun')!;
@@ -49,6 +61,20 @@ const build = (): Game => {
   }
 };
 const game = build();
+if (TEL.on) {
+  let played = 0;
+  let heard: () => void = () => {};
+  game.sound.after = new Promise((r) => (heard = r));
+  setInterval(() => {
+    if (ui.phase.value !== 'oyun' || document.hidden) return;
+    played += 5;
+    if (played === 5) heard();
+    // From ten seconds on it counts as playing; written often enough to know later how long it went well.
+    if (played >= 10) oynuyor(played);
+    // The last lines before a page is closed tell what was going on.
+    if (played % 10 === 0) adim(`oyun ${played} sn: ${game.nowLine()}`);
+  }, 5000);
+}
 olcum(game);
 kopunca(game);
 effect(() => {
@@ -85,8 +111,10 @@ function join(): void {
 
 /** The mouse is captured only now that the town is really there; if that takes too long after the click, the next click does it. */
 function enter(): void {
+  adim('oyuna girdi');
   const m = ui.me.peek();
   game.enter(m.name, m.color, m.woman, m.look);
+  if (TEL.on) void game.arrive();
   void flush();
   game.input.lock();
 }
@@ -100,12 +128,20 @@ mount(document.querySelector<HTMLElement>('#ui')!, game, {
     // Inside the click: browsers allow sound only there.
     game.sound.start();
     wanted = who;
+    // The button answers first.
+    if (TEL.on && !ui.ready.peek()) setTimeout(() => game.expect(who.name, who.color, who.woman, who.look), 120);
     join();
   },
 });
 
+// The sign of the page itself has done its duty (client/index.html); who has already touched its button need not do it again.
+const sign = document.getElementById('ilk');
+sign?.remove();
+vardi('tabela');
+if (sign?.dataset.istendi && !ui.friend.peek()) document.querySelector<HTMLButtonElement>('.gate .go')?.click();
+
 effect(() => {
-  game.input.busy = ui.panel.value !== 'yok' || ui.phase.value !== 'oyun' || ui.air.value;
+  game.input.busy = ui.panel.value !== 'yok' || ui.phase.value !== 'oyun' || ui.air.value || ui.perde.value;
 });
 effect(() => {
   // Let in; or nobody answers, then he plays alone until somebody does.
@@ -140,6 +176,7 @@ const hook = {
   teleport: (x: number, z: number, yaw?: number) => game.teleport(x, z, yaw),
   setHour: (h: number | null) => game.setHour(h),
   stats: () => game.stats(),
+  held: () => game.nowLine(),
   /** For measuring only (`?olcum=1`): what is in the scene. */
   get scene() { return isteniyor() ? game.scene : null; },
   hitches: () => game.hitches(),
@@ -159,10 +196,26 @@ declare global {
 }
 window.__biga = hook;
 
+async function aside(file: string): Promise<Traffic | null> {
+  const w = new Worker(new URL('./game/traffic.worker.ts', import.meta.url), { type: 'module' });
+  try {
+    return await new Promise<Traffic | null>((done, fail) => {
+      w.onmessage = (e: MessageEvent<{ ready?: Traffic | null; error?: string }>) => (e.data.error ? fail(new Error(e.data.error)) : done(e.data.ready ?? null));
+      w.onerror = (e) => fail(new Error(e.message));
+      w.postMessage({ file } satisfies TrafficJob);
+    });
+  } catch {
+    return readTraffic(file);
+  } finally {
+    w.terminate();
+  }
+}
 /** The traffic is laid out beside the loading of the town; the minibus lines follow when the posts at their stops are known. */
 async function plan(job: TrafficJob): Promise<TrafficPlan> {
   // A published build brings the finished traffic along.
-  const ready = import.meta.env.PROD && !job.data ? await timed('trafik dosyası', readTraffic(`${files('hazir')}trafik.bin`)) : null;
+  const file = `${files('hazir')}trafik.bin`;
+  // Somebody walks already when phones ask for it: there it is unpacked beside the game.
+  const ready = import.meta.env.PROD && !job.data ? await timed('trafik dosyası', game.streetFirst ? aside(new URL(file, location.href).href) : readTraffic(file)) : null;
   if (ready) return { loops: Promise.resolve(ready.loops), lines: () => Promise.resolve(ready.lines) };
   const w = new Worker(new URL('./game/traffic.worker.ts', import.meta.url), { type: 'module' });
   const answer = <T extends object>(m: TrafficJob) =>
@@ -184,24 +237,42 @@ function report(share: number, text?: string): void {
 }
 
 async function start(): Promise<void> {
+  // Safari closed the page a moment ago. If that happens again at once it shows its own error page, so the heavy work comes a little later.
+  if (TEL.bekle) {
+    adim(`bekleme ${Math.round(TEL.bekle / 1000)} sn`);
+    const until = Date.now() + TEL.bekle;
+    for (let n; (n = Math.ceil((until - Date.now()) / 1000)) > 0; ) {
+      report(0.01, `En hafif hâli ${n} sn sonra açılıyor`);
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
   const source = real['./world/index.ts'];
   const stub = query.has('stub') || !source;
-  const cars = plan(stub ? { data: stubData() } : { url: `${filesFrom('world')}world.json` });
-  cars.catch(() => {});
-  const making = stub ? Promise.resolve(createStub) : source().then((m) => m.createWorld);
+  const job: TrafficJob = stub ? { data: stubData() } : { url: `${filesFrom('world')}world.json` };
+  // Phones let one into the street first; the traffic comes afterwards and does not stand in the way of the ground until then.
+  const cars = game.streetFirst ? null : plan(job);
+  cars?.catch(() => {});
+  const making = stub ? Promise.resolve(createStub) : part(source).then((m) => m.createWorld);
   // The form is painted first, then the work begins.
   await Promise.race([new Promise((r) => requestAnimationFrame(() => setTimeout(r))), new Promise((r) => setTimeout(r, 200))]);
-  game.cast();
+  if (!TEL.on) game.cast();
   const create = await making;
-  const world = await create({ scene: game.scene, renderer: game.renderer, quality: ui.settings.value.quality, link: false, onData: (d) => (ui.town.value = d), onProgress: (p, text) => report(p * 0.7, text) });
-  await game.load(world, await cars, (p, text) => report(0.7 + p * 0.29, text), lastPlace() ?? PLACES[0] ?? null);
+  const from = lastPlace() ?? PLACES[0]!;
+  const town = create({ start: from, scene: game.scene, renderer: game.renderer, quality: ui.settings.value.quality, link: false, onData: (d) => (ui.town.value = d), onProgress: (p, text) => (p >= 0.25 && vardi('veri'), p >= 0.9 && vardi('evler'), report(p * 0.7, text)) });
+  // Phones: the figures are made while the first files are on their way.
+  if (TEL.on) game.cast();
+  const world = await town;
+  await game.load(world, () => cars ?? plan(job), (p, text) => report(0.7 + p * 0.29, text), from);
+  adim('hazır');
   report(1, 'Biga hazır');
   hook.ready = true;
+  arrived();
   // The page has renewed itself because the graphics chip was lost: nobody has to knock again.
   if (donus() && !wanted) (wanted = { ...ui.me.peek(), name: ui.me.peek().name || guestName() }), (start_ = lastPlace);
   join();
 }
 start().catch((e: unknown) => {
+  adim(`hata: ${String(e).slice(0, 120)}`);
   console.error(e);
-  ui.failure.value = e instanceof Error && /webgl/i.test(e.message) ? 'Tarayıcın 3D çizemiyor. Chrome ya da Edge’in güncel sürümünü dene.' : 'Dünya dosyaları yüklenemedi. Bağlantını kontrol edip yeniden dene.';
+  ui.failure.value = e instanceof Error && /webgl/i.test(e.message) ? 'Tarayıcın 3D çizemiyor. Chrome ya da Edge’in güncel sürümünü dene.' : e instanceof Missing ? 'Şehrin bir parçası inemedi. Oyun az önce güncellenmiş olabilir; bir dakika sonra yeniden dene.' : 'Dünya dosyaları yüklenemedi. Bağlantını kontrol edip yeniden dene.';
 });

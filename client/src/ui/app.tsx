@@ -17,15 +17,16 @@ import { About } from './about';
 import { Arrival } from './arrival';
 import { BirdMap } from './birdmap';
 import { Character } from './character';
-import { DonkeyFound } from './donkey';
 import { MiniMap } from './maps';
 import { Outline } from './outline';
 import { Photo } from './photo/photo';
 import { keepPlace, type Place } from './places';
 import { sendHere } from './send';
 import * as ui from './state';
+import { tidy } from './stored';
 import { Dokunmatik } from '../telefon/Dokunmatik';
 import { TEL } from '../telefon/butce';
+import { Harita } from '../telefon/Harita';
 import { Tips } from './tips';
 
 export type { Place };
@@ -36,6 +37,7 @@ export interface Actions { /** `own`: the name as it was typed, '' for a guest. 
 export function mount(root: HTMLElement, game: Game, actions: Actions): void {
   // In the scene from the beginning, so that its shaders are ready with those of the town.
   const outline = new Outline();
+  tidy();
   game.scene.add(outline.group);
   render(<App game={game} actions={actions} outline={outline} />, root);
   const keep = () => {
@@ -106,13 +108,13 @@ function Hud({ game, outline }: { game: Game; outline: Outline }) {
       {ui.hint.value && panel === 'yok' && <Hint text={ui.hint.value} />}
       {!ui.locked.value && panel === 'yok' && !ui.air.value && <p class="click">Etrafa bakmak için tıkla</p>}
       <Chat game={game} open={panel === 'sohbet' && ui.friend.value} close={close} />
-      {panel === 'harita' && <BirdMap game={game} close={close} />}
+      {panel === 'harita' && (TEL.on ? <Harita game={game} close={() => close(false)} /> : <BirdMap game={game} close={close} />)}
+      {TEL.on && <div class={`perde${ui.perde.value ? ' kapali' : ''}`} aria-hidden={!ui.perde.value}><p>Sokak kuruluyor</p></div>}
       {panel === 'ayar' && <SettingsPanel game={game} close={close} />}
       {panel === 'yardim' && <Help close={close} />}
       {panel === 'foto' && <Photo game={game} close={close} />}
       {panel === 'hakkinda' && <About close={close} />}
       <Tips game={game} />
-      <DonkeyFound />
       {panel === 'karakter' && (
         <Character
           close={() => close(false)}

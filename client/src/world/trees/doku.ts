@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { files } from '../../files';
+import { take } from '../../yukle';
 import { programsOf } from '../../render/programs';
 import { TEL } from '../../telefon/butce';
 import type { Quality } from '../types';
@@ -33,7 +34,7 @@ export function orderSmall(r: THREE.WebGLRenderer, more: THREE.Material[]): Prom
 }
 
 async function sheet(r: THREE.WebGLRenderer, file: string, srgb: boolean, size: number) {
-  const res = await fetch(URL_ + file); if (!res.ok) throw new Error(`Bitki dokusu okunamadı: ${file} (${res.status})`);
+  const res = await take(URL_ + file); if (!res.ok) throw new Error(`Bitki dokusu okunamadı: ${file} (${res.status})`);
   const bmp = await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), src = new THREE.Texture(bmp); src.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; src.flipY = false; src.generateMipmaps = size < 512; src.minFilter = size < 512 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; src.needsUpdate = true;
   const rt = new THREE.WebGLArrayRenderTarget(size, size, COUNT, { depthBuffer: false }), t = rt.texture; t.colorSpace = src.colorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(4, r.capabilities.getMaxAnisotropy()); t.generateMipmaps = false;
   const b = new Blit(cellMaterial(src, size)); // v grows upwards inside a layer: 0 is the foot of the twig

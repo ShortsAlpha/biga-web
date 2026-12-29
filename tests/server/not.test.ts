@@ -4,9 +4,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join as path } from 'node:path';
 import type { Note, NoteDraft, NoteState } from '@shared/protocol';
 import { exportNotes, roadNames } from '@shared/fixes';
+import type { Gruplar } from '@shared/yonetim';
 import { CODE, PORT, Server, sleep } from './harness';
 
-/** What visitors send by plain HTTP under the real worker: "Burası böyle değil", names of streets, a visit, the donkey. */
+/** What visitors send by plain HTTP under the real worker: "Burası böyle değil", names of streets, a visit. */
 const KEY = `arac-${crypto.randomUUID()}`;
 const server = new Server(`NOTLAR='40'\nARAC_ANAHTARI='${KEY}'\n`);
 beforeAll(() => server.start());
@@ -59,7 +60,7 @@ describe('a note of a visitor', () => {
 
   it('is not taken broken, too long, rude, or from another site', async () => {
     const before = (await list()).length;
-    for (const x of [{ k: 'kat' }, { k: 'diger', x: ' ' }, { b: '<b>' }, { at: [1e9, 0, 0] }, { id: '../x' }, { p: [1] }, { e: 'x' }, { x: 'amına koyim' }, { x: 'bu ne s.i.k bir yer' }]) expect([x, await post({ ...note(), ...x })]).toEqual([x, 400]);
+    for (const x of [{ k: 'kat' }, { b: '<b>' }, { at: [1e9, 0, 0] }, { id: '../x' }, { p: [1] }, { e: 'x' }, { x: 'amına koyim' }, { x: 'bu ne s.i.k bir yer' }]) expect([x, await post({ ...note(), ...x })]).toEqual([x, 400]);
     expect(await post(null)).toBe(400);
     expect(await post(note(), { sid: '' })).toBe(400);
     for (const body of ['{', '[]', 'null', JSON.stringify({ d: note(), sid: 'x'.repeat(20_000), b: 'dev' })]) expect(await post(null, { body })).toBe(400);
@@ -68,6 +69,24 @@ describe('a note of a visitor', () => {
     // Unknown fields are left out.
     await post({ ...note({ b: 'w70' }), foto: 'data:image/png;base64,AAAA', ad: 'Biri' });
     expect(JSON.stringify((await list()).find((n) => n.b === 'w70'))).not.toMatch(/base64|Biri/);
+  });
+
+  it('is answered with how many have come and how many are done', async () => {
+    const say = async (d: NoteDraft) => (await fetch(`${at}/api/not`, { method: 'POST', headers: { 'CF-Connecting-IP': '203.0.113.251' }, body: JSON.stringify({ d, sid: `sayan-${id()}`, b: '20261228120000' }) })).json() as Promise<{ gelen: number; duzelen: number }>;
+    const d = note({ b: 'w71', k: 'diger', s: '' });
+    const first = await say(d);
+    await mark([d.id], 'bitti');
+    expect(await say(note({ b: 'w72' }))).toEqual({ tamam: 1, gelen: first.gelen + 1, duzelen: first.duzelen + 1 });
+  });
+
+  it('comes by quarter and card if that is asked for', async () => {
+    const g = (await (await fetch(`${at}/api/arac/notlar?grup=1&durum=yeni`, { headers: { Authorization: `Bearer ${KEY}` } })).json()) as Gruplar;
+    const l = (await list()).filter((n) => n.h === 'yeni');
+    expect(g.not).toBe(l.length);
+    // Every quarter with all its cards.
+    expect(g.gruplar.flatMap((q) => q.kartlar!.flatMap((k) => k.notlar.map((n) => n.id))).sort()).toEqual(l.map((n) => n.id).sort());
+    expect(g.gruplar.every((q) => q.kartlar!.length === q.kart)).toBe(true);
+    expect((await fetch(`${at}/api/arac/notlar?grup=1`)).status).toBe(403);
   });
 
   it('is for nobody else to read: neither without a key, nor with a wrong one, nor with the invitation of a friend', async () => {
@@ -123,15 +142,10 @@ describe('limits', () => {
     expect((await list()).find((n) => n.b === 'w81')!.n).toBeLessThanOrEqual(4);
   }, 400_000);
 
-  it('donkeys are counted, and one address cannot run them up', async () => {
-    const numbers = () => fetch(`${at}/api/sayi`).then((r) => r.json());
-    const found = (from: string) => fetch(`${at}/api/esek`, { method: 'POST', headers: { 'CF-Connecting-IP': from } }).then((r) => r.json());
-    expect(await numbers()).toEqual({ toplam: 0, esek: 0 });
-    expect(await found('198.51.100.50')).toEqual({ sira: 1, toplam: 1 });
-    for (let i = 0; i < 45; i++) await found('198.51.100.51');
-    expect(await numbers()).toEqual({ toplam: 0, esek: 41 });
-    expect(await found('198.51.100.52')).toEqual({ sira: 42, toplam: 42 });
-    expect((await fetch(`${at}/api/esek`, { method: 'POST', headers: { Origin: 'https://evil.example' } })).status).toBe(403);
+  it('an old page that still wants to count a donkey gets a quiet no', async () => {
+    const r = await fetch(`${at}/api/esek`, { method: 'POST', headers: { 'CF-Connecting-IP': '198.51.100.50' } });
+    expect(r.status).toBe(404);
+    expect(await fetch(`${at}/api/sayi`).then((q) => q.json())).toEqual({ toplam: 0 });
   });
 });
 

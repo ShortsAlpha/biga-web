@@ -7,7 +7,7 @@ import { buildChannels, buildDeck, type Pier, type Structure, type Wall } from '
 import { CELL, CHUNK, Surface, type Deck } from './surface';
 
 /** Everything about the ground that needs seconds to work out and is the same for every player: shape of the land, bridges, river, placement. */
-export interface Baked { key: string; src: number; /** Mark in the names of the tile files that belong to this file. */ tiles?: string; /** How the heights are written: 2 = pack.ts `smoothOut`. */ form?: number; grid: { a: Int16Array; cols: number; rows: number; minX: number; minZ: number }; decks: Deck[]; flats: Float32Array; ramps: Float32Array; layout: Layout; frame: { parts: Structure[]; walls: Wall[]; piers: Pier[] } }
+export interface Baked { /** From the phones' file: `frame.parts` are names only (yer.ts). */ apart?: boolean; key: string; src: number; /** Mark in the names of the tile files that belong to this file. */ tiles?: string; /** How the heights are written: 2 = pack.ts `smoothOut`. */ form?: number; grid: { a: Int16Array; cols: number; rows: number; minX: number; minZ: number }; decks: Deck[]; flats: Float32Array; ramps: Float32Array; layout: Layout; frame: { parts: Structure[]; walls: Wall[]; piers: Pier[] } }
 
 export function structures(s: Surface): Baked['frame'] { const c = buildChannels(s), d = s.decks.map((q) => buildDeck(s, q)); return { parts: [...c.parts, ...d.map((q) => q.part)], walls: [...c.walls, ...d.flatMap((q) => q.walls)], piers: d.flatMap((q) => q.piers) }; }
 

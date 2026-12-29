@@ -1,5 +1,5 @@
-import { acilis, COK } from './bekci';
-import { eksik, kademeSec, oku, telefonMu, uygulama, type Kademe, type Yetenek } from './cihaz';
+import { eksik, ios, kademeSec, oku, telefonMu, uygulama, type Yetenek } from './cihaz';
+import { ac, type Seviye } from './kutu';
 import { BASAMAK, ILK, type Basamak } from './yonetici';
 
 /**
@@ -9,7 +9,7 @@ import { BASAMAK, ILK, type Basamak } from './yonetici';
  */
 export interface Butce {
   on: boolean;
-  kademe: Kademe;
+  kademe: Seviye;
   /** Oyun sürerken değişen paylar. */
   pay: Basamak;
   /** Ekrana çizilen piksel, milyon; pay.piksel ile çarpılır. */
@@ -29,9 +29,32 @@ export interface Butce {
   hucre: number;
   /** Uzak bina parçaları bu uzaklıkta kurulur, metre; haritaya çıkınca hepsi. */
   uzakBina: number;
+  /** Zemin karoları bu uzaklığa kadar, metre. */
+  karo: number;
+  /** Girilen dükkânlar, bahçe duvarları, yerinde duran insanlar, hayvanlar. */
+  ic: boolean;
+  bahce: boolean;
+  insan: boolean;
+  hayvan: boolean;
+  /** Araçların en ayrıntılı modeli, 0..3. */
+  arac: 0 | 1 | 2 | 3;
+  /** Aynı işi bölüşen işçiler. */
+  isci: number;
+  /** Programlar arasında soluk, ms; 0 beklemez. */
+  nefes: number;
+  /** İlk karelerde bir seferde ekran kartına giden parça sayısı. */
+  parca: number;
+  /** Yöneticinin ilk ve en iyi basamağı. */
+  ilk: number;
+  enIyi: number;
+  /**
+   * Az önce yarıda kaldı: ağır iş bu kadar bekler, ms. Safari art arda gelen çöküşleri birlikte sayar ve ikincide kendi hata sayfasını
+   * gösterir; araya süre girerse yine bizim sayfamız gelir.
+   */
+  bekle: number;
   /** Sesler arkadan toptan inmez, gerektikçe iner. */
   sesAz: boolean;
-  /** Çalışmıyorsa nedeni: webgl, eski, kart, cokme. */
+  /** Çalışmıyorsa nedeni: webgl, eski, kart, agir. */
   olmaz: string;
   /** Uygulama içi tarayıcının adı. */
   icinde: string;
@@ -40,13 +63,17 @@ export interface Butce {
   hiz: number;
 }
 const KAPALI: Butce = {
-  on: false, kademe: 3, pay: { piksel: 1, uzak: 1, bina: 1, yaya: 1, trafik: 1 }, piksel: 0, aa: false, doku: 512, uydu: 2048, bitki: 256, bina: 256, agac: 104, atlas: 1, hucre: 72, uzakBina: Infinity,
+  on: false, kademe: 3, pay: { piksel: 1, uzak: 1, bina: 1, yaya: 1, trafik: 1 }, piksel: 0, aa: false, doku: 512, uydu: 2048, bitki: 256, bina: 256, agac: 104, atlas: 1, hucre: 72, uzakBina: Infinity, karo: 0, ic: true, bahce: true, insan: true, hayvan: true, arac: 3, isci: 4, nefes: 0, parca: 0, ilk: ILK, enIyi: 0, bekle: 0,
   sesAz: false, olmaz: '', icinde: '', kart: '', hiz: 0,
 };
-const KADEME: Record<Kademe, Pick<Butce, 'piksel' | 'aa' | 'doku' | 'uydu' | 'bitki' | 'bina' | 'agac' | 'atlas' | 'hucre' | 'uzakBina'>> = {
-  1: { piksel: 0.55, aa: false, doku: 256, uydu: 1024, bitki: 128, bina: 128, agac: 72, atlas: 0.5, hucre: 24, uzakBina: 900 },
-  2: { piksel: 0.8, aa: false, doku: 256, uydu: 2048, bitki: 256, bina: 256, agac: 88, atlas: 0.5, hucre: 34, uzakBina: 1200 },
-  3: { piksel: 1.15, aa: true, doku: 512, uydu: 2048, bitki: 256, bina: 256, agac: 104, atlas: 0.5, hucre: 44, uzakBina: 1500 },
+type Ayar = Omit<Butce, 'on' | 'kademe' | 'pay' | 'sesAz' | 'olmaz' | 'icinde' | 'kart' | 'hiz' | 'bekle'>;
+// Kenar yumuşatma hiçbirinde yok: dört kat yüzey, yüklemenin tam sonunda bir anda istenen bellektir.
+const KADEME: Record<Seviye, Ayar> = {
+  // En hafif: yalnız yürünecek bir şehir. Oyun buraya ancak bir kez yarıda kaldıysa ya da oyuncu isterse iner.
+  0: { piksel: 0.66, aa: false, doku: 256, uydu: 1024, bitki: 128, bina: 128, agac: 48, atlas: 0.5, hucre: 10, uzakBina: 420, karo: 100, ic: false, bahce: false, insan: false, hayvan: false, arac: 0, isci: 1, nefes: 20, parca: 5, ilk: 4, enIyi: 3 },
+  1: { piksel: 0.62, aa: false, doku: 256, uydu: 1024, bitki: 128, bina: 128, agac: 64, atlas: 0.5, hucre: 16, uzakBina: 700, karo: 150, ic: false, bahce: true, insan: true, hayvan: true, arac: 1, isci: 1, nefes: 25, parca: 8, ilk: 2, enIyi: 1 },
+  2: { piksel: 0.8, aa: false, doku: 256, uydu: 2048, bitki: 256, bina: 256, agac: 88, atlas: 0.5, hucre: 34, uzakBina: 1200, karo: 200, ic: true, bahce: true, insan: true, hayvan: true, arac: 3, isci: 2, nefes: 8, parca: 16, ilk: 1, enIyi: 0 },
+  3: { piksel: 1.15, aa: false, doku: 512, uydu: 2048, bitki: 256, bina: 256, agac: 104, atlas: 0.5, hucre: 44, uzakBina: 1500, karo: 200, ic: true, bahce: true, insan: true, hayvan: true, arac: 3, isci: 2, nefes: 4, parca: 24, ilk: 1, enIyi: 0 },
 };
 
 /** Ayrı ve küçük bir çizim yüzeyiyle: WebGL2 var mı, kartın adı ve sınırları, ne kadar hızlı. Sonra yüzey geri verilir. */
@@ -101,9 +128,11 @@ function kur(): Butce {
   const on = istek === '0' ? false : !!istek || telefonMu(c);
   if (!on) return KAPALI;
   const { y, kart, hiz } = yokla(true);
-  const cokme = acilis();
-  let kademe = istek === '1' || istek === '2' || istek === '3' ? (Number(istek) as Kademe) : kademeSec({ ...c, kart });
-  if (!/^[123]$/.test(istek ?? '')) kademe = Math.max(1, (hiz && hiz < YAVAS_KART ? 1 : kademe) - cokme) as Kademe;
-  return { ...KAPALI, on, kademe, pay: { ...BASAMAK[ILK]! }, ...KADEME[kademe], sesAz: true, olmaz: eksik(y) || (cokme >= COK ? 'cokme' : ''), icinde: uygulama(c.ua), kart, hiz };
+  // iPhone modelini ve belleğini söylemez; yanlış tahmin sayfayı öldürür. Bu yüzden en hafifinden başlar, iki sağlam oyundan sonra bir basamak çıkar (kutu.ts).
+  const enCok = hiz && hiz < YAVAS_KART ? 1 : kademeSec({ ...c, kart }), k = ac(ios(c) ? 0 : (Math.min(2, enCok) as Seviye), enCok);
+  // `?telefon=h`: en hafif; 1..3 o kademe. Yarıda kaldıysa merdiven bundan önce gelir.
+  const elle = istek === 'h' ? 0 : /^[123]$/.test(istek ?? '') ? (Number(istek) as Seviye) : null;
+  const kademe = k.yeni || k.zorla || elle === null ? k.seviye : elle;
+  return { ...KAPALI, on, kademe, ...KADEME[kademe], pay: { ...BASAMAK[KADEME[kademe].ilk]! }, sesAz: true, olmaz: eksik(y) || (k.dur ? 'agir' : ''), icinde: uygulama(c.ua), kart, hiz, bekle: k.yeni || k.zorla ? Math.max(5000, 35_000 - (Date.now() - k.depo.olumT)) : 0 };
 }
 export const TEL: Butce = kur();

@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { decode } from '@shared/look';
+import { part } from '../yukle';
 import { clamp, ease, random } from './math';
 import { plain } from './look/plain';
 import { strike, type PoseName } from './pozlar';
 import { BOTTOM, FACE } from './models/body/paint';
 import { seatPose, sip } from '../world/interiors/poses';
+import type { Level } from './models/body/figure';
 import { SIT_DROP, applyPose, buildPerson, mixPose, newPose, poseOf, randomLook, stride, type Look, type Move, type Pose } from './models/human';
 
 /** A friend looks the same on every screen: the chosen colour is what he wears, the rest follows from the name. */
@@ -40,9 +42,9 @@ export class Avatar {
   posing: PoseName | null = null;
 
   /** `lit` gets every material this person is drawn with before it is shown. */
-  constructor(name: string, color: string, woman = false, look?: string, private readonly lit: (m: THREE.Material) => void = () => {}) {
+  constructor(name: string, color: string, woman = false, look?: string, private readonly lit: (m: THREE.Material) => void = () => {}, level: Level = 2) {
     const known = decode(look);
-    const p = buildPerson(known ? plain(known) : lookOf(name, color, woman));
+    const p = buildPerson(known ? plain(known) : lookOf(name, color, woman), level);
     this.mesh = p.mesh;
     this.bones = p.bones;
     this.free = () => release(p.mesh);
@@ -59,7 +61,7 @@ export class Avatar {
     if (this.gone || look === this.code) return;
     this.code = look;
     try {
-      const { dress } = await import('./look/dress');
+      const { dress } = await part(() => import('./look/dress'));
       const d = await dress(look, this);
       if (!d) return;
       if (this.gone || this.code !== look) return d.dispose();

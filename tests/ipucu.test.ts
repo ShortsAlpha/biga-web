@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AT, Guide, WORDS, type Seen, type Situation, type TipId } from '../client/src/ui/guide';
+import { AT, Guide, type Seen, type Situation, type TipId } from '../client/src/ui/guide';
 import { crowdLine } from '../client/src/ui/crowd';
 import { oyunda } from '../client/src/admin/metin';
 import { guestName } from '../client/src/ui/guest';
 import { placeHash, readPlace } from '../client/src/ui/send';
 import { NAME_MAX, cleanText } from '@shared/protocol';
 
-const still: Situation = { walked: 0, drove: false, mapped: false, busy: false, found: false };
+const still: Situation = { walked: 0, drove: false, mapped: false, busy: false };
 /** Plays for a while and writes down what was shown, each once. */
 function play(seen: Seen, seconds: number, s: (t: number) => Partial<Situation> = () => ({})) {
   let kept: Seen = { ...seen };
@@ -46,7 +46,7 @@ describe('the first seconds', () => {
 });
 
 describe('later', () => {
-  it('each thing comes once, over all visits', () => {
+  it('the request comes once, over all visits', () => {
     let seen: Seen = { ilk: true };
     const all: TipId[] = [];
     for (let visit = 0; visit < 12; visit++) {
@@ -54,14 +54,10 @@ describe('later', () => {
       seen = r.kept;
       all.push(...r.ids);
     }
-    expect(all).toEqual(['esek', 'davet', 'iz']);
+    expect(all).toEqual(['davet']);
     expect(play(seen, 2000).ids).toEqual([]);
   });
-  it('nothing in the first two minutes', () => expect(play({ ilk: true }, AT.esek - 5).ids).toEqual([]));
-  it('says nothing of the donkey to somebody who has found it', () => expect(play({ ilk: true }, 900, () => ({ found: true })).ids).toEqual(['davet']));
-  it('gives no place away', () => {
-    for (const { touch, keys } of [WORDS.esek, WORDS.iz]) expect(touch + keys).not.toMatch(/(kenar|köy|tarla|sokağı|caddesi|mahalle)/i);
-  });
+  it('nothing in the first minutes', () => expect(play({ ilk: true }, AT - 5).ids).toEqual([]));
 });
 
 it('a guest gets a name the room accepts', () => {

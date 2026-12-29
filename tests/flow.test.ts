@@ -196,6 +196,9 @@ describe('a car that is held up', () => {
   it('does not believe a stranger who wants to stop the traffic of others', () => {
     const cars = loops.filter((x) => !x.fixed).slice(0, 80).map(mover);
     const street = new Street(cars, signalsOf(town));
+    // The same cars where nobody says anything: one of them may owe a fraction of a millisecond to a bend.
+    const calm = cars.map((c) => mover(c.loop));
+    const quiet = new Street(calm, signalsOf(town));
     const me = { id: 1, x: heart(town).x, z: heart(town).z };
     const far = { id: 2, x: me.x + 5000, z: me.z };
     const lies = cars.map((_, i): [number, number, number, number] => [i, 5, 0, 0]);
@@ -203,8 +206,12 @@ describe('a car that is held up', () => {
       street.hear(t, lies, far);
       street.hear(t, lies.map(([i]) => [i, 9000, 0, 0]), { id: 3, x: me.x + 10, z: me.z });
       street.step(t, 0.1, 1, [me, far], [], () => false);
+      quiet.step(t, 0.1, 1, [me, far], [], () => false);
     }
-    for (const c of cars) expect(c.flow.lag).toBe(0);
+    cars.forEach((c, i) => {
+      expect(c.flow.lag).toBe(calm[i]!.flow.lag);
+      expect(c.flow.lag).toBeLessThan(0.001);
+    });
   });
 
   it('stops for a guest on every screen, though nobody passes on what he says, wherever he stands', () => {

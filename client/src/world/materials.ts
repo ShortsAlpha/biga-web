@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TILE, TILE_M, TILES, type Tiles } from './textures';
 import type { Quality } from './types';
+import { part } from '../yukle';
 
 /** The ground's materials as three texture arrays. Photo sets from pbr.ts where there are any, else the generated tiles in the same form. */
 export const SLOTS = ['asfalt', 'asfalt_catlak', 'asfalt_yama', 'parke', 'parke_duz', 'plaka_gri', 'plaka_koyu', 'plaka_kirmizi', 'plaka_sari', 'beton', 'bordur', 'cakil', 'toprak', 'cim', 'kuru_ot', 'dere_beton', 'cakil_dere', 'moloz'] as const;
@@ -16,7 +17,7 @@ const NEXT: Partial<Record<Slot, Slot>> = { kuru_ot: 'cim', dere_beton: 'beton',
 
 export async function groundSet(renderer: THREE.WebGLRenderer, quality: Quality, tiles: () => Promise<Tiles[]>): Promise<GroundSet> {
   if (photo) try {
-    const m = await photo(), pick = SLOTS.map((s) => (m.PBR[s] ? s : m.PBR[NEXT[s] ?? ''] ? NEXT[s] : undefined)); // slots carry the names of the photo sets
+    const m = await part(photo), pick = SLOTS.map((s) => (m.PBR[s] ? s : m.PBR[NEXT[s] ?? ''] ? NEXT[s] : undefined)); // slots carry the names of the photo sets
     if (pick.every((n) => n && m.PBR[n])) { const names = [...new Set(pick as string[])], t = await m.loadPbr(names, { res: quality === 'yuksek' ? 1024 : 512, renderer }); return { ...t, index: pick.map((n) => t.layer[n!]!), metres: pick.map((n) => m.PBR[n!]!.m), avg: pick.map((n) => new THREE.Vector3(...m.PBR[n!]!.avg)), photo: true, dispose: () => t.dispose() }; }
     console.info('Fotoğraf dokularında eksik ad var, üretilen dokular kullanılıyor', SLOTS.filter((_, i) => !pick[i]));
   } catch (e) { console.error('Fotoğraf dokuları yüklenemedi, üretilenler kullanılıyor', e); }

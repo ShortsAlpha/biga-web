@@ -1,6 +1,7 @@
 import type { Road, WorldData } from '@shared/world';
 import { bbox, clamp, Grid, inPoly, lerp, lineAt, lineLen, polyDist, resample, segDist, smooth } from './geo';
 import { COBBLED, GREENS, inQuarter, TWO_BANDS } from './dogankent';
+import { mouths, type Mouths } from './agiz';
 import { APRONS, CARSI, inCarsi, LAWNS, lookOf, POCKETS, runOf } from './carsi';
 import { BARE_MIDDLE, EAST_BANK, inHead, lowAt, LOW_PATH, onCrossing, onQuay, onStop, QUAY_EDGE, onZigzag, WALL, WALLED_FROM } from './kibris';
 import { junctionAt, JUNCTIONS, kerbAt, measure } from './kavsak';
@@ -13,14 +14,15 @@ import { ASPHALT_STREETS, CORE, CORE_STREETS, DRAWN_FOOTBRIDGES, FLOOR, FLUSH_AR
 export const CELL = 5;          // terrain triangle grid, m
 export const CHUNK = 250;       // ground tile, m
 
-export interface HeightGrid { a: Float32Array; cols: number; rows: number; minX: number; minZ: number }
+/** `u`: metres per unit; phones keep the centimetres of the file, half the size. */
+export interface HeightGrid { a: Float32Array | Int16Array; u?: number; cols: number; rows: number; minX: number; minZ: number }
 
 /** Exact height of the triangle mesh drawn for the grid (cells split from (1,0) to (0,1)). */
 export function gridAt(g: HeightGrid, x: number, z: number): number {
   const fx = clamp((x - g.minX) / CELL, 0, g.cols - 1.0001), fz = clamp((z - g.minZ) / CELL, 0, g.rows - 1.0001);
-  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * g.cols + i, b = g.a[k + 1]!, c = g.a[k + g.cols]!;
-  if (u + v <= 1) { const a = g.a[k]!; return a + (b - a) * u + (c - a) * v; }
-  const d = g.a[k + g.cols + 1]!; return d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * g.cols + i, m = g.u ?? 1, b = g.a[k + 1]! * m, c = g.a[k + g.cols]! * m;
+  if (u + v <= 1) { const a = g.a[k]! * m; return a + (b - a) * u + (c - a) * v; }
+  const d = g.a[k + g.cols + 1]! * m; return d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 
 export type Profile = 'natural' | 'earth' | 'canal' | 'walled' | 'reed';
@@ -51,6 +53,12 @@ export interface Near { c: number; s: number; pl: number; k: number } // signed 
 /** Lay-bys first, then forecourts (carsi.ts), by place. */
 const YARD = [...POCKETS.map((q) => q.p), ...APRONS], YARD_IDX = new Grid(20); YARD.forEach((p, i) => { const b = bbox(p); YARD_IDX.add(b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8, i); });
 export class Surface {
+  /** Curved corners and open mouths of the shopping streets (agiz.ts). */
+  readonly mouths: Mouths;
+  private readonly fillIdx = new Grid(20);
+  private readonly flatOf = new Map<number, Mouths['flats'][number]>();
+  /** Distance to the edge of a street, whose end may be cut straight. */
+  private edge(k: number, x: number, z: number, d: number): number { const e = this.flatOf.get(k); if (!e) return d; const v = (e.x - x) * e.dx + (e.z - z) * e.dz; return v <= 0 ? d : Math.hypot(v, Math.max(0, Math.abs((x - e.x) * e.dz - (z - e.z) * e.dx) - e.h)); }
   readonly grid: HeightGrid;
   readonly channels: Channel[] = [];
   readonly decks: Deck[] = [];
@@ -98,6 +106,7 @@ export class Surface {
         if (r.name) this.names.add(...pad(ax, az, bx, bz, r.w / 2 + r.sidewalk + 12), this.named.push(ax, az, bx, bz, r.w / 2, i) / 6 - 1);
       }
     });
+    this.mouths = mouths(data); for (const e of this.mouths.flats) { const i = roads.indexOf(e.r), n = e.r.p.length; for (let k = 0; k < this.from.length; k++) { const o = k * 7; if (this.seg[o + 6] === i && (e.start ? this.seg[o] === e.r.p[0] && this.seg[o + 1] === e.r.p[1] : this.seg[o + 2] === e.r.p[n - 2] && this.seg[o + 3] === e.r.p[n - 1])) this.flatOf.set(k, e); } } this.mouths.fills.forEach((q, i) => { const b = bbox(q.p); this.fillIdx.add(b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8, i); });
     if (from instanceof Int16Array) { this.grid = this.buildGrid(from); this.buildDecks(); }
     else { this.grid = from.grid; this.decks = from.decks; this.useFlats(from.flats); }
     this.decks.forEach((d, k) => { const m = Math.max(-d.l0, d.l1) + 3; for (let i = 0; i < d.p.length - 2; i += 2) this.deckGrid.add(...pad(d.p[i]!, d.p[i + 1]!, d.p[i + 2]!, d.p[i + 3]!, m), k); });
@@ -437,11 +446,11 @@ export class Surface {
   blocks(x: number, z: number) { const r = this.roadAt(x, z).r, n = r < 0 ? '' : this.data.roads[r]!.name ?? ''; return COBBLED.includes(n) && x < 1458 ? 170 : TWO_BANDS.includes(n) ? 145 : 130; }
   near(x: number, z: number): Near {
     let c = 1e3, s = 1e3, pl = 1e3, sum = 0, all = 0;
-    for (const k of this.segs.at(x, z)) { const d = this.dist(k, x, z), w = this.walkOf(k, x, z); if (d < c) c = d; if (w) { if (d - w < s) s = d - w; const q = 0.3 + Math.max(0, d), v = 1 / (q * q * q); sum += v; all += v * (this.high[k] ?? KERB); } }
+    for (const k of this.segs.at(x, z)) { const d = this.dist(k, x, z), w = this.walkOf(k, x, z), e = this.edge(k, x, z, d); if (e < c) c = e; if (w) { if (d - w < s) s = d - w; const q = 0.3 + Math.max(0, d), v = 1 / (q * q * q); sum += v; all += v * (this.high[k] ?? KERB); } }
     if (c < 0 && this.cuts.size) { const q = this.inCut(x, z); if (q > 0) (c = q), (s = Math.min(s, -q)); } // side streets end at the strip
     for (let i = 0; i < this.plazas.length; i++) { const b = this.plazaBB[i]!; if (x > b[0] - 8 && x < b[2] + 8 && z > b[1] - 8 && z < b[3] + 8) pl = Math.min(pl, polyDist(x, z, this.plazas[i]!)); }
     for (const q of ROUNDABOUTS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.R + 8) { c = d < q.r + 2 ? q.r - d : Math.min(c, d - q.R); if (d < q.r) s = Math.min(s, -1); } }
-    if (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) { for (const i of YARD_IDX.at(x, z)) { const d = polyDist(x, z, YARD[i]!); if (i < POCKETS.length) c = Math.min(c, d); else s = Math.min(s, d); } } // lay-bys are street, forecourts sidewalk
+    if (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) { for (const i of YARD_IDX.at(x, z)) { const d = polyDist(x, z, YARD[i]!); if (i < POCKETS.length) c = Math.min(c, d); else s = Math.min(s, d); } for (const i of this.fillIdx.at(x, z)) c = Math.min(c, polyDist(x, z, this.mouths.fills[i]!.p)); } // lay-bys are street, forecourts sidewalk
     const j = junctionAt(x, z); if (j) { const m = measure(j, x, z); c = Math.max(Math.min(c, m.out), -m.isle); s = Math.min(s, m.isle < 0 ? m.isle - 1 : m.out - j.walk); const q = 0.3 + Math.max(0, m.out), v = 1 / (q * q * q); sum += v; all += v * KERB_MAIN; } // asphalt = outline and streets, less the islands
     return { c, s, pl, k: sum > 0 ? all / sum : KERB };
   }
@@ -449,10 +458,10 @@ export class Surface {
   walkAt(x: number, z: number) {
     let c = 1e3, s = 1e3, run = 0, main = false, bold = false, blue = false; const q = this.seg;
     for (const k of this.segs.at(x, z)) {
-      const o = k * 7, wide = this.walkOf(k, x, z); if (!wide) continue; const d = this.dist(k, x, z); s = Math.min(s, d - wide); if (d >= c) continue; c = d;
+      const o = k * 7, wide = this.walkOf(k, x, z); if (!wide) continue; const d = this.dist(k, x, z), e = this.edge(k, x, z, d); s = Math.min(s, d - wide); if (e >= c) continue; c = e;
       const dx = q[o + 2]! - q[o]!, dz = q[o + 3]! - q[o + 1]!, l = Math.hypot(dx, dz) || 1; const r = this.data.roads[q[o + 6]!]!; main = YELLOW_KERBS.includes(r.name ?? '') && (this.zoneAt(x, z) > 0 || this.quarter(x, z)) && !(x > GREY_KERBS[0] && x < GREY_KERBS[2] && z > GREY_KERBS[1] && z < GREY_KERBS[3]); bold = r.name === 'İstiklal Caddesi'; run = this.from[k]! + clamp(((x - q[o]!) * dx + (z - q[o + 1]!) * dz) / l, 0, l);
     }
-    if (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) { for (const i of YARD_IDX.at(x, z)) { const d = polyDist(x, z, YARD[i]!); if (i < POCKETS.length) c = Math.min(c, Math.max(0, d)); else s = Math.min(s, d); } const l = this.lookAt(x, z); if (l) { main = !!l.kerb && this.along(x, z).lat > 0; bold = false; run = runOf(l.name, x, z) ?? run; } }
+    if (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) { for (const i of YARD_IDX.at(x, z)) { const d = polyDist(x, z, YARD[i]!); if (i < POCKETS.length) c = Math.min(c, Math.max(0, d)); else s = Math.min(s, d); } for (const i of this.fillIdx.at(x, z)) c = Math.min(c, Math.max(0, polyDist(x, z, this.mouths.fills[i]!.p))); const l = this.lookAt(x, z); if (l) { main = !!l.kerb && this.along(x, z).lat > 0; bold = false; run = runOf(l.name, x, z) ?? run; } }
     if (main && x > WALLED_FROM && inHead(x, z) && (onZigzag(x, z) || this.medianH(x, z, 0.6) || (x > 640 && this.eastbound(x, z)))) main = false;
     if (main && onStop(x, z)) (main = false), (blue = true);
     for (const q of ROUNDABOUTS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r + 0.6) { main = false; blue = true; run = 1 + (Math.atan2(z - q.z, x - q.x) + Math.PI) * q.r; } }

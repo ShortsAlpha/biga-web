@@ -22,6 +22,8 @@ const build = new Date().toISOString().replace(/[^\d]/g, '').slice(0, 14);
 const version = (): Plugin => ({
   name: 'surum',
   apply: 'build',
+  // kapi.js runs before the game and has to know its build too: what a phone wrote down under another build does not count any more.
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<script src="/kapi.js">', `<script src="/kapi.js" data-surum="${build}">`) },
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'surum.json', source: JSON.stringify({ build }) });
   },
@@ -57,7 +59,9 @@ const published = (): { folders: Record<string, Published>; plugin: Plugin; done
   };
   for (const n of FOLDERS) if (existsSync(join(open, n))) add(n, join(open, n));
   // Without these files the browser does the work itself, as while developing.
-  try {
+  // For test builds only: HAZIR=<folder of an earlier build's hazir> saves the minutes the houses take. Never for a release.
+  if (process.env.HAZIR) cpSync(process.env.HAZIR, ready, { recursive: true });
+  else try {
     execFileSync(process.execPath, [path('client/src/world/tools/hazirla.mjs'), ready, open], { stdio: ['ignore', 'inherit', 'inherit'] });
   } catch (e) {
     if ((e as { status?: number }).status === 3) throw new Error('zemin.bin haritadan eski: önce node client/src/world/tools/bake.mjs (npm run build bunu kendisi yapar)');
@@ -85,10 +89,10 @@ const published = (): { folders: Record<string, Published>; plugin: Plugin; done
 /** The page asks for the town's code and data at once, not only when the code that needs them runs. */
 const hints = (folders: Record<string, Published>, bundle: Record<string, { type: string; facadeModuleId?: string | null }>): HtmlTagDescriptor[] => {
   const link = (attrs: Record<string, string | boolean>): HtmlTagDescriptor => ({ tag: 'link', attrs, injectTo: 'head' });
-  const data = (['world/world.json', 'world/yards.json', 'zemin/zemin.bin'] as const).flatMap((f) => {
-    const [folder, file] = f.split('/') as [string, string];
-    return folders[folder] ? [link({ rel: 'preload', as: 'fetch', crossorigin: true, href: `/${folders[folder].to}${file}` })] : [];
-  });
+  // Phones have a small ground of their own (client/src/world/yer.ts), and the lightest of them no garden walls.
+  const small = !!folders.hazir && existsSync(join(folders.hazir.from, 'yer/bas.bin'));
+  const data = ([['world', 'world.json', ''], ['world', 'yards.json', 'fine'], ['zemin', 'zemin.bin', small ? 'fine' : ''], ...(small ? [['hazir', 'yer/bas.bin', 'coarse']] : [])] as [string, string, string][]).flatMap(([folder, file, pointer]) =>
+    folders[folder] ? [link({ rel: 'preload', as: 'fetch', crossorigin: true, href: `/${folders[folder].to}${file}`, ...(pointer ? { media: `(pointer: ${pointer})` } : {}) })] : []);
   const code = Object.entries(bundle).filter(([, c]) => c.type === 'chunk' && /client\/src\/world\/(\w+\/)?index\.ts$|vehicles\/parked\.ts$/.test((c.facadeModuleId ?? '').replaceAll('\\', '/'))).map(([href]) => link({ rel: 'modulepreload', crossorigin: true, href: `/${href}` }));
   return [...data, ...code];
 };

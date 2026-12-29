@@ -16,8 +16,10 @@ export class Kit {
   pos: number[] = []; nrm: number[] = []; col: number[] = []; mt: number[] = [];
   tri(a: V3, b: V3, c: V3, k: Rgb, na?: V3, nb?: V3, nc?: V3) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-    let n: V3 = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n); if (l < 1e-9) return; n = [n[0] / l, n[1] / l, n[2] / l];
-    this.pos.push(...a, ...b, ...c); this.nrm.push(...(na ?? n), ...(nb ?? n), ...(nc ?? n)); this.col.push(...k, ...k, ...k); const m = MADE.get(k) ?? 0; this.mt.push(m, m, m);
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); if (l < 1e-9) return; nx /= l; ny /= l; nz /= l;
+    // Written out, without arrays in between: tens of thousands of these are made while the town loads
+    const m = MADE.get(k) ?? 0, r = k[0], g = k[1], e = k[2]; this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.col.push(r, g, e, r, g, e, r, g, e); this.mt.push(m, m, m);
+    this.nrm.push(na ? na[0] : nx, na ? na[1] : ny, na ? na[2] : nz, nb ? nb[0] : nx, nb ? nb[1] : ny, nb ? nb[2] : nz, nc ? nc[0] : nx, nc ? nc[1] : ny, nc ? nc[2] : nz);
   }
   quad(a: V3, b: V3, c: V3, d: V3, k: Rgb) { this.tri(a, b, c, k); this.tri(a, c, d, k); }
   /** Box with its centre at (x,y,z), turned by yaw. */

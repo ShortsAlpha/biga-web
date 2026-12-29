@@ -6,7 +6,7 @@ import { Olcum, gunAdi, type Depo } from '../worker/olcum';
 const NOW = Date.UTC(2026, 11, 28, 15, 30);
 const DAY = 86_400_000;
 const geldi = (more: Partial<Geldi> = {}): Geldi => ({ t: 'geldi', v: '20261228120000', c: 'telefon', b: 'instagram', y: 1, k: 'telefon-2', ...more });
-const gitti = (more: Partial<Gitti> = {}): Gitti => ({ t: 'gitti', v: '20261228120000', c: 'telefon', b: 'instagram', h: true, s: 2, f: 3, ara: [], yok: [], yer: [], arac: [], foto: 0, esek: false, hata: [], ...more });
+const gitti = (more: Partial<Gitti> = {}): Gitti => ({ t: 'gitti', v: '20261228120000', c: 'telefon', b: 'instagram', h: true, s: 2, f: 3, ara: [], yok: [], yer: [], arac: [], foto: 0, hata: [], ...more });
 const parse = (m: unknown) => ziyaretOku(JSON.stringify(m));
 
 describe('a message', () => {
@@ -14,9 +14,17 @@ describe('a message', () => {
     expect(parse(geldi())).toEqual(geldi());
     expect(parse(gitti({ arac: ['taksi', 'taksi'], ara: ['Çarşı Camii'], foto: 3 }))).toEqual(gitti({ arac: ['taksi'], ara: ['Çarşı Camii'], foto: 3 }));
     expect(parse({ ...geldi(), ad: 'Biri', ip: '1.2.3.4' })).toEqual(geldi());
+    // From a page that was opened before the donkey was no longer counted.
+    expect(parse({ ...gitti(), esek: true })).toEqual(gitti());
+  });
+  it('may say how loading went, on phones only and in the same steps', () => {
+    expect(parse(geldi({ a: [0, 1, 2, 3] }))).toEqual(geldi({ a: [0, 1, 2, 3] }));
+    expect(parse(gitti({ h: false, s: -1, f: -1, a: [0, 1, -1, -1] }))).toEqual(gitti({ h: false, s: -1, f: -1, a: [0, 1, -1, -1] }));
+    for (const a of [[0, 1, 2], [0, 1, 2, 9], [0, 1, 2, 3.5], [0, 1, 2, '3'], 'x', null]) expect(parse({ ...geldi(), a })).toBeNull();
+    expect(parse(geldi({ c: 'bilgisayar', a: [0, 0, 0, 0] }))).toBeNull();
   });
   it('is refused when anything is nonsense', () => {
-    for (const m of [null, [], 'x', { ...geldi(), t: 'x' }, { ...geldi(), b: 'Mozilla/5.0' }, { ...geldi(), y: 9 }, { ...geldi(), y: 1.5 }, { ...geldi(), k: 'x' }, { ...geldi(), v: '<b>' }, { ...gitti(), s: 99 }, { ...gitti(), foto: 1e6 }, { ...gitti(), foto: -1 }, { ...gitti(), arac: ['tank'] }, { ...gitti(), ara: 'x' }, { ...gitti(), ara: Array(6).fill('a b') }, { ...gitti(), h: false }, { ...gitti(), esek: 1 }]) expect(parse(m)).toBeNull();
+    for (const m of [null, [], 'x', { ...geldi(), t: 'x' }, { ...geldi(), b: 'Mozilla/5.0' }, { ...geldi(), y: 9 }, { ...geldi(), y: 1.5 }, { ...geldi(), k: 'x' }, { ...geldi(), v: '<b>' }, { ...gitti(), s: 99 }, { ...gitti(), foto: 1e6 }, { ...gitti(), foto: -1 }, { ...gitti(), arac: ['tank'] }, { ...gitti(), ara: 'x' }, { ...gitti(), ara: Array(6).fill('a b') }, { ...gitti(), h: false }]) expect(parse(m)).toBeNull();
     expect(ziyaretOku('{')).toBeNull();
     expect(ziyaretOku(JSON.stringify(gitti({ hata: ['x'.repeat(5000)] })))).toBeNull();
   });
@@ -62,13 +70,26 @@ describe('the counters', () => {
     writes = 0;
     o = new Olcum(store());
   });
+  it('count each step of loading for itself, and how far those came who left', async () => {
+    await o.say(geldi({ a: [0, 1, 2, 3] }), NOW);
+    await o.say(geldi({ a: [0, 2, 2, 4] }), NOW);
+    await o.say(gitti({ h: false, s: -1, f: -1, a: [0, 1, -1, -1] }), NOW);
+    await o.say(gitti({ h: false, s: -1, f: -1, a: [-1, -1, -1, -1] }), NOW);
+    await o.say(gitti({ h: false, s: -1, f: -1 }), NOW);
+    const { n, yarida } = await o.ozet(1, NOW);
+    expect(yarida).toBe(3);
+    expect(n['adim-tabela']).toEqual([{ ad: '0', n: 2 }]);
+    expect(n['adim-veri']).toEqual([{ ad: '1', n: 1 }, { ad: '2', n: 1 }]);
+    expect(n['adim-evler']).toEqual([{ ad: '2', n: 2 }]);
+    expect(n.kaldi).toEqual([{ ad: 'veri', n: 1 }, { ad: 'hic', n: 1 }]);
+  });
   it('count visits, those who came through and those who left before', async () => {
     await o.say(geldi(), NOW);
-    await o.say(gitti({ arac: ['taksi'], foto: 2, esek: true }), NOW);
+    await o.say(gitti({ arac: ['taksi'], foto: 2 }), NOW);
     await o.say(geldi({ c: 'bilgisayar', b: 'chrome', k: 'orta', y: 0 }), NOW - DAY);
     await o.say(gitti({ h: false, s: -1, f: -1, hata: ['Error: WebGL'] }), NOW);
     const today = await o.ozet(1, NOW);
-    expect(today).toMatchObject({ ziyaret: 2, ulasti: 1, yarida: 1, foto: 2, esek: 1 });
+    expect(today).toMatchObject({ ziyaret: 2, ulasti: 1, yarida: 1, foto: 2 });
     expect(today.n).toMatchObject({ c: [{ ad: 'telefon', n: 2 }], s: [{ ad: '2', n: 1 }], arac: [{ ad: 'taksi', n: 1 }], k: [{ ad: 'telefon-2', n: 1 }] });
     // 15:30 UTC is half past six in Biga.
     expect(today.seri[18]).toEqual({ ad: '18:00', n: 2 });

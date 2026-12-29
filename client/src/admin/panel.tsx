@@ -4,7 +4,7 @@ import { render, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Deneme, Durum, OlcumOzeti, Satir } from '@shared/yonetim';
 import { durum, gordum, neden } from './api';
-import { gunEtiketi, satirlar, sayi, surum, yuzde, zaman } from './metin';
+import { acilis, gunEtiketi, satirlar, sayi, surum, yuzde, zaman } from './metin';
 import { Notlar } from './notlar';
 
 const GUNLER: [number, string][] = [[1, 'Bugün'], [7, '7 gün'], [30, '30 gün']];
@@ -37,7 +37,8 @@ function Panel({ first, leave }: { first: Durum; leave: () => void }) {
     document.addEventListener('visibilitychange', look);
     return () => (clearInterval(t), document.removeEventListener('visibilitychange', look));
   }, [again]);
-  const fresh = d.notlar.durum.yeni;
+  // Notes that say only where can wait.
+  const fresh = d.notlar.durum.yeni - d.notlar.bos;
   return (
     <>
       <header>
@@ -105,6 +106,7 @@ function Sayilar({ o, d, busy }: { o: OlcumOzeti; d: Durum; busy: boolean }) {
       </dl>
       <Seri list={o.seri} />
       {o.ziyaret === 0 && <p class="bos-soz">Bu sürede kimse gelmemiş.</p>}
+      <Acilis n={o.n} />
       <div class="kume">
         <Dagilim ad="Ne kadar oynadılar" list={rows('s')} />
         <Dagilim ad="Yüklenme süresi" list={rows('y')} />
@@ -121,7 +123,7 @@ function Sayilar({ o, d, busy }: { o: OlcumOzeti; d: Durum; busy: boolean }) {
         <Dagilim ad="En çok arananlar" list={o.ara} />
         <Dagilim ad="En çok gezilen sokaklar" list={o.yer} />
       </div>
-      <p class="kucuk">Aramalar ve yerler en az iki kez gelince görünür. Çekilen resim: <b>{sayi(o.foto)}</b>. Eşeği bulan: <b>{sayi(o.esek)}</b>.</p>
+      <p class="kucuk">Aramalar ve yerler en az iki kez gelince görünür. Çekilen resim: <b>{sayi(o.foto)}</b>.</p>
       <h2>Tarayıcıdaki hatalar</h2>
       {o.hatalar.length ? (
         <ul class="hatalar">
@@ -132,6 +134,32 @@ function Sayilar({ o, d, busy }: { o: OlcumOzeti; d: Durum; busy: boolean }) {
   );
 }
 const Buyuk = ({ ad, n, alt }: { ad: string; n: string; alt?: ComponentChildren }) => <div><dt>{ad}</dt><dd>{n}{alt && <small>{alt}</small>}</dd></div>;
+
+/** Where phones wait on their way into the town, and where people lose their patience. */
+function Acilis({ n }: { n: OlcumOzeti['n'] }) {
+  const a = acilis(n);
+  return (
+    <section class="acilis">
+      <h2>Telefonda açılış</h2>
+      {a ? (
+        <>
+          <p>{sayi(a.telefon)} telefondan <b>{sayi(a.varan)}</b> tanesi sokağa vardı ({yuzde(a.varan, a.telefon)}), <b>{sayi(a.cikan)}</b> tanesi beklerken çıktı ({yuzde(a.cikan, a.telefon)}).</p>
+          <ol>
+            {a.adimlar.map((s) => (
+              <li key={s.ad} class={s.en ? 'en' : ''}>
+                <h3>{s.ad}</h3>
+                <b>{sayi(s.gelen)}</b>
+                <i aria-hidden="true"><i style={{ width: `${(s.gelen / a.telefon) * 100}%` }} /></i>
+                <p>{s.cikan ? <strong>Bunu beklerken {sayi(s.cikan)} kişi çıktı ({yuzde(s.cikan, a.telefon)}){s.en && ', en çok burada'}.</strong> : 'Bunu beklerken çıkan yok.'}{s.bekleme && ` ${s.bekleme}.`}</p>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : <p class="bos-soz">Bu süre için henüz sayı yok.</p>}
+      <p class="kucuk">Bunu yalnız yeni sürümü açan telefonlar gönderir; toplam, yukarıdaki ziyaretlerden az olabilir.{a && ' Bekleme süreleri sokağa varanlarındır.'}</p>
+    </section>
+  );
+}
 
 /** Visits by the hour or by the day. */
 function Seri({ list }: { list: Satir[] }) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CrowdMesh } from './crowdMesh';
+import type { AtWheel } from './drivers';
 import { ease, lerpAngle, yawOf } from './math';
 import { stride, type Look } from './models/human';
 import { strollerAt, type Folk, type People } from './people';
@@ -7,14 +8,19 @@ import { SQUARE, square } from './quarter';
 import { sidestep, walls, type Step, type Threat } from './sidestep';
 import { kerb } from './traffic';
 import type { World } from './worldApi';
+import { TEL } from '../telefon/butce';
 
 /** Somebody one can see, for talking. */
 export interface Seen { id: object; x: number; y: number; z: number; look: Look; /** Just jumped out of the way of a car. */ fled: boolean; d: number }
 
+/** As far as scooters themselves are drawn, m: further away than people on foot, or they would drive alone. */
+const SCOOTERS = 285;
+
 /** Shows the passers-by around the camera and lets them step out of the way. Where they walk is decided in people.ts. */
 export class Crowd {
   readonly group = new THREE.Group();
-  private readonly near = new CrowdMesh(26, true);
+  /** On the lightest phones the riders of the motorcycles are the only ones; the simple figure does for them. */
+  private readonly near = new CrowdMesh(26, !TEL.on || TEL.insan);
   private readonly far = new CrowdMesh(130, false);
   /** How far somebody has stepped aside; only while he is close to a car or a player. */
   private readonly aside = new Map<object, { step: Step; yaw: number; /** Where he is about to stand. */ x: number; z: number }>();
@@ -29,8 +35,8 @@ export class Crowd {
   private fleeing = new Set<object>();
   /** People this class does not know, near a place. */
   others: (x: number, z: number) => readonly { x: number; z: number }[] = () => [];
-  /** People who sit on the scooters of the traffic: the game says where. */
-  riders: (add: (x: number, y: number, z: number, yaw: number, look: Look) => void) => void = () => {};
+  /** People who drive in the traffic, on scooters and behind clear windows: the game says where. */
+  riders: (add: (x: number, y: number, z: number, yaw: number, look: Look, clip: AtWheel) => void) => void = () => {};
   private readonly kerb: NonNullable<World['kerb']>;
   get counts() {
     return { strollers: this.people.strollers.length, seen: this.near.mesh.count + this.far.mesh.count };
@@ -93,6 +99,11 @@ export class Crowd {
       const phase = v > 2 ? clock / 0.6 : v > 0 ? (clock * v) / stride(v) : clock / 10.47;
       (d < 13 ? this.near : this.far).add(x, y, z, yaw, l, clip, phase);
     };
+    // First of all, so that a crowd never leaves a scooter or a car without its driver.
+    this.riders((x, y, z, yaw, l, clip) => {
+      const d = Math.hypot(x - cam.x, z - cam.z);
+      if (d < SCOOTERS && (d < 8 || (x - cam.x) * look.x + (z - cam.z) * look.z > -4)) (d < (clip === 'sur' ? 4 : 13) ? this.near : this.far).add(x, y, z, yaw, l, clip, 0);
+    });
     const cx = Math.floor(cam.x / SQUARE);
     const cz = Math.floor(cam.z / SQUARE);
     const done = new Set<object>();
@@ -109,10 +120,6 @@ export class Crowd {
             out.z = this.g.z;
           });
         }
-    this.riders((x, y, z, yaw, l) => {
-      const d = Math.hypot(x - cam.x, z - cam.z);
-      if (d < this.range && (d < 8 || (x - cam.x) * look.x + (z - cam.z) * look.z > -4)) (d < 13 ? this.near : this.far).add(x, y, z, yaw, l, 'binek', 0);
-    });
     for (const k of this.aside.keys()) if (!seen.has(k)) this.aside.delete(k);
     this.fleeing = fleeing;
     this.near.end();

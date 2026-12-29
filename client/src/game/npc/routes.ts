@@ -244,6 +244,24 @@ function* lay(way: Free[], names: string[], clear: (x: number, z: number, y: num
       (p[i * 3] = a.x), (p[i * 3 + 1] = a.z);
     }
   }
+  // Where it is so narrow that smoothing has folded the bow at an end flat, it is opened again as far as there is room: nobody spins on the spot.
+  for (let i = 0; i < n; i++) {
+    const at = (k: number) => ((i + k + n) % n) * 3;
+    const [bx, bz] = [p[at(0)]!, p[at(0) + 1]!];
+    const [ix, iz, ox, oz] = [bx - p[at(-1)]!, bz - p[at(-1) + 1]!, p[at(1)]! - bx, p[at(1) + 1]! - bz];
+    if (ix * ox + iz * oz > -0.5 * Math.hypot(ix, iz) * Math.hypot(ox, oz)) continue;
+    const [ux, uz] = [bx - (p[at(-4)]! + p[at(4)]!) / 2, bz - (p[at(-4) + 1]! + p[at(4) + 1]!) / 2];
+    const l = Math.hypot(ux, uz) || 1;
+    const aside = (j: number) => ((p[j]! - bx) * -uz + (p[j + 1]! - bz) * ux) / l;
+    const g = Math.sign(aside(at(4)) - aside(at(-4))) || 1;
+    for (const k of [1, 2, 3]) for (const e of [-1, 1]) {
+      const j = at(k * e);
+      const more = e * g * (k > 1 ? 0.24 : 0.2) - aside(j);
+      if (more * e * g <= 0) continue;
+      const [x, z] = [p[j]! - (uz / l) * more, p[j + 1]! + (ux / l) * more];
+      if (open(x, z, y[j / 3]!)) (p[j] = x), (p[j + 1] = z);
+    }
+  }
   // A post between two looks at the ground: there they go behind each other as well.
   const tight = new Uint8Array(n);
   for (let i = 0; i < n; i++) {

@@ -24,8 +24,8 @@ export function About({ close }: { close: () => void }) {
           <p>Hesap yok, şifre yok, reklam yok, çerez yok. Oyunda tek başına gezersin; nerede olduğunu kimse görmez.</p>
           <ul>
             <li><b>Toplu sayılar</b> tutarız: kaç kez girildi, şehir kaç saniyede açıldı, ne kadar oynandı, telefon mu bilgisayar mı, hangi tarayıcı, hangi görüntü ayarı, akıcı mıydı, hangi hata çıktı.</li>
-            <li><b>Neler merak edildi</b>, onu da sayarız: giriş ekranında aranan ve bulunamayan adlar, en çok gezilen sokaklar, sürülen araçlar, çekilen resim ve bulunan eşek sayısı.</li>
-            <li><b>Kimin yaptığı yazılmaz.</b> Ziyaretler birbirine bağlanmaz. Aramaya telefon numarası ya da e-posta yazarsan o arama gönderilmez. Günlük sayılar 31 gün sonra silinir; toplam ziyaret ve eşek sayısı kalır.</li>
+            <li><b>Neler merak edildi</b>, onu da sayarız: giriş ekranında aranan ve bulunamayan adlar, en çok gezilen sokaklar, sürülen araçlar ve çekilen resim sayısı.</li>
+            <li><b>Kimin yaptığı yazılmaz.</b> Ziyaretler birbirine bağlanmaz. Aramaya telefon numarası ya da e-posta yazarsan o arama gönderilmez. Günlük sayılar 31 gün sonra silinir; toplam ziyaret sayısı kalır.</li>
             <li><b>Çektiğin resim</b> cihazından çıkmaz, ancak sen paylaşırsan gider.</li>
             <li><b>Burası böyle değil</b> notun konusuyla, yeriyle ve yazdığın cümleyle sunucuda durur; yanında kim olduğun yazmaz. Notları yalnız oyunu yapanlar okur.</li>
             <li><b>İnternet adresin</b> hiç kaydedilmez. Sel gibi istekleri durdurmak için ondan, geri çevrilemeyen bir özet çıkarırız ve en çok birkaç saat tutarız.</li>

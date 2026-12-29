@@ -1,7 +1,8 @@
 import { effect } from '@preact/signals';
 import type { Game } from '../game/game';
 import * as ui from '../ui/state';
-import { cokmeler, donecek, kayip, nobet } from './bekci';
+import { donecek, kayip } from './bekci';
+import { adim, kapaniyor } from './kutu';
 import { TEL } from './butce';
 
 declare global {
@@ -27,7 +28,6 @@ export function hazirla(): void {
     } as typeof asil;
   }
   if (!TEL.on) return;
-  nobet();
 
   // Ses: telefonun sessiz anahtarına uyar ve çalan müziği kesmez.
   const n = navigator as Navigator & { audioSession?: { type: string } };
@@ -63,6 +63,7 @@ export function kopunca(game: Game): void {
   const c = game.renderer.domElement;
   c.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
+    adim('ekran kartı bağlantısı koptu');
     const n = kayip();
     game.renderer.setAnimationLoop(null);
     if (n > 3) return kapat('kopuk');
@@ -70,9 +71,8 @@ export function kopunca(game: Game): void {
     const yenile = () => {
       if (document.hidden) return void document.addEventListener('visibilitychange', yenile, { once: true });
       if (ui.phase.peek() === 'oyun') donecek();
-      setTimeout(() => location.reload(), 700);
+      setTimeout(() => (kapaniyor(), location.reload()), 700);
     };
     yenile();
   });
 }
-export { cokmeler };

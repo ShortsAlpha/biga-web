@@ -1,5 +1,5 @@
 import { Bucket, FIX_ID, NOTE_KINDS, NOTE_STATES, type NoteKind, type NoteState } from '../shared/protocol';
-import type { Cevrim, Deneme, Durum, Kayit, NotOzeti, OlcumOzeti } from '../shared/yonetim';
+import type { Cevrim, Deneme, Durum, Gruplar, Kayit, NotOzeti, OlcumOzeti } from '../shared/yonetim';
 
 /**
  * The owner's page. Whoever he is, the worker decides here and nowhere else: Clerk's session token is checked with Clerk's public
@@ -7,10 +7,12 @@ import type { Cevrim, Deneme, Durum, Kayit, NotOzeti, OlcumOzeti } from '../shar
  */
 export interface Ayar { CLERK_PUBLISHABLE_KEY?: string; ADMIN_EMAILS?: string; ASSETS: { fetch(r: Request): Promise<Response> } }
 interface Suzgec { durum?: NoteState; konu?: NoteKind; ara?: string; sirala?: 'kisi' | 'yeni' | 'eski'; bas?: number; adet?: number }
+interface GrupIstek { durum?: NoteState; bos?: boolean; sade?: boolean; ara?: string; sirala?: 'kisi' | 'yeni' | 'eski'; acik?: string[]; adet?: number }
 /** What the page is allowed to reach once the owner is known; worker/index.ts brings it along. */
 export interface Kapilar {
   defter: {
     liste(s: Suzgec): Promise<{ notlar: Kayit[]; toplam: number }>;
+    gruplu(s: GrupIstek): Promise<Gruplar>;
     ozet(): Promise<NotOzeti>;
     isaretle(ids: string[], h: NoteState): Promise<Kayit[]>;
     sil(ids: string[]): Promise<{ silinen: string[]; geri: number }>;
@@ -54,14 +56,17 @@ function parca(s: string): Record<string, unknown> | null {
   }
 }
 
-/** Clerk's public keys, asked for once an hour, and once more when a token names a key that is not among them. */
+/**
+ * Clerk's public keys, asked for once an hour, and once more when a token names a key that is not among them. Workers know no
+ * `redirect: 'error'`; with `manual` a redirect is an answer that is not ok, and is refused as well.
+ */
 export class Anahtarlar {
   private readonly keys = new Map<string, CryptoKey>();
   private host = '';
   private at = -Infinity;
   private asked = -Infinity;
   private going: Promise<void> | null = null;
-  constructor(private readonly get: (url: string) => Promise<Response> = (url) => fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'error' })) {}
+  constructor(private readonly get: (url: string) => Promise<Response> = (url) => fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'manual' })) {}
 
   async find(host: string, kid: string, now: number): Promise<CryptoKey | null> {
     if (host !== this.host) (this.keys.clear(), (this.host = host), (this.at = this.asked = -Infinity));
@@ -277,9 +282,16 @@ async function cevap(req: Request, url: URL, path: string, k: Kapilar, now: numb
   }
   if (req.method === 'GET' && path === '/api/admin/notlar') {
     const [durum, konu, sirala] = [q.get('durum'), q.get('konu'), q.get('sirala')];
+    const order = sirala === 'yeni' || sirala === 'eski' ? sirala : 'kisi';
+    const state = NOTE_STATES.includes(durum as NoteState) ? { durum: durum as NoteState } : {};
+    const ara = (q.get('ara') ?? '').slice(0, 60);
+    if (q.get('grup') === '1') {
+      const [bos, acik] = [q.get('bos'), q.get('acik')];
+      return json(await k.defter.gruplu({ ...state, ...(bos === '1' || bos === '0' ? { bos: bos === '1' } : {}), ...(q.get('sade') === '1' ? { sade: true } : {}), ...(acik === null ? {} : { acik: acik.slice(0, 2000).split('|').slice(0, 60) }), ara, sirala: order, adet: tam(q.get('adet'), 50, 1, 1500) }));
+    }
     return json(await k.defter.liste({
-      ...(NOTE_STATES.includes(durum as NoteState) ? { durum: durum as NoteState } : {}), ...(NOTE_KINDS.includes(konu as NoteKind) ? { konu: konu as NoteKind } : {}),
-      ara: (q.get('ara') ?? '').slice(0, 60), sirala: sirala === 'yeni' || sirala === 'eski' ? sirala : 'kisi', bas: tam(q.get('bas'), 0, 0, 5000), adet: tam(q.get('adet'), 50, 1, 1500),
+      ...state, ...(NOTE_KINDS.includes(konu as NoteKind) ? { konu: konu as NoteKind } : {}),
+      ara, sirala: order, bas: tam(q.get('bas'), 0, 0, 5000), adet: tam(q.get('adet'), 50, 1, 1500),
     }));
   }
   if (req.method !== 'POST') return bos(404);

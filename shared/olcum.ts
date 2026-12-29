@@ -6,11 +6,14 @@ import { BUILD, KINDS, type Kind } from './protocol';
 
 export const CIHAZLAR = ['telefon', 'bilgisayar'] as const;
 export const TARAYICILAR = ['instagram', 'facebook', 'tiktok', 'whatsapp', 'uygulama', 'safari', 'chrome', 'firefox', 'edge', 'samsung', 'opera', 'diger'] as const;
-export const KALITELER = ['dusuk', 'orta', 'yuksek', 'telefon-1', 'telefon-2', 'telefon-3'] as const;
+export const KALITELER = ['dusuk', 'orta', 'yuksek', 'telefon-1', 'telefon-2', 'telefon-3', 'telefon-0'] as const;
 /** Upper ends of the steps; the last step has none. Seconds of loading, seconds in the town, pictures a second. */
 export const YUKLEME = [5, 10, 20, 40] as const;
 export const SURE = [60, 180, 600, 1800] as const;
 export const KARE = [15, 25, 35, 50] as const;
+/** Phones: what is there by then. The sign of the start page, the map and the ground, the houses, the street one may walk in. */
+export const ADIM = ['tabela', 'veri', 'evler', 'sokak'] as const;
+export type Adim = (typeof ADIM)[number];
 export type Cihaz = (typeof CIHAZLAR)[number];
 export type Tarayici = (typeof TARAYICILAR)[number];
 export type Kalite = (typeof KALITELER)[number];
@@ -21,12 +24,14 @@ export const basamak = (v: number, ends: readonly number[]): number => {
   return i < 0 ? ends.length : i;
 };
 
+/** `a`, only from phones: for each ADIM the step of YUKLEME in which it was reached, -1 if it was not. */
 interface Ortak { v: string; c: Cihaz; b: Tarayici }
 /** The town is there. `y`: step of the loading time. */
-export interface Geldi extends Ortak { t: 'geldi'; y: number; k: Kalite }
+export interface Geldi extends Ortak { t: 'geldi'; y: number; k: Kalite; a?: number[] }
 /** The page is left. `h`: the town was there, and `geldi` was sent; otherwise he left while it was loading. */
 export interface Gitti extends Ortak {
   t: 'gitti';
+  a?: number[];
   h: boolean;
   /** Steps of the time in the town and of the pictures a second; -1: not known. */
   s: number;
@@ -37,7 +42,6 @@ export interface Gitti extends Ortak {
   yer: string[];
   arac: Kind[];
   foto: number;
-  esek: boolean;
   hata: string[];
 }
 export type Ziyaret = Geldi | Gitti;
@@ -91,8 +95,11 @@ export function ziyaretOku(raw: string): Ziyaret | null {
   if (typeof m !== 'object' || m === null || Array.isArray(m)) return null;
   if (typeof m.v !== 'string' || !BUILD.test(m.v) || !CIHAZLAR.includes(m.c as Cihaz) || !TARAYICILAR.includes(m.b as Tarayici)) return null;
   const o: Ortak = { v: m.v, c: m.c as Cihaz, b: m.b as Tarayici };
-  if (m.t === 'geldi') return isStep(m.y, YUKLEME) && KALITELER.includes(m.k as Kalite) ? { t: 'geldi', ...o, y: m.y, k: m.k as Kalite } : null;
-  if (m.t !== 'gitti' || typeof m.h !== 'boolean' || typeof m.esek !== 'boolean') return null;
+  const { a } = m;
+  if (a !== undefined && !(o.c === 'telefon' && Array.isArray(a) && a.length === ADIM.length && a.every((x) => isStep(x, YUKLEME, -1)))) return null;
+  const steps = a ? { a: a as number[] } : {};
+  if (m.t === 'geldi') return isStep(m.y, YUKLEME) && KALITELER.includes(m.k as Kalite) ? { t: 'geldi', ...o, y: m.y, k: m.k as Kalite, ...steps } : null;
+  if (m.t !== 'gitti' || typeof m.h !== 'boolean') return null;
   if (!isStep(m.s, SURE, -1) || !isStep(m.f, KARE, -1) || !Number.isInteger(m.foto) || (m.foto as number) < 0 || (m.foto as number) > EN_COK.foto) return null;
   const ara = names(m.ara, EN_COK.ara, temizAd);
   const yok = names(m.yok, EN_COK.yok, temizArama);
@@ -100,6 +107,6 @@ export function ziyaretOku(raw: string): Ziyaret | null {
   const hata = names(m.hata, EN_COK.hata, temizHata);
   if (!ara || !yok || !yer || !hata || !Array.isArray(m.arac) || m.arac.length > EN_COK.arac || !m.arac.every((k) => KINDS.includes(k as Kind))) return null;
   // Whoever was never in the town has not done anything there.
-  if (!m.h && (m.s !== -1 || m.f !== -1 || m.foto || m.esek || yer.length || m.arac.length)) return null;
-  return { t: 'gitti', ...o, h: m.h, s: m.s, f: m.f, ara, yok, yer, arac: [...new Set(m.arac as Kind[])], foto: m.foto as number, esek: m.esek, hata };
+  if (!m.h && (m.s !== -1 || m.f !== -1 || m.foto || yer.length || m.arac.length)) return null;
+  return { t: 'gitti', ...o, ...(m.h ? {} : steps), h: m.h, s: m.s, f: m.f, ara, yok, yer, arac: [...new Set(m.arac as Kind[])], foto: m.foto as number, hata };
 }
