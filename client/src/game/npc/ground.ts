@@ -1,6 +1,10 @@
+import { POCKETS } from '../../world/carsi';
+import { bbox, polyDist } from '../../world/geo';
 import type { WorldData } from '@shared/world';
 import { WIDE_STREETS } from '../../world/places';
 import { inside } from '../math';
+
+const BAYS = POCKETS.map((q) => ({ p: q.p, b: bbox(q.p) }));
 
 const CELL = 16;
 const key = (x: number, z: number) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
@@ -58,6 +62,7 @@ export class Plan {
     let m = 6;
     const a = this.roads.get(key(x, z)) ?? [];
     for (let i = 0; i < a.length; i += 7) if (a[i + 4]! >= 0) m = Math.min(m, reach(x, z, a[i]!, a[i + 1]!, a[i + 2]!, a[i + 3]!) - a[i + 4]!);
+    for (const q of BAYS) if (x > q.b[0] - 1 && x < q.b[2] + 1 && z > q.b[1] - 1 && z < q.b[3] + 1) m = Math.min(m, polyDist(x, z, q.p)); // parking bays are street as well
     return m;
   }
   /** Metres to the band in which passers-by walk, negative inside it. */

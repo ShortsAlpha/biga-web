@@ -1,3 +1,4 @@
+import { HAMDIBEY, HB_ISLE, HB_IST, inHamdibey } from './hamdibey';
 import { inPoly, lineAt } from './geo';
 import type { Kind, Species } from './layout';
 
@@ -7,7 +8,8 @@ import type { Kind, Species } from './layout';
  * tools/overrides.json (lines marked "cs"); the centre lines below are the same. A street listed here gets nothing by chance.
  */
 export const CARSI = [-112, -126, 92, 345] as const;
-const inside = (x: number, z: number) => x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3];
+/** The shopping quarter, or another square that is laid out by hand. */
+export const inside = (x: number, z: number) => (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) || inHamdibey(x, z);
 /** Centre line and half width, in the drawing direction of the road. */
 const IST = { h: 2.3, p: [14.7, -27.9, 10.6, -17.5, 7.4, -7, 3.6, 3, 0.9, 11, -2.6, 21.5, -7, 33, -11, 41, -13.7, 47, -19, 62, -24.2, 74, -30.8, 88.9] };
 const BAY = { h: 2.25, p: [-35.6, 105, -41.6, 116, -44.2, 121.5, -44.9, 127, -48, 136, -51.7, 145.7, -81.8, 221.4] };
@@ -32,6 +34,7 @@ function strip(q: Line, g: 1 | -1, a: number, b: number, from: readonly [number,
 const spot = (q: Line, g: 1 | -1, o: number, x: number, z: number): [number, number] => { const [px, pz, dx, dz] = lineAt(q.p, along(q.p, x, z)), w = g * (q.h + o); return [+(px - dz * w).toFixed(2), +(pz + dx * w).toFixed(2)]; };
 /** Lay-bys and bays cut into the sidewalk, level with the street. c: 0 blocks, 1 the street's own cobbles, 2 pale and dark cross bands (loading). */
 export const POCKETS: { c: 0 | 1 | 2; p: number[] }[] = [
+  { c: 0, p: strip(HB_IST, 1, -0.05, 4.7, [-519, -724], [-491.4, -681.4], 0.8) }, { c: 0, p: strip(HB_IST, -1, -0.05, 4.7, [-519, -724], [-485.6, -673.5], 0.8) },
   { c: 0, p: strip(IST, 1, -0.05, 2.1, [-3, 23], [-11, 41.5], 1) }, { c: 0, p: strip(BAY, 1, -0.05, 1.75, [-60.6, 168], [-78, 212], 1) },
   { c: 2, p: strip(CAN, -1, -0.05, 1.5, [-30, 134], [-30, 150], 0.4) }, { c: 2, p: strip(CAN, 1, -0.05, 1.5, [-29, 206], [-28.4, 222], 0.4) },
   { c: 1, p: strip(MUA, -1, -0.05, 2.15, [50.2, 262], [65, 138], 1) }, 
@@ -43,6 +46,7 @@ export const POCKETS: { c: 0 | 1 | 2; p: number[] }[] = [
 export const OPEN_SPACE: { at: readonly [number, number]; p: number[] }[] = [{ at: [-35.6, 105], p: [-29.9, 96.4, -30.3, 98.2, -30.2, 100.2, -29.7, 101.9, -28.6, 103.5, -26.9, 104.7, -24.8, 105.35, -22.8, 105.75, -22.8, 108, -22.8, 110, -24.9, 109.65, -26.6, 109.9, -27.8, 110.8, -28.5, 112.3, -28.72, 114.2, -28.75, 117.2, -31, 117.2, -32.8, 117.2, -33, 115.2, -33.5, 113.6, -34.3, 112.4, -35.3, 111.8, -36.3, 111.8, -37.1, 112.3, -37.8, 113.4, -38.4, 114.7, -41, 114.7, -43.4, 114.7, -42.7, 112.8, -41.8, 110.4, -40.2, 106.2, -38.4, 101.6, -36.9, 97.4, -33, 96.4] }];
 /** More sidewalk than a strip along the road: forecourts, the square round the plane tree, the island with the pool. */
 export const APRONS: number[][] = [
+  HB_ISLE, strip(HB_IST, 1, 0, 8, [-523, -732], [-489, -678]), strip(HB_IST, -1, 0, 7.6, [-523, -732], [-484, -671.5]),
   strip(MUA, -1, 3.6, 10, [50.2, 263], [65.5, 132]), strip(KAS, -1, 1.2, 9.5, [31, -19.5], [67, -6.7]), strip(IST, 1, 3, 5, [14, -26], [-9, 37]), strip(IST, -1, 3, 4.6, [14, -26], [-28, 82]),
   [76, -3, 84.8, 0.5, 84.6, 37.5, 82.2, 39.8, 81.4, 46, 80, 50.4, 72, 50.4, 74, 36, 77, 20], [36.1, -13.6, 37.3, -13.2, 37, -4, 35.9, -4.4], [57.4, -2, 68, -3, 66, 20, 64, 46, 61, 49, 55, 46, 55.4, 23, 57.4, 12], // both sides of İnönü Caddesi before the bridge
   [-37.4, 50, -20, 49.5, -20.6, 60, -26, 73.6, -31.6, 85.6, -33.4, 86, -36, 80], [-33, 111.4, -38.4, 111.4, -43, 121, -47, 131, -45.6, 133, -36, 133, -31.8, 128, -31.8, 116],
@@ -55,7 +59,7 @@ export const BARK: number[][] = [strip(MUK, 1, 3.2, 8.8, [65.8, 101.4], [66, 72.
 export const GROUND: { c: number; p: number[] }[] = [{ c: 34, p: [36.2, -13, 43, -13, 41.5, 11, 37.4, 12, 37.4, 19.3, 27.3, 19.3, 28.2, 14.5, 35.8, -5] }, { c: 24, p: [25.5, 264, 41.5, 265.2, 42.5, 277.6, 27.5, 271.5] }];
 
 /** Sidewalk patterns, as numbers the ground shader knows: grey slabs with a yellow strip and pinkish slabs (Park Sokak); the usual one with dark cross bands and a brick strip along the houses; dark slabs with cream bands (Bayram); pink and grey fields with slanting bands; pink blocks (both Muammer Aksoy). */
-export const WALKS = { plaka: 160, bant: 180, krem: 215, alan: 235, pembe: 247 } as const;
+export const WALKS = { gri: 0, plaka: 160, bant: 180, krem: 215, alan: 235, pembe: 247 } as const;
 /**
  * How traffic flows in the middle of the town, as the owner drew it on the satellite picture (data/ref/trafik-akisi-carsi.webp): beginning and
  * end of every street, all of them one-way. This drawing wins over the map; the directions themselves are in tools/overrides.json, and
@@ -79,7 +83,7 @@ export const ROADS = { sik: 212, /** lighter blocks, as in Hasan Özden Sokak */
 const LINES: Record<string, Line[]> = { 'İstiklal Caddesi': [IST, { h: 3.4, p: [-30.8, 88.9, -33.4, 98, -35.6, 105] }, ISN], 'Bayram Sokak': [BAY], 'Çan Caddesi': [{ ...CAN, back: true }], 'Hasan Özden Sokak': [HAS], 'Muammer Aksoy Caddesi': [MUA, MUK], 'Kasaplar Sokak': [{ ...KAS, back: true }], 'Park Sokak': [{ ...PAR, back: true }], 'İnönü Caddesi': [INO] };
 export function runOf(name: string, x: number, z: number): number | undefined { const l = LINES[name]; if (!l || !inside(x, z)) return undefined; let best = 1e9, run = 0; for (const q of l) { const t = along(q.p, x, z), [px, pz] = lineAt(q.p, t), d = Math.hypot(px - x, pz - z); if (d < best) (best = d), (run = q.back ? 400 - t : t); } return best < 14 ? run : undefined; }
 export interface Row { k: Kind; /** 1 = right of the drawing direction, -1 = left. */ g: 1 | -1; /** Metres from the kerb, negative on the carriageway. */ off: number; step: number; /** First one after so many metres of street. */ t?: number; tint?: readonly number[]; yaw?: number; /** Only inside x0, z0, x1, z1. */ in?: readonly number[] }
-export interface Look { name: string; in?: readonly number[]; road?: keyof typeof ROADS; walk?: keyof typeof WALKS; /** Left side, where it differs. */ left?: keyof typeof WALKS; /** Yellow and white kerb on the right side. */ kerb?: boolean; rows: Row[]; cars?: { g: 1 | -1; off: number; step: number; fill: number; in: readonly number[] }[] }
+export interface Look { name: string; in?: readonly number[]; road?: keyof typeof ROADS; walk?: keyof typeof WALKS; /** Left side, where it differs. */ left?: keyof typeof WALKS; /** Yellow and white kerb on the right side. */ kerb?: boolean; rows: Row[]; cars?: { g: 1 | -1; off: number; step: number; fill: number; in: readonly number[]; /** Nose to the kerb instead of nose to tail. */ nose?: true }[] }
 const posts = (step: number, ...more: Partial<Row>[]): Row[] => ([1, -1] as const).map((g, i) => ({ k: 'baba' as const, g, off: 0.32, step, t: 3 + i * step * 0.5, ...more[i] }));
 export const LOOKS: Look[] = [
   { name: 'İstiklal Caddesi', in: [-45, -28, 14, 110], road: 'ok', walk: 'bant', rows: [...posts(4.6), { k: 'yay', g: 1, off: 0.5, step: 27, t: 12 }, { k: 'kova', g: -1, off: 0.7, step: 47, t: 33 }], cars: [{ g: 1, off: 1.05, step: 5.6, fill: 0.85, in: [-14, 24, 0, 41] }] },
@@ -91,6 +95,7 @@ export const LOOKS: Look[] = [
   { name: 'Muammer Aksoy Caddesi', in: [55, 50, 80, 128], road: 'duz', walk: 'bant', rows: [{ k: 'direk', g: -1, off: 0.5, step: 20, t: 9 }] },
   { name: 'İnönü Caddesi', in: [55, -5, 85, 56], road: 'acikalan', walk: 'bant', rows: [] },
   { name: 'Kıbrıs Şehitleri Caddesi', in: [-16, 40, 84, 68], road: 'duz', rows: [] }, // its lamps and motorcycles come with the square (places.ts, buildings/meydan.ts)
+  { name: 'İstiklal Caddesi', in: HAMDIBEY, road: 'duz', walk: 'bant', kerb: true, rows: [], cars: ([1, -1] as const).map((g) => ({ g, off: 2.3, step: 2.75, fill: 0.82, in: g > 0 ? [-522, -720, -499, -682] : [-512, -722, -482.5, -678], nose: true as const })) }, { name: 'Kozpınar Caddesi', in: HAMDIBEY, road: 'duz', walk: 'bant', rows: [] }, { name: 'Zümrüt Sokak', in: HAMDIBEY, road: 'duz', walk: 'plaka', rows: [] },
   { name: 'Kasaplar Sokak', road: 'ok', walk: 'bant', rows: [] },
   { name: 'Park Sokak', road: 'sik', walk: 'plaka', rows: [{ k: 'yay', g: 1, off: 0.35, step: 19, t: 9 }, { k: 'baba', g: 1, off: 0.25, step: 2.6, t: 12 }, { k: 'baba', g: -1, off: 0.25, step: 2.6, t: 40, in: [0, 100, 31.5, 120] }] },
 ];
@@ -129,6 +134,6 @@ export const TREES: readonly (readonly [Species, number, number, number, number,
   ['sedir', 75.2, 75, 14, 4.2], ['sedir', 74.8, 81.6, 16, 4.6], ['sedir', 74.6, 88.6, 17, 5.0], ['sedir', 74.4, 95, 16, 4.6], ['sedir', 73.8, 100.4, 15, 4.3],
 ];
 /** Side streets here have the same dark blocks, without arrows: judged by the middle of the road, so that none changes its colour half way. */
-export const inCarsi = (x: number, z: number) => inside(x, z) && z > -45;
+export const inCarsi = (x: number, z: number) => x > CARSI[0] && x < CARSI[2] && z > -45 && z < CARSI[3];
 export const inPocket = (x: number, z: number) => inside(x, z) && POCKETS.some((q) => inPoly(x, z, q.p));
 

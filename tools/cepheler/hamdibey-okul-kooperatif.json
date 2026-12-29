@@ -1,0 +1,130 @@
+{
+ "sokak": "İstiklal Caddesi, Tarım-Ergün arası",
+ "yan": "doğu",
+ "yon": 250,
+ "_": "Street View Ağustos 2024 (Migros binası Temmuz 2022). Gezgin kaydı, denetlendi; oyunda denenmedi.",
+ "binalar": [
+  {
+   "bina": "w1323977296",
+   "kat": 3,
+   "zemin_h": 3.6,
+   "kat_h": 3.5,
+   "renk": "#eeeeec",
+   "katlar": [
+    "D PP D PP",
+    "D PP D PP"
+   ],
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "antrasit"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "antrasit"
+   },
+   "desen": [
+    {
+     "tip": "cerceve",
+     "renk": "#e0a030",
+     "yer": [
+      0.3,
+      0.62
+     ],
+     "kat": [
+      1,
+      2
+     ]
+    },
+    {
+     "tip": "cerceve",
+     "renk": "#dc6a40",
+     "yer": [
+      0.62,
+      0.7
+     ],
+     "kat": [
+      1,
+      2
+     ]
+    },
+    {
+     "tip": "cerceve",
+     "renk": "#e0a030",
+     "yer": [
+      0.72,
+      0.98
+     ],
+     "kat": [
+      1,
+      2
+     ]
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "duvar"
+    },
+    {
+     "pay": 4,
+     "tur": "duvar",
+     "vitrin": "yarim"
+    },
+    {
+     "pay": 3,
+     "tur": "apartman",
+     "basamak": 7
+    },
+    {
+     "pay": 5,
+     "tur": "duvar",
+     "vitrin": "yarim"
+    }
+   ],
+   "not": "Diyarbakırlı Ekrem Ergün İlkokulu, 2024 yazında yeni bitmiş (önünde moloz). Kuzeyde pencereleri dar, bir kat yüksek kule; solda orta kesimde sarı-turuncu kalın çerçeveler 2-3 pencereyi birden sarar; orta dikey çift turuncu. Kapı ortada, saçaklı sahanlığa yelpaze gibi genişleyen krem basamaklar. Güney yüzü sağır, altında kırmızı ince çizgi. Okul adı levhası karelerde görülmedi."
+  },
+  {
+   "bina": "e62",
+   "yon": 215,
+   "kat": 2,
+   "zemin_h": 3.2,
+   "renk": "#d6d6cc",
+   "katlar": "P P P",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "antrasit",
+    "h": 1.5
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "1105 Sayılı Biga Tarım Kredi Kooperatifi",
+     "tur": "ofis",
+     "tabela": {
+      "yazi": [
+       "BİGA TARIM KREDİ KOOPERATİFİ"
+      ],
+      "zemin": "#d6d6cc",
+      "harf": "#3c7a4c",
+      "tip": "harf",
+      "h": 0.5
+     },
+     "vitrin": "yarim",
+     "kapi": "sag"
+    }
+   ],
+   "not": "Bizde 6 katlı apartman ve KAFE; gerçekte iki katlı, geniş saçaklı kooperatif binası, bayrak direkleri, flama. Bahçe duvarı kırmızı tuğla-krem kapaklı, iki iri çam. Tabelanın tamamı okunmadı, ad Google iğnesinden."
+  }
+ ]
+}

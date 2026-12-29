@@ -1,0 +1,178 @@
+{
+ "sokak": "İnönü Caddesi, Çayır köşesi ve D200 ağzı",
+ "yan": "doğu",
+ "yon": 254,
+ "_": "Street View Ağustos 2024 (Migros binası Temmuz 2022). Gezgin kaydı, denetlendi; oyunda denenmedi.",
+ "binalar": [
+  {
+   "bina": "w1323977541",
+   "yon": 254,
+   "kat": 4,
+   "renk": "#d8a498",
+   "katlar": [
+    "P KK PP",
+    "P KK PP",
+    "P KK PP"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#c86c58",
+    "kapama": "gri"
+   },
+   "canak": 6,
+   "klima": [
+    [
+     1,
+     0.42
+    ],
+    [
+     1,
+     0.6
+    ]
+   ],
+   "cati": {
+    "tip": "duz"
+   },
+   "yan_sol": {
+    "renk": "#d8a498",
+    "pencere": true
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Has Ticaret",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "HAS TİCARET",
+      "zemin": "#1c3c9c",
+      "harf": "beyaz",
+      "en": 0.5
+     },
+     "tente": {
+      "renk": "bej",
+      "renk2": "kahve",
+      "d": 1
+     },
+     "vitrin": "cam",
+     "onu": [
+      "cuval*4",
+      "kova*2"
+     ]
+    },
+    {
+     "pay": 7,
+     "ad": "Gezgin Tarım ve Hayvancılık",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": [
+       "GEZGİN TARIM",
+       "HAYVANCILIK"
+      ],
+      "zemin": "#2c8a54",
+      "harf": "beyaz"
+     },
+     "dograma": "yeşil",
+     "vitrin": "cam",
+     "onu": [
+      "cuval*3"
+     ]
+    }
+   ],
+   "not": "Çayır Caddesi güneydoğu köşesi. Bizde 5 kat; Gezgin Tarım yanlışlıkla (-506, -1046)'da. Köşe yan camında koyun resimli yem afişi. Önünde yuvarlak taçlı genç ağaç, gri-beyaz-kahve enine bantlı geniş kaldırım."
+  },
+  {
+   "bina": "w1323977522",
+   "yon": 254,
+   "kat": 4,
+   "renk": "#a8988c",
+   "kaplama": "panel",
+   "katlar": "P B P",
+   "pencere": {
+    "dograma": "beyaz",
+    "panjur": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#6c3c38"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Ceko Market",
+     "tur": "market",
+     "tabela": {
+      "yazi": "CEKO MARKET",
+      "zemin": "#c81e28",
+      "harf": "beyaz"
+     },
+     "tente": {
+      "renk": "kırmızı",
+      "d": 1.6
+     },
+     "vitrin": "cam",
+     "onu": [
+      "dolap",
+      "sebze*2"
+     ]
+    }
+   ],
+   "not": "Karede yalnız MARKET okunuyor; Ceko adı Google iğnesinden."
+  },
+  {
+   "bina": "w1323977673",
+   "yon": 186,
+   "kat": 1,
+   "zemin_h": 7.5,
+   "renk": "#7a4030",
+   "kaplama": "panel",
+   "cati": {
+    "tip": "duz",
+    "renk": "gri"
+   },
+   "sacak": {
+    "tip": "parapet",
+    "renk": "#6a6a64"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "tur": "duvar",
+     "vitrin": "film"
+    },
+    {
+     "pay": 8,
+     "tur": "bos",
+     "vitrin": "cam"
+    },
+    {
+     "pay": 8,
+     "ad": "Migros",
+     "tur": "market",
+     "tabela": {
+      "yazi": "MİGROS",
+      "zemin": "#7a4030",
+      "harf": "turuncu",
+      "tip": "harf",
+      "h": 1.6,
+      "y": 4.6
+     },
+     "vitrin": "cam",
+     "kapi": "orta",
+     "basamak": 2
+    },
+    {
+     "pay": 14,
+     "tur": "duvar",
+     "vitrin": "film"
+    }
+   ],
+   "not": "Temmuz 2022 karesinde İstikbal mağazası: kahve ahşap panelli üst alın, gri taş-cam alt. Google haritasında bugün aynı yerde MM Migros; ziyaretçi notu da öyle. Biçim 2022, ad yeni. Önünde desenli kilit taş otopark, yuvarlak budanmış çalılar, alçak tuğla duvar, solunda uzun beyaz totem ve kafes direk."
+  }
+ ]
+}

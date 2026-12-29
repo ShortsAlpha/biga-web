@@ -1,0 +1,235 @@
+{
+ "sokak": "İstiklal Caddesi (meydanın güneyi)",
+ "yan": "batı",
+ "yon": 42,
+ "_": "Street View Ağustos 2024. Gezgin kaydı, denetlendi; oyunda denenmedi.",
+ "binalar": [
+  {
+   "bina": "w1323972048",
+   "yon": 45,
+   "kat": 5,
+   "asma": true,
+   "renk": "#8c4438",
+   "kaplama": "ahsap",
+   "katlar": "B P F P",
+   "pencere": {
+    "dograma": "kahve",
+    "sove": "#e2d2b0"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e2d6bc"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#e2d2b0",
+     "yer": [
+      0.3,
+      0.36
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#e2d2b0",
+     "yer": [
+      0.66,
+      0.72
+     ]
+    }
+   ],
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "magaza",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 8,
+     "ad": "Bera Emlak",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": "BERA EMLAK",
+      "zemin": "#dcdcde",
+      "harf": "#24242a",
+      "tip": "bant",
+      "isaret": {
+       "sekil": "kare",
+       "renk": "siyah",
+       "yazi": "B",
+       "yer": "sag"
+      }
+     },
+     "vitrin": "cam"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": [
+      "Yılmaz Golden",
+      "YILMAZ SÜPER MARKET"
+     ],
+     "zemin": "#6c6c6c",
+     "harf": "#c8c8c8",
+     "kat": 0,
+     "dy": 3.6,
+     "yer": [
+      0.6,
+      0.98
+     ],
+     "h": 2.2
+    }
+   ],
+   "not": "Meydanın güney köşesi. Asma katın camında eski gri YILMAZ SÜPER MARKET filmi. Çelik beyaz yangın merdiveni köşede."
+  },
+  {
+   "bina": "e63",
+   "kat": 5,
+   "asma": true,
+   "renk": "#d2d2d4",
+   "kaplama": "panel",
+   "katlar": "K F F K",
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#3c7cd0",
+    "kapama": "gri"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#3c7cd0",
+     "yer": [
+      0,
+      0.27
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#3c7cd0",
+     "yer": [
+      0.72,
+      1
+     ]
+    }
+   ],
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "#3c7cd0"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "cam"
+    },
+    {
+     "tur": "apartman",
+     "pay": 3
+    },
+    {
+     "pay": 7,
+     "tur": "bos",
+     "vitrin": "cam"
+    }
+   ],
+   "not": "Canlı mavi panelli, dükkânları boş. Gerçek genişliği ~15 m; bizim iz 6 m (oneri.json bina_izi)."
+  },
+  {
+   "bina": "w1323976841",
+   "kat": 5,
+   "asma": true,
+   "renk": "#dcc8a4",
+   "kaplama": "panel",
+   "katlar": "F B F",
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#7a3024",
+     "yer": [
+      0,
+      0.06
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#7a3024",
+     "yer": [
+      0.3,
+      0.36
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#7a3024",
+     "yer": [
+      0.64,
+      0.7
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#7a3024",
+     "yer": [
+      0.94,
+      1
+     ]
+    }
+   ],
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Hira & Bintaş Gayrimenkul",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": [
+       "HİRA & BİNTAŞ"
+      ],
+      "zemin": "beyaz",
+      "harf": "kırmızı"
+     },
+     "vitrin": "film"
+    },
+    {
+     "pay": 5,
+     "ad": "Evdeki Dekor Elektrik",
+     "tur": "elektrik",
+     "tabela": [
+      {
+       "yazi": [
+        "EVDEKİ",
+        "DEKOR ELEKTRİK"
+       ],
+       "zemin": "#5a3a28",
+       "harf": "beyaz"
+      },
+      {
+       "yazi": "MK GAYRİMENKUL YATIRIM ORTAKLIĞI",
+       "zemin": "beyaz",
+       "harf": "kırmızı",
+       "h": 0.5
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

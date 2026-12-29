@@ -71,7 +71,7 @@ export function loadPlaces(raw, roads, over) {
     if (e.tax === 'bank_or_credit_union' && isBank(brandOf(rawName))) rawName = brandOf(rawName);
     if (over.renames[f0]) rawName = over.renames[f0]; const cikan = kaldirilan(over.kaldirilan, rawName, x, z) ?? kaldirilan(over.kaldirilan, e.raw, x, z); if (cikan) { rawName = cikan.yerine; bump('kaldirilan'); }
     const f = rawName === e.raw ? f0 : fold(rawName), brand = brandOf(rawName), name = cikan?.yerine || over.renames[f0] || cleanName(rawName), nf = fold(name);
-    if (over.dropPlaces.some(r => new RegExp(r).test(f0))) { bump('elle'); continue; }
+    if (over.dropPlaces.some(r => (r.ad ? Math.hypot(r.x - x, r.z - z) < r.r : true) && new RegExp(r.ad ?? r).test(f0))) { bump('elle'); continue; }
     if (/\batm\b/.test(f) || e.tax === 'atm' || (brand && /sube/.test(f) && !isBank(brand))) { bump('atm'); continue; }
     if (nf.length < 3 || !/\p{L}/u.test(name)) { bump('adsiz'); continue; }
     if (NOT.test(f) || NOT.test(nf)) { bump('dukkan-degil'); continue; }
