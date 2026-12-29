@@ -66,6 +66,7 @@ class Pool {
     this.mesh.castShadow = shadow;
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
     this.mesh.count = 0;
     this.mesh.visible = false;
     const simple = geo.userData.shadow as [number, number] | undefined;
@@ -179,6 +180,7 @@ export class VehicleMesh {
     this.wheelMid = new Pool(this.drum, this.mat, 400, false);
     this.wheelFar = new Pool(disc(), this.mat, 1200, false);
     this.beams = makeBeams(160);
+    this.group.matrixAutoUpdate = false;
     this.group.add(this.wheelMid.mesh, this.wheelFar.mesh, this.signs.mesh, this.shade.mesh, this.beams);
     // The better models with their windows arrive late; the shader of the glass is translated with the others.
     this.group.add(new Pool(new THREE.BufferGeometry().copy(this.drum), this.glassMat, 1, false).mesh);

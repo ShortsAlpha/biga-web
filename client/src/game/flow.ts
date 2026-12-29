@@ -368,7 +368,10 @@ export const atLight = (l: Loop, at: number): boolean => {
 };
 /** Sample before a second of the loop. */
 function sample(l: Loop, s: number): number {
-  let [a, b] = [0, l.t.length - 1];
+  const h = l.last?.i ?? -1;
+  if (h >= 0 && l.t[h]! <= s && l.t[h + 1]! > s) return h;
+  let a = 0;
+  let b = l.t.length - 1;
   while (b - a > 1) {
     const m = (a + b) >> 1;
     if (l.t[m]! <= s) a = m;

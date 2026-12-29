@@ -49,6 +49,8 @@ export class Stage {
   private due = 0;
   private playing = 0;
   private sweepAt = 0;
+  private owed = 0;
+  private other = false;
   private wet = false;
   private crashed = { at: -1, v: 0 };
   private scrape = 0;
@@ -262,8 +264,12 @@ export class Stage {
     glide(this.outside.cut.frequency, shut ? lerp(9000, 850, smooth(0.3, 1, shut)) : 20000, t, 0.12);
     glide(this.outside.g.gain, lerp(1, 0.55, shut), t, 0.12);
     glide(this.cabin.frequency, shut === 1 ? 1900 : 20000, t, 0.12);
-    this.street.update(step, heard);
-    this.around.update(step, this.hour);
+    // Phones hear the street in every second step only; each voice glides to where it is told to be.
+    this.owed += step;
+    if (TEL.sesAz && (this.other = !this.other)) return;
+    this.street.update(this.owed, heard);
+    this.around.update(this.owed, this.hour);
+    this.owed = 0;
     if (t > this.sweepAt) (this.sweepAt = t + (TEL.sesAz ? 4 : 20)), this.bank.sweep((n) => this.around.on.includes(n));
   }
 }
