@@ -13,8 +13,8 @@ export interface OpenBuilding {
   flush: readonly number[];
 }
 export const OPEN: Readonly<Record<string, OpenBuilding>> = {
-  // İkikapılı Kahve; its west side on Kurtuluş Caddesi is the jeweller Fenni Kuyumculuk
-  w1323975194: { top: 3.7, ground: [2], bare: [2, 3], flush: [4] },
+  // İkikapılı Kahve; its west side on Kurtuluş Caddesi is the end of the spice shop's long front, a bare wall above it
+  w1323975194: { top: 3.7, ground: [2], bare: [0, 2, 3], flush: [4] },
   // İkikapılı Baharat, a door on either street
   w1323975168: { top: 3.7, ground: [1, 3], bare: [1, 3], flush: [] },
 };

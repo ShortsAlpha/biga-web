@@ -2,6 +2,7 @@
 import { edgesOf, board, xz, type Ctx } from './landmarks';
 import { catiPanosu } from './meydan';
 import { yuzBul } from './kayit';
+import { KURTULUS } from './kayitKurtulus';
 import { Frame } from './geo';
 import { FONT, putText } from './text';
 import { MODE } from './layers';
@@ -50,6 +51,7 @@ function araYolYuzu(c: Ctx): void {
   F.box(g, u - 0.02, u + 0.02, y + 3.36, y + 3.4, 0, 1.15, board([70, 72, 76]), 'B'); if (c.lod) return; const r = new Rng(97); for (const [a, v] of [[10.5, 7.4], [13.2, 6.2], [16.4, 9.3], [21, 7.8]] as const) { const q = F.p(a, 0, 0.45); dish(g, q[0], y + v, q[2], r); }
 }
 export const EK: Record<string, (c: Ctx) => void> = {
+  ...KURTULUS,
   /** DenizBank binası: ortadaki balkonların korkuluğu kiremit tuğla örme, üstünde ince boru; solda iki mavi para makinesi. */
   w1323974929: (c) => {
     const f = yuz(c, 13, 0), L = f.len, g = c.o.solid, y = c.P.y0 + 0.02 + 3.6, u0 = (3 * L) / 8 + 0.06, u1 = (5 * L) / 8 - 0.06, F = Frame.at(f.ox - f.tz, f.oz + f.tx, f.tx, f.tz);

@@ -7,7 +7,7 @@ import { mosaic } from './steps/sat.mjs'; import { loadOsm, loadMl, carve, close
 import { buildRoads, buildGraph, corridors } from './steps/roads.mjs'; import { luminance, shifts, roof } from './steps/roofs.mjs'; import { loadPlaces, inferNames } from './steps/places.mjs';
 import { retype } from './steps/turler.mjs'; import { assign, style, surfaces } from './steps/mahalle.mjs'; import { kinds, fronts, floors, shops } from './steps/attrs.mjs'; import { terrain } from './steps/terrain.mjs'; import { blockers, trees, spawns, satOut } from './steps/extra.mjs';
 
-const RAW = path.join(ROOT, CONFIG.raw), CACHE = path.join(ROOT, 'data/cache'), OUT = path.join(ROOT, 'client/public/world');
+const RAW = path.join(ROOT, CONFIG.raw), CACHE = process.env.BIGA_CACHE ?? path.join(ROOT, 'data/cache'), OUT = path.join(ROOT, 'client/public/world');
 const t0 = performance.now(), log = (m, o) => console.log(`[${((performance.now() - t0) / 1000).toFixed(1).padStart(5)} sn] ${m}`, o ?? '');
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(CACHE, { recursive: true });
 const over = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/overrides.json'), 'utf8')), rep = {}, med = a => a.sort((x, y) => x - y)[a.length >> 1];
@@ -59,6 +59,7 @@ const places = [], ix = new Map(); P.places.forEach((p, i) => { if (p.closed) re
 const LM = t => t.building === 'mosque' || t.amenity === 'place_of_worship' ? 'cami' : t.leisure === 'park' ? 'park' : t.leisure === 'stadium' ? 'stadyum' : /^(school|kindergarten|college)$/.test(t.amenity) ? 'okul' : /^(hospital|clinic)$/.test(t.amenity) ? 'hastane' : t.amenity === 'bus_station' ? 'otogar' : t.amenity === 'community_centre' ? 'kultur' : t.historic ? 'anit' : t.office === 'government' || /^(police|marketplace)$/.test(t.amenity) || t.building === 'fire_station' ? 'resmi' : null;
 const seen = new Set(), lm = (t0, x, z) => { const t = over.landmarkNames?.[t0.name] ? { ...t0, name: over.landmarkNames[t0.name] } : t0, c = LM(t); if (!c || !t.name || !inPlay(x, z) || seen.has(t.name)) return; seen.add(t.name); places.push({ name: t.name.replace(/^Biga Belediyesi\s+/, '').replace(/Merkezİ$/, 'Merkezi'), cat: c, x: r1(x), z: r1(z), conf: 1 }); };
 for (const w of raw.ways) if (w.tags?.name && w.nodes[0] === w.nodes.at(-1)) lm(w.tags, ...centroid(raw.ring(w))); for (const n of raw.nodes.values()) if (n.t?.name) lm(n.t, n.x, n.z);
+for (const y of over.yerAdlari ?? []) places.push({ ...y, conf: 1 });
 for (const b of B) if (b.o?.name && !places.some(p => p.name === b.name)) places.push({ name: b.name, cat: b.kind === 'public' ? 'resmi' : b.kind === 'school' ? 'okul' : 'magaza', x: r1(b.c[0]), z: r1(b.c[1]), conf: 1 });
 
 const bl = blockers(B, roads, water, areas), T = trees(raw, bl, sat, L); log(`ağaç: OSM ${T.osm}, uydu ${T.add} (aday ${T.aday})`);
@@ -78,7 +79,7 @@ const world = {
 const json = JSON.stringify(world), SD = path.join(OUT, 'sat'); fs.mkdirSync(SD, { recursive: true }); const wait = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 // Windows'ta dosya o an okunuyorsa ad değiştirme reddedilir: 20 sn dene, olmazsa üstüne kopyala
 const put = (f, d) => { fs.writeFileSync(f + '.tmp', d); for (let i = 0; ; i++) try { fs.renameSync(f + '.tmp', f); return; } catch (e) { if (i > 80) { fs.copyFileSync(f + '.tmp', f); fs.unlinkSync(f + '.tmp'); return; } wait(250); } };
-for (const s of satList) { const d = fs.readFileSync(path.join(CACHE, 'sat-yeni', path.basename(s.file))), f = path.join(OUT, s.file); if (!fs.existsSync(f) || !fs.readFileSync(f).equals(d)) put(f, d); } put(path.join(OUT, 'terrain.bin'), ter.buf); put(path.join(OUT, 'world.json'), json); for (const f of fs.readdirSync(SD)) if (!satList.some(s => s.file === 'sat/' + f)) fs.unlinkSync(path.join(SD, f)); const gz = zlib.gzipSync(json, { level: 9 }).length;
+for (const s of satList) { const d = fs.readFileSync(path.join(CACHE, 'sat-yeni', path.basename(s.file))), f = path.join(OUT, s.file); if (!fs.existsSync(f) || !fs.readFileSync(f).equals(d)) put(f, d); } put(path.join(OUT, 'terrain.bin'), ter.buf); put(path.join(OUT, 'world.json'), json); for (const f of fs.readdirSync(SD)) if (!f.startsWith('telefon-') && !satList.some(s => s.file === 'sat/' + f)) fs.unlinkSync(path.join(SD, f)); const gz = zlib.gzipSync(json, { level: 9 }).length;
 const cnt = (a, k) => a.reduce((m, o) => (m[o[k]] = (m[o[k]] || 0) + 1, m), {}), near = P.places.filter(p => p.bid), C = B.filter(b => b.zone === 'carsi');
 log(`world.json ${(json.length / 1e6).toFixed(2)} MB, gzip ${(gz / 1e6).toFixed(2)} MB; bina ${B.length} (oyun dışı ${B.filter(b => b.out).length})`, { tur: cnt(B, 'kind'), cati: cnt(B, 'roof'), bolge: cnt(B, 'zone') });
 const mv = near.map(p => p.moved).sort((a, b) => a - b), named = new Set(roads.filter(r => r.name).map(r => streetKey(r.name))), adr = near.filter(p => p.a && named.has(p.a.key));
@@ -88,4 +89,5 @@ fs.writeFileSync(path.join(CACHE, 'rapor.json'), JSON.stringify({ ...rep, atanma
 // bahçe, duvar ve direkler binalara göre üretilir (mahalle); --yalniz ile atlanır
 const YB = path.join(ROOT, 'tools/yards/build.mjs'); if (fs.existsSync(YB) && !process.argv.includes('--yalniz')) { log('tools/yards/build.mjs çalışıyor'); const r = spawnSync(process.execPath, [YB], { cwd: ROOT, stdio: 'inherit' }); log('yards çıkış kodu ' + r.status); }
 // zemin dosyası veriden pişirilir; eski kalırsa tarayıcı yavaş yoldan kurar
-const BK = path.join(ROOT, 'client/src/world/tools/bake.mjs'); if (fs.existsSync(BK)) { const r = spawnSync(process.execPath, [BK], { cwd: ROOT, stdio: 'inherit' }); log('zemin bake çıkış kodu ' + r.status); }
+{ const r = spawnSync(process.execPath, ['telefon.mjs', 'uydu'], { cwd: path.join(ROOT, 'tools'), stdio: 'inherit' }); if (r.status !== 0) throw new Error('telefonun uydu resimleri çıkmadı (tools/telefon.mjs)'); } // bunlar git'te yok; eksik kalırsa telefonda zemin bulanık olur
+const BK = path.join(ROOT, 'client/src/world/tools/bake.mjs'); if (fs.existsSync(BK) && !process.argv.includes('--pisirme-yok')) { const r = spawnSync(process.execPath, [BK], { cwd: ROOT, stdio: 'inherit' }); log('zemin bake çıkış kodu ' + r.status); }

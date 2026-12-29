@@ -17,7 +17,7 @@ export const CATS: Record<string, string> = {
   kuyumcu: 'Kuyumcu', elektronik: 'Elektronik', mobilya: 'Mobilya', guzellik: 'Güzellik salonu', terzi: 'Terzi', bilgisayar: 'Bilgisayar', pide: 'Pideci', kuruyemis: 'Kuruyemiş', perde: 'Perde', elektrik: 'Elektrik', burger: 'Hamburgerci', matbaa: 'Matbaa',
   tarim: 'Tarım', kirtasiye: 'Kırtasiye', muzik: 'Müzik', doner: 'Dönerci', manav: 'Manav', cocuk: 'Çocuk', yapi: 'Yapı malzemesi', petshop: 'Petshop', beyazesya: 'Beyaz eşya', tuhafiye: 'Tuhafiye', cicekci: 'Çiçekçi', bar: 'Bar', aktar: 'Aktar',
   veteriner: 'Veteriner', foto: 'Fotoğrafçı', hali: 'Halıcı', pazar: 'Pazar', gelinlik: 'Gelinlik', zuccaciye: 'Züccaciye', internetkafe: 'İnternet kafe', ofis: 'Büro', isitme: 'İşitme cihazı', turizm: 'Seyahat', kargo: 'Kargo', sigorta: 'Sigorta',
-  emlak: 'Emlakçı', cami: 'Cami', okul: 'Okul', resmi: 'Resmî daire', otogar: 'Otogar', park: 'Park', hastane: 'Hastane', kultur: 'Kültür', stadyum: 'Stadyum', anit: 'Anıt',
+  emlak: 'Emlakçı', cami: 'Cami', okul: 'Okul', resmi: 'Resmî daire', otogar: 'Otogar', park: 'Park', hastane: 'Hastane', kultur: 'Kültür', stadyum: 'Stadyum', anit: 'Anıt', site: 'Site',
 };
 /**
  * Other words people use for a place, folded; the name they belong to on the right. Old names and nicknames of streets and
@@ -34,7 +34,7 @@ const LOOSE = new Set(['sokak', 'sokagi', 'sok', 'sk', 'caddesi', 'cadde', 'cad'
 const SHORT: Record<string, string> = { sht: 'sehit', sh: 'sehit', dr: 'doktor', prof: 'profesor', mey: 'meydani', ist: 'istiklal', bld: 'belediye', hst: 'hastanesi', ecz: 'eczane', ort: 'ortaokulu', and: 'anadolu' };
 
 /** Kinds of places that are found without a shop window. */
-const OPEN = new Set(['cami', 'okul', 'resmi', 'otogar', 'park', 'hastane', 'kultur', 'stadyum', 'anit', 'akaryakit', 'otel']);
+const OPEN = new Set(['cami', 'okul', 'resmi', 'otogar', 'park', 'hastane', 'kultur', 'stadyum', 'anit', 'akaryakit', 'otel', 'site']);
 const width = (p: number[], q: { edge: number; t0: number; t1: number }) => {
   const [i, j] = [(q.edge * 2) % p.length, (q.edge * 2 + 2) % p.length];
   return Math.hypot(p[j]! - p[i]!, p[j + 1]! - p[i + 1]!) * (q.t1 - q.t0);

@@ -475,7 +475,7 @@ export function createAnimals(o: Omit<Around, 'taken'> & {
         if (b.fly && clock - b.fly.t0 > b.fly.total) b.fly = null;
         const down = !b.fly && (dark || turn.t < 0);
         // Somebody of them still has, or has again, his feet on the ground.
-        const low = b.fly ? clock - b.fly.t0 > b.fly.total - 4 : dark || turn.t < 1.4;
+        const low = b.fly ? clock - b.fly.t0 > b.fly.total - 4 : dark || turn.t < 1.4 || turn.t > FLIGHT[f.cins] - 4;
         // Alarm: somebody comes too close, or a car is about to.
         if (low && !fowl && b.d < 70) for (const site of b.fly || turn.t > 0 ? f.sites : [f.sites[turn.site]!]) {
           if (site.kind !== 'yer' || (b.fly && b.fly.t0 === clock)) continue;
