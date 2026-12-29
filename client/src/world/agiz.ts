@@ -2,6 +2,7 @@ import type { Road, WorldData } from '@shared/world';
 import { CARSI, inside, OPEN_SPACE } from './carsi';
 import { HAMDIBEY, HB_PLAIN, HB_ROUND } from './hamdibey';
 import { SAKARYA } from './sakarya';
+import { TEKEL_STREET } from './tekel';
 import { bbox, polyDist } from './geo';
 import { STONE_CROSSINGS } from './isiklar';
 
@@ -40,7 +41,7 @@ export function mouths(data: WorldData): Mouths {
     out.zones.push(arms.flatMap((a, i) => { const b = arms[(i + 1) % arms.length]!, m = meet(a, b), on = (o: Arm, g: number): [number, number] => [q.x - o.z * g * (o.r.w / 2), q.z + o.x * g * (o.r.w / 2)]; return m ? [q.x + m[0], q.z + m[1]] : [...on(a, 1), ...on(b, -1)]; }));
     arms.forEach((a, i) => { const b = arms[(i + 1) % arms.length]!; if (a.r.name && a.r.name === b.r.name) return; /* two carriageways of one street, or its bend */ if (APART.includes(a.r.name ?? '') || APART.includes(b.r.name ?? '')) return; const p = corner(q.x, q.z, a, b, free); if (p) out.fills.push({ p, stone: a.r.surface === 'paving' || b.r.surface === 'paving' }); });
   }
-  for (const p of HB_ROUND) out.fills.push({ p, stone: true }); out.zones.push(...HB_PLAIN); return out;
+  for (const p of HB_ROUND) out.fills.push({ p, stone: true }); out.zones.push(...HB_PLAIN, ...TEKEL_STREET); return out;
 }
 
 /** Direction of a line seven metres from one of its points. */
