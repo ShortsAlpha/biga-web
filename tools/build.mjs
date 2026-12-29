@@ -1,5 +1,6 @@
 // Biga dünya dosyaları: ham veri -> client/public/world. Çalıştırma: node tools/build.mjs
 // Sınır, oyun alanı ve bölgeler config.json'da, elle düzeltmeler overrides.json'dadır.
+import { cutRoads, nameRoads } from './steps/sokaklar.mjs';
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import zlib from 'node:zlib';
 import { ROOT, CONFIG, BOUNDS, PLAY, inPlay, setDensity, setStreets, bbox, inPoly, polyDist, toLat, r1, zoneAt, segDist, centroid, inBox } from './lib/geo.mjs';
 import { interArea } from './lib/clip.mjs'; import { readRaw, editRoads, shortBridges } from './lib/raw.mjs'; import { streetName, streetKey } from './lib/text.mjs';
@@ -22,7 +23,7 @@ const KY = path.join(ROOT, 'client/src/world/cepheler.json'); if (fs.existsSync(
 }
 const satP = mosaic(CACHE); satP.catch(() => {}); const raw = readRaw(RAW); editRoads(raw, over.roadEdit); const kb = shortBridges(raw); if (kb) log('dolguya çevrilen uzun köprü ' + kb); log('ham veri okundu');
 setStreets(raw.ways.filter(w => w.tags?.highway).map(w => [(n => Array.isArray(n) ? n[0].name : n?.name || n)(over.roadNames?.['w' + w.id]) || w.tags.name, raw.line(w)])); const osm = loadOsm(raw, over); geriAl(osm.list, log); setDensity(osm.list.map(b => centroid(b.p))); rep.osm = osm.list.length; log(`OSM bina ${osm.list.length}, üst üste binen ${osm.dup}`);
-const { roads, nodesOf, pos, turn } = buildRoads(raw, osm.list, over.obstacles), g = buildGraph(roads, nodesOf, pos); rep.graph = g.st; log(`yol ${roads.length}, sınır dönüşü ${turn}, graf`, g.st);
+const { roads, nodesOf, pos, turn } = buildRoads(raw, osm.list, over.obstacles); cutRoads(roads, nodesOf, log); const g = buildGraph(roads, nodesOf, pos); rep.graph = g.st; log(`yol ${roads.length}, sınır dönüşü ${turn}, graf`, g.st);
 const water = mkWater(raw), areas = mkAreas(raw, over.areas), terP = terrain(RAW, water, roads); terP.catch(() => {});
 const sat = await satP, L = luminance(sat); log('uydu hazır'); const satOutP = satOut(sat, path.join(CACHE, 'sat-yeni')); satOutP.catch(() => {});
 const sf = path.join(CACHE, 'kayma.json'); const { shiftAt, field } = shifts(osm.list, sat, L, sf), F = [...field.values()].filter(f => f[2] > 20); rep.kayma = [med(F.map(f => f[0])) * .456, med(F.map(f => f[1])) * .456]; log(`çatı-iz kayması (ortanca) doğu ${rep.kayma[0].toFixed(1)} m, güney ${rep.kayma[1].toFixed(1)} m`);
@@ -69,6 +70,7 @@ const ter = await terP; log('arazi', ter.st); const satList = await satOutP;
 // tools/bina.mjs için: her binanın değerlerinin nereden geldiği
 fs.writeFileSync(path.join(CACHE, 'bina-bilgi.json'), JSON.stringify(Object.fromEntries(B.filter(b => !b.out).map(b => [b.id, { kat: b.kaynakKat, duvar: b.o?.wc || b.t.ekle ? 'elle' : b.wcObs ? 'gezi notu' : b.wcD ? 'mahalle payı' : 'rastgele', cati: b.cls, mah: b.mah?.name, notu: b.mah?.kaynak, A: Math.round(b.A), src: b.src, yol: Object.fromEntries(Object.entries(b.edges || {}).map(([i, e]) => [i, e.road.name || e.road.id || ''])) }]))));
 const r3 = v => Math.round(v * 1000) / 1000;
+nameRoads(roads, log);
 const world = {
   meta: { bounds: Object.fromEntries(Object.entries(BOUNDS).map(([k, v]) => [k, +v.toFixed(2)])), play: PLAY, generated: new Date().toISOString(), attribution: ['© OpenStreetMap katkıda bulunanlar', 'Overture Maps', 'Esri'] },
   terrain: ter.info, sat: satList,

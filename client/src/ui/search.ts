@@ -31,7 +31,7 @@ const NICKNAMES: [string, string][] = [
 const PLAIN = new Set(['magaza', 'kafe', 'nalbur', 'oto', 'market', 'tarim market', 'lokanta', 'kiraathane', 'mobilya', 'giyim', 'pide salonu', 'elektrik', 'zuccaciye', 'perde', 'bufe', 'dukkan', 'ofis', 'kuafor', 'berber', 'eczane', 'firin', 'cami']);
 /** May be left out or mixed up: nobody knows for sure whether it is a street or an avenue. */
 const LOOSE = new Set(['sokak', 'sokagi', 'sok', 'sk', 'caddesi', 'cadde', 'cad', 'cd', 'mahallesi', 'mahalle', 'mah', 'mh', 'bulvari', 'blv', 'yolu', 've']);
-const SHORT: Record<string, string> = { sht: 'sehit', sh: 'sehit', dr: 'doktor', prof: 'profesor', mey: 'meydani', ist: 'istiklal', bld: 'belediye', hst: 'hastanesi', ecz: 'eczane', ort: 'ortaokulu', and: 'anadolu' };
+const SHORT: Record<string, string> = { sht: 'sehit', sh: 'sehit', dr: 'doktor', prof: 'profesor', mey: 'meydani', ist: 'istiklal', bld: 'belediye', hst: 'hastanesi', ecz: 'eczane', ort: 'ortaokulu', and: 'anadolu', sk: 'sokak', sok: 'sokak', sokagi: 'sokak', cd: 'caddesi', cad: 'caddesi', cadde: 'caddesi' };
 
 /** Kinds of places that are found without a shop window. */
 const OPEN = new Set(['cami', 'okul', 'resmi', 'otogar', 'park', 'hastane', 'kultur', 'stadyum', 'anit', 'akaryakit', 'otel']);
@@ -67,9 +67,11 @@ export function indexOf(d: WorldData): Index {
   }
   // The longest piece stands for the street.
   const streets = d.roads.filter((q) => q.name).sort((a, b) => b.p.length - a.p.length);
+  // Mumcular Caddesi and Mumcular Sokak are two: whoever says only "Mumcular" means the avenue.
+  const lesser = new Set(streets.filter((q) => / Caddesi$/.test(q.name!)).map((q) => q.name!.replace(/ Caddesi$/, ' Sokak')));
   for (const r of streets) {
     const i = (r.p.length >> 2) * 2;
-    add(r.name!, /cadde/i.test(r.name!) ? 'Cadde' : /yolu$/i.test(r.name!) ? 'Yol' : /köprü/i.test(r.name!) ? 'Köprü' : 'Sokak', r.p[i]!, r.p[i + 1]!, 0);
+    add(r.name!, /cadde/i.test(r.name!) ? 'Cadde' : /yolu$/i.test(r.name!) ? 'Yol' : /köprü/i.test(r.name!) ? 'Köprü' : 'Sokak', r.p[i]!, r.p[i + 1]!, lesser.has(r.name!) ? 0.1 : 0);
   }
   for (const a of d.areas) if (a.name) add(saidName(a.name), a.kind === 'park' ? 'Park' : a.kind === 'plaza' ? 'Meydan' : 'Yer', middle(a.p).x, middle(a.p).z, 0);
   // The map has many a shop two or three times. One stays for each street: the one with a sign of its own and the widest front.

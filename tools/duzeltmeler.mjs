@@ -4,9 +4,11 @@
 //   node tools/duzeltmeler.mjs https://biga.magalar.com
 //   node tools/duzeltmeler.mjs https://biga.magalar.com --hepsi   kabul edilmemişler de
 //   node tools/duzeltmeler.mjs https://biga.magalar.com --bitti   yayından sonra: dosyada duran kabul edilmişleri "bitti" yapar
+//   node tools/duzeltmeler.mjs https://biga.magalar.com --sokaklar yayından sonra: sokağı haritada artık yazdıkları adı taşıyan notları "bitti" yapar
+//                                                                  (--kuru: yalnız gösterir)
 //   --dosya=<yol>  docs/duzeltmeler.json yerine
 // Anahtarları ortam değişkeninden ya da .dev.vars dosyasından okur, hiçbir yere yazmaz: notlar için ARAC_ANAHTARI, arkadaşların
-// yazdıkları için davet anahtarı ROOM_CODE. Yalnız --bitti bir şey değiştirir. Node 22.18 ya da yenisi.
+// yazdıkları için davet anahtarı ROOM_CODE. Yalnız --bitti ve --sokaklar bir şey değiştirir. Node 22.18 ya da yenisi.
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -35,6 +37,15 @@ if (has('--bitti')) {
   // Sonradan kabul edilenler o yayında yoktu; onlara dokunulmaz.
   const ids = JSON.parse(fs.readFileSync(file, 'utf8')).ziyaretciler.notlar.filter((n) => n.durum === 'kabul').map((n) => n.kimlik);
   console.log(`${(await ask({ ids, h: 'bitti' })).degisen} not "bitti" oldu.`);
+  process.exit(0);
+}
+
+if (has('--sokaklar')) {
+  const { answered } = await import('./lib/sokaknot.mjs');
+  const { roads } = JSON.parse(read('client/public/world/world.json'));
+  const done = answered((await ask()).notlar, roads);
+  for (const n of done) console.log(`  ${n.y}: ${n.ad}`);
+  console.log(`${has('--kuru') || !done.length ? done.length : (await ask({ ids: done.map((n) => n.id), h: 'bitti' })).degisen} sokak adı notu ${has('--kuru') ? 'cevaplanmış sayılırdı' : '"bitti" oldu'}.`);
   process.exit(0);
 }
 
