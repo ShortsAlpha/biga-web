@@ -145,6 +145,7 @@ export const PLACED_TREES: { kind: 'sedir' | 'servi' | 'cam' | 'fistikcami' | 'l
   { kind: 'ladin', x: 54.6, z: 63.2, h: 4.6, r: 1.6 }, { kind: 'akcaagac', x: 51.6, z: 63.4, h: 5, r: 1.3 }, { kind: 'ihlamur', x: 40.6, z: 93.4, h: 8.5, r: 3 }, { kind: 'akcaagac', x: 47.2, z: 97.2, h: 8, r: 3 }, { kind: 'zeytin', x: 53, z: 100.4, h: 5.4, r: 2.6 }, { kind: 'zeytin', x: 37.4, z: 101.6, h: 5, r: 2 },
   { kind: 'fistikcami', x: 57, z: 41, h: 12.5, r: 6.6 }, { kind: 'fistikcami', x: 59.6, z: 36.4, h: 12, r: 6 }, { kind: 'palmiye', x: 28.2, z: 43.2, h: 4.4, r: 1.5 }, { kind: 'cam', x: 33.4, z: 43.9, h: 5.8, r: 1.6 }, { kind: 'ihlamur', x: 11, z: 38.6, h: 5.5, r: 2.4 },
   { kind: 'sedir', x: -1314.5, z: -1716, h: 9.5, r: 4.6 }, // behind the tall sign of the Petrol Ofisi
+  { kind: 'akcaagac', x: -169.3, z: 288.8, h: 10.5, r: 4.6 }, { kind: 'akcaagac', x: -161.8, z: 284.8, h: 8, r: 3.3 }, { kind: 'akcaagac', x: -163.9, z: 292, h: 6.5, r: 2.2 }, // yard behind Sezai Suda Caddesi (satellite)
   ...TREES.map(([kind, x, z, h, r, egim]) => ({ kind, x, z, h, r, own: true, ...(egim && { egim }) })), // Biga Şehitliği
   ...Array.from({ length: 27 }, (_, i) => ({ kind: 'servi' as const, x: 1161.4 + i * 1.03, z: -576 - i * 0.948, h: 6.3 + ((i * 7) % 5) * 0.22, r: 1.25 })), // the screen in front of Köşdere Otel (docs/gezi/sirintepe-guney.md)
   { kind: 'cinar', x: -0.73, z: 84.0, h: 9.5, r: 4.2 }, { kind: 'cinar', x: 32.1, z: 11.6, h: 9.2, r: 5, kirec: true, egim: [0.42, 0.1] },

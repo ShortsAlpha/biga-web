@@ -763,6 +763,16 @@
     "closed": ["Ali Babanin Yeri", "Emek Teknik", "Kelebek Mobilya", "Bi Simit"]
   },
   "buildings": {
+    "w1323973906": {"dukkan": {"9": ["Kasapoğlu Et Pazarı {kasap}"]}},
+    "w1323974275": {"dukkan": {"2": [null, "Garançer Restoran {lokanta}", "Klava Cafe {kafe}"]}},
+    "w1323972162": {"dukkan": {"7": ["ŞOK {market} [sarı]"]}},
+    "w1323973935": {"dukkan": {"7": ["Saray Lokantası {lokanta}"], "9": [null, null, "Yılmazlar Un Mamulleri {pastane}"], "10": [null]}},
+    "w1323973766": {"f": 4, "h": 12.6, "ust": ["Semih Mobilya@1"]},
+    "w1323974780": {"dukkan": {"0": ["Saner Ferforje {hirdavat}", "Pegai Nutrition {zuccaciye}", "Özervizyon {magaza}", "Aksa İkinci El Eşya Pazarı {magaza}"]}},
+    "w1323976627": {"dukkan": {"1": ["{mobilya}", "Nur Pide {pide}", "Yalvaç Nalbur {hirdavat}"]}},
+    "w1323974422": {"f": 4, "h": 12.2, "wc": "#efeeea"},
+    "me3f6a52765": {"f": 2, "h": 6.6},
+    "w1323976225": {"f": 3, "h": 9.6, "wc": "#d9b99b"},
     "w1331436934": {"kind": "school", "f": 1, "h": 3.8, "roof": "hip", "rc": "#c08a6a", "wc": "#f0efea", "look": "plaster"},
     "m555235b201": {"kind": "school", "f": 2, "h": 7, "wc": "#f0efea", "look": "plaster"},
     "w1323975621": {"p": [-59.6, -51.4, -59.2, -39.2, -54.4, -37.4, -54.4, -51.2]},
@@ -858,7 +868,7 @@
     "w1323975365": {"p": [-8.5, 4.6, -10.2, 9.9, -6.6, 11.3, -3.8, 4.6, -7.1, 2.6]},
     "w1323975355": {"p": [-19.4, 15, -24.4, 15.1, -24.2, 22.8, -18.9, 24.1, -16.3, 24.2, -12.5, 13.9, -8.3, 15.5, -6.6, 11.3, -10.2, 9.9, -9.3, 7.1, -10.6, 7.5, -13.7, 5.9]},
     "w1323974911": {"name": "Biga Belediyesi", "kind": "public", "f": 4, "h": 15.5, "roof": "flat", "look": "glass", "wc": "#cfc8ba"},
-    "w1323975031": {"name": "Pakt Plus AVM", "dukkan": {"10": ["Şehrazat Zade Cafe {kafe}", "Esse {magaza}", "Pakt Plus AVM {magaza}", "Migros {market} [turuncu, beyaz]", "Popeyes {bufe}", "Destimal Moda {giyim}", "Usta Pideci {pide}", "Burger King {burger}", null, "Bayramefendi Osmanlı Kahvecisi {kafe}"]}, "kind": "shop", "f": 4, "h": 17, "roof": "flat", "look": "panel", "wc": "#9a4b34", "p": [406.6, 139.5, 428, 140.7, 430.2, 151.8, 430.7, 153.8, 449.2, 155, 450, 133.1, 454.6, 133.3, 455.4, 109.8, 451.5, 109, 452.1, 95.6, 412.4, 94.6, 406, 102.5]},
+    "w1323975031": {"name": "Pakt Plus AVM", "dukkan": {"10": ["Şehrazat Zade Cafe {kafe}", "Esse {magaza}", "Pakt Plus AVM {magaza}", "Migros {market} [turuncu, beyaz]", "Popeyes {bufe}", "Destimal Moda {giyim}", "Usta Pideci {pide}", "Burger King {burger}", null, "Bayramefendi Osmanlı Kahvecisi {kafe}", "Gönül Kahvesi {kafe}"]}, "kind": "shop", "f": 4, "h": 17, "roof": "flat", "look": "panel", "wc": "#9a4b34", "p": [406.6, 139.5, 428, 140.7, 430.2, 151.8, 430.7, 153.8, 449.2, 155, 450, 133.1, 454.6, 133.3, 455.4, 109.8, 451.5, 109, 452.1, 95.6, 412.4, 94.6, 406, 102.5]},
     "w114125782": {"name": "Kapalı Pazar Yeri", "kind": "public", "f": 1, "h": 8, "roof": "metal"},
     "w1323975883": {"name": "Biga Kaymakamlığı", "kind": "public", "f": 2, "h": 8.5, "roof": "hip", "wc": "#d9c48f", "look": "stone"},
     "w1258522292": {"name": "Biga İlçe Sağlık Müdürlüğü", "f": 2, "h": 7.4, "wc": "#d9c8a4", "kind": "public", "p": [26.1, 22.9, 26.3, 19.2, 15, 18.5, 13.6, 41.5, 25.5, 42.2, 25.6, 40.8, 52.8, 42.5, 53.8, 24.6]},
@@ -998,6 +1008,7 @@
     "mf5d4e9e012": {"kind": "shed", "open": true, "f": 1, "h": 3.2, "roof": "metal", "rc": "#e8e6de", "wc": "#e6e4dc", "look": "panel", "bosKenar": [0, 1, 2, 3]}
   },
   "areas": [
+    {"kind": "grass", "p": [-174, 285.5, -166, 281.5, -158.5, 281, -158, 289, -162, 294.5, -169.5, 295], "not": "ziyaretçi notu ve uydu: avluda ağaç kümesi"},
     {"kind": "cemetery", "p": [-502, -226, -502.5, -240, -491, -265.5, -447, -245, -459.5, -216, -463, -212, -465.5, -212.3], "not": "Biga Şehitliği, docs/gezi/sehitlik.md"},
     {"kind": "grass", "p": [400.4, 64.9, 407, 60, 417, 57.5, 416.5, 76, 402, 77.3], "not": "ks"},
     {"kind": "grass", "p": [436, 61, 447, 57.5, 449, 75, 432, 76], "not": "ks"},
@@ -1048,6 +1059,7 @@
   ],
   "_yerAdlari": "dükkânı ya da binası olmayan yerlerin adı: [{name, cat, x, z}]",
   "yerAdlari": [
+    {"name": "Köşdere Düğün Salonu", "cat": "kultur", "x": 1210, "z": -567.8},
     {"name": "Biga Şehitliği", "cat": "anit", "x": -461, "z": -232},
     {"name": "15 Evler Sitesi", "cat": "site", "x": 1765, "z": -1580},
     {"name": "Köşdere Otel", "cat": "otel", "x": 1171.5, "z": -563},
@@ -1074,7 +1086,7 @@
   ],
   "dropPlaces": [
     "^saglik lokali$", "^ekmek arasi$",
-    "^kipa$", "^piyono bar$", "^muti", "^manay otomotiv", "^tatlises", "^erdem kinay", "^kosdere otel$", "^kosdere aktivite",
+    "^kipa$", "^piyono bar$", "^muti", "^manay otomotiv", "^tatlises", "^oner otomotiv", "^cicek lokantasi", "^viva meyhane", "^ates doner", "^kasapoglu et pazari", "^gonul kahvesi pakt", "^semih mobilya$", "^the others$", "^erdem kinay", "^kosdere otel$", "^kosdere aktivite",
     "^biga belediyesi$",
     "^belediye onu",
     "mezbaha",
@@ -1093,6 +1105,8 @@
     "^pakt plus teras", "^moc cafe", "^miracle of coffee", "^dogan pastanesi"
   ],
   "renames": {
+    "duru ev yemekleri": "Güneş Yemek",
+    "duru ev yemekleri biga": "Güneş Yemek",
     "baskent kuafor": "Başkent Kuaför",
     "eqo doner q2 biga": "Eqo Döner",
     "eqo doner q biga": "Eqo Döner",
@@ -1137,6 +1151,8 @@
   },
   "landmarkNames": {"Özel Biga Can Hastanesi": "Özel Biga Royal Hastanesi"},
   "roadNames": {
+    "w322513771": "Küçük Köprü Sokak",
+    "w1455923497": "Sanayi 30. Sokak",
     "w678494953": "451. Sokak",
     "w678494949": "465. Sokak",
     "w1455925797": "455. Sokak",
