@@ -194,7 +194,7 @@
  ] },
  { "street": "Atatürk Caddesi", "side": "guney", "axis": "lon", "stops": [
   {"at":27.24165,"binalar":[]},
-  {"at":27.24199,"binalar":[{"dukkan":["{magaza} [mavi, beyaz]"]},{"dukkan":["Korkmaz Et {kasap} [yeşil, kırmızı]"]},{"dukkan":["Biga Ciğercisi {magaza} [kırmızı]"]},{"kat":1,"dukkan":["Tarzan Biga Köfte {kofte} [beyaz, lacivert]"]}]}
+  {"at":27.24199,"binalar":[{"dukkan":["{magaza} [mavi, beyaz]"]},{"dukkan":[null]},{"dukkan":["Biga Ciğercisi {magaza} [kırmızı]"]},{"kat":1,"dukkan":["Tarzan Biga Köfte {kofte} [beyaz, lacivert]"]}]}
  ] },
  { "street": "Kurtuluş Caddesi", "side": "bati", "axis": "lat", "stops": [
   {"at":40.22839,"binalar":[{"kat":4,"duvar":"#7e3a40","kaplama":"plaster","dukkan":["A101 {market} [turkuaz]"]}]},

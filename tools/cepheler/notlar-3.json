@@ -545,6 +545,308 @@
     "renk": "#e8e8e6",
     "d": 0.6
    }
+  },
+  {
+   "bina": "w1323975564",
+   "yon": 33,
+   "tek": true,
+   "kat": 2,
+   "zemin_h": 3.2,
+   "kaplama": "siva",
+   "renk": "#cfc4bc",
+   "katlar": [
+    "G G G"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5.3
+    },
+    {
+     "pay": 4.7,
+     "ad": "Korkmaz Et",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "KORKMAZ ET",
+      "zemin": "#b8281e",
+      "harf": "beyaz",
+      "h": 0.6,
+      "bicim": "kalin"
+     },
+     "tur": "kasap",
+     "vitrin": "cam",
+     "dograma": "#8fd08a",
+     "ayak": {
+      "renk": "#8fd08a",
+      "en": 0.35,
+      "yazi": [
+       "KORKMAZ ET",
+       "KORKMAZ ET"
+      ],
+      "harf": "#c8281e"
+     }
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "YİĞİT EMLAK",
+     "kat": 1,
+     "yer": [
+      0.5,
+      0.98
+     ],
+     "h": 0.8,
+     "zemin": "#4c4c54",
+     "harf": "beyaz"
+    }
+   ]
+  },
+  {
+   "bina": "w1323975564",
+   "yon": 330,
+   "tek": true,
+   "kat": 2,
+   "zemin_h": 3.2,
+   "kaplama": "siva",
+   "renk": "#cfc4bc",
+   "katlar": [
+    "G"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 2.5,
+     "tabela": {
+      "tip": "bant",
+      "yazi": "KORKMAZ ET",
+      "zemin": "#b8281e",
+      "harf": "beyaz",
+      "h": 0.6,
+      "bicim": "kalin"
+     },
+     "tur": "kasap",
+     "vitrin": "cam",
+     "dograma": "#8fd08a",
+     "ayak": {
+      "renk": "#8fd08a",
+      "en": 0.35,
+      "yazi": [
+       "KORKMAZ ET",
+       "KORKMAZ ET"
+      ],
+      "harf": "#c8281e"
+     }
+    },
+    {
+     "pay": 1.3,
+     "tur": "duvar"
+    }
+   ]
+  },
+  {
+   "bina": "m6a7f1cc637",
+   "yon": 151,
+   "kat": 1,
+   "zemin_h": 2.9,
+   "kaplama": "ahsap",
+   "renk": "#7a4e34",
+   "cati": {
+    "tip": "kirma",
+    "renk": "#b5573a"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "#5c3a26",
+    "d": 0.9
+   },
+   "dukkanlar": [
+    {
+     "ad": "Hastane Taksi",
+     "tur": "diger",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "HASTANE TAKSİ",
+      "zemin": "#1c1a18",
+      "harf": "#f2c932",
+      "h": 0.6,
+      "bicim": "kalin"
+     },
+     "vitrin": "yarim",
+     "etek": {
+      "h": 0.9,
+      "renk": "#7a4e34",
+      "kaplama": "ahsap"
+     }
+    }
+   ]
+  },
+  {
+   "bina": "w1323973937",
+   "yon": 90,
+   "kat": 4,
+   "zemin_h": 4.2,
+   "kaplama": "siva",
+   "renk": "#c9bcac",
+   "katlar": [
+    "B P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "beyaz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 4.3,
+     "ad": "Tatlıses Çiğköfte",
+     "tur": "cigkofte",
+     "tabela": {
+      "tip": "kutu",
+      "yazi": [
+       "TATLISES",
+       "ÇİĞ KÖFTE"
+      ],
+      "zemin": "#c8202c",
+      "harf": "beyaz",
+      "h": 1,
+      "bicim": "kalin"
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": [
+      "SİNOBİL",
+      "WEB YAZILIM"
+     ],
+     "kat": 1,
+     "yer": [
+      0.5,
+      0.98
+     ],
+     "dy": 0.3,
+     "h": 1,
+     "zemin": "#24509a",
+     "harf": "#ee8a30"
+    }
+   ]
+  },
+  {
+   "bina": "w1323974275",
+   "yon": 97,
+   "kat": 3,
+   "zemin_h": 3.4,
+   "kaplama": "panel",
+   "renk": "#303236",
+   "katlar": [
+    "C C C"
+   ],
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "pay": 4.2,
+     "ad": "Tow Kundura",
+     "tur": "ayakkabi",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "TOW KUNDURA",
+      "zemin": "#e8e4da",
+      "harf": "#3a3632",
+      "h": 0.7
+     },
+     "vitrin": "cam"
+    },
+    {
+     "pay": 1.7,
+     "ad": "Klava Cafe",
+     "tur": "kafe",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    },
+    {
+     "pay": 4.1,
+     "ad": "Garançer Restoran",
+     "tur": "lokanta",
+     "tabela": {
+      "tip": "bant",
+      "yazi": "GARANÇER RESTAURANT",
+      "zemin": "#1f3f9c",
+      "harf": "beyaz",
+      "h": 0.8,
+      "bicim": "kalin"
+     },
+     "vitrin": "yarim",
+     "etek": {
+      "h": 1.1,
+      "renk": "#6a3f28",
+      "kaplama": "ahsap"
+     }
+    }
+   ],
+   "ust_tabela": [
+    {
+     "yazi": "KLAVA",
+     "kat": 2,
+     "yer": [
+      0.3,
+      0.72
+     ],
+     "h": 0.8,
+     "zemin": "#303236",
+     "harf": "#e8e6e0",
+     "bicim": "serif"
+    }
+   ]
+  },
+  {
+   "bina": "mf73dae49d4",
+   "yon": 319,
+   "kat": 1,
+   "zemin_h": 5.2,
+   "kaplama": "panel",
+   "renk": "#b9b0a2",
+   "cati": {
+    "tip": "duz"
+   },
+   "dukkanlar": [
+    {
+     "ad": "BİM",
+     "tur": "market",
+     "tabela": {
+      "yazi": "BİM",
+      "zemin": "#b9b0a2",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 1.4,
+      "isaret": {
+       "sekil": "kare",
+       "renk": "kırmızı",
+       "yer": "orta"
+      }
+     },
+     "vitrin": "cam",
+     "dograma": "siyah"
+    }
+   ]
   }
  ]
 }
