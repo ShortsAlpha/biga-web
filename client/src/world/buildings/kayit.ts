@@ -22,7 +22,7 @@ export interface KDukkan { pay: number; ad?: string; tur: string; tabela?: Tabel
 export interface Kayit {
   /** Yüz tek kenardır: komşu kenar aynı yöne baksa da katılmaz. */
   tek?: boolean;
-  n: [number, number]; parca?: [number, number]; kat?: number; zh?: number; kh?: number; asma?: boolean; kaplama?: Kap; renk?: RGB; kose?: string; desen?: { tip: string; renk: RGB; yer?: number[]; kat?: number[]; kaplama?: Kap; en?: number }[]; katlar?: string[];
+  n: [number, number]; parca?: [number, number]; kat?: number; zh?: number; kh?: number; asma?: boolean; /** Dükkânsız zemin katın pencere harfleri. */ zp?: string; kaplama?: Kap; renk?: RGB; kose?: string; desen?: { tip: string; renk: RGB; yer?: number[]; kat?: number[]; kaplama?: Kap; en?: number }[]; katlar?: string[];
   pen?: { dog?: string; dog1?: string; sove?: RGB; panjur?: RGB; demir?: boolean; h?: number; en?: number }; balkon?: { kor: Kor; renk?: RGB; d?: number; kapama?: RGB }; cikma?: { d: number; yer: [number, number] }; geri?: number; silme?: RGB; sacak?: { tip: string; renk?: RGB; d?: number }; cati?: { tip: string; renk?: RGB; mahya?: RGB };
   dukkan?: KDukkan[]; ust?: Tabela[]; klima?: number[][]; canak?: number; boru?: { tip: string; yer: number }[]; sol?: Yan; sag?: Yan;
 }
@@ -180,6 +180,7 @@ function ciz(c: Ctx, K0: Kayit[]): void {
     if (up > 0) { if (cd > 0 && cb - ca < L - 0.4) { katlarCiz(c, F, a, b, y1, kh, up, k, dv, [ca, cb]); katlarCiz(c, f, a, b, y1, kh, up, k, dv, [ca, cb], true); } else katlarCiz(c, F, ua, ub, y1, kh, up, k, dv); } // kısmi çıkmada harfler bütün yüze dağılır, çıkmaya düşenler öne alınır
     // zemin kat
     const D = k.dukkan ?? [], T = D.reduce((s, d) => s + d.pay, 0) || 1, dt = k.asma ? y1 - 2.2 : up === 0 && k.sacak && k.sacak.tip !== 'yok' && k.sacak.tip !== 'parapet' ? y1 - (k.sacak.tip === 'kornis' ? 0.36 : 0.16) : y1; let u = a; for (const d of D) { const e = u + (d.pay / T) * L; dukkanCiz(c, f, u, e, y, dt, d, dv, r, false); if (k.asma && e - u > 1.2 && !['duvar', 'apartman'].includes(d.tur)) { const n = Math.max(1, Math.round((e - u) / 1.9)); for (let i = 0; i < n; i++) pen(c, kay(f, 0.02), u + ((i + 0.5) * (e - u)) / n, (e - u) / n - 0.12, dt + 0.12, 1.9, { genis: true, ...(k.pen?.dog && k.pen.dog !== 'beyaz' ? { dog: (k.pen.dog === 'gri' ? 'siyah' : k.pen.dog) as Dog } : {}) }); } u = e; }
+    if (k.zp && !D.length) katlarCiz(c, f, a, b, y1 - kh, kh, 1, { ...k, katlar: [k.zp] }, dv); // dükkânsız apartmanın zemin katı
     if (up > 0 && lod < 2) f.box(g, a, b, y1 - 0.06, y1 + 0.02, 0, 0.05, col(scale((dv.col as RGB) ?? [220, 214, 204], 0.9)), '');
     for (const t of k.ust ?? []) { const p = a + (t.yer?.[0] ?? 0.05) * L, e = a + (t.yer?.[1] ?? 0.95) * L; let v = t.kat === 0 ? y + (t.dy ?? 0.4) : y1 + ((t.kat ?? 1) - 1) * kh + (t.dy ?? 0.05); if (!k.asma && (t.kat ?? 1) === 1 && (t.dy ?? 0) < 0) { let q = a; for (const d of D) { const z = q + (d.pay / T) * L, b0 = d.tabela?.find((i) => i.tip !== 'yok' && i.yazi?.length); if (b0 && b0.y === undefined && Math.min(z, e) - Math.max(q, p) > 0.25 * Math.min(z - q, e - p)) v = Math.max(v, y1 - 0.06); q = z; } } // dükkân tabelasını örtmez
       tabelaCiz(c, cd > 0 && p >= ca - 0.1 && e <= cb + 0.1 ? F : f, p, e, v, t.h ?? 0.8, 0.1, t); }

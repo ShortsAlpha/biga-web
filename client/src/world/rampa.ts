@@ -2,6 +2,8 @@ import type { Kind, Species } from './layout';
 
 /** Single places without a file of their own. Stairs, railings and walls of the ramp to the car park at the Kasaplar footbridge (docs/gezi/not-resimleri.md, "Otopark rampası"); its slope is RAMPS in places.ts. */
 const [AX, AZ, DX, DZ] = [84, -5.4, 0.9908, -0.1351];
+/** Bays at the mouth of the ramp and at the foot of its stairs: marked, never taken. */
+export const RAMP_FREE: readonly (readonly [number, number])[] = [[103.7, -12.2], [104.4, -14.7], [95.7, -1.9]];
 /** `t` metres down the ramp, `o` metres beside its middle: north is negative. */
 const at = (t: number, o: number): [number, number] => [+(AX + DX * t - DZ * o).toFixed(2), +(AZ + DZ * t + DX * o).toFixed(2)];
 const YAW = 0.1355, row = (kind: Kind, o: number, n: number, step: number, t0: number) => Array.from({ length: n }, (_, i) => [kind, ...at(t0 + i * step, o), YAW] as const);

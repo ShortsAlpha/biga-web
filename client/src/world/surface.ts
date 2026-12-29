@@ -8,6 +8,7 @@ import { BARE_MIDDLE, EAST_BANK, inHead, lowAt, LOW_PATH, onCrossing, onQuay, on
 import { junctionAt, JUNCTIONS, kerbAt, measure } from './kavsak';
 import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, MEDIAN_TOWN, PLAZA_RUN, RAMP, rampAt, ROUND } from './kerbs';
 import { adaLift } from './adapark';
+import { amfiLift } from './amfi';
 import { terraceLift } from './sehitlik';
 import { standLift } from './stadyum';
 import { inTekel } from './tekel';
@@ -569,7 +570,7 @@ export class Surface {
   }
 
   /** How far a laid floor stands above the ground (platforms, steps); drawn by chunk.ts, walked on by everybody. */
-  lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return terraceLift(x, z) || standLift(x, z) || adaLift(x, z); for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
+  lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return terraceLift(x, z) || amfiLift(x, z) || standLift(x, z) || adaLift(x, z); for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
 
   roadNameAt(x: number, z: number): string | null {
     let b = 1e3, name: string | null = null; const s = this.named;
