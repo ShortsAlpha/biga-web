@@ -1,4 +1,5 @@
 import { friendPlace } from './friend';
+import { fileOff, kerbRow } from '../world/parksira';
 import { type Kind } from '@shared/protocol';
 import type { WorldData } from '@shared/world';
 import { clamp, yawOf } from './math';
@@ -123,7 +124,7 @@ export function buildLines(data: WorldData, allowed: (x: number, z: number) => b
     const ways = route.ways.map((i) => net.ways[i]!);
     const w = ways[0]!;
     // A short halt at the door, as far aside as the street allows.
-    const aside = clamp(w.w / 2 - (w.edge.oneway ? Math.min(0.6, w.w * 0.08) : clamp(w.w / 4, 0.5, 2.1)) - 1.1, 0, 1.6);
+    const aside = clamp(w.w / 2 - (w.edge.oneway ? fileOff(data.roads[w.edge.road]!, w.w) : clamp(w.w / 4, 0.5, 2.1)) - 1.1, 0, kerbRow(data.roads[w.edge.road]!) ? 0.4 : 1.6);
     // A little further on, in front of the car that stands at the door.
     const h = route.stops[0]!.halt;
     const car = friendPlace(data);
@@ -142,7 +143,7 @@ export function buildLines(data: WorldData, allowed: (x: number, z: number) => b
     const stops = route.stops.map(({ at, halt }, i) => {
       const w = ways[at]!;
       // Pulls over as far as the street is wide enough to let others pass; in narrow ones it stands in the lane.
-      const lane = w.edge.oneway ? Math.min(0.6, w.w * 0.08) : clamp(w.w / 4, 0.5, 2.1);
+      const lane = w.edge.oneway ? fileOff(data.roads[w.edge.road]!, w.w) : clamp(w.w / 4, 0.5, 2.1);
       // One broad lane without marks: a row of parked cars stands along the kerb (KERBSIDE in world/kibris.ts).
       const parked = !!w.edge.oneway && w.w >= 7.5 && data.roads[w.edge.road]!.lanes === 1;
       return { x: halt.x, z: halt.z, way: at, wait: i % 3 === 0 ? 7.5 : 6, aside: clamp(w.w / 2 - lane - 1.25, 0, parked ? 0.4 : w.w >= LONG_STOP.wide ? 3.8 : 1.7) };

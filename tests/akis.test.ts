@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FLOW, runOf } from '../client/src/world/carsi';
 import { buildLayout, STRIDE } from '../client/src/world/layout';
 import { Border, playArea } from '../client/src/game/border';
+import { signalsOf } from '../client/src/game/signals';
 import { network, PERIOD, place, type Loop, type Net, type Spot } from '../client/src/game/traffic';
 import { shapeOf } from '../client/src/game/car';
 import { minibusHome, SHOP } from '../client/src/game/lines';
@@ -48,6 +49,25 @@ describe.skipIf(!real)('the drawn flow of traffic', () => {
     for (const n of seen) for (const w of net.next[n]!.map((i) => net.ways[i]!)) if (town.roads[w.edge.road]!.name === name && inside(w.to)) seen.add(w.to);
     return seen;
   };
+
+  it('İnönü meets the D200 as he drew it: both ways as far as Çayır, every turn open, no road beside the highway', () => {
+    const near = (x: number, z: number) => { const n = node(x, z); expect(Math.hypot(nodes[n * 2]! - x, nodes[n * 2 + 1]! - z), `${x} ${z}`).toBeLessThan(3); return n; };
+    const [cayir, south, north] = [near(-481.1, -1041.8), near(-493.8, -1119.1), near(-493.7, -1133.8)];
+    const box = [-520, -1140, -460, -1035];
+    expect(along('İnönü Caddesi', cayir, box).has(south)).toBe(true);
+    expect(along('İnönü Caddesi', south, box).has(cayir)).toBe(true);
+    expect(along('İnönü Caddesi', cayir, box).has(north)).toBe(true);
+    expect(along('İnönü Caddesi', north, box).has(cayir)).toBe(true);
+    // Below Çayır it only climbs out of the town
+    expect(along('İnönü Caddesi', cayir, [-520, -1045, -430, -900]).size).toBe(1);
+    // Nothing drives between the highway and the houses, and Raşit Usumi Sokak ends before it
+    for (const r of town.roads) if (r.car && !/Yolu$/.test(r.name ?? '') && r.name !== 'İnönü Caddesi') for (let i = 2; i < r.p.length; i += 2) for (let t = 0; t <= 1; t += 0.1) {
+      const x = r.p[i - 2]! + (r.p[i]! - r.p[i - 2]!) * t, z = r.p[i - 1]! + (r.p[i + 1]! - r.p[i - 1]!) * t;
+      expect(x > -578 && x < -400 && z < -1085 && z > -1125, `${r.id} ${x} ${z}`).toBe(false);
+    }
+    const lights = signalsOf(town).find((j) => j.id === 'inonu')!;
+    expect(lights.lines.some((l) => l.z > -1116 && l.dz < -0.9), 'light at the mouth of İnönü').toBe(true);
+  });
 
   it.each(DRAWN)('%s, (%s, %s) to (%s, %s): that way and no other', (name, ax, az, bx, bz) => {
     const [a, b] = [node(ax, az), node(bx, bz)];

@@ -15,6 +15,7 @@ import { KERB } from './kerbs';
 import { bare, flood, FLOOD_BOX, inGrounds, MASTS, MAST_H, PLANTING } from './stadyum';
 import { ADA_TREES, inAdapark } from './adapark';
 import { TEKEL_OPEN } from './tekel';
+import { kerbRow, PLACE } from './parksira';
 import { BUS_LOT, BUS_STOPS, DRESSED_MEDIANS, DUR_SIGNS, EXTRA_LIGHTS, FENCED, FORECOURTS, GRAVEL_LOTS, KEEP_CLEAR, KEEP_OUT, GROVES, LANDMARKS, PLACED, PLACED_TREES, PATCHES, railOf, ROUNDABOUTS, SQUARE_LAWNS, STATION_ISLAND, TAXIS, TREE_ROWS, WIDE_STREETS } from './places';
 import { Mesh } from './chunk';
 import { L, type MeshData } from './layers';
@@ -174,6 +175,16 @@ export function buildLayout(s: Surface): Layout {
     if (R() > 0.72 || x < 192 || onStop(x, z, 3) || !inPlay(x, z) || ends.some(([a, b]) => s.crossings.junctionNear(a, b, 4) || onCrossing(a, b) || onCrossing(a + dx * 2.5, b + dz * 2.5) || s.near(a, b).c > -0.6 || s.passage(a - dz * 1.6, b + dx * 1.6, 0.4))) continue;
     const u = R(), turn = yaw + (R() - 0.5) * 0.04, tint = CAR_PAINT[Math.floor(R() * CAR_PAINT.length)]!; put(x, z, 1.7); if (beforeStop(x, z)) continue; // kurası çekilir, yeri de tutulur: sonra konan her şey eski yerinde kalır
     add(u < 0.42 ? 'sedan' : u < 0.76 ? 'hatch' : u < 0.9 ? 'suv' : 'kamyonet', x, z, turn, 1, tint);
+  }
+  // The rows of parksira.ts. Chosen by place, not by lot: the draws of everything after them stay as they are
+  for (const r of streets) { const q = kerbRow(r); if (!q) continue; const way = r.oneway === -1 ? -1 : 1;
+    for (const g of [1, -1]) if (!q.side || g === q.side * way) for (let t = 6, L = lineLen(r.p); t < L - 6; t += PLACE) {
+      const [x0, z0, dx, dz] = lineAt(r.p, t), o = g * (r.w / 2 - 1.1), x = x0 - dz * o, z = z0 + dx * o, u = hash2(x, z), v = hash2(z, x), ends = [-2.6, 0, 2.6].map((f) => [x + dx * f, z + dz * f] as const);
+      if (u > q.fill || z < q.z[0] || z > q.z[1] || !inPlay(x, z) || ends.some(([a, b]) => s.crossings.junctionNear(a, b, 5) || onCrossing(a, b) || s.near(a, b).c > -0.6 || s.near(a, b).c < -1.9 || s.passage(a - dz * 1.6 * g, b + dx * 1.6 * g, 0.2))) continue;
+      const yaw = Math.atan2(-dx, -dz) + (way < 0 ? Math.PI : 0); put(x, z, 1.7);
+      if (v > 0.93) { for (const f of [-1.6, -0.5, 0.6, 1.7]) if (hash2(x + f, z) < 0.8) add('moto', x + dx * f + dz * 0.25 * g, z + dz * f - dx * 0.25 * g, yaw + g * (1.15 + 0.3 * hash2(z + f, x)), 1, CAR_PAINT[Math.floor(hash2(x, z + f) * CAR_PAINT.length)]!); continue; } // motorcycles share a place, noses to the street
+      add(v < 0.36 ? 'sedan' : v < 0.66 ? 'hatch' : v < 0.78 ? 'suv' : 'kamyonet', x, z, yaw + (hash2(x + 7, z) - 0.5) * 0.05, 1, CAR_PAINT[Math.floor(hash2(x, z + 7) * CAR_PAINT.length)]!);
+    }
   }
   for (const q of GRAVEL_LOTS) { // left anyhow on a gravel plot
     const b = bbox(q.ring); if (q.van) { put(q.van.x, q.van.z, 2.4); sg.add(q.van.x, q.van.z, q.van.x, q.van.z, stalls.push(q.van.x, q.van.z, q.van.yaw, 1.5, 3.4) / 5 - 1); }

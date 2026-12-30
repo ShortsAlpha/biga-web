@@ -23,10 +23,10 @@ export interface Junction { id: string; name: string; x: number; z: number; r: n
 /** Green for the two groups; with yellow and clearing after each they fill the cycle. */
 const EVEN = [25, 25] as const;
 /** From docs/gezi: the street view shows lights there. `r`: nodes this close to the middle belong to it. */
-const SITES: { id: string; name: string; x: number; z: number; r: number; ring?: boolean; green?: readonly [number, number]; start: number; people?: number }[] = [
+const SITES: { id: string; name: string; x: number; z: number; r: number; ring?: boolean; green?: readonly [number, number]; start: number; people?: number; /** The lesser street stops this much further back, m: clear of the rounded corner. */ back?: number }[] = [
   { id: 'hastane', name: 'Hastane kavşağı', x: 1336, z: -752.5, r: 24, ring: true, start: 0 },
   { id: 'otogar', name: 'Otogar kavşağı', x: -1405, z: -1857, r: 14, start: 20 },
-  { id: 'inonu', name: 'D200, İnönü Caddesi', x: -494, z: -1127, r: 11, start: 40 },
+  { id: 'inonu', name: 'D200, İnönü Caddesi', x: -494, z: -1127, r: 11, start: 40, back: 3.5 },
   { id: 'ustgecit', name: 'D555, üst geçidin güneyi', x: 1223, z: -1519, r: 24, start: 10 },
   { id: 'sirintepe', name: 'D200, Kıbrıs Şehitleri', x: 2638, z: -1913, r: 24, start: 35 },
   { id: 'hosgor', name: 'D555, Necdet Hoşgör Caddesi', x: 880, z: 156, r: 26, start: 50 },
@@ -107,7 +107,7 @@ export function signalsOf(data: WorldData): Junction[] {
         inside.clear();
         for (const e of edges) if (isRing(e.road) && Math.hypot(e.p[0]! - s.x, e.p[1]! - s.z) < 40) inside.add(e.a).add(e.b);
       }
-      arms(data, j, inside, (road) => !!ringed && isRing(road));
+      arms(data, j, inside, (road) => !!ringed && isRing(road), s.back);
     }
     if (j.lines.length) all.push(j);
   }
@@ -141,7 +141,7 @@ function before(p: number[], s: number): { x: number; z: number; dx: number; dz:
   return { x: p[0]!, z: p[1]!, dx: 0, dz: 1 };
 }
 
-function arms(data: WorldData, j: Junction, inside: Set<number>, ring: (road: number) => boolean): void {
+function arms(data: WorldData, j: Junction, inside: Set<number>, ring: (road: number) => boolean, back = 0): void {
   const { edges } = data.graph;
   const list: Arm[] = [];
   for (const e of edges) {
@@ -171,7 +171,7 @@ function arms(data: WorldData, j: Junction, inside: Set<number>, ring: (road: nu
         if (Math.abs(d.dx * own.dx + d.dz * own.dz) < 0.75) edge = Math.max(edge, r.w / 2);
       }
     }
-    const far = Math.min(edge + 5, len * 0.62);
+    const far = Math.min(edge + 5 + (rank(a) < rank(main) ? back : 0), len * 0.62);
     const at = before(a.p, far);
     const turn = before(a.p, Math.min(25, len));
     const along = Math.abs(turn.dx * axis.dx + turn.dz * axis.dz);

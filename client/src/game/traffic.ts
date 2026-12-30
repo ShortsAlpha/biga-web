@@ -1,5 +1,6 @@
 import { friendPlace } from './friend';
 import { zones } from './quarter';
+import { fileOff } from '../world/parksira';
 import { signalsOf } from './signals';
 import { SPECS } from './specs';
 import { BRAKE, Book, PULL_AWAY, Roads, Yard, bare, schedule, turned, type Gate, type LoopGate, type Track } from './timetable';
@@ -472,7 +473,7 @@ type Lane = -1 | 0 | 1;
 function lanesFor(route: Way[], data: WorldData, coin: number): { lane: Lane; off: number }[] {
   const n = route.length;
   const junctions = signalsOf(data);
-  const out = route.map((w) => ({ lane: 0 as Lane, off: w.edge.oneway ? Math.min(0.6, w.w * 0.08) : clamp(w.w / 4, 0.5, data.roads[w.edge.road]!.lanes > 2 ? w.w * 0.36 : 2.1) }));
+  const out = route.map((w) => ({ lane: 0 as Lane, off: w.edge.oneway ? fileOff(data.roads[w.edge.road]!, w.w) : clamp(w.w / 4, 0.5, data.roads[w.edge.road]!.lanes > 2 ? w.w * 0.36 : 2.1) }));
   // Two lanes side by side in a really wide street, and room for whoever stops at the right.
   route.forEach((w, i) => {
     if (w.edge.oneway && w.w >= 11 && data.roads[w.edge.road]!.lanes > 1 && !data.roads[w.edge.road]!.round) out[i] = (coin * 3) % 1 < 0.6 ? { lane: 1, off: w.w / 12 } : { lane: -1, off: -w.w / 4 };
