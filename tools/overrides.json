@@ -763,7 +763,7 @@
     "closed": ["Ali Babanin Yeri", "Emek Teknik", "Kelebek Mobilya", "Bi Simit"]
   },
   "buildings": {
-    "m1a1daab6ca": {"drop": true},
+    "m1a1daab6ca": {"drop": true}, "w1323972531": {"drop": true}, "w1323974570": {"drop": true},
     "w1323974174": {"dukkan":{"1":["Lato Cafe & Pastane {pastane} [krem, kahverengi]"]}},
     "w1323974162": {"dukkan":{"14":["Contento Cafe {kafe}"],"16":["Sülünoğlu Cafe {kafe}"],"5":["Kozmetikland {guzellik}"]}},
     "e219": {"open": true, "bosKenar": [0, 1, 2, 3]},
