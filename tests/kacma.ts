@@ -443,6 +443,9 @@ export function through(T: Town, v: number, many = 8): Ride[] {
       // Where a route turns round no car can follow it.
       if (path.some((q, i) => i > 9 && Math.abs(wrap(q.yaw - path[i - 10]!.yaw)) > 0.8)) continue;
       if (path.some((q, i) => i % 3 === 0 && T.solid.collide(q.x, q.z, 0.95, T.floor(q.x, q.z)).hit)) continue;
+      // Whoever has a wall behind him and the car beside him can go nowhere: that is no fault of his.
+      const room = (q: Path): boolean => [1, -1].some((g) => { const [x, z] = [q.x + Math.cos(q.yaw) * 1.75 * g, q.z - Math.sin(q.yaw) * 1.75 * g]; return T.surface.near(x, z).c > 0.1 && !T.solid.collide(x, z, 0.3, T.floor(x, z)).hit; });
+      if (path.filter((q, i) => i % 4 === 0 && !room(q)).length > path.length / 4 / 3) continue;
       const n = here.filter((h) => path.some((q, i) => i > 20 && i % 4 === 0 && Math.hypot(q.x - h.x, q.z - h.z) < 1.5)).length;
       found.push({ n, path });
     }

@@ -196,6 +196,8 @@ describe.runIf(real)('Biga', { timeout: 900_000 }, () => {
   it('kaldırıma ya da meydana dalan araba kimseyi ezmez', async () => {
     const zooNow = await zooOnScreen();
     let [tried, hit] = [0, 0];
+    /** Asleep on something solid that no car drives over: a step, the rim of a bed. */
+    const raised = new Set<number>();
     const worst: string[] = [];
     const targets = [...zoo.walkers.filter((w, i) => w.where === 'yer' && i % 14 === 0).map((w) => ({ ...w.spots[0]!, k: w.cins as string })), ...zoo.flocks.filter((f, i) => f.sites[0]!.kind === 'yer' && f.cins !== 'tavuk' && f.cins !== 'horoz' && i % 7 === 0).map((f) => ({ ...f.sites[0]!, k: f.cins as string }))];
     let time = 1.7984e12;
@@ -211,12 +213,13 @@ describe.runIf(real)('Biga', { timeout: 900_000 }, () => {
         const c = { x: w.x - Math.sin(go) * s, z: w.z - Math.cos(go) * s, yaw: go };
         const t = ap.of(id, c.x, c.z, go, -Math.sin(go) * v, -Math.cos(go) * v, W, L, 1 / 60);
         zooNow.update(1 / 60, (time += 1000 / 60), 13, eye, [t], [], []);
-        for (const n of zooNow.seen()) if (n.is !== 'ucuyor' && n.y - flat(n.x, n.z) < 0.4 && under(c, n.x, n.z)) { hit++; if (worst.length < 12) worst.push(`${n.cins} ${n.is} ${v} m/s ${n.x.toFixed(1)} ${n.z.toFixed(1)}`); }
+        for (const n of zooNow.seen()) if (n.is !== 'ucuyor' && n.y - flat(n.x, n.z) < 0.4 && under(c, n.x, n.z)) { if (zoo.walkers.some((q) => q.id === n.id && q.where !== 'yer')) { raised.add(n.id); continue; } hit++; if (worst.length < 12) worst.push(`${n.cins} ${n.is} ${v} m/s ${n.x.toFixed(1)} ${n.z.toFixed(1)}`); }
       }
       time += 60_000;
     }
     console.info(`dalan araba: ${tried} deneme, altında kalınan kare ${hit}`, worst.join(' | '));
     expect(hit).toBe(0);
+    expect(raised.size).toBeLessThan(4);
     zooNow.dispose();
   });
   it('sürü birlikte kalkar, döner ve saatin söylediği yere iner', async () => {
