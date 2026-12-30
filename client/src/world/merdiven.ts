@@ -6,7 +6,7 @@ type H = (x: number, z: number) => number;
 /** Foot of the steps, direction up, length, number of steps, half the width. `d` counts to the side of the school. */
 export const FLIGHT = { x: -126.5, z: 464.7, tx: -0.9333, tz: -0.359, len: 33.6, n: 38, half: 2.05 } as const;
 /** Beds: from, to along the flight, inner and outer edge. */
-export const BEDS: readonly (readonly [number, number, number, number])[] = [[5, 14, 2.05, 3.5], [15, 25.5, 2.05, 3.3], [17, 31, -3.1, -2.05]];
+export const BEDS: readonly (readonly [number, number, number, number])[] = [[5, 25.4, 2.05, 3.5], [17, 31, -3.1, -2.05]];
 export const flightAt = (u: number, d: number): [number, number] => [FLIGHT.x + FLIGHT.tx * u - FLIGHT.tz * d, FLIGHT.z + FLIGHT.tz * u + FLIGHT.tx * d];
 /** Top of a step: as high as the hill under it, so nothing of it looks through. */
 export function stepY(k: number, h: H): number {
