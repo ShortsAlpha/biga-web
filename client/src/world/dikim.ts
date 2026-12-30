@@ -1,5 +1,11 @@
 // tools/dikim.mjs yazar, elle değiştirme. Elle modellenen evlerin ağaçları, çalıları ve bahçe zeminleri.
 export const DIKIM_AGAC: readonly (readonly [string, number, number, number, number, number])[] = [
+  ["ladin",386.6,-13.2,7.5,2.4,0],
+  ["servi",442.6,-34,5.5,1.1,0],
+  ["servi",442.2,-41.5,5.5,1.1,0],
+  ["servi",440.8,-49,5.5,1.1,0],
+  ["fistikcami",386.5,-109,7,3.2,0],
+  ["akasya",409,-112,7.5,2.9,0],
   ["ladin",271.1,103.3,13,2.8,0],
   ["ladin",263,103.8,15,2.8,0],
   ["ladin",255.2,101.4,12,2.8,0],

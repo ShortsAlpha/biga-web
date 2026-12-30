@@ -67,7 +67,7 @@ function adaDugun(c: Ctx): void {
     for (let k = 0; k < n; k++) for (const v of [0.95, 4.55]) { const u = (k + 0.5) * s; if (i === 0 && (Math.abs(u - W * 0.78) < 2.6)) continue; pen(c, e, u, 2.1, y + v, 1.7, { dog: 'kahve', soz: KAHVE, sw: 0.16, esik: KAHVE }); if (c.lod < 2) e.box(g, u - 1.35, u + 1.35, y + v + 1.84, y + v + 2, 0, 0.16, siva(KAHVE), ''); }
   }
   // giriş: sundurmalı kapı boşluğu, tabela, yuvarlak pencereler
-  const m = W * 0.78; f.box(g, m - 2.3, m + 2.3, y, y + 2.9, 0, 0.05, siva([170, 158, 146]), ''); boyCam(c, f, m - 1.5, m + 1.5, y + 0.05, y + 2.5, 0.06, KAHVE, 4, 'S_GENERIC', 0.5);
+  const m = W * 0.78; f.box(g, m - 2.3, m + 2.3, y, y + 2.9, 0, 0.05, siva([170, 158, 146]), ''); boyCam(c, f, m - 1.5, m + 1.5, y + 0.05, y + 2.5, 0.06, KAHVE, 4, 'S_OFFICE', 0.5);
   for (const u of [m - 2.4, m + 2.4]) { const q = xy(f, u, 1.1); lathe(g, q[0], q[1], [[0.2, bot], [0.2, y + 2.9]], c.lod ? 6 : 12, w); c.solidRing(ring(q[0], q[1], 0.24, 6)); }
   f.box(g, m - 2.7, m + 2.7, y + 2.9, y + 3.1, 0, 1.4, w, ''); f.box(g, m - 2.75, m + 2.75, y + 3.1, y + 4.4, 1.2, 1.38, board([236, 240, 246]), '');
   { const t = Frame.at(...xy(f, 0, 1.38), f.tx, f.tz); yaz(c, t, 'BİGA BELEDİYESİ', m, y + 3.82, 0.36, 4.2, 0.02, [36, 62, 140]); yaz(c, t, 'ADA DÜĞÜN SALONU', m, y + 3.28, 0.4, 4.9, 0.02, [36, 62, 140]); }
@@ -115,7 +115,7 @@ function govdeSar(c: Ctx, f: Frame, y: number, R: readonly (readonly [number, nu
 function timsah(c: Ctx): void {
   c.zeminKat([]);
   const T = TIMSAH, f = Frame.at(T.x, T.z, T.tx, T.tz), g = c.o.solid, y = c.hAt(T.x, T.z) + 0.04, yes: Surf = { layer: 'WHITE', col: [40, 132, 66] }, koyu: Surf = { layer: 'WHITE', col: [24, 92, 48] }, kar: Surf = { layer: 'WHITE', col: [198, 204, 116] }, sari = col([240, 190, 44]), kirmizi = col([204, 40, 44]), bz = col([250, 250, 244]);
-  doseme(c, f, -13, 13, -6, 6.4, 0.03, { layer: 'RAW', col: [74, 78, 86] }, 4);
+  doseme(c, f, -13, 9.5, -6, 5.2, 0.03, { layer: 'RAW', col: [74, 78, 86] }, 4);
   govdeSar(c, f, y, [[-5.6, 1.9, 0.14, 0.05, 0.06], [-4.6, 1.5, 0.26, 0.22, 0.22], [-3.5, 0.8, 0.5, 0.46, 0.48], [-2.2, 0.15, 0.95, 0.85, 0.95], [-0.8, 0, 1.3, 1.08, 1.3], [0.7, 0, 1.22, 1.02, 1.22], [1.9, 0, 1.12, 0.78, 0.86], [2.7, 0, 1.28, 0.72, 0.64], [3.3, 0, 1.36, 0.66, 0.56]], yes, kar);
   // çeneler: üst kalkık, alt yere yakın; arada kırmızı ağız
   govdeSar(c, f, y, [[3, 0, 1.62, 0.66, 0.34], [3.8, 0, 1.86, 0.56, 0.24], [4.8, 0, 2.1, 0.44, 0.18], [5.5, 0, 2.28, 0.34, 0.17], [5.72, 0, 2.3, 0.02, 0.02]], yes, kirmizi);

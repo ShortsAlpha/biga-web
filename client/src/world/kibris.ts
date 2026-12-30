@@ -1,5 +1,6 @@
 import { STONE_CROSSINGS } from './isiklar';
 import { inPoly } from './geo';
+import { OKUL_BAHCE } from './istek';
 
 /**
  * The head of Kıbrıs Şehitleri Caddesi: from the town's main bridge past the schools, the town hall and the roundabout by the mall to the
@@ -33,7 +34,8 @@ export const YARDS: { c: number; p: number[] }[] = [
   { c: 20, p: [86.2, 38, 90.6, 38, 90.4, 50, 91.2, 72, 88.4, 92, 88.4, 131, 86.2, 131] }, // asphalt between the parking on the quay and its lane
   { c: 30, p: [251, 8.5, 378, 4.7, 377, 18, 361, 19.7, 336, 34.6, 299, 40.8, 240, 39.6, 242.5, 24.6] }, // the two long school blocks
   { c: 30, p: [527, -137, 559.5, -139.7, 567, -100, 558, -86, 537, -86] }, // Mehmet Akif Ersoy
-  { c: 24, p: [381, -62, 391, -60, 405, -20, 437, -30, 440, -2, 428, 8, 400, 12, 385, 6, 382, -2] }, // Biga Ortaokulu, still a building site
+  { c: 24, p: [381.2, -20, 390, -18, 390.5, -8, 381, -6] }, // bare earth round the spruce, between the hall and the yard
+  ...OKUL_BAHCE.map((p) => ({ c: 30, p })), // Biga Ortaokulu: cast concrete from the door to the trees (March 2025)
   { c: 24, p: [238, -46, 256, -50, 254, -14, 249, 8, 241, 24, 239, 36, 226, 36, 230, 28, 238, 28] }, // beside the boarding house
   { c: 26, p: [192, 44, 240, 40.5, 299, 41.8, 337, 35.6, 362, 20.7, 378, 19, 402, 14, 428, 10, 444, 0, 452, 6, 436, 19, 412, 30, 386, 41, 360, 48, 330, 55, 285, 58.5, 225, 58, 192, 55] }, // trees between the yards and the sidewalk
 ];
