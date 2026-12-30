@@ -102,7 +102,7 @@ function salon(c: Ctx): void {
   const { f, W, D, y: y0 } = govde(c, 0, 1), g = c.o.solid, Y = yuzler(f, W, D), y = y0 + 0.15, bot = y0 - 1, A = 4.2, T = 10.2, sac: Surf = { layer: 'SIDING', col: [66, 72, 82] }, w = siva(AK);
   for (const e of Y) { e.rect(g, 0, e.len, bot, y + A, 0, TAS); e.rect(g, 0, e.len, y + A, y + T, 0, sac); e.box(g, -0.05, e.len + 0.05, y + T - 0.1, y + T + 0.35, -0.2, 0.08, col([58, 63, 72]), 'B'); }
   { const q = tris(Y.flatMap((e) => [e.ox, e.oz])); flatPoly(g, q.pts, q.t, y + T + 0.05, { layer: 'METAL', col: [104, 122, 148] }); }
-  const U = W - 6; for (const [e, a, b] of [[f, U, W], [Y[1], 0, D], [Y[2], 0, 6]] as const) e.box(g, a, b, bot, y + T + 0.7, 0, 0.3, w, '');
+  const U = W - 6; for (const [e, a, b] of [[f, U, W], [Y[1], 0, D], [Y[2], 0, 6]] as const) { e.box(g, a, b, bot, y + T + 0.7, 0, 0.3, w, ''); kati(c, e, a, b, -0.1, 0.3); }
   const F1 = Frame.at(...xy(f, 0, 0.3), f.tx, f.tz), E1 = Frame.at(...xy(Y[1], 0, 0.3), Y[1].tx, Y[1].tz); for (const [a, h] of [[0.6, 2.7], [5.6, 2.9]] as const) { boyCam(c, F1, U + 0.9, W - 0.7, y + a, y + a + h, 0.02, [40, 44, 50], 4, 'S_OFFICE', 0.3); boyCam(c, E1, D * 0.18, D * 0.5, y + a, y + a + h, 0.02, [40, 44, 50], 6, 'S_OFFICE', 0.3); }
   for (const u of [W * 0.62, W * 0.7]) for (const v of [1.3, 6]) pen(c, f, u, 1, y + v, 2.1, { dog: 'siyah', soz: KOYU, sw: 0.08 }); for (let k = 0; k < 6; k++) pen(c, f, W * (0.06 + k * 0.09), 1.5, y + 6.4, 1.3, { dog: 'siyah', soz: KOYU, sw: 0.08 }); for (let k = 0; k < 8; k++) pen(c, Y[2], W * (0.2 + k * 0.095), 1.5, y + 6.4, 1.3, { dog: 'siyah', soz: KOYU, sw: 0.08 });
 }

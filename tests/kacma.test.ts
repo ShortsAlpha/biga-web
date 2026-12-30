@@ -47,7 +47,8 @@ describe.skipIf(!real)('kaldırımdaki yayalar', () => {
 
   it.each([20, 60])('kalabalığın içinden geçen araç, %i km/sa: kimse kimsenin yolunu kapatmaz', (kmh) => {
     let all = none();
-    const rides = through(T, kmh / 3.6);
+    // Twelve of the busiest places: with eight, one crowded corner more or less decided it.
+    const rides = through(T, kmh / 3.6, 12);
     for (const at of MOMENTS) {
       const c = rides.reduce((c, r) => plus(c, pass(T, r, notAtOnce(r, townsfolk(T, r.at, at)), NEW, false)), none());
       console.log(`kalabalık ${kmh} km/sa, an ${at}: ${short(c)}\n${c.bad.filter((b) => /^(çarptı|yola|duvarda)/.test(b)).join('\n')}`);
