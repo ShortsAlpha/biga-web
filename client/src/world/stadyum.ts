@@ -1,4 +1,5 @@
 import { inPoly } from './geo';
+import { onSaha } from './istek';
 
 /** İlyas Bayram Stadyumu (docs/gezi/stadyum.md): everything about the grounds that more than one part of the world needs. Measured on the satellite pictures of 2026,
  *  street side from Street View 2024. Models: buildings/stadyum.ts. `u` runs across the pitch from the main stand to the far side, `v` along it from north to south, metres. */
@@ -110,7 +111,7 @@ export const OPEN_STANDS = ['m1eeda47134', 'm03f2e67a27', 'mf61e024839', 'm6dbb5
 export const poleFree = (x: number, z: number): boolean => { const a = x - STREET.x, b = z - STREET.z, s = a * STREET.dx + b * STREET.dz, d = a * -0.6604 + b * -0.7508; return s > -64 && s < 200 && d > -2 && d < 13; };
 export const inGrounds = (x: number, z: number): boolean => inBox(x, z) && inPoly(x, z, GROUNDS);
 /** Nothing grows by itself on the hard floors. */
-export const bare = (x: number, z: number): boolean => (inBox(x, z) || (x > 940 && x < 1290 && z > -470 && z < -340)) && FLOORS.some((q) => q.c !== 9 && inPoly(x, z, q.p));
+export const bare = (x: number, z: number): boolean => onSaha(x, z) || (inBox(x, z) || (x > 940 && x < 1290 && z > -470 && z < -340)) && FLOORS.some((q) => q.c !== 9 && inPoly(x, z, q.p));
 
 /** Trees: the clipped round privets behind the boards, the dense screen of pines on the far side, the small grove in the north corner, two stone pines by the lodge. */
 export const PLANTING: { kind: 'meyve' | 'fistikcami' | 'cinar'; x: number; z: number; h: number; r: number }[] = (() => {

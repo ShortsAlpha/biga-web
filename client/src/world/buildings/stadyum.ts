@@ -128,7 +128,7 @@ function karsiTribun(c: Ctx): void {
 }
 
 /** Kale: 7,32 x 2,44 m; ağ arkada eğik. `w` küçük kaleler için. */
-function kale(c: Ctx, x: number, z: number, tx: number, tz: number, w = 3.66, H = 2.44, dep = 2): void {
+export function kale(c: Ctx, x: number, z: number, tx: number, tz: number, w = 3.66, H = 2.44, dep = 2): void {
   const { o, lod } = c, g = o.solid, f = Frame.at(x, z, tx, tz), y = c.hAt(x, z), s = col([250, 250, 250]), r = 0.06, B = f.p.bind(f), k = Math.max(2, Math.round((w * 2) / 2)); if (lod === 2) { f.box(g, -w, w, y + H - 0.1, y + H, -0.1, 0.1, s, 'B'); return; }
   for (const e of [-w, w]) { bar(c, B(e, y, 0), B(e, y + H, 0), r, s); bar(c, B(e, y + H, 0), B(e, y + H, -0.9), 0.025, s); bar(c, B(e, y + H, -0.9), B(e, y, -dep), 0.025, s); bar(c, B(e, y + 0.03, 0), B(e, y + 0.03, -dep), 0.025, s); } bar(c, B(-w, y + H, 0), B(w, y + H, 0), r, s); bar(c, B(-w, y + 0.03, -dep), B(w, y + 0.03, -dep), 0.025, s);
   const n = NET(1, [236, 238, 238]); o.cut.quad(B(-w, y, -dep), B(w, y, -dep), B(w, y + H, -0.9), B(-w, y + H, -0.9), n, [0, 0, k, 0, k, 1, 0, 1]); o.cut.quad(B(-w, y + H, -0.9), B(w, y + H, -0.9), B(w, y + H, 0), B(-w, y + H, 0), n, [0, 0, k, 0, k, 0.4, 0, 0.4]); for (const e of [-w, w]) o.cut.quad(B(e, y, 0), B(e, y, -dep), B(e, y + H, -0.9), B(e, y + H, 0), n, [0, 0, 1, 0, 0.45, 1, 0, 1]);

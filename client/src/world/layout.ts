@@ -16,6 +16,7 @@ import { bare, flood, FLOOD_BOX, inGrounds, MASTS, MAST_H, PLANTING } from './st
 import { ADA_TREES, inAdapark } from './adapark';
 import { TEKEL_OPEN } from './tekel';
 import { kerbRow, PLACE } from './parksira';
+import { DURAKSIZ } from './istek';
 import { BUS_LOT, BUS_STOPS, DRESSED_MEDIANS, DUR_SIGNS, EXTRA_LIGHTS, FENCED, FORECOURTS, GRAVEL_LOTS, KEEP_CLEAR, KEEP_OUT, GROVES, LANDMARKS, PLACED, PLACED_TREES, PATCHES, railOf, ROUNDABOUTS, SQUARE_LAWNS, STATION_ISLAND, TAXIS, TREE_ROWS, WIDE_STREETS } from './places';
 import { Mesh } from './chunk';
 import { L, type MeshData } from './layers';
@@ -371,7 +372,7 @@ export function buildLayout(s: Surface): Layout {
     if (lookOf(r.name, mx, mz)) continue;
     if (main && r.sidewalk >= 1.1) for (let t = 15; t < L - 15; t += 20) for (const g of [1, -1]) {
       const p = walkSide(r, t, g, 0.95); let far = true; for (let i = 0; i < stops.length; i += 2) if (Math.hypot(stops[i]! - p.x, stops[i + 1]! - p.z) < 330) far = false; if (!far) continue;
-      const q = walkSide(r, t, g, 0.95); if (free(q.x, q.z, 1.6, -1.1, 1.05)) { add('durak', q.x, q.z, q.yaw + Math.PI); put(q.x, q.z, 2); stops.push(q.x, q.z); }
+      const q = walkSide(r, t, g, 0.95); if (Math.hypot(q.x - DURAKSIZ.x, q.z - DURAKSIZ.z) > DURAKSIZ.r && free(q.x, q.z, 1.6, -1.1, 1.05)) { add('durak', q.x, q.z, q.yaw + Math.PI); put(q.x, q.z, 2); stops.push(q.x, q.z); }
     }
     if (!s.coreAt(mx, mz) || r.sidewalk < 0.9) { if (zone >= 1 && r.sidewalk > 1.2) for (let t = 20 + R() * 40; t < L - 8; t += 90) { const p = walkSide(r, t, R() < 0.5 ? 1 : -1, 0.45); if (free(p.x, p.z, 0.3, 0.1)) { add('cop', p.x, p.z, p.yaw); put(p.x, p.z, 0.4); } } continue; }
     const wide = r.sidewalk > 1.5, row = hash2(mx, mz);

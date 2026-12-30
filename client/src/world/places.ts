@@ -1,5 +1,6 @@
 /** Hand-made places of the ground: the only file here with fixed coordinates (docs/sozlesme.md, "Genişleme"). */
 import { FLOORS } from './stadyum';
+import { SAHA_ZEMIN } from './istek';
 import { ADA_CARPARK } from './adapark';
 import { TEKEL_LOT, TEKEL_TAXIS } from './tekel';
 import { AMFI } from './amfi';
@@ -70,6 +71,7 @@ export const PATCHES: { c: number; p: number[] }[] = [
   ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND }, { c: 35, p: MEMORIAL }, { c: 27, p: circle(AMFI.x, AMFI.z, AMFI.in + 0.5) },
   { c: 21, p: [-63, -173.6, -57.6, -176.4, -51.6, -171.4, -46.6, -164, -48.4, -159.6, -53.7, -160, -54.2, -160.8] }, // in front of Kurşunlu Camii
   ...FLOORS, // stadium: 5..11, see stadyum.ts
+  ...SAHA_ZEMIN,
   ...starPark(),
   { c: 0, p: [178, -318, 181, -334, 195, -342, 204, -330, 203, -304, 184, -302] }, { c: 0, p: circle(232, -306, 14) }, { c: 1, p: [268, -254, 274, -282, 288, -277, 282, -249] }, { c: 1, p: [284, -249, 289, -276, 302, -271, 295, -243] }, { c: 0, p: circle(141, 151, 7) }, { c: 0, p: circle(185, 272, 10) },
 ];
