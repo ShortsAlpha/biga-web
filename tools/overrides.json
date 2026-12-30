@@ -186,7 +186,7 @@
           {
             "at": 40.22659,
             "binalar": [
-              {"bina": "w1323975211", "dukkan": ["Pehlivan Pasta-Dondurma {pastane} [pembe]"]},
+              {"bina": "w1323975211", "dukkan": ["MAĞAZA {magaza} [gri]"]},
               {"bina": "w1323975235", "dukkan": ["Ada Kuyumculuk [beyaz]"]},
               {"kat": 5, "duvar": "#eeece6", "kaplama": "stone", "dukkan": ["{kuyumcu} [kırmızı, beyaz]"]},
               {"dukkan": ["Luqka Silver {kuyumcu} [siyah]"]},
@@ -874,6 +874,7 @@
     "w1323972076": {"yanYuz":{"7":["Gül Pansiyon {otel}"]}},
     "w1323977078": {"dukkan":{"3":[null,"Turhan Tarım {tarim}","Bagfaş Gübre {tarim}"]}},
     "w1323971908": {"dukkan":{"2":["Fenix Oto Yıkama {oto}"]}},
+    "w1323975819": {"dukkan":{"2":["MAĞAZA {magaza} [gri]"]}},
     "w1323975710": {"dukkan":{"5":["İlk Hedefim Kurs Merkezi {ofis}"]}},
     "w1323974322": {"yanYuz":{"6":["{internetkafe}","Biga Kahverengi Cafe {kafe}","Ladesfc"]}},
     "w1323975201": {"dukkan":{"2":["BİM {market}","Sevilen Butik {giyim}","Aqua Pigas",null]}},
@@ -1326,6 +1327,8 @@
   ],
   "_kaldirilan": "Sahibinin isteğiyle oyundan çıkan işletmeler; ad değil izi yazılır (tools/lib/kaldirilan.mjs). x, z, r içinde bu adı hiçbir kaynak geri getiremez, yerine `yerine` yazılır.",
   "kaldirilan": [
+    {"iz": "a12c16170a0ee9ef7461", "x": -21, "z": 50, "r": 60, "yerine": "MAĞAZA"},
+    {"iz": "ead0bc4c31d67c3d8ca9", "x": -107, "z": -118, "r": 300, "yerine": "MAĞAZA"},
     {"iz": "a749eea8195195401fcb", "x": -168, "z": 450, "r": 40, "yerine": "KUAFÖR"},
     {"iz": "f7ae3e744bf2e3ab48cf", "x": -347, "z": -541, "r": 300, "yerine": "AYDINLATMA"},
     {"iz": "b538c987b3b06f861b91", "x": -347, "z": -541, "r": 300, "yerine": "UNLU MAMÜLLER"},
