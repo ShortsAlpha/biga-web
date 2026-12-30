@@ -301,6 +301,74 @@
      "h": 0.9
     }
    }
+  },
+  {
+   "not": "6650de,8a1989,eed373",
+   "bina": "w1582840081",
+   "yon": 38,
+   "degis": {
+    "dukkanlar.0.ad": null,
+    "dukkanlar.0.tur": "cayevi",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "KIRAATHANE",
+     "zemin": "#e4dccc",
+     "harf": "#4c3828",
+     "h": 0.9
+    },
+    "dukkanlar.0.vitrin": "cam"
+   }
+  },
+  {
+   "not": "6b6e89,fd7c4e,94ee8d",
+   "bina": "w1597254670",
+   "yon": 217,
+   "degis": {
+    "dukkanlar": [
+     {
+      "pay": 8,
+      "tur": "bos",
+      "tabela": {
+       "tip": "yok"
+      }
+     },
+     {
+      "pay": 9,
+      "ad": "BİM",
+      "tur": "market",
+      "tabela": {
+       "yazi": "BİM",
+       "zemin": "kırmızı",
+       "harf": "beyaz",
+       "en": 0.4
+      },
+      "vitrin": "film"
+     },
+     {
+      "pay": 7,
+      "tur": "bos",
+      "tabela": {
+       "tip": "yok"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "not": "22834b",
+   "bina": "w1323972808",
+   "yon": 99,
+   "degis": {
+    "dukkanlar.1.ad": "Kahveci Niko",
+    "dukkanlar.1.tur": "kafe",
+    "dukkanlar.1.tabela": {
+     "tip": "bant",
+     "yazi": "KAHVECİ NİKO",
+     "zemin": "#e8e4dc",
+     "harf": "#3a2c22",
+     "h": 0.9
+    }
+   }
   }
  ]
 }

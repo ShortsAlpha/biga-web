@@ -16,6 +16,7 @@ import { buildLayout, CARS, STRIDE, type Kind } from '../client/src/world/layout
 import { parkingOf } from '../client/src/world/parking';
 import { QUAY } from '../client/src/world/kibris';
 import { GRAVEL_LOTS, PLACED, TAXIS, TERMINAL_APRON } from '../client/src/world/places';
+import { LOT } from '../client/src/world/sehitlikmah';
 import { Surface } from '../client/src/world/surface';
 
 const dir = 'client/public/world/';
@@ -107,7 +108,7 @@ describe.skipIf(!existsSync(dir + 'world.json'))('vehicles left standing in the 
   });
   it('cars of the scenery stand on the asphalt or in a car park as well', () => {
     const bad: string[] = []; let n = 0;
-    const lots = [...town.areas.filter((a) => a.kind === 'parking').map((a) => a.p), ...s.bays, ...GRAVEL_LOTS.map((q) => q.ring), QUAY];
+    const lots = [...town.areas.filter((a) => a.kind === 'parking').map((a) => a.p), ...s.bays, ...GRAVEL_LOTS.map((q) => q.ring), QUAY, LOT];
     for (const k of cars) { const v = l.items[k] ?? []; for (let i = 0; i < v.length; i += STRIDE) {
       const [x, z, yaw] = [v[i]!, v[i + 2]!, v[i + 3]!];
       // Scooters stand on the sidewalk in Biga too (docs/gezi/carsi-ara.md), or where the photo has them, but not at a crossing or a gate. Taxis wait on the paved bay behind it.

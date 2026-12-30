@@ -66,7 +66,7 @@ export const FACILITY_TREES: readonly (readonly [Species, number, number, number
   ['ihlamur', -572.4, -188.4, 9.5, 4.6], ['ihlamur', -576.6, -181.6, 9, 4.2], ['akcaagac', -568.8, -185.8, 7.6, 3.2], ['sogut', -565.4, -203.6, 6, 2.6], ['akasya', -543.4, -148.4, 6.4, 2.6],
 ];
 export const FACILITY_PIECES: readonly (readonly [Kind, number, number, number, number?])[] = [
-  ['kamyonet', -549.4, -158.4, 0.5, 0xe9e9e6], ['sedan', -557.6, -154.2, 2.1, 0xf2f2f0], ['hatch', -563.6, -163, 1.2, 0x9aa0a4], ['sedan', -573.2, -156.4, 0.3, 0x2a2d31], ['hatch', -545.6, -164.8, 2.1, 0xe9e9e6],
+  ['kamyonet', -549.4, -158.4, 0.5, 0xe9e9e6], ['sedan', -557.6, -154.2, 2.1, 0xf2f2f0], ['hatch', -563.6, -163, 1.2, 0x9aa0a4], ['sedan', -573.2, -156.4, 0.3, 0x2a2d31], ['hatch', -546.2, -163.6, 2.1, 0xe9e9e6],
   ['cop', -515.8, -203.4, 0], ['cop', -548.8, -207.6, 0],
 ];
 

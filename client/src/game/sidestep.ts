@@ -59,8 +59,8 @@ export function walls(x: number, z: number, collide: (x: number, z: number) => {
   };
   return (px, pz) => {
     if (deep < 0) deep = into(x, z);
-    // Where he leans on it three centimetres more; elsewhere not deeper than one can press against a wall.
-    return into(px, pz) > (Math.hypot(px - x, pz - z) < 0.2 ? deep + 0.03 : Math.min(deep + 0.03, 0.08));
+    // Three centimetres more than where he leans on it, but not deeper than one can press against a wall, unless his own way leads him there.
+    return into(px, pz) > Math.max(Math.hypot(px - x, pz - z) < 0.2 ? deep + 0.005 : 0, Math.min(deep + 0.03, 0.08));
   };
 }
 

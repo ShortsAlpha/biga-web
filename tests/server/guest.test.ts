@@ -33,7 +33,7 @@ const says = (text: string, name: string) => {
 
 /** The only file where such a word may also belong to a real sign in the street, and only as the whole text of that sign: name, then trade. */
 const SIGNS = 'client/src/world/cepheler.json';
-const TRADES = ['Apt', 'Et Lokantası', 'Kuyumculuk'];
+const TRADES = ['Apt', 'Ekmek Fırını', 'Et Lokantası', 'Kuyumculuk'];
 const reveals = (file: string, text: string, name: string) => says(file === SIGNS ? TRADES.reduce((t, trade) => t.replaceAll(`"${name} ${trade}"`, '""'), text) : text, name);
 
 /** Everything a line hears that is opened with these protocols, whatever is sent over it. */
