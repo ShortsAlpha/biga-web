@@ -1,0 +1,187 @@
+{
+ "sokak": "Hüseyin Onan Caddesi",
+ "yan": "karışık",
+ "yon": 35,
+ "_": "Street View Ağustos 2024. Gezgin kaydı; oyunda denenmedi. Yalnız sokağı tanıtan dört cephe.",
+ "binalar": [
+  {
+   "bina": "w1323976687",
+   "yon": 210,
+   "kat": 4,
+   "zemin_h": 3.6,
+   "renk": "#84848c",
+   "kaplama": "siding",
+   "katlar": "F B P",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#c8a8a0"
+   },
+   "desen": [
+    {
+     "tip": "yatay-serit",
+     "renk": "#b08c88",
+     "yer": [
+      0,
+      1
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a83438",
+     "yer": [
+      0.1,
+      0.3
+     ]
+    }
+   ],
+   "cati": {
+    "tip": "teras-kat",
+    "renk": "gri"
+   },
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "market",
+     "tabela": {
+      "tip": "yok"
+     },
+     "tente": {
+      "renk": "kırmızı",
+      "d": 1.2
+     },
+     "vitrin": "film",
+     "onu": [
+      "kasa*2",
+      "dolap"
+     ]
+    },
+    {
+     "pay": 9,
+     "tur": "bos",
+     "vitrin": "cam",
+     "cam_yazi": "SATILIK",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "not": "Sokağın dükkânlı köşesi. Cadde yanında kırmızı tenteli küçük bakkal/market (Google market iğnesi, ad okunmadı), köşede boş, boydan camlı dükkân. Köşede düşey kırmızı harfle inşaat firması yazısı. Yan sokak yüzü konut girişi."
+  },
+  {
+   "bina": "w1323976671",
+   "yon": 30,
+   "kat": 2,
+   "renk": "#a8946c",
+   "kaplama": "eski-siva",
+   "katlar": [
+    "P P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "tur": "cayevi",
+     "tabela": {
+      "tip": "yok"
+     },
+     "tente": {
+      "renk": "bordo",
+      "d": 1.4
+     },
+     "vitrin": "yarim",
+     "onu": [
+      "tabure*2"
+     ]
+    }
+   ],
+   "not": "Eski iki katlı uzun bina; altında bordo sac tenteli kahve ya da lokanta (Google lokanta iğnesi, ad okunmadı). Bitişikteki w1323971927 de aynı binanın devamı."
+  },
+  {
+   "bina": "w1323971906",
+   "yon": 30,
+   "kat": 4,
+   "renk": "#b87c44",
+   "kaplama": "siding",
+   "katlar": "K F",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "beyaz",
+    "kapama": "gri"
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#ecebe6",
+     "yer": [
+      0,
+      0.35
+     ],
+     "kat": [
+      1,
+      3
+     ],
+     "kaplama": "tugla"
+    }
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "tur": "duvar",
+     "vitrin": "yarim"
+    }
+   ],
+   "not": "Ahşap görünümlü kaplama ile beyaz tuğla karışık, sivri köşeli apartman. Zemini konut."
+  },
+  {
+   "bina": "w1323976279",
+   "yon": 263,
+   "kat": 5,
+   "zemin_h": 3.4,
+   "renk": "#dcd0b8",
+   "kaplama": "tas",
+   "katlar": "F F B B F F",
+   "pencere": {
+    "dograma": "kahve",
+    "panjur": "krem"
+   },
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "silme": "#e8dcc4",
+   "dukkanlar": [
+    {
+     "pay": 20,
+     "tur": "duvar",
+     "vitrin": "yarim",
+     "etek": {
+      "h": 1,
+      "renk": "#d4c8b0"
+     }
+    },
+    {
+     "pay": 3,
+     "tur": "apartman"
+    },
+    {
+     "pay": 20,
+     "tur": "duvar",
+     "vitrin": "yarim"
+    }
+   ],
+   "not": "Caddenin en uzun cephesi, 50 m kadar: krem taş görünümlü, sütunlu, kemerli dik merdivenli giriş. Bizde altında dükkânlar var, gerçekte hepsi konut."
+  }
+ ]
+}
