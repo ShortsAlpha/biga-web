@@ -7,8 +7,8 @@ import { LOCAL, setting } from './ag';
 import { HOUR, Sinir } from './sinir';
 import { streetKey } from './sokakadi';
 
-/** Notes that are kept; every one stands for all who said the same. */
-const MOST = 1500;
+/** Notes that are kept; every one stands for all who said the same. 1500 were full after two days (30 December 2026). */
+const MOST = 10_000;
 /** In an hour: one visitor, one address (schools and mobile networks are one), and everybody together. */
 const VISITOR = 10;
 const ADDRESS = 60;

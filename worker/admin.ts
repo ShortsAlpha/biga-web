@@ -291,7 +291,7 @@ async function cevap(req: Request, url: URL, path: string, k: Kapilar, now: numb
     }
     return json(await k.defter.liste({
       ...state, ...(NOTE_KINDS.includes(konu as NoteKind) ? { konu: konu as NoteKind } : {}),
-      ara, sirala: order, bas: tam(q.get('bas'), 0, 0, 5000), adet: tam(q.get('adet'), 50, 1, 1500),
+      ara, sirala: order, bas: tam(q.get('bas'), 0, 0, 10_000), adet: tam(q.get('adet'), 50, 1, 1500),
     }));
   }
   if (req.method !== 'POST') return bos(404);

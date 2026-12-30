@@ -176,6 +176,19 @@ it('a full book lets go of what matters least, never of a removal, of what is ac
   expect(ids).not.toContain(done);
 });
 
+it('has room for all that a busy week brings, and the owner gets the whole list', async () => {
+  let book = await open();
+  const first = await say(book, note());
+  book.isaretle([first], 'bitti');
+  const row = kept.get(`not:${first}`) as { n: Record<string, unknown> };
+  for (let i = 0; i < 3000; i++) kept.set(`not:dolu${i}`, { ...structuredClone(row), n: { ...structuredClone(row.n), id: `dolu${i}`, b: `d${i}`, h: 'yeni' } });
+  book = await open();
+  await say(book, note());
+  const { notlar, toplam } = book.liste({ adet: Infinity });
+  expect([toplam, notlar.length]).toEqual([3002, 3002]);
+  expect(notlar.some((x) => x.id === first)).toBe(true);
+});
+
 describe('hundreds of notes', () => {
   const at = (x: number, z: number, more: Partial<NoteDraft> = {}) => note({ b: '', k: 'baska', e: -1, at: [x, 0, z], p: [x, 0, z, 0, 0], ...more });
   it('are read by quarter and card, those without a word apart', async () => {
