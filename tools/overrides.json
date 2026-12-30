@@ -763,6 +763,9 @@
     "closed": ["Ali Babanin Yeri", "Emek Teknik", "Kelebek Mobilya", "Bi Simit"]
   },
   "buildings": {
+    "m1a1daab6ca": {"drop": true},
+    "w778080732": {"wc": "#e9e0bf"},
+    "w1323976472": {"f": 1, "h": 3.9, "roof": "hip", "rc": "#a8624a", "wc": "#e9e6df", "look": "plaster", "bosKenar": [0, 1, 2, 3, 4, 5, 6, 7]},
     "w1323977593": {"dukkan":{"14":["Çimen Yapı Malzemeleri {yapi}",null]}},
     "w1323977525": {"f":4,"h":12.4,"wc":"#b59a7c","dukkan":{"4":[null,"Güven Traktör {oto}"]},"ust":["Kamış Tarım Ofisi@1"]},
     "w1323977418": {"dukkan":{"4":["BİM {market}",null]}},
@@ -861,7 +864,7 @@
     "w1323973768": {"dukkan":{"3":["Mutlu Market {market}","Aydınlar Ekmek Fırını {firin}"],"4":[null,null,null]}},
     "w1323977540": {"dukkan":{"4":["Arslan Tarım {tarim}","Motorcu Arif {oto}",null,null,"Ceyhun Oto Yıkama {oto}"]}},
     "w1323975533": {"yanYuz":{"3":["Altunizade Kuyumcu {kuyumcu}"]}},
-    "w1323972076": {"dukkan":{"7":["Gül Pansiyon {otel}"]}},
+    "w1323972076": {"yanYuz":{"7":["Gül Pansiyon {otel}"]}},
     "w1323977078": {"dukkan":{"3":[null,"Turhan Tarım {tarim}","Bagfaş Gübre {tarim}"]}},
     "w1323971908": {"dukkan":{"2":["Fenix Oto Yıkama {oto}"]}},
     "w1323975710": {"dukkan":{"5":["İlk Hedefim Kurs Merkezi {ofis}"]}},
@@ -1147,7 +1150,7 @@
     "mfc13f1cd27": {"drop": true},
     "me71746ef82": {"drop": true},
     "m2669a54ec3": {"drop": true},
-    "w1323976515": {"name": "İlçe Jandarma Komutanlığı", "kind": "public", "f": 2, "h": 7, "roof": "hip", "wc": "#dcd7ca", "look": "plaster"},
+    "w1323976515": {"name":"İlçe Jandarma Komutanlığı","kind":"public","f":2,"h":7,"roof":"hip","wc":"#dcd7ca","look":"plaster","p":[-146.5,-422,-125.5,-401.5,-131.5,-395.4,-152.5,-415.9],"rc":"#a8553f"},
     "w1323976639": {"name": "Cami", "kind": "mosque", "f": 1, "h": 6.5, "roof": "hip", "wc": "#e2c9b8", "look": "plaster"},
     "w1594553645": {"drop": true},
     "w1323976194": {"drop": true},
@@ -1192,6 +1195,8 @@
     "mf5d4e9e012": {"kind": "shed", "open": true, "f": 1, "h": 3.2, "roof": "metal", "rc": "#e8e6de", "wc": "#e6e4dc", "look": "panel", "bosKenar": [0, 1, 2, 3]}
   },
   "areas": [
+    {"kind":"grass","p":[-110.5,-402.5,-137,-429.5,-146.5,-424.5,-125.5,-403.6,-119,-397.5],"not":"Jandarma bahçesi, uydu ve Street View"},
+    {"kind":"park","p":[-142,-434,-156,-452,-164,-446,-150,-427],"not":"Jandarma yanındaki çocuk parkı, Street View Kasım 2014"},
     {"kind":"park","name":"Timsah Parkı","p":[574,95,590,94,624,100,617,106,606,120,590,116,580,110],"not":"uydu; notlar 3c0486 f7da5d 04bd96"},
     {"kind":"park","p":[-318,937,-306,935,-304,962,-319,963],"not":"uydu; not 6be073"},
     {"kind":"park","p":[-50,662,-34,662,-34,688,-50,688],"not":"uydu; notlar f16bd8 7a6e9b"},
@@ -1421,6 +1426,7 @@
   },
   "landmarkNames": {"Özel Biga Can Hastanesi": "Özel Biga Royal Hastanesi"},
   "roadNames": {
+    "w9000202": "Bahtiyar Çavuş Sokak",
     "w9000200": "Yeniyol Caddesi",
     "w1455934857": "Mezarlık Sokak",
     "w1455917473": "611. Sokak",
@@ -1761,6 +1767,7 @@
       "t3": [-1.9, 112.8]
     },
     "add": [
+      {"id": 9000202, "like": "w322513746", "tags": {"oneway": "yes"}, "nodes": ["3292882177", "12951559164", "12951559163", "3292882181", "3292882197", "3292882216", "12091704630", "3292882233", "13352675760"], "not": "akış: İnönü'den ayrılan ağız yalnız kuzeye (Yağız, 30 Aralık)"},
       {"id": 9000200, "like": "w1204538244", "nodes": ["11163891214", "11163891215", "12319143490", "12319143499"], "not": "Yeniyol Caddesi'nin alt ucu; basamaklara kadar"},
       {"id": 9000201, "like": "w1204538244", "tags": {"highway": "footway", "name": "", "genislik": 4}, "nodes": ["12319143499", "11163891216", "1293169133"], "not": "Okul Sokak'a çıkan basamaklar (client/src/world/merdiven.ts)"},
       {"id": 9000080, "like": "w1376698243", "tags": {"highway": "service", "name": "", "oneway": "yes", "genislik": 5.2}, "nodes": ["3292881611", "rmp_a", "rmp_b", "12747505811"], "not": "otopark rampası, yalnız iniş (docs/gezi/not-resimleri.md)"},
@@ -1811,6 +1818,8 @@
       {"id": 9000004, "like": "w322513802", "tags": {"highway": "pedestrian", "name": "Tevfik Güremen Sokak", "genislik": 3}, "nodes": ["t1", "t2", "t3"]}
     ],
     "ways": [
+      {"way": "w322513746", "to": "13352675760", "nodes": ["13352675760"], "not": "güney ucu 9000202"},
+      {"way": "w1409334038", "from": "1856784975", "nodes": ["1856784975"], "tags": {"oneway": "-1"}, "not": "akış: D200'den Çayır'a yalnız aşağı (Yağız, 30 Aralık)"},
       {"way": "w1204538244", "to": "1293169133", "nodes": ["1293169133"], "not": "alt ucu 9000200 ve 9000201"},
       {"way": "w457449104", "to": "12747505811", "nodes": ["12747505811"], "not": "batısı 9000080 ve 9000081"},
       {"way": "w322513794", "to": "3292882258", "nodes": ["3292882258"], "not": "hb"},

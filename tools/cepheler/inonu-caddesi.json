@@ -1,0 +1,4453 @@
+{
+ "sokak": "İnönü Caddesi",
+ "yan": "karışık",
+ "yon": 56,
+ "_": "Google Street View, Ağustos 2024 (Jandarma ile çatal arası Kasım 2014), 30 Aralık 2026'da oyundaki binalarla tek tek eşlendi. Ziyaretçi notundaki yeni adlar fotoğraftakinin yerine geçti.",
+ "binalar": [
+  {
+   "bina": "w1323976241",
+   "yon": 57,
+   "kat": 4,
+   "renk": "#5d6062",
+   "katlar": [
+    "P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Filli Boya",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": "FİLLİ BOYA",
+      "zemin": "siyah",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Kutallar Yapı Market",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": "KUTALLAR",
+      "zemin": "beyaz",
+      "harf": "#2f3338",
+      "cizgi": "kırmızı"
+     }
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "durum": "bol",
+   "parca": [
+    0,
+    0.5
+   ]
+  },
+  {
+   "bina": "w1323976241",
+   "yon": 57,
+   "kat": 3,
+   "renk": "#e2dccb",
+   "katlar": [
+    "P P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "ad": "T.C. Biga Ziraat Odası",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "T.C. BİGA ZİRAAT ODASI",
+      "zemin": "#1f7a45",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 1
+     },
+     "dograma": "yeşil",
+     "bayrak": {
+      "yazi": "",
+      "zemin": "kırmızı",
+      "harf": "beyaz",
+      "sekil": "dusey",
+      "yer": 0.95
+     }
+    }
+   ],
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#6f9a6c",
+     "yer": [
+      0.03,
+      0.07
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#6f9a6c",
+     "yer": [
+      0.46,
+      0.5
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#6f9a6c",
+     "yer": [
+      0.93,
+      0.97
+     ]
+    }
+   ],
+   "klima": [
+    [
+     1,
+     0.15
+    ],
+    [
+     1,
+     0.6
+    ],
+    [
+     1,
+     0.75
+    ]
+   ],
+   "durum": "bol",
+   "parca": [
+    0.5,
+    1
+   ]
+  },
+  {
+   "bina": "w1323976253",
+   "yon": 57,
+   "kat": 6,
+   "renk": "#ecebe5",
+   "katlar": [
+    "G F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "İktisadi İşletmesi",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "İKTİSADİ İŞLETMESİ",
+      "zemin": "#3a3c3e",
+      "harf": "beyaz",
+      "tip": "bant",
+      "isaret": {
+       "sekil": "daire",
+       "renk": "yeşil"
+      }
+     },
+     "onu": [
+      "cuval*3",
+      "pano"
+     ]
+    }
+   ],
+   "desen": [
+    {
+     "tip": "kat-bandi",
+     "renk": "#cfc6b4"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "cikma": 0.8
+  },
+  {
+   "bina": "w1323972023",
+   "yon": 58,
+   "kat": 5,
+   "renk": "#dcb8a6",
+   "katlar": [
+    "P P F P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 13,
+     "ad": "Biga Tekel Shop",
+     "tur": "bufe",
+     "tabela": {
+      "yazi": [
+       "BİGA TEKEL SHOP",
+       "TOST - AYRAN"
+      ],
+      "zemin": "#1f3f9c",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 1
+     },
+     "onu": [
+      "dolap",
+      "kasa*2"
+     ]
+    },
+    {
+     "pay": 2,
+     "tur": "apartman"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#9a7a68",
+     "yer": [
+      0.42,
+      0.52
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#9a7a68",
+     "yer": [
+      0.9,
+      1
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   }
+  },
+  {
+   "bina": "w1323972023",
+   "yon": 148,
+   "kat": 5,
+   "renk": "#dcb8a6",
+   "katlar": [
+    "P S P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Biga Tekel Shop",
+     "tur": "bufe",
+     "tabela": {
+      "yazi": "BİGA TEKEL SHOP",
+      "zemin": "#1f3f9c",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 1
+     }
+    },
+    {
+     "pay": 4,
+     "tur": "duvar"
+    }
+   ]
+  },
+  {
+   "bina": "w1323972022",
+   "yon": 61,
+   "kat": 7,
+   "renk": "#e9dfc6",
+   "katlar": [
+    "F K F K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Bigatek Enerji Elektrik",
+     "tur": "elektrik",
+     "tabela": {
+      "yazi": [
+       "BİGATEK",
+       "ENERJİ ELEKTRİK"
+      ],
+      "zemin": "beyaz",
+      "harf": "lacivert"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 5,
+     "ad": "Asya Sigorta",
+     "tur": "sigorta",
+     "tabela": {
+      "yazi": "asya",
+      "zemin": "beyaz",
+      "harf": "kırmızı",
+      "uc": {
+       "renk": "yeşil",
+       "en": 0.3
+      }
+     }
+    }
+   ],
+   "kaplama": "siding",
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323972021",
+   "yon": 49,
+   "kat": 6,
+   "renk": "#e8e8e4",
+   "katlar": [
+    "F K F K F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Devagro Tarım",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "DEVAGRO TARIM",
+      "zemin": "#1b1d1b",
+      "harf": "#58b04a",
+      "tip": "bant",
+      "h": 1.2
+     },
+     "dograma": "siyah"
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 5,
+     "ad": "Tüfekçiler",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": [
+       "TÜFEKÇİLER",
+       "AV - BALIKÇILIK - OUTDOOR"
+      ],
+      "zemin": "#1b1d1b",
+      "harf": "#c9ccd0",
+      "tip": "bant",
+      "h": 1.2
+     },
+     "tente": {
+      "renk": "turuncu",
+      "d": 1.4
+     },
+     "dograma": "siyah"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "yatay-serit",
+     "renk": "#c9c9c4"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323972020",
+   "yon": 49,
+   "kat": 4,
+   "renk": "#5f6266",
+   "katlar": [
+    "P F P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Biga Elektronik Güvenlik Sistemleri",
+     "tur": "elektrik",
+     "tabela": {
+      "yazi": [
+       "BİGA ELEKTRONİK",
+       "GÜVENLİK SİSTEMLERİ"
+      ],
+      "zemin": "#223a86",
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323976378",
+   "yon": 46,
+   "kat": 5,
+   "renk": "#e3dccd",
+   "katlar": [
+    "P K P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Destek Mühendislik",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": [
+       "DESTEK",
+       "MÜHENDİSLİK"
+      ],
+      "zemin": "beyaz",
+      "harf": "lacivert"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Zeki Emlak",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": "ZEKİ EMLAK",
+      "zemin": "#a02336",
+      "harf": "beyaz"
+     },
+     "vitrin": "kepenk"
+    },
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 1.5,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "kaplama": "siding",
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8d8580"
+   }
+  },
+  {
+   "bina": "w1323971860",
+   "yon": 49,
+   "kat": 5,
+   "renk": "#9a7747",
+   "katlar": [
+    "S B P B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 3,
+     "tur": "cicekci",
+     "tabela": {
+      "yazi": "FİDE",
+      "zemin": "#d9e8cf",
+      "harf": "kırmızı"
+     },
+     "tente": {
+      "renk": "açık yeşil",
+      "d": 1.2
+     },
+     "onu": [
+      "kasa*2",
+      "sepet"
+     ]
+    },
+    {
+     "pay": 5,
+     "ad": "Arslan Ziraat",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "ARSLAN ZİRAAT",
+      "zemin": "kırmızı",
+      "harf": "beyaz"
+     },
+     "onu": [
+      "cuval*4",
+      "sepet*2"
+     ]
+    }
+   ],
+   "kaplama": "mozaik",
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8a693d"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "kahve"
+   }
+  },
+  {
+   "bina": "w1323976386",
+   "yon": 45,
+   "kat": 4,
+   "renk": "#e8cf86",
+   "katlar": [
+    "P B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Toros Gübre",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "TOROS GÜBRE",
+      "zemin": "krem",
+      "harf": "yeşil"
+     },
+     "onu": [
+      "cuval*3"
+     ]
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "pembe"
+   }
+  },
+  {
+   "bina": "mb28c773c5e",
+   "yon": 227,
+   "kat": 1,
+   "renk": "#e2bd55",
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "duvar"
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 1.5,
+     "tur": "duvar"
+    },
+    {
+     "pay": 2.5,
+     "tur": "apartman"
+    }
+   ],
+   "zemin_h": 4.4,
+   "kaplama": "siding",
+   "desen": [
+    {
+     "tip": "cerceve",
+     "renk": "#8d8068"
+    }
+   ],
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   }
+  },
+  {
+   "bina": "m017ce6515f",
+   "yon": 226,
+   "kat": 2,
+   "renk": "#e6dccb",
+   "katlar": [
+    "S S"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "tur": "duvar"
+    }
+   ],
+   "kaplama": "eski-siva",
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   }
+  },
+  {
+   "bina": "w1323976524",
+   "yon": 229,
+   "kat": 5,
+   "renk": "#b7a99e",
+   "katlar": [
+    "P P P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "yarim",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Adaspor Lokali",
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "ADASPOR LOKALİ",
+      "zemin": "#c8202b",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "yarim",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "kaplama": "eski-siva",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#8a5a48"
+   },
+   "boru": [
+    {
+     "tip": "yagmur",
+     "yer": 0.02
+    }
+   ]
+  },
+  {
+   "bina": "w1323976535",
+   "yon": 228,
+   "kat": 5,
+   "renk": "#dccfb0",
+   "katlar": [
+    "B B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Beray Eczanesi",
+     "tur": "eczane",
+     "tabela": {
+      "yazi": "BERAY ECZANESİ",
+      "zemin": "beyaz",
+      "harf": "kırmızı"
+     }
+    },
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 3,
+     "tur": "kafe",
+     "tabela": {
+      "yazi": "KAFE",
+      "zemin": "#4a3a2e",
+      "harf": "krem"
+     }
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#d6c7a4"
+   },
+   "ust_tabela": [
+    {
+     "kat": 1,
+     "yer": [
+      0.05,
+      0.95
+     ],
+     "h": 0.9,
+     "yazi": [
+      "BİGA ESNAF ve SANATKÂRLAR",
+      "ODASI"
+     ],
+     "zemin": "beyaz",
+     "harf": "lacivert"
+    },
+    {
+     "kat": 2,
+     "yer": [
+      0.05,
+      0.95
+     ],
+     "h": 0.9,
+     "yazi": [
+      "KAHVECİLER ESNAF ODASI"
+     ],
+     "zemin": "beyaz",
+     "harf": "lacivert"
+    }
+   ],
+   "canak": 2
+  },
+  {
+   "bina": "w1323976545",
+   "yon": 236,
+   "kat": 6,
+   "renk": "#a98c70",
+   "katlar": [
+    "BB"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Yemci Ercan",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": [
+       "YEMCİ ERCAN",
+       "TARIM - YEM - TOHUM"
+      ],
+      "zemin": "beyaz",
+      "harf": "yeşil"
+     },
+     "onu": [
+      "cuval*3"
+     ]
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8f7257"
+   }
+  },
+  {
+   "bina": "w1323976591",
+   "yon": 227,
+   "kat": 6,
+   "renk": "#c3bfb8",
+   "katlar": [
+    "P B B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Palmiye Restaurant",
+     "tur": "lokanta",
+     "tabela": {
+      "yazi": "PALMİYE RESTAURANT",
+      "zemin": "#7a2230",
+      "harf": "krem",
+      "tip": "bant"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Akif Eczanesi",
+     "tur": "eczane",
+     "tabela": {
+      "yazi": "AKİF ECZANESİ",
+      "zemin": "beyaz",
+      "harf": "kırmızı"
+     }
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#c98a5e"
+   },
+   "canak": 3
+  },
+  {
+   "bina": "w1323976602",
+   "yon": 226,
+   "kat": 5,
+   "renk": "#c9d6df",
+   "katlar": [
+    "B B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 2,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 5,
+     "tur": "market",
+     "tabela": {
+      "yazi": "MARKET",
+      "zemin": "lacivert",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "beyaz"
+   },
+   "canak": 2
+  },
+  {
+   "bina": "w1323976627",
+   "yon": 226,
+   "kat": 6,
+   "renk": "#dcd2bd",
+   "katlar": [
+    "K K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Öz Karaca Mobilya",
+     "tur": "mobilya",
+     "tabela": {
+      "yazi": "ÖZ KARACA MOBİLYA",
+      "zemin": "#2f3338",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Nur Pide",
+     "tur": "pide",
+     "tabela": {
+      "yazi": "NUR PİDE",
+      "zemin": "kırmızı",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Yalvaç Nalbur",
+     "tur": "hirdavat",
+     "tabela": {
+      "yazi": "YALVAÇ NALBUR",
+      "zemin": "sarı",
+      "harf": "siyah"
+     },
+     "onu": [
+      "kova*2",
+      "sepet"
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#cbb99a",
+    "kapama": "kahve"
+   }
+  },
+  {
+   "bina": "w1323972001",
+   "yon": 56,
+   "kat": 6,
+   "renk": "#e3b04e",
+   "katlar": [
+    "BB P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Biga Logo Reklam Dijital Baskı",
+     "tur": "matbaa",
+     "tabela": {
+      "yazi": "BİGA LOGO REKLAM",
+      "zemin": "#2f6fb8",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "bordo"
+   }
+  },
+  {
+   "bina": "w1323976606",
+   "yon": 58,
+   "kat": 4,
+   "renk": "#cdb79c",
+   "katlar": [
+    "K P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Öztürk Yem",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "ÖZTÜRK YEM",
+      "zemin": "#c8307a",
+      "harf": "beyaz"
+     },
+     "vitrin": "film",
+     "dograma": "mavi"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#cdb79c",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323976617",
+   "yon": 58,
+   "kat": 5,
+   "renk": "#e6e1d6",
+   "katlar": [
+    "P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "beyaz",
+      "harf": "mavi"
+     },
+     "dograma": "bordo"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#b79b80",
+     "yer": [
+      0,
+      0.08
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#b79b80",
+     "yer": [
+      0.5,
+      0.56
+     ]
+    }
+   ],
+   "sacak": {
+    "tip": "duz",
+    "renk": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323976625",
+   "yon": 62,
+   "kat": 2,
+   "renk": "#a3a5a8",
+   "katlar": [
+    "P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 3,
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "siyah",
+      "harf": "beyaz",
+      "tip": "bant"
+     }
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323976642",
+   "yon": 62,
+   "kat": 5,
+   "renk": "#dfd3bf",
+   "katlar": [
+    "P K P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 12,
+     "ad": "Bursa Döner",
+     "tur": "doner",
+     "tabela": {
+      "yazi": "BURSA DÖNER",
+      "zemin": "#1f3472",
+      "harf": "#f0d060",
+      "tip": "bant",
+      "h": 1.1
+     },
+     "dograma": "beyaz"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#b9a58c",
+     "yer": [
+      0.32,
+      0.36
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#b9a58c",
+     "yer": [
+      0.64,
+      0.68
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323976666",
+   "yon": 56,
+   "kat": 6,
+   "renk": "#e2dccf",
+   "katlar": [
+    "F K K F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "film",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "kahve"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "kahve"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "film",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "kahve"
+    }
+   ],
+   "kaplama": "siding",
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "siyah",
+    "kapama": "lacivert"
+   },
+   "pencere": {
+    "dograma": "kahve"
+   }
+  },
+  {
+   "bina": "w1323976682",
+   "yon": 57,
+   "kat": 5,
+   "renk": "#a8b1cf",
+   "katlar": [
+    "P P K P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Merdin Yapı",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": [
+       "dyo",
+       "merdin yapı"
+      ],
+      "zemin": "beyaz",
+      "harf": "#d8252f",
+      "tip": "bant",
+      "h": 1.1
+     },
+     "onu": [
+      "kova*3",
+      "sepet*2"
+     ]
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "klima": [
+    [
+     1,
+     0.7
+    ],
+    [
+     3,
+     0.2
+    ]
+   ]
+  },
+  {
+   "bina": "w1323972106",
+   "yon": 53,
+   "kat": 5,
+   "renk": "#3f5a4a",
+   "katlar": [
+    "P K P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 8,
+     "ad": "Ada Tarım",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "ADA TARIM",
+      "zemin": "#2c8a3a",
+      "harf": "beyaz"
+     },
+     "onu": [
+      "cuval*3",
+      "kova"
+     ]
+    }
+   ],
+   "kaplama": "mozaik",
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#c07a3e",
+     "yer": [
+      0.35,
+      0.65
+     ],
+     "kaplama": "ahsap"
+    }
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   }
+  },
+  {
+   "bina": "w1323976783",
+   "yon": 51,
+   "kat": 5,
+   "renk": "#c9b7a0",
+   "katlar": [
+    "P F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Biga Çelik Kapı ve Mobilya",
+     "tur": "mobilya",
+     "tabela": {
+      "yazi": [
+       "BİGA ÇELİK KAPI",
+       "ve MOBİLYA"
+      ],
+      "zemin": "#26282a",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "klima": [
+    [
+     1,
+     0.3
+    ]
+   ]
+  },
+  {
+   "bina": "w1323972107",
+   "yon": 57,
+   "kat": 6,
+   "renk": "#f1efe9",
+   "katlar": [
+    "P K F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Yılmazlar Ambalaj",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "YILMAZLAR AMBALAJ",
+      "zemin": "beyaz",
+      "harf": "#c8202b",
+      "tip": "bant",
+      "h": 1
+     },
+     "onu": [
+      "koli*4",
+      "bisiklet"
+     ]
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#e08a2c",
+     "yer": [
+      0.02,
+      0.06
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#e08a2c",
+     "yer": [
+      0.36,
+      0.4
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#e08a2c",
+     "yer": [
+      0.94,
+      0.98
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "siyah",
+    "sove": "turuncu"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "lacivert"
+   }
+  },
+  {
+   "bina": "w1323972108",
+   "yon": 54,
+   "kat": 1,
+   "renk": "#3c352e",
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Elit Ekmek Pasta Şarküteri",
+     "tur": "pastane",
+     "tabela": {
+      "yazi": "ELİT Ekmek Pasta Şarküteri",
+      "zemin": "#4a3826",
+      "harf": "#e0b04a",
+      "tip": "bant",
+      "h": 1.2,
+      "kaplama": "ahsap",
+      "cizgi": "#e0b04a"
+     },
+     "dograma": "siyah",
+     "onu": [
+      "tabure*2"
+     ]
+    }
+   ],
+   "zemin_h": 4.6,
+   "sacak": {
+    "tip": "parapet",
+    "renk": "siyah"
+   },
+   "ust_tabela": [
+    {
+     "kat": 1,
+     "yer": [
+      0.35,
+      0.65
+     ],
+     "h": 0.9,
+     "yazi": "TRUVA",
+     "zemin": "#4a3826",
+     "harf": "#e0b04a"
+    }
+   ]
+  },
+  {
+   "bina": "w1323972109",
+   "yon": 54,
+   "kat": 5,
+   "renk": "#e8e2d8",
+   "katlar": [
+    "P B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Ecembebe",
+     "tur": "giyim",
+     "tabela": {
+      "yazi": "ECEMBEBE",
+      "zemin": "pembe",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#8a2f3a",
+     "yer": [
+      0.55,
+      1
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "gri"
+   }
+  },
+  {
+   "bina": "w1323972111",
+   "yon": 55,
+   "kat": 6,
+   "renk": "#8f9396",
+   "katlar": [
+    "K F F K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Arçelik-Beko",
+     "tur": "beyazesya",
+     "tabela": {
+      "yazi": [
+       "arçelik",
+       "Yetkili Servis",
+       "beko"
+      ],
+      "zemin": "beyaz",
+      "harf": "#d8252f",
+      "tip": "bant",
+      "uc": {
+       "renk": "#3aa0d8",
+       "en": 0.22
+      }
+     },
+     "dograma": "siyah"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#2f3338",
+     "yer": [
+      0,
+      0.06
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#2f3338",
+     "yer": [
+      0.44,
+      0.54
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah",
+    "kapama": "siyah"
+   },
+   "ust_tabela": [
+    {
+     "kat": 1,
+     "yer": [
+      0.46,
+      0.52
+     ],
+     "h": 7,
+     "dusey": true,
+     "yazi": "CEYHAN YAPI",
+     "harf": "beyaz",
+     "tip": "harf"
+    }
+   ]
+  },
+  {
+   "bina": "w1323972113",
+   "yon": 55,
+   "kat": 5,
+   "renk": "#d9cdb4",
+   "katlar": [
+    "F K F F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Emek Yem",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": [
+       "emek yem",
+       "YEMCİLER"
+      ],
+      "zemin": "beyaz",
+      "harf": "#1f3f9c",
+      "tip": "bant",
+      "h": 1.1
+     },
+     "onu": [
+      "cuval*4",
+      "pano"
+     ]
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#7e2f38",
+     "yer": [
+      0,
+      0.42
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "ust_tabela": [
+    {
+     "kat": 1,
+     "yer": [
+      0.62,
+      0.68
+     ],
+     "h": 5,
+     "dusey": true,
+     "yazi": "MOBEL YAPI",
+     "harf": "#7e2f38",
+     "tip": "harf"
+    }
+   ]
+  },
+  {
+   "bina": "w1323972112",
+   "yon": 56,
+   "kat": 5,
+   "renk": "#e39a90",
+   "katlar": [
+    "P F P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "#7fb4d8",
+      "harf": "lacivert"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "İsonem",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": "ISONEM",
+      "zemin": "beyaz",
+      "harf": "#1f5fb0",
+      "tip": "bant",
+      "uc": {
+       "renk": "turuncu",
+       "en": 0.15
+      }
+     }
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323972094",
+   "yon": 54,
+   "kat": 5,
+   "renk": "#d78672",
+   "katlar": [
+    "P K P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "market",
+     "tabela": {
+      "yazi": "MAĞAZA",
+      "zemin": "#4a4c50",
+      "harf": "beyaz"
+     },
+     "onu": [
+      "sebze*2"
+     ]
+    },
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#a8483a",
+     "yer": [
+      0,
+      0.03
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a8483a",
+     "yer": [
+      0.36,
+      0.4
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a8483a",
+     "yer": [
+      0.62,
+      0.66
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a8483a",
+     "yer": [
+      0.97,
+      1
+     ]
+    }
+   ],
+   "pencere": {
+    "sove": "#a8483a"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#d78672",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "md285d06dfd",
+   "yon": 58,
+   "kat": 6,
+   "renk": "#e6dcc6",
+   "katlar": [
+    "F K K F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Eda Mobilya",
+     "tur": "mobilya",
+     "tabela": {
+      "yazi": [
+       "EDA",
+       "EDA MOBİLYA"
+      ],
+      "zemin": "#232425",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 1.3
+     },
+     "dograma": "siyah"
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 5,
+     "ad": "Kardeşler Ticaret",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": "MARSHALL",
+      "zemin": "#1f3472",
+      "harf": "#f2c230"
+     },
+     "onu": [
+      "kova*3",
+      "sepet"
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   },
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#6d3540",
+     "yer": [
+      0.46,
+      0.54
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323972096",
+   "yon": 53,
+   "kat": 5,
+   "renk": "#a59f94",
+   "katlar": [
+    "P P K P K P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Kar İnşaat-Emlak",
+     "tur": "emlak",
+     "tabela": {
+      "yazi": "KAR İNŞAAT EMLAK",
+      "zemin": "#1f2022",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Berber Müjdat",
+     "tur": "kuafor",
+     "tabela": {
+      "yazi": "BERBER MÜJDAT",
+      "zemin": "beyaz",
+      "harf": "#1f5fb0"
+     }
+    },
+    {
+     "pay": 6,
+     "tur": "elektrik",
+     "tabela": {
+      "yazi": "KOMBİ - KLİMA - PETEK",
+      "zemin": "#6fb0d8",
+      "harf": "kırmızı",
+      "tip": "bant"
+     }
+    },
+    {
+     "pay": 6,
+     "ad": "FK Tekel Shop",
+     "tur": "bufe",
+     "tabela": {
+      "yazi": "F.K TEKEL SHOP",
+      "zemin": "#1f3f9c",
+      "harf": "beyaz"
+     },
+     "tente": {
+      "renk": "lacivert",
+      "d": 1.4
+     },
+     "onu": [
+      "kasa*4",
+      "dolap*2"
+     ]
+    },
+    {
+     "pay": 7,
+     "ad": "Dostlar Kıraathanesi",
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "DOSTLAR KIRAATHANESİ",
+      "zemin": "kırmızı",
+      "harf": "beyaz"
+     },
+     "tente": {
+      "renk": "bordo",
+      "d": 1.6
+     },
+     "onu": [
+      "masa*3"
+     ]
+    }
+   ],
+   "kaplama": "eski-siva",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8f897e"
+   },
+   "canak": 3
+  },
+  {
+   "bina": "w1323972071",
+   "yon": 55,
+   "kat": 4,
+   "renk": "#eceae2",
+   "katlar": [
+    "K P P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Günaydın",
+     "tur": "lokanta",
+     "tabela": {
+      "yazi": "Günaydın",
+      "zemin": "#1a1a1a",
+      "harf": "#e08a2c",
+      "tip": "bant",
+      "h": 1.1,
+      "bicim": "elyazi"
+     },
+     "onu": [
+      "pano",
+      "raf"
+     ]
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#b7c26a",
+     "yer": [
+      0,
+      0.18
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#b7c26a",
+     "yer": [
+      0.7,
+      1
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#b7c26a",
+    "kapama": "siyah"
+   }
+  },
+  {
+   "bina": "w1323972072",
+   "yon": 54,
+   "kat": 5,
+   "renk": "#e4e2de",
+   "katlar": [
+    "F F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "Çavuşköylü Tarım",
+     "tur": "manav",
+     "tabela": {
+      "yazi": [
+       "MANAV",
+       "ÇAVUŞKÖYLÜ TARIM"
+      ],
+      "zemin": "#4a3aa0",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "onu": [
+      "sebze*3"
+     ]
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#8a2036",
+     "yer": [
+      0,
+      0.12
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#4a4c50",
+     "yer": [
+      0.45,
+      0.55
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#4a4c50",
+     "yer": [
+      0.9,
+      1
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323972073",
+   "yon": 54,
+   "kat": 5,
+   "renk": "#d8d2c6",
+   "katlar": [
+    "F K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Ziyafet Çiğköfte",
+     "tur": "doner",
+     "tabela": {
+      "yazi": "ZİYAFET ÇİĞKÖFTE",
+      "zemin": "turuncu",
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#7e2f38",
+     "yer": [
+      0.4,
+      0.6
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#4a4c50",
+     "yer": [
+      0,
+      0.1
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323972074",
+   "yon": 56,
+   "kat": 4,
+   "renk": "#8d919b",
+   "katlar": [
+    "B P B P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Emet Ticaret",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "EMET TİCARET",
+      "zemin": "turuncu",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Favori",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "FAVORİ",
+      "zemin": "#1f2022",
+      "harf": "beyaz"
+     },
+     "onu": [
+      "bisiklet"
+     ]
+    },
+    {
+     "pay": 6,
+     "ad": "Hijyen",
+     "tur": "market",
+     "tabela": {
+      "yazi": "HİJYEN",
+      "zemin": "#4fa8d8",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "onu": [
+      "koli*2"
+     ]
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "kepenk",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#7f838d"
+   }
+  },
+  {
+   "bina": "w1323972076",
+   "yon": 51,
+   "kat": 4,
+   "renk": "#d6ccd6",
+   "katlar": [
+    "P K K P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Global",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "GLOBAL",
+      "zemin": "beyaz",
+      "harf": "kırmızı"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 5,
+     "ad": "Granikos Güvenlik",
+     "tur": "elektrik",
+     "tabela": {
+      "yazi": [
+       "GRANİKOS",
+       "GÜVENLİK & OTOMASYON"
+      ],
+      "zemin": "#1f2022",
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "kaplama": "siding",
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a8283a",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977078",
+   "yon": 61,
+   "kat": 5,
+   "renk": "#a9d0b8",
+   "katlar": [
+    "G P G"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Turhan Tarım",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "TURHAN TARIM",
+      "zemin": "beyaz",
+      "harf": "yeşil"
+     },
+     "onu": [
+      "cuval*4"
+     ]
+    },
+    {
+     "pay": 5,
+     "ad": "Bagfaş Gübre",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "BAGFAŞ GÜBRE",
+      "zemin": "beyaz",
+      "harf": "yeşil"
+     },
+     "onu": [
+      "cuval*3"
+     ]
+    }
+   ],
+   "kaplama": "siding",
+   "pencere": {
+    "dograma": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977122",
+   "yon": 60,
+   "kat": 4,
+   "renk": "#c9a08c",
+   "katlar": [
+    "P G P P B P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "gri"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "gri"
+    },
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "GÜBRE - YEM",
+      "zemin": "#1f5fb0",
+      "harf": "beyaz"
+     },
+     "dograma": "mavi"
+    },
+    {
+     "pay": 4,
+     "tur": "tarim",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "acik",
+     "dograma": "mavi",
+     "onu": [
+      "cuval*4"
+     ]
+    }
+   ],
+   "kaplama": "siding",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#8a5a44"
+   }
+  },
+  {
+   "bina": "w1323977151",
+   "yon": 62,
+   "kat": 5,
+   "renk": "#ded3c0",
+   "katlar": [
+    "F K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "siyah"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#7e2f38",
+     "yer": [
+      0.6,
+      0.7
+     ]
+    }
+   ],
+   "ust_tabela": [
+    {
+     "kat": 1,
+     "yer": [
+      0.62,
+      0.68
+     ],
+     "h": 6,
+     "dusey": true,
+     "yazi": "DENİZ İNŞ.",
+     "harf": "beyaz",
+     "tip": "harf"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "gri"
+   }
+  },
+  {
+   "bina": "w1323977178",
+   "yon": 61,
+   "kat": 5,
+   "renk": "#eeeeea",
+   "katlar": [
+    "F BB F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Çiftliğim",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "ÇİFTLİĞİM",
+      "zemin": "#2c8a4a",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "dograma": "gri"
+    },
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 2,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Aydın Motor",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "AYDIN MOTOR",
+      "zemin": "#f2c21c",
+      "harf": "siyah",
+      "tip": "bant"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "bisiklet*3"
+     ]
+    }
+   ],
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#a5623a",
+     "yer": [
+      0.05,
+      0.08
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a5623a",
+     "yer": [
+      0.1,
+      0.13
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a5623a",
+     "yer": [
+      0.2,
+      0.23
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a5623a",
+     "yer": [
+      0.78,
+      0.81
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#a5623a",
+     "yer": [
+      0.88,
+      0.91
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "siyah"
+   },
+   "balkon": {
+    "korkuluk": "cam",
+    "renk": "turkuaz"
+   }
+  },
+  {
+   "bina": "w1323977215",
+   "yon": 62,
+   "kat": 4,
+   "renk": "#e2b0b6",
+   "katlar": [
+    "P G P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Emek Yem",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "EMEK YEM",
+      "zemin": "beyaz",
+      "harf": "yeşil"
+     }
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "onu": [
+      "bisiklet*3"
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977231",
+   "yon": 60,
+   "kat": 4,
+   "renk": "#b9ab98",
+   "katlar": [
+    "P P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Aydın Market",
+     "tur": "market",
+     "tabela": {
+      "yazi": "AYDIN MARKET",
+      "zemin": "#1f3f9c",
+      "harf": "beyaz"
+     },
+     "tente": {
+      "renk": "lacivert",
+      "d": 1.4
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "kaplama": "eski-siva"
+  },
+  {
+   "bina": "w1323977366",
+   "yon": 73,
+   "kat": 5,
+   "renk": "#dfe0e0",
+   "katlar": [
+    "F P F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "ŞOK",
+     "tur": "market",
+     "tabela": {
+      "yazi": "ŞOK",
+      "zemin": "#f2c21c",
+      "harf": "#c8202b",
+      "tip": "bant",
+      "h": 1.2
+     },
+     "vitrin": "film"
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#3f4247",
+     "yer": [
+      0,
+      0.12
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#3f4247",
+     "yer": [
+      0.44,
+      0.56
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#3f4247",
+     "yer": [
+      0.88,
+      1
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "siyah"
+   }
+  },
+  {
+   "bina": "w1323977402",
+   "yon": 73,
+   "kat": 4,
+   "renk": "#d9ccb8",
+   "katlar": [
+    "P P BB P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "yapi",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "kepenk",
+     "dograma": "kırmızı",
+     "onu": [
+      "cuval*4"
+     ]
+    },
+    {
+     "pay": 5,
+     "ad": "Güçlü Gıda",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": [
+       "GÜÇLÜ GIDA",
+       "İNŞ. TURZ. SAN. ve TİC."
+      ],
+      "zemin": "beyaz",
+      "harf": "#c8202b",
+      "h": 1.4
+     },
+     "dograma": "kırmızı",
+     "onu": [
+      "cuval*4",
+      "koli*4"
+     ]
+    },
+    {
+     "pay": 4,
+     "tur": "yapi",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "kepenk",
+     "dograma": "kırmızı",
+     "onu": [
+      "koli*4"
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e6dccb"
+   },
+   "durum": "bol",
+   "parca": [
+    0,
+    0.62
+   ]
+  },
+  {
+   "bina": "w1323977402",
+   "yon": 73,
+   "kat": 4,
+   "renk": "#eceae6",
+   "katlar": [
+    "B P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "beyaz"
+   },
+   "durum": "bol",
+   "parca": [
+    0.62,
+    1
+   ]
+  },
+  {
+   "bina": "w1323977418",
+   "yon": 73,
+   "kat": 5,
+   "renk": "#c9cbd0",
+   "katlar": [
+    "F F B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "BİM",
+     "tur": "market",
+     "tabela": {
+      "yazi": "BİM",
+      "zemin": "kırmızı",
+      "harf": "beyaz"
+     },
+     "vitrin": "film"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "silme": "beyaz",
+   "balkon": {
+    "korkuluk": "ferforje",
+    "renk": "siyah"
+   }
+  },
+  {
+   "bina": "w1323977431",
+   "yon": 73,
+   "kat": 5,
+   "renk": "#d3d5d6",
+   "katlar": [
+    "K F B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Cesur",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "CESUR",
+      "zemin": "#1f2022",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 4,
+     "tur": "oto",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "#1f3f9c",
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "kaplama": "tugla",
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977445",
+   "yon": 73,
+   "kat": 5,
+   "renk": "#c29a4e",
+   "katlar": [
+    "P K F F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Pancar Ekicileri Kooperatifi Biga",
+     "tur": "market",
+     "tabela": {
+      "yazi": [
+       "PANCAR EKİCİLERİ KOOPERATİFİ",
+       "BİGA SATIŞ MAĞAZASI"
+      ],
+      "zemin": "#1f2a22",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "ayak": {
+      "renk": "siyah",
+      "en": 0.4
+     },
+     "dograma": "siyah"
+    },
+    {
+     "pay": 2,
+     "tur": "apartman"
+    }
+   ],
+   "kaplama": "siding",
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "beyaz",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977458",
+   "yon": 73,
+   "kat": 4,
+   "renk": "#e4e4e0",
+   "katlar": [
+    "F K F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Arka Mimarlık İnşaat",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": [
+       "ARKA MİMARLIK",
+       "İNŞAAT"
+      ],
+      "zemin": "#1f3f7c",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "siyah"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#a4553c",
+     "yer": [
+      0,
+      0.3
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#a4553c",
+     "yer": [
+      0.72,
+      1
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "gri"
+   }
+  },
+  {
+   "bina": "w1323977472",
+   "yon": 71,
+   "kat": 3,
+   "renk": "#dccdb8",
+   "katlar": [
+    "P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Pamuk Ticaret",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "PAMUK TİCARET",
+      "zemin": "#1f2f6c",
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977489",
+   "yon": 75,
+   "kat": 5,
+   "renk": "#eeeeec",
+   "katlar": [
+    "K K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "pide",
+     "tabela": {
+      "yazi": "PİDE SALONU",
+      "zemin": "kırmızı",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#b8402f",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977500",
+   "yon": 70,
+   "kat": 5,
+   "renk": "#e6e6e2",
+   "katlar": [
+    "G G"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Eniyi Tarım",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "ENİYİ TARIM",
+      "zemin": "yeşil",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "tur": "kafe",
+     "tabela": {
+      "yazi": "KAFE",
+      "zemin": "kırmızı",
+      "harf": "beyaz"
+     },
+     "onu": [
+      "masa*2"
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#2f8a9a"
+   },
+   "ust_tabela": [
+    {
+     "kat": 4,
+     "yer": [
+      0.05,
+      0.95
+     ],
+     "h": 0.7,
+     "dy": 0.1,
+     "yazi": "ADEM BABA KIZ ÖĞRENCİ YURDU",
+     "harf": "gri",
+     "tip": "harf"
+    }
+   ]
+  },
+  {
+   "bina": "w1323977515",
+   "yon": 71,
+   "kat": 4,
+   "renk": "#6e2c33",
+   "katlar": [
+    "B P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "yarim",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "kahve"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "yarim",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "kahve"
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "kaplama": "siding",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977525",
+   "yon": 73,
+   "kat": 4,
+   "renk": "#cfc3b2",
+   "katlar": [
+    "P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Güven Traktör",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "GÜVEN TRAKTÖR",
+      "zemin": "#c8202b",
+      "harf": "beyaz"
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#efece6",
+     "yer": [
+      0.45,
+      1
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "beyaz",
+    "kapama": "siyah"
+   }
+  },
+  {
+   "bina": "w1323977540",
+   "yon": 73,
+   "kat": 4,
+   "renk": "#b3a593",
+   "katlar": [
+    "P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Arslan Tarım",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "ARSLAN TARIM",
+      "zemin": "#1a211c",
+      "harf": "#3fae52",
+      "tip": "bant"
+     },
+     "dograma": "gri",
+     "onu": [
+      "pano"
+     ]
+    },
+    {
+     "pay": 4,
+     "ad": "Motorcu Arif",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "MOTORCU ARİF",
+      "zemin": "#f2c21c",
+      "harf": "siyah"
+     },
+     "vitrin": "acik",
+     "onu": [
+      "bisiklet*2"
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323976685",
+   "yon": 240,
+   "kat": 5,
+   "renk": "#e6dfc8",
+   "katlar": [
+    "K P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Aktif Yapı",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": "AKTİF YAPI",
+      "zemin": "#d83a78",
+      "harf": "beyaz"
+     },
+     "onu": [
+      "kova*3",
+      "sepet"
+     ]
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 4,
+     "tur": "giyim",
+     "tabela": {
+      "yazi": "GİYİM",
+      "zemin": "beyaz",
+      "harf": "kırmızı"
+     },
+     "onu": [
+      "aski*2"
+     ]
+    }
+   ],
+   "kaplama": "siding",
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "beyaz",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323976696",
+   "yon": 235,
+   "kat": 6,
+   "renk": "#e6c75e",
+   "katlar": [
+    "P P K K P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Uğur",
+     "tur": "giyim",
+     "tabela": {
+      "yazi": "UĞUR",
+      "zemin": "kırmızı",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Kartal Veterinerlik",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": [
+       "KARTAL",
+       "VETERİNERLİK"
+      ],
+      "zemin": "beyaz",
+      "harf": "#1f3f9c"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Bilge Büfe",
+     "tur": "bufe",
+     "tabela": {
+      "yazi": "BİLGE BÜFE",
+      "zemin": "#1f3472",
+      "harf": "beyaz"
+     },
+     "onu": [
+      "dolap",
+      "sebze"
+     ]
+    }
+   ],
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#d98a3a",
+     "yer": [
+      0.14,
+      0.19
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#d98a3a",
+     "yer": [
+      0.35,
+      0.38
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#d98a3a",
+     "yer": [
+      0.62,
+      0.65
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#d98a3a",
+     "yer": [
+      0.82,
+      0.87
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#f0d88a"
+   },
+   "canak": 3
+  },
+  {
+   "bina": "w1323976715",
+   "yon": 238,
+   "kat": 6,
+   "renk": "#dcb9a6",
+   "katlar": [
+    "B P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Bizim Çay Evi",
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "BİZİM ÇAY EVİ",
+      "zemin": "krem",
+      "harf": "bordo"
+     },
+     "onu": [
+      "masa*2"
+     ]
+    },
+    {
+     "pay": 5,
+     "ad": "Sila Teknik",
+     "tur": "elektrik",
+     "tabela": {
+      "yazi": "SİLA TEKNİK",
+      "zemin": "beyaz",
+      "harf": "mavi"
+     }
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "kaplama": "siding",
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e6cbb8"
+   }
+  },
+  {
+   "bina": "w1323976739",
+   "yon": 232,
+   "kat": 6,
+   "renk": "#dcc07a",
+   "katlar": [
+    "P K K P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "manav",
+     "tabela": {
+      "yazi": "MANAV",
+      "zemin": "yeşil",
+      "harf": "beyaz"
+     },
+     "tente": {
+      "renk": "siyah",
+      "d": 1.5
+     },
+     "onu": [
+      "sebze*4"
+     ]
+    },
+    {
+     "pay": 6,
+     "ad": "Hera Motors",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "HERA MOTORS",
+      "zemin": "#1a1a1a",
+      "harf": "#f0702c",
+      "tip": "bant",
+      "h": 1.1
+     },
+     "dograma": "beyaz"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#e6d09a",
+    "kapama": "beyaz"
+   },
+   "pencere": {
+    "dograma": "kahve"
+   }
+  },
+  {
+   "bina": "w1323976767",
+   "yon": 234,
+   "kat": 5,
+   "renk": "#d9a3b6",
+   "katlar": [
+    "P S P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Ceylan Oto Traktör",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "CEYLAN OTO TRAKTÖR",
+      "zemin": "#2f8ac8",
+      "harf": "beyaz"
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "pencere": {
+    "sove": "beyaz"
+   },
+   "ust_tabela": [
+    {
+     "kat": 1,
+     "yer": [
+      0.36,
+      0.42
+     ],
+     "h": 5,
+     "dusey": true,
+     "yazi": "CEYLAN APT",
+     "harf": "beyaz",
+     "tip": "harf"
+    }
+   ],
+   "durum": "bol",
+   "parca": [
+    0,
+    0.45
+   ]
+  },
+  {
+   "bina": "w1323976767",
+   "yon": 234,
+   "kat": 5,
+   "renk": "#b9ab84",
+   "katlar": [
+    "P K P P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Yılmaz Mobilya",
+     "tur": "mobilya",
+     "tabela": {
+      "yazi": "YILMAZ MOBİLYA",
+      "zemin": "beyaz",
+      "harf": "mavi"
+     },
+     "dograma": "mavi"
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "mavi"
+    }
+   ],
+   "kaplama": "eski-siva",
+   "desen": [
+    {
+     "tip": "dusey-serit",
+     "renk": "#6f8a66",
+     "yer": [
+      0,
+      0.05
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#6f8a66",
+     "yer": [
+      0.46,
+      0.52
+     ]
+    },
+    {
+     "tip": "dusey-serit",
+     "renk": "#6f8a66",
+     "yer": [
+      0.95,
+      1
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a89a74"
+   },
+   "durum": "bol",
+   "parca": [
+    0.45,
+    1
+   ]
+  },
+  {
+   "bina": "w1323976782",
+   "yon": 236,
+   "kat": 7,
+   "renk": "#6a6e73",
+   "katlar": [
+    "F P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 2,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 8,
+     "ad": "Biga Tarım",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "BİGA TARIM",
+      "zemin": "#17402a",
+      "harf": "beyaz",
+      "tip": "bant",
+      "uc": {
+       "renk": "#c8a24a",
+       "en": 0.1
+      }
+     },
+     "dograma": "siyah",
+     "onu": [
+      "cuval*3",
+      "sebze"
+     ]
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#e9e9e6",
+     "yer": [
+      0,
+      0.2
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#e9e9e6",
+     "yer": [
+      0.42,
+      0.55
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "siyah"
+   }
+  },
+  {
+   "bina": "w1323976799",
+   "yon": 235,
+   "kat": 5,
+   "renk": "#e2e4e6",
+   "katlar": [
+    "B P B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Nalçalar",
+     "tur": "zuccaciye",
+     "tabela": {
+      "yazi": "NALÇALAR",
+      "zemin": "beyaz",
+      "harf": "#c8202b",
+      "tip": "bant"
+     },
+     "dograma": "kırmızı",
+     "onu": [
+      "raf",
+      "kova"
+     ]
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "tur": "zuccaciye",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "beyaz",
+      "harf": "#c8202b"
+     },
+     "dograma": "kırmızı"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#5a78b4",
+     "yer": [
+      0,
+      0.3
+     ],
+     "kaplama": "mozaik"
+    },
+    {
+     "tip": "alan",
+     "renk": "#5a78b4",
+     "yer": [
+      0.7,
+      1
+     ],
+     "kaplama": "mozaik"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#5a78b4"
+   }
+  },
+  {
+   "bina": "w1323976810",
+   "yon": 237,
+   "kat": 5,
+   "renk": "#d9d2c4",
+   "katlar": [
+    "P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Jotun Boya",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": "JOTUN",
+      "zemin": "#1f3472",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Çetin Market",
+     "tur": "market",
+     "tabela": {
+      "yazi": "ÇETİN MARKET",
+      "zemin": "#f0a01c",
+      "harf": "#7a1a1a"
+     },
+     "onu": [
+      "sebze*2"
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323976828",
+   "yon": 234,
+   "kat": 6,
+   "renk": "#e6e6e4",
+   "katlar": [
+    "F P F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 7,
+     "ad": "İstanbul Yapı ve Hırdavat",
+     "tur": "hirdavat",
+     "tabela": {
+      "yazi": [
+       "İSTANBUL",
+       "YAPI ve HIRDAVAT"
+      ],
+      "zemin": "#e04a22",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "onu": [
+      "kova*4",
+      "sepet*3",
+      "raf"
+     ]
+    },
+    {
+     "pay": 5,
+     "ad": "Çetin Tekel Shop",
+     "tur": "bufe",
+     "tabela": {
+      "yazi": "ÇETİN TEKEL SHOP",
+      "zemin": "lacivert",
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "kaplama": "siding",
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "siyah"
+   },
+   "ust_tabela": [
+    {
+     "kat": 2,
+     "yer": [
+      0.3,
+      0.35
+     ],
+     "h": 5,
+     "dusey": true,
+     "yazi": "CEYHAN YAPI",
+     "harf": "#c8a24a",
+     "tip": "harf"
+    }
+   ]
+  },
+  {
+   "bina": "w1323972091",
+   "yon": 237,
+   "kat": 5,
+   "renk": "#dba08e",
+   "katlar": [
+    "K P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "siyah"
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "siyah"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#f0eae2",
+     "yer": [
+      0.38,
+      1
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#c46f5c"
+   }
+  },
+  {
+   "bina": "w1323976891",
+   "yon": 238,
+   "kat": 4,
+   "renk": "#caa6b2",
+   "katlar": [
+    "P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Dünya Lokantası",
+     "tur": "lokanta",
+     "tabela": {
+      "yazi": "Dünya LOKANTASI",
+      "zemin": "#3a1a1c",
+      "harf": "#e6dccb",
+      "tip": "bant",
+      "bicim": "elyazi"
+     },
+     "dograma": "bordo"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#b04a3a",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323972092",
+   "yon": 235,
+   "kat": 7,
+   "renk": "#e8e8e6",
+   "katlar": [
+    "F B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Baldent",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "BALDENT",
+      "zemin": "beyaz",
+      "harf": "#1f3472"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Altın Birlik",
+     "tur": "market",
+     "tabela": {
+      "yazi": "ALTIN BİRLİK",
+      "zemin": "#2c7a46",
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#c8562c",
+     "yer": [
+      0,
+      0.22
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#c8562c",
+     "yer": [
+      0.45,
+      0.6
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#4a4c50",
+     "yer": [
+      0.22,
+      0.45
+     ],
+     "kat": [
+      1,
+      2
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "siyah"
+   }
+  },
+  {
+   "bina": "w1323976938",
+   "yon": 234,
+   "kat": 6,
+   "renk": "#eceae6",
+   "katlar": [
+    "P K B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "bos",
+     "vitrin": "kepenk",
+     "tabela": {
+      "tip": "yok"
+     },
+     "tente": {
+      "renk": "kahve",
+      "d": 1.6
+     }
+    },
+    {
+     "pay": 4,
+     "tur": "oto",
+     "tabela": {
+      "yazi": "OTO LASTİK",
+      "zemin": "kırmızı",
+      "harf": "beyaz"
+     },
+     "onu": [
+      "koli*2"
+     ]
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#c8483a",
+     "yer": [
+      0,
+      0.06
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#c8483a",
+     "yer": [
+      0.4,
+      0.62
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#c8483a",
+    "kapama": "siyah"
+   },
+   "durum": "bol",
+   "parca": [
+    0,
+    0.36
+   ]
+  },
+  {
+   "bina": "w1323976938",
+   "yon": 234,
+   "kat": 6,
+   "renk": "#e6e6e2",
+   "katlar": [
+    "K P B K P B"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "ad": "Jotun",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": [
+       "JOTUN",
+       "ULUS BOYA"
+      ],
+      "zemin": "#1f3f9c",
+      "harf": "beyaz",
+      "tip": "bant",
+      "uc": {
+       "renk": "turuncu",
+       "en": 0.1
+      }
+     },
+     "onu": [
+      "kova*3"
+     ]
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 8,
+     "ad": "Arena Kıraathanesi",
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": [
+       "ARENA",
+       "KIRAATHANESİ"
+      ],
+      "zemin": "#e6dccb",
+      "harf": "#2a2a2a",
+      "h": 1.4
+     },
+     "tente": {
+      "renk": "krem",
+      "d": 1.8
+     },
+     "onu": [
+      "masa*3"
+     ]
+    }
+   ],
+   "kaplama": "siding",
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "beyaz",
+    "kapama": "lacivert"
+   },
+   "durum": "bol",
+   "parca": [
+    0.36,
+    1
+   ]
+  },
+  {
+   "bina": "w1323976982",
+   "yon": 235,
+   "kat": 4,
+   "renk": "#bdb09c",
+   "katlar": [
+    "P K P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 10,
+     "ad": "Polisan",
+     "tur": "yapi",
+     "tabela": {
+      "yazi": [
+       "Polisan",
+       "SENİN RENGİN"
+      ],
+      "zemin": "#4a4448",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 1.2
+     },
+     "onu": [
+      "kova*3",
+      "sepet*2"
+     ]
+    },
+    {
+     "pay": 7,
+     "ad": "Gündoğdular Traktör",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "GÜNDOĞDULAR TRAKTÖR",
+      "zemin": "#c8202b",
+      "harf": "beyaz"
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#cbbfab",
+    "kapama": "siyah"
+   }
+  },
+  {
+   "bina": "w1323976997",
+   "yon": 234,
+   "kat": 5,
+   "renk": "#eceae6",
+   "katlar": [
+    "F S F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Ege Teknik",
+     "tur": "elektrik",
+     "tabela": {
+      "yazi": "EGE TEKNİK",
+      "zemin": "kırmızı",
+      "harf": "beyaz"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "KMG Rent",
+     "tur": "oto",
+     "tabela": {
+      "yazi": [
+       "KMG",
+       "RENT A CAR"
+      ],
+      "zemin": "#1f2022",
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#8a5236",
+     "yer": [
+      0.28,
+      0.72
+     ],
+     "kaplama": "ahsap"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "gri"
+   }
+  },
+  {
+   "bina": "w1323971883",
+   "yon": 235,
+   "kat": 5,
+   "renk": "#a9a4aa",
+   "katlar": [
+    "P F K P F"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Murat Gıda",
+     "tur": "market",
+     "tabela": {
+      "yazi": "MURAT GIDA",
+      "zemin": "beyaz",
+      "harf": "kırmızı"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Yem Un Gübre",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "YEM - UN - GÜBRE",
+      "zemin": "#1a211c",
+      "harf": "#3fae52"
+     },
+     "onu": [
+      "cuval*4"
+     ]
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "ad": "Roma Dondurmacısı",
+     "tur": "pastane",
+     "tabela": {
+      "yazi": "ROMA DONDURMACISI",
+      "zemin": "beyaz",
+      "harf": "#d8252f"
+     },
+     "onu": [
+      "dolap"
+     ]
+    },
+    {
+     "pay": 4,
+     "ad": "Biga Kocaman Ticaret",
+     "tur": "magaza",
+     "tabela": {
+      "yazi": "KOCAMAN TİCARET",
+      "zemin": "#1f3472",
+      "harf": "beyaz"
+     }
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#8a5a4a"
+   }
+  },
+  {
+   "bina": "w1323971884",
+   "yon": 235,
+   "kat": 4,
+   "renk": "#c9584e",
+   "katlar": [
+    "P G"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Landini",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "LANDINI",
+      "zemin": "#1f5fb0",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 1.2
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#ddd6c8",
+     "yer": [
+      0,
+      0.5
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "gri"
+   }
+  },
+  {
+   "bina": "w1323971882",
+   "yon": 237,
+   "kat": 4,
+   "renk": "#d3c8b2",
+   "katlar": [
+    "P B P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 2,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 5,
+     "tur": "banka",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "#1f4f9c",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "dograma": "mavi"
+    }
+   ],
+   "kaplama": "eski-siva",
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "gri"
+   }
+  },
+  {
+   "bina": "w1323977123",
+   "yon": 235,
+   "kat": 5,
+   "renk": "#dfe0e0",
+   "katlar": [
+    "P B P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 8,
+     "ad": "Niyazi Eriş Gıda",
+     "tur": "market",
+     "tabela": {
+      "yazi": "NİYAZİ ERİŞ GIDA",
+      "zemin": "#2fae3c",
+      "harf": "beyaz",
+      "tip": "bant",
+      "h": 1.2
+     },
+     "onu": [
+      "pano"
+     ]
+    }
+   ],
+   "desen": [
+    {
+     "tip": "alan",
+     "renk": "#4a4c50",
+     "yer": [
+      0.3,
+      0.36
+     ]
+    },
+    {
+     "tip": "alan",
+     "renk": "#4a4c50",
+     "yer": [
+      0.66,
+      0.72
+     ]
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977162",
+   "yon": 241,
+   "kat": 5,
+   "renk": "#e9e9e6",
+   "katlar": [
+    "K F F K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Motolux",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "MOTOLUX",
+      "zemin": "#1f2022",
+      "harf": "#d8252f",
+      "tip": "bant"
+     },
+     "onu": [
+      "bisiklet*3"
+     ]
+    },
+    {
+     "pay": 6,
+     "ad": "Biga Gübre Tarım Market",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": [
+       "BİGA GÜBRE",
+       "TARIM MARKET"
+      ],
+      "zemin": "#1f2022",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "onu": [
+      "cuval*3"
+     ]
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     },
+     "dograma": "siyah"
+    }
+   ],
+   "kaplama": "siding",
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "gri",
+    "kapama": "kahve"
+   }
+  },
+  {
+   "bina": "w1323977181",
+   "yon": 240,
+   "kat": 4,
+   "renk": "#e3b4b0",
+   "katlar": [
+    "P G"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Biga Gübre",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": [
+       "BİGA GÜBRE",
+       "TARIM MARKET"
+      ],
+      "zemin": "#1f2022",
+      "harf": "beyaz",
+      "tip": "bant"
+     },
+     "onu": [
+      "cuval*3"
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "desen": [
+    {
+     "tip": "kose",
+     "renk": "beyaz"
+    }
+   ]
+  },
+  {
+   "bina": "w1323977275",
+   "yon": 275,
+   "kat": 4,
+   "renk": "#c9c2a6",
+   "katlar": [
+    "P P K"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "lokanta",
+     "tabela": {
+      "yazi": "LOKANTA & CAFE",
+      "zemin": "#2f9ac8",
+      "harf": "beyaz"
+     },
+     "tente": {
+      "renk": "lacivert",
+      "d": 1.6
+     },
+     "onu": [
+      "masa*2"
+     ]
+    },
+    {
+     "pay": 4,
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "ÇAY OCAĞI",
+      "zemin": "kahve",
+      "harf": "krem"
+     },
+     "tente": {
+      "renk": "kahve",
+      "d": 1.6
+     },
+     "onu": [
+      "masa*2"
+     ]
+    },
+    {
+     "pay": 4,
+     "ad": "CK Döner",
+     "tur": "doner",
+     "tabela": {
+      "yazi": "CK DÖNER",
+      "zemin": "#c8202b",
+      "harf": "beyaz"
+     },
+     "tente": {
+      "renk": "#2f6fc8",
+      "d": 1.8
+     },
+     "onu": [
+      "masa*2"
+     ]
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#b9c08a",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323977447",
+   "yon": 254,
+   "kat": 3,
+   "renk": "#e9e9e6",
+   "katlar": [
+    "P P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "ad": "Yücel Tarım",
+     "tur": "tarim",
+     "tabela": {
+      "yazi": [
+       "YÜCEL TARIM",
+       "TOROS GÜBRE"
+      ],
+      "zemin": "beyaz",
+      "harf": "#1f8a4a",
+      "h": 1.3
+     },
+     "onu": [
+      "cuval*3"
+     ]
+    },
+    {
+     "pay": 4,
+     "tur": "tarim",
+     "tabela": {
+      "yazi": "GÜBRE SATIŞ NOKTASI",
+      "zemin": "#d8252f",
+      "harf": "beyaz",
+      "tip": "bant"
+     }
+    }
+   ]
+  },
+  {
+   "bina": "w1323977433",
+   "yon": 254,
+   "kat": 1,
+   "renk": "#e0dcd2",
+   "dukkanlar": [
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 4,
+     "ad": "Yavuzoğlu Otomotiv",
+     "tur": "oto",
+     "tabela": {
+      "yazi": [
+       "YAVUZOĞLU",
+       "OTOMOTİV"
+      ],
+      "zemin": "#d8252f",
+      "harf": "beyaz"
+     },
+     "vitrin": "acik"
+    },
+    {
+     "pay": 3,
+     "tur": "oto",
+     "tabela": {
+      "tip": "yok"
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "zemin_h": 3.4,
+   "cati": {
+    "tip": "sac",
+    "renk": "kiremit"
+   }
+  },
+  {
+   "bina": "mc3ae5f1f67",
+   "yon": 251,
+   "kat": 1,
+   "renk": "#d8d4cc",
+   "dukkanlar": [
+    {
+     "pay": 6,
+     "ad": "Muratoğlu Otomotiv",
+     "tur": "oto",
+     "tabela": {
+      "yazi": [
+       "MURATOĞLU",
+       "OTOMOTİV"
+      ],
+      "zemin": "#1a1a1a",
+      "harf": "#e0b04a",
+      "tip": "bant",
+      "h": 1.1
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "zemin_h": 3.6,
+   "sacak": {
+    "tip": "parapet",
+    "renk": "siyah"
+   }
+  },
+  {
+   "bina": "w1323977464",
+   "yon": 254,
+   "kat": 4,
+   "renk": "#aaa69e",
+   "katlar": [
+    "P P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Orka Bakliyat",
+     "tur": "market",
+     "tabela": {
+      "yazi": [
+       "ORKA BAKLİYAT",
+       "GIDA SAN. ve TİC."
+      ],
+      "zemin": "beyaz",
+      "harf": "#1f3f9c",
+      "tip": "bant"
+     },
+     "dograma": "gri"
+    },
+    {
+     "pay": 1.5,
+     "tur": "apartman"
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#c8a08a"
+   },
+   "silme": "#8f8b84"
+  },
+  {
+   "bina": "w1323977474",
+   "yon": 252,
+   "kat": 4,
+   "renk": "#bcc6d1",
+   "katlar": [
+    "P BB"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 2,
+     "tur": "apartman"
+    },
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "film",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 3,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8f9cb0"
+   }
+  },
+  {
+   "bina": "w1323977488",
+   "yon": 252,
+   "kat": 4,
+   "renk": "#bcc6d1",
+   "katlar": [
+    "B K P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "tur": "bos",
+     "vitrin": "cam",
+     "tabela": {
+      "tip": "yok"
+     }
+    },
+    {
+     "pay": 5,
+     "ad": "Öz-Trak Özmenler",
+     "tur": "oto",
+     "tabela": {
+      "yazi": "ÖZ-TRAK ÖZMENLER",
+      "zemin": "#c8202b",
+      "harf": "beyaz",
+      "uc": {
+       "renk": "#1f2022",
+       "en": 0.25
+      }
+     },
+     "vitrin": "acik"
+    }
+   ],
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#8f9cb0",
+    "kapama": "kahve"
+   }
+  }
+ ]
+}
