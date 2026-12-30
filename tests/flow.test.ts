@@ -107,9 +107,10 @@ describe('a car that is held up', () => {
     for (const stutter of [false, true])
       for (const l of loops.filter((x) => !x.fixed && !x.gates).slice(0, 40)) {
         const t0 = 1000 - l.phase;
-        // Somewhere it really drives.
+        // Somewhere it really drives, and has not been in the fourteen seconds before: round an island it comes by twice.
+        const twice = (s: number) => { const p = place(l, t0 + s, spot()); return Array.from({ length: 11 }, (_, i) => place(l, t0 + s - 4 - i, spot())).some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 9); };
         let s = 40;
-        while (place(l, t0 + s, spot()).v < 4) s++;
+        while (place(l, t0 + s, spot()).v < 4 || twice(s)) s++;
         const wall = place(l, t0 + s, spot());
         const me = [{ id: 1, x: wall.x + 6, z: wall.z }];
         const c = mover(l);
