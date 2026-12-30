@@ -1,0 +1,148 @@
+{
+ "sokak": "Ziyaretçi notları, 30 Aralık",
+ "yan": "karışık",
+ "yon": 0,
+ "_": "Ad ziyaretçi notundan; renk bilinmediği için düz. Yalnız duzelt: gezginlerin kaydı değişmez.",
+ "binalar": [],
+ "duzelt": [
+  {
+   "not": "417cc5",
+   "bina": "w1323976988",
+   "yon": 70,
+   "degis": {
+    "dukkanlar.0.ad": null,
+    "dukkanlar.0.tur": "emlak",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "EMLAK",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "7b6cc1,cbaeab",
+   "bina": "w1323973188",
+   "yon": 99,
+   "degis": {
+    "dukkanlar.0.ad": null,
+    "dukkanlar.0.tur": "cayevi",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "KIRAATHANE",
+     "zemin": "#e4dccc",
+     "harf": "#4c3828",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "01c2f3",
+   "bina": "w1323972922",
+   "yon": 278,
+   "degis": {
+    "dukkanlar.0.ad": "Baymak",
+    "dukkanlar.0.tur": "beyazesya",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "BAYMAK",
+     "zemin": "#f2f0ea",
+     "harf": "#c8202b",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "089db5",
+   "bina": "w1323974783",
+   "yon": 113,
+   "degis": {
+    "dukkanlar.6.ad": "Zoom Tekel",
+    "dukkanlar.6.tur": "bufe",
+    "dukkanlar.6.tabela": {
+     "tip": "bant",
+     "yazi": "ZOOM TEKEL",
+     "zemin": "#17264f",
+     "harf": "#f4f3ef",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "73c2fb",
+   "bina": "w1323973438",
+   "yon": 116,
+   "parca": [
+    0,
+    0.62
+   ],
+   "degis": {
+    "dukkanlar.0.ad": null,
+    "dukkanlar.0.tur": "pastane",
+    "dukkanlar.0.tabela": {
+     "tip": "bant",
+     "yazi": "PASTANE",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "1285b6",
+   "bina": "w1323974924",
+   "yon": 113,
+   "degis": {
+    "dukkanlar.1.ad": "Gözde Ayakkabı",
+    "dukkanlar.1.tur": "ayakkabi",
+    "dukkanlar.1.tabela": {
+     "tip": "bant",
+     "yazi": "GÖZDE AYAKKABI",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "43acff",
+   "bina": "w1323974830",
+   "degis": {
+    "dukkanlar.2.ad": "Yılmaz Deri",
+    "dukkanlar.2.tur": "magaza",
+    "dukkanlar.2.tabela": {
+     "tip": "bant",
+     "yazi": "YILMAZ DERİ",
+     "zemin": "#f2f0ea",
+     "harf": "#2f3338",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "36f98a",
+   "bina": "w1323973839",
+   "yon": 100,
+   "degis": {
+    "dukkanlar.1.ad": "Gözde Büfe",
+    "dukkanlar.1.tur": "bufe",
+    "dukkanlar.1.tabela": {
+     "tip": "bant",
+     "yazi": "GÖZDE BÜFE",
+     "zemin": "#c8202b",
+     "harf": "#f4f3ef",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "not": "81924d",
+   "bina": "w1323974257",
+   "yon": 266,
+   "degis": {
+    "dukkanlar.0.tabela.h": 1.7
+   }
+  }
+ ]
+}

@@ -94,8 +94,9 @@ describe('the panel asks', () => {
     expect(soru('kaldir', false).sor).toBe('İşletmenin adı');
     expect([soru('sokak', true).sor, soru('sokak', false).sor]).toEqual(['Doğrusu ne?', 'Bu sokağın adı']);
   });
-  it('and says honestly what goes out without a word', () => {
-    expect([dugme('baska', ' '), dugme('diger', ''), dugme('baska', 'Ahmet Bakkal'), dugme('kapandi', ''), dugme(null, '')]).toEqual(['Yalnız yeri bildir', 'Yalnız yeri bildir', 'Gönder', 'Gönder', 'Gönder']);
+  it('and wants a word before anything goes out, except from a shop that has closed or wants to leave', () => {
+    const ONCE = 'Önce ne olması gerektiğini yaz';
+    expect([dugme('baska', ' ', ''), dugme('yol', '?!', ''), dugme('kapandi', '', ''), dugme('baska', 'Ev', ''), dugme('kapandi', '', 'Gül Büfe'), dugme('kaldir', '', ''), dugme('sokak', '', ''), dugme(null, '', '')]).toEqual([ONCE, ONCE, ONCE, 'Gönder', 'Gönder', 'Gönder', 'Önce sokağın adını yaz', 'Gönder']);
   });
   it('and thanks with what has become of the notes, once something has', () => {
     expect(tesekkur({ gelen: 170, duzelen: 45 })).toBe('Teşekkürler! Şimdiye kadar 170 not geldi, 45’i düzeldi.');

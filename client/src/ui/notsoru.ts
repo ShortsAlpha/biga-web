@@ -14,9 +14,13 @@ const SORULAR: Record<Exclude<NoteKind, 'sokak'>, Soru> = {
 };
 export const soru = (kind: NoteKind, named: boolean): Soru =>
   kind === 'sokak' ? { sor: named ? 'Doğrusu ne?' : 'Bu sokağın adı', ornek: 'Örneğin: Gül Sokak', en: STREET_MAX, odak: true } : SORULAR[kind];
-/** Without a word these two say only where: that is worth something, too, but he should know it before he sends it. */
-export const yalnizYer = (kind: NoteKind | null, text: string): boolean => (kind === 'baska' || kind === 'diger') && !text.trim();
-export const dugme = (kind: NoteKind | null, text: string): string => (yalnizYer(kind, text) ? 'Yalnız yeri bildir' : 'Gönder');
+/**
+ * Whether there is something to send. "Here is something wrong" alone has helped nobody: 151 such notes had to be thrown away. Two letters are enough ("Ev").
+ * That a shop has closed is said by the shop's name, and whoever wants to be taken out of the game is never held up.
+ */
+export const eksik = (kind: NoteKind | null, text: string, shop: string): boolean =>
+  !!kind && kind !== 'kaldir' && !(kind === 'kapandi' && shop) && (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) < 2;
+export const dugme = (kind: NoteKind | null, text: string, shop: string): string => (eksik(kind, text, shop) ? (kind === 'sokak' ? 'Önce sokağın adını yaz' : 'Önce ne olması gerektiğini yaz') : 'Gönder');
 /** Only once there is something to be proud of. */
 export const tesekkur = ({ gelen, duzelen }: { gelen: number; duzelen: number }, own = 'Notun bize ulaştı.'): string =>
   duzelen > 0 && gelen >= duzelen ? `Teşekkürler! Şimdiye kadar ${gelen.toLocaleString('tr-TR')} not geldi, ${ek(duzelen)} düzeldi.` : `Teşekkürler! ${own}`;

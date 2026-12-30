@@ -14,6 +14,7 @@ import { AMFI_SEATS, inAmfi } from './amfi';
 import { inMemorial } from './sehitlik';
 import { bare, BARRIERS, inGrounds, OPEN_STANDS } from './stadyum';
 import { adaLawn } from './adapark';
+import { BED_BUSHES, bedAt } from './merdiven';
 import { mahalleLawn } from './sehitlikmah';
 import { farGeometry, groundMaterial, meshGeometry, noiseTexture, orderPainters, satellite, squareTexture, stainMesh } from './ground';
 import { Instances } from './instances';
@@ -246,6 +247,7 @@ export async function createWorld(o: { scene: THREE.Scene; renderer: THREE.WebGL
   { const v = layout.items.saksi; if (v) for (let q = 0; q < v.length; q += STRIDE) shrubs.push({ kind: 'cicek', x: v[q]!, y: v[q + 1]! + 0.5, z: v[q + 2]!, yaw: v[q + 3]!, r: 0.4, h: 0.3, seed: q }); }
   for (const [i, q] of SHRUBS.entries()) shrubs.push({ kind: q.kind, x: q.x, y: surface.groundAt(q.x, q.z), z: q.z, r: q.r, h: q.h, seed: i * 7 + 3 });
   for (const [i, [k, x, z, r, h, yaw]] of DIKIM_CALI.entries()) shrubs.push({ kind: k as GreenItem['kind'], x, y: heightAt(x, z), z, r, h, yaw, seed: i * 13 + 5 });
+  for (const [i, [x, z, r]] of BED_BUSHES.entries()) shrubs.push({ kind: 'cali', x, y: bedAt(x, z, heightAt), z, r, h: r * 1.5, yaw: i, seed: i * 17 + 3 });
   const sowing = forest?.createGreens ? pictures.then((main) => greenMap(renderer, main, surface, data)).then((greenAt) => forest.createGreens!({ renderer, quality, heightAt, greenAt, items: shrubs })).then((t) => { layers.push(t); clipped = true; }).catch((e: unknown) => console.error('Çim kurulamadı', e)) : null;
   // Nothing else waits for them; they join when they are grown
   const plants = timed('ağaç ve ot', Promise.all([planting, sowing])).then(() => { for (const q of layers) { keep(q); root.add(q.group); } link('bitkiler', Promise.resolve(root)); });

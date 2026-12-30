@@ -6,7 +6,7 @@ import { Close, trap } from './bits';
 import { nowOf, newId } from './fixes';
 import { near, sight, useAim } from './fixpanel';
 import { KINDS, sendNote, streetFirst } from './notlar';
-import { dugme, soru, yalnizYer } from './notsoru';
+import { dugme, eksik, soru } from './notsoru';
 import type { Outline } from './outline';
 import { shopsOf, type Hit } from './pick';
 import { streetAt } from './sokak';
@@ -49,7 +49,8 @@ export function NotePanel({ game, close, outline }: { game: Game; close: (relock
   const nameless = !!road && !road.name;
   const list: NoteKind[] = [...(nameless ? ['sokak' as const] : []), ...(b ? AT_BUILDING : AT_SPOT), ...(road?.name ? ['sokak' as const] : [])];
   const naming = kind === 'sokak' && !!road;
-  const ready = !!kind && !busy && (naming ? /[\p{L}\p{N}]/u.test(text) : kind !== 'sokak');
+  const short = eksik(kind, text, b ? shop : '');
+  const ready = !!kind && !busy && !short && (naming || kind !== 'sokak');
   const work = yapilan(hit.x, hit.z) ?? yapilan(me[0], me[2]);
   const ask = kind && (kind !== 'sokak' || road) ? soru(kind, !!road?.name) : null;
   const choose = (k: NoteKind) => {
@@ -112,7 +113,7 @@ export function NotePanel({ game, close, outline }: { game: Game; close: (relock
           <input ref={words} value={text} maxLength={ask?.en} tabIndex={ask ? 0 : -1} aria-hidden={!ask} autoComplete="off" autoCapitalize={naming || kind === 'kaldir' ? 'words' : 'sentences'} enterKeyHint="send" placeholder={ask?.ornek} aria-describedby="kisisel" onInput={(e) => setText(e.currentTarget.value)} />
         </label>
         {kind && <p class="quiet" id="kisisel">{naming ? 'Yalnız sokağın adını yaz. Bakıp haritaya biz ekleriz.' : 'Notu yalnız oyunu yapanlar görür. Ad, telefon gibi kişisel bilgi yazma.'}</p>}
-        <button type="submit" class={yalnizYer(kind, text) ? 'go only-place' : 'go'} disabled={!ready}>{dugme(kind, text)}</button>
+        <button type="submit" class="go" disabled={!ready}>{dugme(kind, text, b ? shop : '')}</button>
       </form>
     </div>
   );

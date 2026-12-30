@@ -10,6 +10,7 @@ import { Crossings, findRamps, ISLE, KERB, KERB_LOW, KERB_MAIN, kerbOf, MEDIAN, 
 import { adaLift } from './adapark';
 import { amfiLift } from './amfi';
 import { terraceLift } from './sehitlik';
+import { flightLift } from './merdiven';
 import { mahalleLift } from './sehitlikmah';
 import { standLift } from './stadyum';
 import { inTekel } from './tekel';
@@ -571,7 +572,7 @@ export class Surface {
   }
 
   /** The laid floors of the Şehitlik neighbourhood are written as heights over the bare terrain; what the ground already rises towards a sidewalk is taken off. */
-  private laid(x: number, z: number): number { const q = mahalleLift(x, z, (a, b) => this.h(a, b)), y = this.h(x, z); return q && Math.max(0, q - (this.groundAt(x, z, y + 0.4) - y)); }
+  private laid(x: number, z: number): number { const q = mahalleLift(x, z, (a, b) => this.h(a, b)) || flightLift(x, z, (a, b) => this.h(a, b)), y = this.h(x, z); return q && Math.max(0, q - (this.groundAt(x, z, y + 0.4) - y)); }
   /** How far a laid floor stands above the ground (platforms, steps); drawn by chunk.ts, walked on by everybody. */
   lift(x: number, z: number): number { if (x < PAVED_BOX[0] || x > PAVED_BOX[2] || z < PAVED_BOX[1] || z > PAVED_BOX[3]) return terraceLift(x, z) || amfiLift(x, z) || standLift(x, z) || adaLift(x, z) || this.laid(x, z); for (const q of PAVINGS) if (inPoly(x, z, q.p)) return liftOf(q, x, z); return 0; }
 
