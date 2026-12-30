@@ -1,0 +1,97 @@
+{
+ "sokak": "Gün Caddesi",
+ "yan": "karışık",
+ "yon": 25,
+ "_": "Street View Ağustos 2024, 30 Aralık 2026. Konut: ad yazılmaz.",
+ "binalar": [
+  {
+   "bina": "w1323976768",
+   "yon": 295,
+   "kat": 3,
+   "renk": "#dcc548",
+   "katlar": [
+    "P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "tur": "duvar"
+    }
+   ],
+   "zemin_pencere": "P P",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "beyaz"
+   },
+   "yan_sag": {
+    "renk": "#efece4"
+   },
+   "yan_sol": {
+    "renk": "#efece4"
+   },
+   "cati": {
+    "tip": "besik",
+    "renk": "kiremit"
+   }
+  },
+  {
+   "bina": "w1323976772",
+   "yon": 115,
+   "kat": 2,
+   "renk": "#ecdccb",
+   "katlar": [
+    "G P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "tur": "duvar"
+    }
+   ],
+   "zemin_pencere": "P P",
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#d9a48c"
+   },
+   "sacak": {
+    "tip": "genis",
+    "renk": "beyaz"
+   },
+   "klima": [
+    [
+     1,
+     0.4
+    ]
+   ],
+   "canak": 2,
+   "cati": {
+    "tip": "kirma",
+    "renk": "kiremit"
+   }
+  },
+  {
+   "bina": "w1323976777",
+   "yon": 24,
+   "kat": 3,
+   "renk": "#d8cd98",
+   "katlar": [
+    "P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 9,
+     "tur": "duvar"
+    }
+   ],
+   "zemin_pencere": "P P",
+   "pencere": {
+    "dograma": "beyaz",
+    "sove": "#a5673f"
+   },
+   "cati": {
+    "tip": "sac",
+    "renk": "gri"
+   }
+  }
+ ]
+}

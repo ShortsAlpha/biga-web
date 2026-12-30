@@ -524,99 +524,17 @@
    }
   },
   {
-   "bina": "mb28c773c5e",
-   "yon": 227,
-   "kat": 1,
-   "renk": "#e2bd55",
-   "dukkanlar": [
-    {
-     "pay": 3,
-     "tur": "duvar"
-    },
-    {
-     "pay": 1.5,
-     "tur": "apartman"
-    },
-    {
-     "pay": 1.5,
-     "tur": "duvar"
-    },
-    {
-     "pay": 2.5,
-     "tur": "apartman"
-    }
-   ],
-   "zemin_h": 4.4,
-   "kaplama": "siding",
-   "desen": [
-    {
-     "tip": "cerceve",
-     "renk": "#8d8068"
-    }
-   ],
-   "cati": {
-    "tip": "kirma",
-    "renk": "kiremit"
-   }
-  },
-  {
-   "bina": "m017ce6515f",
-   "yon": 226,
-   "kat": 2,
-   "renk": "#e6dccb",
-   "katlar": [
-    "S S"
-   ],
-   "dukkanlar": [
-    {
-     "pay": 8,
-     "tur": "duvar"
-    }
-   ],
-   "kaplama": "eski-siva",
-   "cati": {
-    "tip": "kirma",
-    "renk": "kiremit"
-   }
-  },
-  {
    "bina": "w1323976524",
    "yon": 229,
    "kat": 5,
-   "renk": "#b7a99e",
+   "renk": "#ddd6cc",
    "katlar": [
     "P P P P"
    ],
    "dukkanlar": [
     {
-     "pay": 4,
-     "tur": "bos",
-     "vitrin": "yarim",
-     "tabela": {
-      "tip": "yok"
-     }
-    },
-    {
-     "pay": 4,
-     "ad": "Adaspor Lokali",
-     "tur": "cayevi",
-     "tabela": {
-      "yazi": "ADASPOR LOKALİ",
-      "zemin": "#c8202b",
-      "harf": "beyaz"
-     }
-    },
-    {
-     "pay": 2,
-     "tur": "apartman"
-    },
-    {
-     "pay": 4,
-     "tur": "bos",
-     "vitrin": "yarim",
-     "tabela": {
-      "tip": "yok"
-     }
+     "pay": 16,
+     "tur": "duvar"
     }
    ],
    "kaplama": "eski-siva",
@@ -629,7 +547,8 @@
      "tip": "yagmur",
      "yer": 0.02
     }
-   ]
+   ],
+   "zemin_pencere": "P P P P"
   },
   {
    "bina": "w1323976535",

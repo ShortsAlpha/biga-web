@@ -17,7 +17,9 @@ export const TIMSAH = { x: 601, z: 109.5, tx: 0.985, tz: 0.174 } as const;
 export const SAHA_ZEMIN: { c: number; p: number[] }[] = [STAT, SPOR, ER].map((s) => ({ c: 6, p: kose(s) }));
 /** The soft floor round the crocodile. */
 const P = (u: number, d: number): number[] => [TIMSAH.x + TIMSAH.tx * u - TIMSAH.tz * d, TIMSAH.z + TIMSAH.tz * u + TIMSAH.tx * d];
-const BOS = [...SAHA_ZEMIN.map((q) => q.p), [...P(-13, -6), ...P(13, -6), ...P(13, 6.4), ...P(-13, 6.4)]];
+/** Where the gendarmerie stood: trodden earth, now used as a car park (Yağız, 30 December 2026). */
+export const KARAKOL = [-117.1, -401.8, -142.4, -430.9, -152.3, -423.7, -143.3, -405.9, -137.5, -394.5, -128.5, -393.5];
+const BOS = [...SAHA_ZEMIN.map((q) => q.p), KARAKOL, [...P(-13, -6), ...P(13, -6), ...P(13, 6.4), ...P(-13, 6.4)]];
 const BOX = BOS.map((p) => [Math.min(p[0]!, p[2]!, p[4]!, p[6]!), Math.min(p[1]!, p[3]!, p[5]!, p[7]!), Math.max(p[0]!, p[2]!, p[4]!, p[6]!), Math.max(p[1]!, p[3]!, p[5]!, p[7]!)] as const);
 /** Nothing grows and nothing stands on these. */
 export const onSaha = (x: number, z: number): boolean => BOX.some((b, i) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, BOS[i]!));

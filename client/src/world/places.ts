@@ -1,6 +1,6 @@
 /** Hand-made places of the ground: the only file here with fixed coordinates (docs/sozlesme.md, "Genişleme"). */
 import { FLOORS } from './stadyum';
-import { SAHA_ZEMIN } from './istek';
+import { KARAKOL, SAHA_ZEMIN } from './istek';
 import { ADA_CARPARK } from './adapark';
 import { TEKEL_LOT, TEKEL_TAXIS } from './tekel';
 import { AMFI } from './amfi';
@@ -16,7 +16,9 @@ export const FLOOR = [...FLOOR_W, ...FLOOR_E], RIM = [...RIM_W, ...RIM_E];
 /** The town side of the car parks from Kasaplar Sokak to Hasan Özden Sokak is as high as the head of the main bridge right up to the edge; the coarse height file sags there towards the river. From x eastwards to the rim, over z0..z1. */
 export const SHELF = { x: 58, z0: -70, z1: 320, y: 26.9 };
 /** Ramps for cars down to the car parks, even all along: line, height at each of its points, half width with the stairs beside it (docs/gezi/not-resimleri.md). */
-export const RAMPS: { p: number[]; y: number[]; half: number }[] = [{ p: [79.5, -4.7, 84, -5.4, 95, -6.9, 99, -7.2], y: [27.05, 27.05, 24.15, 24.1], half: 4.9 }];
+export const RAMPS: { p: number[]; y: number[]; half: number }[] = [{ p: [79.5, -4.7, 84, -5.4, 95, -6.9, 99, -7.2], y: [27.05, 27.05, 24.15, 24.1], half: 4.9 },
+  // the road between the river and İnönü: level across although the bank begins at its edge (heights as in tools/arazi-hedef.json, `raf`)
+  { p: [-3, -313.5, -8, -320, -19, -335, -32, -350.5, -46, -367.5, -55, -381, -63, -395, -72, -404], y: [26, 26.6, 28.1, 28.9, 29.4, 29.6, 29.8, 29.8], half: 2.6 }];
 export const floorLevel = (z: number) => 24.1 + z * 0.0005;
 
 /** Where the shopping streets' own furniture and paving belong: bollards, banded slabs with the yellow strip, curled lamps, shop boards. Elsewhere sidewalks are plain. */
@@ -71,7 +73,7 @@ export const PATCHES: { c: number; p: number[] }[] = [
   ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND }, { c: 35, p: MEMORIAL }, { c: 27, p: circle(AMFI.x, AMFI.z, AMFI.in + 0.5) },
   { c: 21, p: [-63, -173.6, -57.6, -176.4, -51.6, -171.4, -46.6, -164, -48.4, -159.6, -53.7, -160, -54.2, -160.8] }, // in front of Kurşunlu Camii
   ...FLOORS, // stadium: 5..11, see stadyum.ts
-  ...SAHA_ZEMIN,
+  ...SAHA_ZEMIN, { c: 8, p: KARAKOL },
   ...starPark(),
   { c: 0, p: [178, -318, 181, -334, 195, -342, 204, -330, 203, -304, 184, -302] }, { c: 0, p: circle(232, -306, 14) }, { c: 1, p: [268, -254, 274, -282, 288, -277, 282, -249] }, { c: 1, p: [284, -249, 289, -276, 302, -271, 295, -243] }, { c: 0, p: circle(141, 151, 7) }, { c: 0, p: circle(185, 272, 10) },
 ];
@@ -106,7 +108,7 @@ export const LANDMARKS: { kind: 'anitcesme' | 'cesme' | 'ulucinar' | 'taksi' | '
   ...[[-183, -120], [-176, -122.5], [-160, -113], [-155, -98]].map(([x, z]) => ({ kind: 'palmiye' as const, x: x!, z: z!, r: 0.5, scale: 0.85 })), ...[[-176, -104, 0.9], [-172, -99, 0.9], [-163, -104, -2.2]].map(([x, z, yaw]) => ({ kind: 'bank' as const, x: x!, z: z!, r: 0.8, yaw: yaw! })),
 ];
 /** Empty plots used as car parks: gravel, no lines, cars left anyhow. `van` = place of the drivable İkikapılı van. */
-export const GRAVEL_LOTS: { ring: number[]; cars: number; van?: { x: number; z: number; yaw: number } }[] = [{ ring: [-119, 28, -97, 28, -97, 50, -119, 50], cars: 8, van: { x: -101, z: 45, yaw: 0.5 } }, { ring: [-19.4, -5, -26.9, 4.8, -25.9, 5, -25.8, 14.4, -24.6, 15, -19.4, 15, -13.7, 5.9, -10.6, 0], cars: 0 }, { ring: TEKEL_LOT, cars: 0 }, { ring: ADA_CARPARK, cars: 0 }]; // the second: beside VakıfBank, its cars are in carsi.ts
+export const GRAVEL_LOTS: { ring: number[]; cars: number; van?: { x: number; z: number; yaw: number } }[] = [{ ring: [-119, 28, -97, 28, -97, 50, -119, 50], cars: 8, van: { x: -101, z: 45, yaw: 0.5 } }, { ring: KARAKOL, cars: 13 }, { ring: [-19.4, -5, -26.9, 4.8, -25.9, 5, -25.8, 14.4, -24.6, 15, -19.4, 15, -13.7, 5.9, -10.6, 0], cars: 0 }, { ring: TEKEL_LOT, cars: 0 }, { ring: ADA_CARPARK, cars: 0 }]; // the second: beside VakıfBank, its cars are in carsi.ts
 /**
  * Arched steel footbridge over the D555 (Street View August 2024, docs/gezi/sokak-kontrol.md): the span from `a` to `b` with a landing of `land` metres
  * behind each end, a long ramp to the south from either landing, and stairs to the north from the western one. All of it can be walked on

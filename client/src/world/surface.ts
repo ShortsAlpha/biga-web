@@ -490,7 +490,7 @@ export class Surface {
     return { c, s, run, main, bold, blue };
   }
   /** Shopping streets with their banded sidewalks, bollards and curled lamps. */
-  coreAt(x: number, z: number) { if (this.zoneAt(x, z) !== 2) return false; if (inHead(x, z)) { const q = this.roadAt(x, z); if (q.r >= 0 && inHead(x, z, this.data.roads[q.r]!.name ?? '')) return false; } if (x > CORE.minX && x < CORE.maxX && z > CORE.minZ && z < CORE.maxZ) return true; const r = this.roadAt(x, z); return r.r >= 0 && r.c < 5 && CORE_STREETS.includes(this.data.roads[r.r]!.name ?? '') && x < 740 && z > -720; }
+  coreAt(x: number, z: number) { if (this.zoneAt(x, z) !== 2) return false; if (inHead(x, z)) { const q = this.roadAt(x, z); if (q.r >= 0 && inHead(x, z, this.data.roads[q.r]!.name ?? '')) return false; } if (x > CORE.minX && x < CORE.maxX && z > CORE.minZ && z < CORE.maxZ) return true; const r = this.roadAt(x, z); return r.r >= 0 && r.c < Math.max(5, this.data.roads[r.r]!.sidewalk + 0.8) && CORE_STREETS.includes(this.data.roads[r.r]!.name ?? '') && x < 740 && z > -720; }
   /** The written look of the street at this place (carsi.ts), if it has one. */
   lookAt(x: number, z: number) { if (!inside(x, z)) return undefined; const q = this.roadAt(x, z); return q.r < 0 || q.c > 9 ? undefined : lookOf(this.data.roads[q.r]!.name, x, z); }
   /** On a side street of the shopping quarter? */

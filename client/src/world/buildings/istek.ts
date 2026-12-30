@@ -28,7 +28,8 @@ function cizgiler(c: Ctx, s: Saha, k = 1): void {
 function kaleler(c: Ctx, s: Saha, w: number, h: number): void {
   for (const [u, e] of [[1.6, -1], [s.len - 1.6, 1]] as const) {
     const [x, z] = on(s, u, 0), f = Frame.at(x, z, s.tz, -s.tx), o = f.p(0, 0, 0), n = f.p(0, 0, -1), dis = ((n[0] - o[0]) * s.tx + (n[2] - o[2]) * s.tz) * e > 0;
-    if (dis) kale(c, x, z, s.tz, -s.tx, w, h, 1.6); else kale(c, x, z, -s.tz, s.tx, w, h, 1.6);
+    const F = dis ? f : Frame.at(x, z, -s.tz, s.tx), y = c.hAt(x, z); kale(c, x, z, F.tx, F.tz, w, h, 1.6);
+    kati(c, F, -w, w, -1.62, -0.95, y - 0.5, y + 2); for (const q of [-w, w]) kati(c, F, q - 0.06, q + 0.06, -1.6, 0.04, y - 0.5, y + h);
   }
 }
 /** Basamaklı tribün: a'dan b'ye ön kenar, sıralar f'nin arkasına doğru yükselir. */
@@ -75,7 +76,7 @@ function adaDugun(c: Ctx): void {
 }
 /** 18 Eylül Stadı: sentetik çim, yeşil tel çit, batıda kiremit damlı tribün ile açık beton sıralar, yedek kulübeleri, kapıda ad. */
 function stat(c: Ctx): void {
-  const s = STAT, H = s.half; cizgiler(c, s); kaleler(c, s, 3.66, 2.44);
+  c.zeminKat([]); const s = STAT, H = s.half; cizgiler(c, s); kaleler(c, s, 3.66, 2.44);
   const K = (u: number, d: number): P2 => on(s, u, d), e = 3.2;
   // kuzeydoğu köşesinden saat yönünde; kapı kuzeyde, kulüp binasının yanında
   cevre(c, [K(-e, -H + 26), K(-e, H + e), K(s.len + e, H + e), K(s.len + e, -H - e), K(77, -H - 9.5), K(20, -H - 9.5), K(20, -H - e), K(-e + 6, -H - e)], c.lod ? 4 : 4.6, [[2, 5.4]], 5);
@@ -112,6 +113,7 @@ function govdeSar(c: Ctx, f: Frame, y: number, R: readonly (readonly [number, nu
 }
 /** Timsahlı Park: ağzı açık dev timsah (sırtına merdivenle çıkılır, yanından kayılır), koyu kauçuk zemin, salıncak, tahterevalli. */
 function timsah(c: Ctx): void {
+  c.zeminKat([]);
   const T = TIMSAH, f = Frame.at(T.x, T.z, T.tx, T.tz), g = c.o.solid, y = c.hAt(T.x, T.z) + 0.04, yes: Surf = { layer: 'WHITE', col: [40, 132, 66] }, koyu: Surf = { layer: 'WHITE', col: [24, 92, 48] }, kar: Surf = { layer: 'WHITE', col: [198, 204, 116] }, sari = col([240, 190, 44]), kirmizi = col([204, 40, 44]), bz = col([250, 250, 244]);
   doseme(c, f, -13, 13, -6, 6.4, 0.03, { layer: 'RAW', col: [74, 78, 86] }, 4);
   govdeSar(c, f, y, [[-5.6, 1.9, 0.14, 0.05, 0.06], [-4.6, 1.5, 0.26, 0.22, 0.22], [-3.5, 0.8, 0.5, 0.46, 0.48], [-2.2, 0.15, 0.95, 0.85, 0.95], [-0.8, 0, 1.3, 1.08, 1.3], [0.7, 0, 1.22, 1.02, 1.22], [1.9, 0, 1.12, 0.78, 0.86], [2.7, 0, 1.28, 0.72, 0.64], [3.3, 0, 1.36, 0.66, 0.56]], yes, kar);
@@ -125,7 +127,7 @@ function timsah(c: Ctx): void {
     for (let i = 0; i < 11; i++) { const t = i / 10, u = -4.4 + t * 6.4, R: [number, number, number][] = [[-4.6, 1.5, 0.48], [-3.5, 0.8, 0.98], [-2.2, 0.15, 1.9], [-0.8, 0, 2.6], [0.7, 0, 2.44], [1.9, 0, 1.98], [2.7, 0, 1.9]], k = Math.max(0, R.findIndex((r) => r[0] > u) - 1), A = R[k]!, B = R[k + 1]!, w = (u - A[0]) / (B[0] - A[0]), d = A[1] + (B[1] - A[1]) * w, v = y + A[2] + (B[2] - A[2]) * w - 0.05, h = 0.2 + 0.22 * Math.sin(t * 3.14); if (u > -1.5 && u < 0.3) continue; cift(c, f.p(u - 0.2, v, d), f.p(u + 0.22, v, d), f.p(u + 0.02, v + h, d), f.p(u + 0.02, v + h, d), koyu); }
   }
   for (const u of [-1.9, 1.35]) for (const e of [-1, 1]) { f.box(g, u - 0.32, u + 0.32, y - 0.2, y + 0.75, e > 0 ? 0.6 : -1.15, e > 0 ? 1.15 : -0.6, yes, 'B'); f.box(g, u - 0.25, u + 0.62, y - 0.2, y + 0.18, e > 0 ? 0.62 : -1.25, e > 0 ? 1.25 : -0.62, koyu, 'B'); }
-  kati(c, f, -3.4, 3.4, -1.1, 1.1, y - 0.5, y + 2.4); kati(c, f, 3.4, 5.6, -0.55, 0.55, y - 0.5, y + 2.3);
+  kati(c, f, -2.7, 3.4, -1.05, 1.05, y - 0.5, y + 2.4); kati(c, f, -4.2, -2.7, 0.2, 1.1, y - 0.5, y + 0.9); kati(c, f, 3.4, 5.6, -0.55, 0.55, y - 0.5, y + 2.3);
   // sırtta sahanlık, bir yanda merdiven, öbür yanda kaydırak
   f.box(g, -1.5, 0.3, y + 2.5, y + 2.6, -0.75, 0.75, sari, ''); const S = (t: number, q: number): V3 => f.p(-0.6 + q, y + 2.58 - 2.35 * Math.min(1, t / 0.9), 0.75 + t * 3.4);
   for (const [a, b] of [[0, 0.9], [0.9, 1]] as const) cift(c, S(a, -0.36), S(a, 0.36), S(b, 0.36), S(b, -0.36), sari); for (const q of [-0.36, 0.36]) { const a = S(0, q), b = S(0.9, q); cift(c, a, b, [b[0], b[1] + 0.26, b[2]], [a[0], a[1] + 0.26, a[2]], sari); } kati(c, f, -1, -0.2, 1.1, 4.1, y - 0.5, y + 1.3);

@@ -13,6 +13,9 @@ export const ROW = 2.15;
 /** One car and the gap behind it, m. */
 export const PLACE = 5.4;
 
+/** Kept free of parked cars: before the greengrocer and the coffee house of Adaspor. */
+export const ROW_FREE: readonly { x: number; z: number; r: number }[] = [{ x: -73, z: -364.5, r: 10 }, { x: -101, z: -391, r: 7 }];
+
 export type KerbRow = (typeof ROWS)[number];
 export function kerbRow(r: Pick<Road, 'name' | 'w' | 'oneway' | 'p'> & { bridge?: unknown }): KerbRow | undefined {
   const z = (r.p[1]! + r.p.at(-1)!) / 2;

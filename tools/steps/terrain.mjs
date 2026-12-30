@@ -57,6 +57,8 @@ export async function terrain(rawDir, water, roads) {
     for (let i = 1; i < P.length; i++) { const [, , , hw, bank] = P[i]; near([P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]], hw + bank, (k, x, z) => { const [d, t] = segDist(x, z, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]), q = bed.get(k), a = clamp((d - Math.max(hw, 7.2)) / bank, 0, 1); if (!q || a < q[0]) bed.set(k, [a, lv[i - 1] - dep[i - 1] + (lv[i] - dep[i] - lv[i - 1] + dep[i - 1]) * t]); }); }
   }
   for (const [k, [a, h]] of bed) if (a < 1) g[k] = Math.min(g[k], h * (1 - a) + g[k] * a);
+  // çayın yanındaki yollar düz bir set üstünde gider: `raf` çizgisine `r` metreden yakın yer kazılmaz, çizginin düzeyinde kalır (suyun içi hariç)
+  for (const y of JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/arazi-hedef.json'), 'utf8')).yerler) for (const L of y.raf || []) { const yer = new Map(); for (let i = 1; i < L.length; i++) { const [x0, z0, h0] = L[i - 1], [x1, z1, h1] = L[i]; near([x0, z0, x1, z1], y.r ?? 10, (k, x, z) => { const [d, t] = segDist(x, z, x0, z0, x1, z1), q = yer.get(k); if (d <= (y.r ?? 10) && (!q || d < q[0]) && (bed.get(k)?.[0] ?? 1) > .02) yer.set(k, [d, h0 + (h1 - h0) * t]); }); } for (const [k, [, h]] of yer) g[k] = h; }
   // köprü başları: uçtaki dört düğüm kazılmamış yükseklikte
   for (const b of bridges) for (const [x, z] of [[b.p[0], b.p[1]], [b.p.at(-2), b.p.at(-1)]]) { const i = clamp(Math.floor((x - minX) / cell), 0, cols - 2), j = clamp(Math.floor((z - minZ) / cell), 0, rows - 2); for (const k of [0, 1, cols, cols + 1]) g[j * cols + i + k] = lift[j * cols + i + k]; }
   const out = Buffer.alloc(cols * rows * 2); for (let i = 0; i < g.length; i++) out.writeInt16LE(clamp(Math.round(g[i] * 100), -32768, 32767), i * 2);
