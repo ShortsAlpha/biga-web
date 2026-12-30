@@ -500,6 +500,8 @@ export function createAnimals(o: Omit<Around, 'taken'> & {
         for (let i = 0; i < f.n; i++) {
           const q = b.fly ? inAir(b.fly.ways[i]!, clock - b.fly.t0, fly) : byClock(b, i, seconds, dark, fly);
           if (b.fled && b.d < 45) run(b, i, q, dt, players, threats);
+          // The last one of a flock that is leaving anyway may still have his feet on the ground: beside the car, not under it.
+          else if (!q.up && b.d < 70) for (const t of close) { const p = beside(t, q.x, q.z, 0.1); if (p) (q.x = p[0]), (q.z = p[1]); }
           const d = Math.hypot(q.x - eye.x, q.y - eye.y, q.z - eye.z);
           if (d < 60 && i < 40) out.push({ id: f.id * 100 + i, cins: f.cins, x: q.x, y: q.y, z: q.z, is: q.up ? 'ucuyor' : 'yerde' });
           const small = f.cins === 'serce' ? 0.45 : 1;
