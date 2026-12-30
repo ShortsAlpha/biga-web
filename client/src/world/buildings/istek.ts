@@ -1,4 +1,4 @@
-// Ziyaretçilerin en çok istediği yerler (Aralık 2026 notları; Street View Ağustos 2024, ölçüler uydudan): Ada Düğün Salonu, 18 Eylül Stadı, İrfan Şahin Er Meydanı,
+// Ziyaretçilerin en çok istediği yerler (Aralık 2026 notları; Street View Ağustos 2024, ölçüler uydudan): Ada Düğün Salonu, 18 Eylül Stadı, er meydanı,
 // Biga Spor tesisleri, Timsahlı Park, Avcılar çay bahçesi. Sahaların yeri ../istek.ts'te. Kulüp armaları çizilmedi.
 import { ER, on, SPOR, STAT, TIMSAH, type Saha } from '../istek';
 import { cift, disk, kati, kopruluTakim, tahterevalli, tel, yaz } from './adapark';
@@ -86,7 +86,7 @@ function stat(c: Ctx): void {
   // kapının üstünde ad
   { const f = eksen(K(-e, -H + 32), K(-e, -H + 27.4)), g = c.o.solid, y = c.hAt(...K(-e, -H + 30)), t = f.p(0, 0, 1), o = f.p(0, 0, 0), F = (t[2] - o[2]) < 0 ? f : eksen(K(-e, -H + 27.4), K(-e, -H + 32)); for (const u of [0, F.len]) F.box(g, u - 0.1, u + 0.1, y - 0.3, y + 4.4, -0.1, 0.1, col(YESIL), 'B'); F.box(g, -0.1, F.len + 0.1, y + 3.3, y + 4.4, -0.06, 0.06, board([30, 84, 54]), ''); yaz(c, F, '18 EYLÜL STADI', F.len / 2, y + 3.62, 0.44, F.len - 0.4, 0.08, BEYAZ); for (const u of [0, F.len]) { const q = xy(F, u, 0); c.solidRing(ring(q[0], q[1], 0.14, 4), y - 0.5, y + 4.4); } }
 }
-/** İrfan Şahin Er Meydanı: yağlı güreş çayırı, çevresinde alçak tel ve sıra banklar, köşede siyah ad levhası ile beyaz kulübe. */
+/** Er meydanı: yağlı güreş çayırı, çevresinde alçak tel ve sıra banklar, köşede siyah ad levhası ile beyaz kulübe. */
 function erMeydani(c: Ctx): void {
   const s = ER, H = s.half, K = (u: number, d: number): P2 => on(s, u, d), g = c.o.solid, e = 4.2;
   cevre(c, [K(-e, H + e), K(s.len + e, H + e), K(s.len + e, -H - e), K(-e, -H - e), K(-e, H + e)], 1.7, [[18, 24], [s.len + 2 * e + 20, s.len + 2 * e + 26]], 3);
