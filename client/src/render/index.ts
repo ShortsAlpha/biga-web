@@ -1,3 +1,4 @@
+import { Kar, karMiktari } from './kar';
 import * as THREE from 'three';
 import { TEL } from '../telefon/butce';
 import type { Quality } from '../world/types';
@@ -19,7 +20,7 @@ const LEVEL = {
 } as const;
 
 export interface View {
-  render(dt: number, s: { hour: number; night: number; speed?: number; /** Rushing up to the map or down from it, 0..1. */ flight?: number; /** Seen from the map, 0..1: soft edges. */ soft?: number }): void;
+  render(dt: number, s: { hour: number; night: number; speed?: number; /** Rushing up to the map or down from it, 0..1. */ flight?: number; /** Clock of the server, ms; for the snow. */ simdi?: number; /** The camera is under a roof. */ icerde?: boolean; /** Seen from the map, 0..1: soft edges. */ soft?: number }): void;
   setSize(w: number, h: number, dpr: number): void;
   setQuality(q: Quality): void;
   dispose(): void;
@@ -40,7 +41,7 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
   gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
   renderer.toneMapping = THREE.CustomToneMapping; // set first, so that a world compiled later already fits
   const timer = new GpuTimer(gl), street = new StreetLight(renderer), tune = { ao: 1, glow: 1, show: 0, env: true, probe: true, old: false, sky: 0.85, hemi: 0.5, mood: true, photo: false };
-  const mood = new Mood(), air = new Air(), light = new THREE.Color(), before = new THREE.Matrix4(), then = new THREE.Vector3(1e9, 0, 0), now = new THREE.Vector3(); let streaks = true, felt = true;
+  const mood = new Mood(), air = new Air(), kar = new Kar(), light = new THREE.Color(), before = new THREE.Matrix4(), then = new THREE.Vector3(1e9, 0, 0), now = new THREE.Vector3(); let streaks = true, felt = true;
   let own: { map: THREE.Texture | null; k: number } = { map: null, k: 1 }, mine: THREE.Texture | null = null; // surroundings that the world set itself
   let quality = o.quality, W = 1, H = 1, frame = 0, settled = false, night = 0;
 
@@ -133,10 +134,11 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
       night = s.night; const L = LEVEL[quality], exp = Math.abs(renderer.toneMappingExposure) || 1, auto = renderer.autoClear;
       renderer.toneMapping = THREE.CustomToneMapping;
       lamps(); const soul = L.post && tune.mood && !tune.old; if (soul !== felt) { felt = soul; street.renew(); probe?.renew(); }
-      const sky = street.sky(scene), dark = sky ? mood.look((sky.sun!.value as THREE.Vector3).y) : night; mood.apply(sky, sun, hemi, soul, !tune.old); if (!tune.old) headlights(night, dark); const speed = s.speed ?? 0; if (probe) probe.stride = speed > 6 ? 32 : 9;
+      const sky = street.sky(scene), dark = sky ? mood.look((sky.sun!.value as THREE.Vector3).y) : night; mood.apply(sky, sun, hemi, soul, !tune.old); const yagan = karMiktari(s.simdi ?? Date.now()); if (yagan > 0) mood.kapali(sky, sun, hemi, yagan, dark); if (!tune.old) headlights(night, dark); const speed = s.speed ?? 0; if (probe) probe.stride = speed > 6 ? 32 : 9;
       air.points.visible = soul && night < 0.6 && camera.matrixWorld.elements[13]! < 130; /* not in the picture from high above */ if (air.points.visible) { const w = sun as THREE.DirectionalLight | null; light.setRGB(0.22, 0.22, 0.23); if (w) { fog.copy(w.color).multiplyScalar(w.intensity * 0.17); light.add(fog); } air.update(dt, H, light); }
+      kar.points.visible = yagan > 0 && !s.icerde && camera.matrixWorld.elements[13]! < 160; if (kar.points.visible) { const g = 0.95 - 0.62 * night; light.setRGB(g, g * 1.02, g * 1.07); kar.update(dt, H, light, yagan); }
       const h = hemi as THREE.HemisphereLight | null, lit = h?.intensity ?? 0; if (h && L.post && mine && !tune.old) h.intensity = lit * tune.hemi; // the surroundings give most of the soft light now
-      timer.time('ortam', () => surroundings(s.hour, night, dark));
+      timer.time('ortam', () => surroundings(s.hour, night, dark)); if (yagan > 0) { VIEW[20] = yagan; VIEW[3]! *= 1 + 4 * yagan; for (let i = 0; i < 3; i++) { VIEW[4 + i]! *= 1 - 0.95 * yagan; VIEW[16 + i]! *= 1 - yagan * (0.46 - 0.05 * i); } VIEW[8]! *= 1 - 0.045 * yagan; VIEW[10]! *= 1 + 0.05 * yagan; } else VIEW[20] = 0;
       if (tune.old) { VIEW[3] = 0; VIEW[12] = 0; VIEW[15] = 1; } if (!L.post || !main || tune.old) { renderer.setRenderTarget(null); renderer.toneMappingExposure = exp * (tune.old ? 1 : tune.photo ? (1 + 1.3 * dark) * (1 + 0.9 * mood.dusk) : TEL.on ? (1 + dark) * (1 + 0.75 * mood.dusk) /* a small screen, often outdoors, and nothing that adapts to the dark */ : (1 - 0.3 * dark) * (1 + 0.3 * mood.dusk)); timer.time('sahne', town); renderer.toneMappingExposure = exp; mood.restore(); return; }
       renderer.toneMappingExposure = -exp; renderer.setRenderTarget(main); timer.time('sahne', town); renderer.toneMappingExposure = exp; if (h) h.intensity = lit; mood.restore();
 
@@ -169,9 +171,9 @@ export function createView(o: { renderer: THREE.WebGLRenderer; scene: THREE.Scen
     setQuality(q) { if (q === quality && (main || !LEVEL[q].post)) return; quality = q; scene.environment = null; build(); warm(); },
     skip(things) { skipped = things; },
     motion(on) { streaks = on; },
-    dispose() { drop(); air.dispose(); probe?.dispose(); for (const e of eyes) e.dispose(); for (const m of mats) m.dispose(); tri.dispose(); white.dispose(); street.dispose(); },
+    dispose() { drop(); air.dispose(); kar.dispose(); probe?.dispose(); for (const e of eyes) e.dispose(); for (const m of mats) m.dispose(); tri.dispose(); white.dispose(); street.dispose(); },
   };
-  scene.add(air.points); air.points.visible = false; // from the start, so that its program is linked with the town's
+  scene.add(air.points, kar.points); air.points.visible = false; // from the start, so that its program is linked with the town's
   const s = renderer.getDrawingBufferSize(new THREE.Vector2()); W = Math.max(2, s.x); H = Math.max(2, s.y); build(); warm();
   if (new URLSearchParams(location.search).has('olcum')) (window as unknown as { __goruntu: View }).__goruntu = self; // ?olcum=1: timings and parts of the picture from the console
   return self;

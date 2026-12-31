@@ -13,12 +13,13 @@ import * as THREE from 'three';
  * One block of values that all materials read by reference:
  * [0] direction of the sun, haze per metre · [1] glow of the haze towards the sun, haze per metre of height
  * [2] white balance, night 0..1 · [3] reflection strength, height of the town's ground, colourfulness of the soft light, 1 = old picture
+ * [5] snow, 0..1 (kar.ts)
  * [4] colour of the haze: the horizon of the sky, a little greyer · how much of the plain distance fog stays
  */
-export const VIEW = new Float32Array(20);
+export const VIEW = new Float32Array(24);
 VIEW.set([0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 20, 1, 0, 0, 0, 0, 0]);
 const uView = { value: VIEW };
-const DECL = '#ifndef HAS_VIEW\n#define HAS_VIEW\nuniform vec4 uView[5];\n#endif\n';
+const DECL = '#ifndef HAS_VIEW\n#define HAS_VIEW\nuniform vec4 uView[6];\n#endif\n';
 
 /** Scene light (exposed) to screen colour, linear: soft shoulder, light toe, bright colours fade to white as on film. */
 export const LOOK_GLSL = /* glsl */ `

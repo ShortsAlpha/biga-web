@@ -1217,7 +1217,7 @@ export class Game {
     this.renderer.info.reset();
     const drawn = performance.now();
     const o = this.ride ?? this.me;
-    this.view.render(dt, { hour, night: this.world.night?.() ?? night, speed: this.bird?.on ? this.bird.rush * 30 : Math.hypot(o.vx, o.vz), flight: this.bird?.rush ?? 0, soft: this.bird?.share ?? 0 });
+    this.view.render(dt, { simdi: this.net.now(), icerde: !!this.world.indoors?.(this.camera.position.x, this.camera.position.z, this.camera.position.y - 1.2), hour, night: this.world.night?.() ?? night, speed: this.bird?.on ? this.bird.rush * 30 : Math.hypot(o.vx, o.vz), flight: this.bird?.rush ?? 0, soft: this.bird?.share ?? 0 });
     this.lap('cizim', drawn);
     this.measure(real, performance.now() - now);
   }

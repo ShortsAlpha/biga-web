@@ -1,3 +1,4 @@
+import { karli } from '../../render/kar';
 import * as THREE from 'three';
 import { U } from '../shared';
 import type { Quality } from '../types';
@@ -23,7 +24,7 @@ export function makeMaterial(kind: Kind, q: Quality, sh: Shared, bind: PbrBind |
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, sh, { uLamp: U.uLamp, uLampBox: U.uLampBox, uLampColor: U.uLampColor }, pbr ? bind!.uniforms : {});
     s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY);
-    s.fragmentShader = (pbr ? bind!.glsl : '') + FRAG_HEAD + s.fragmentShader.replace('#include <map_fragment>', FRAG_MAP)
+    s.fragmentShader = (pbr ? bind!.glsl : '') + FRAG_HEAD + karli(s.fragmentShader).replace('#include <map_fragment>', FRAG_MAP)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gEmis;');

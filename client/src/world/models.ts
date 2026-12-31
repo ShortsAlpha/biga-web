@@ -1,3 +1,4 @@
+import { karli } from '../render/kar';
 import * as THREE from 'three';
 import { rng } from './geo';
 import { Kit, made, rgb, type KitData, type Rgb, type V3 } from './kit';
@@ -19,7 +20,7 @@ const PAINT: Rgb = [1, 1, 1], IRON = made(0x232527, 'iron'), STEEL = made(0x969c
 export function propMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.12 });
   m.onBeforeCompile = (s) => {
-    lampLit(s, 1.2); s.uniforms.uNoise = U.uNoise;
+    s.fragmentShader = karli(s.fragmentShader, 'room=.8;'); lampLit(s, 1.2); s.uniforms.uNoise = U.uNoise;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float mt; flat varying float vMt; varying float vGlow; varying vec3 vOp; varying vec3 vOn;').replace('#include <color_vertex>', `vColor=vec4(color.rgb,1.0); vMt=mt; vOp=position; vOn=normal; vGlow=(color.r>.9&&color.b<.85&&mt<.5)?1.:0.;
       #ifdef USE_INSTANCING_COLOR
         if(min(color.r,min(color.g,color.b))>.97) vColor.rgb*=instanceColor.rgb;

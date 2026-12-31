@@ -1,3 +1,4 @@
+import { karli } from '../../render/kar';
 import type { Horizon } from '../ufuk';
 import { inGrounds, poleFree } from '../stadyum';
 import * as THREE from 'three';
@@ -74,7 +75,7 @@ export async function createYards(o: { renderer?: THREE.WebGLRenderer; data: Wor
   // --- poles and cables
   const D = Y.direk, np = D.length / 5, by: number[][] = [[], [], [], []], base = new Float32Array(np);
   const noPole = new Uint8Array(np); for (let i = 0; i < np; i++) { const x = D[i * 5]! / 10, z = D[i * 5 + 1]! / 10, k = D[i * 5 + 3]!, y = (base[i] = heightAt(x, z)); if (poleFree(x, z) || inGrounds(x, z)) { noPole[i] = 1; continue; } by[k]!.push(x, k === 3 ? y + D[i * 5 + 4]! / 10 : y, z, D[i * 5 + 2]! / 100, 1, 0xffffff); if (k < 3) box(x, z, 0, k === 2 ? 0.34 : 0.14, k === 2 ? 0.34 : 0.14, 8); if (i % 1500 === 0) await pause(); }
-  const mat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, envMapIntensity: 0.7 })); mat.onBeforeCompile = (s) => lampLit(s, 1.1);
+  const mat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, envMapIntensity: 0.7 })); mat.onBeforeCompile = (s) => { s.fragmentShader = karli(s.fragmentShader); lampLit(s, 1.1); };
   const geo = (k: KitData) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(k.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(k.nrm, 3)); g.setAttribute('color', new THREE.BufferAttribute(k.col, 3)); return g; };
   const many: Instances[] = []; by.forEach((it, k) => { if (it.length) many.push(keep(new Instances(new Float32Array(it), [{ geometry: keep(geo(poleKit(k))), material: mat, to: 48, shadow: true }, { geometry: keep(geo(poleFar(k))), material: mat, to: k === 3 ? 90 : 420 }], 10))); });
   { const it: number[][] = [[], []]; for (let i = 0; i < Y.kule.length; i += 4) { if (Y.kule[i + 3]! > 1) continue; /* drawn with the substation */ const x = Y.kule[i]! / 10, z = Y.kule[i + 1]! / 10; it[Y.kule[i + 3]!]!.push(x, heightAt(x, z), z, Y.kule[i + 2]! / 100, 1, 0xffffff); box(x, z, -Y.kule[i + 2]! / 100, 2.2, 2.2, 8); } it.forEach((q, k) => { if (q.length) many.push(keep(new Instances(new Float32Array(q), [{ geometry: keep(geo(pylonKit(k === 1))), material: mat, to: 2600 }], 30))); }); }

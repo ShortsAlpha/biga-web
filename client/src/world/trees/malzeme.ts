@@ -1,3 +1,4 @@
+import { karli } from '../../render/kar';
 import { SAVING } from '../ufuk';
 import * as THREE from 'three';
 import { LAMP_GLSL, U } from '../shared';
@@ -60,7 +61,7 @@ export function meshMaterial(u: Uniforms): THREE.MeshLambertMaterial {
   m.onBeforeCompile = (s: Shader) => {
     Object.assign(s.uniforms, u, lamps());
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + MESH_PARS.replace(WIND, '') + WIND).replace('#include <begin_vertex>', mesh(false)).replace('#include <shadowmap_vertex>', SOFT);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${MESH_FRAG_PARS}\nuniform vec3 uCam; ${TINT}${LAMP_GLSL}`).replace('#include <lights_lambert_pars_fragment>', LIGHT)
+    s.fragmentShader = karli(s.fragmentShader, 'room=.72;').replace('#include <common>', `#include <common>\n${MESH_FRAG_PARS}\nuniform vec3 uCam; ${TINT}${LAMP_GLSL}`).replace('#include <lights_lambert_pars_fragment>', LIGHT)
       .replace('#include <map_fragment>', /* glsl */ `vec3 tc; bool leaf; vec4 tx=sheet(tc,leaf); if(leaf){ tx.rgb=mix(vec3(dot(tx.rgb,vec3(.3,.6,.1))),tx.rgb,.86)*leafTint(vI.y,vI.z); } else { tx.rgb*=.85+.3*fract(vI.y*5.3); float k=1.-smoothstep(1.24,1.27,vLime+.035*sin(vT.x*6.283*2.+vI.y*40.)+(tx.g-.3)*.05); tx.rgb=mix(tx.rgb,vec3(.8,.79,.75)*(.75+.5*tx.g),k*.93); } diffuseColor=vec4(tx.rgb,tx.a);`)
       .replace('#include <normal_fragment_begin>', /* glsl */ `vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vViewPosition), C=normalize(vNormal), G=leaf?normalize(cross(dpx,dpy)):C; vec2 dux=dFdx(vT), duy=dFdy(vT); vec3 sl=texture(uSlope,tc).rgb; sl.xy=sl.xy*2.-1.;
         vec3 q2=cross(dpy,G), q1=cross(G,dpx), Tn=q2*dux.x+q1*duy.x, Bn=q2*dux.y+q1*duy.y; float im=inversesqrt(max(max(dot(Tn,Tn),dot(Bn,Bn)),1e-12));
@@ -95,7 +96,7 @@ export function farMaterial(u: Uniforms): THREE.MeshLambertMaterial {
   m.onBeforeCompile = (s: Shader) => {
     Object.assign(s.uniforms, u, lamps());
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FAR_PARS).replace('#include <begin_vertex>', far(false));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FAR_FRAG}\nuniform vec3 uCam; ${TINT}${LAMP_GLSL}`).replace('#include <lights_lambert_pars_fragment>', LIGHT)
+    s.fragmentShader = karli(s.fragmentShader, 'room=.72;').replace('#include <common>', `#include <common>\n${FAR_FRAG}\nuniform vec3 uCam; ${TINT}${LAMP_GLSL}`).replace('#include <lights_lambert_pars_fragment>', LIGHT)
       .replace('#include <map_fragment>', /* glsl */ `vec4 tx=picture(); float leafy=smoothstep(.47,.53,tx.r), tone=abs(tx.r-.5)*4.; vec3 bark=vBarkC*tone; if(vQ.y*vJ.w<-vJ.z) bark=mix(bark,vec3(.8,.79,.75)*min(1.,tone),.9); diffuseColor=vec4(mix(bark,mix(vec3(dot(vLeafC.rgb,vec3(.3,.6,.1))),vLeafC.rgb,.86)*leafTint(vJ.x,.5)*tone,leafy),tx.a);`)
       .replace('#include <normal_fragment_begin>', /* glsl */ `vec2 nq=tx.gb*2.-1.; vec3 nw=normalize(vR*nq.x+vUp*nq.y+vV*sqrt(max(.04,1.-dot(nq,nq)))), normal=normalize((viewMatrix*vec4(nw,0.)).xyz), nonPerturbedNormal=normal; gFace=normal; gLeaf=leafy; gThin=vLeafC.a; gAo=.55; if(vLeafC.a<.7) gWax=.15; if(vLeafC.a<.4) gFloor=.42;`)
       .replace('#include <emissivemap_fragment>', LAMP).replace('#include <aomap_fragment>', AO);

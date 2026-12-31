@@ -1,3 +1,4 @@
+import { karli } from '../../render/kar';
 import * as THREE from 'three';
 import { LAMP_GLSL, U } from '../shared';
 import { TEL } from '../../telefon/butce';
@@ -33,7 +34,7 @@ function material(u: Uniforms, reach: { value: number }, card: boolean) {
       float d=distance(uCam.xz,iA.xz), grow=1.-smoothstep(uReach*.72,uReach*.98,d), h=iB.x*grow, a=dat.z+iA.w, t=position.y; vec2 dir=vec2(cos(a),sin(a));
       ${card ? 'vec2 side=dir*position.x*iB.y; vec2 out2=vec2(-dir.y,dir.x)*dat.y*t*t*iB.y; transformed=iA.xyz+vec3(side.x+out2.x,t*h-.02,side.y+out2.y); vT=vec2((position.x+.5)*.496+.002+dat.x*.5,t*.99+.005);' : 'vec2 foot=mat2(cos(iA.w),sin(iA.w),-sin(iA.w),cos(iA.w))*position.xz*iB.y; vec2 bend=vec2(-dir.y,dir.x)*dat.y*t*t*h; float w=dat.x*(1.+d*.09); transformed=iA.xyz+vec3(foot.x+bend.x+dir.x*w,t*h-.01,foot.y+bend.y+dir.y*w); vT=vec2(0.);'}
       transformed+=windAt(iA.xyz,t*min(1.,h*${card ? '.6' : '2.2'}),t*.5,dat.w,1.); vUpT=t; vWp=transformed; vI=vec4(iB.w,fract(iB.z),dat.w,dot(iB,vec4(0.,0.,1.,0.))); }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uLeaf,uSlope; uniform vec3 uCam; varying vec2 vT; varying float vUpT; varying vec3 vWp; flat varying vec4 vI; ${LAMP_GLSL}`).replace('#include <lights_lambert_pars_fragment>', LIGHT)
+    s.fragmentShader = karli(s.fragmentShader, 'room=.35+.5*vUpT;').replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uLeaf,uSlope; uniform vec3 uCam; varying vec2 vT; varying float vUpT; varying vec3 vWp; flat varying vec4 vI; ${LAMP_GLSL}`).replace('#include <lights_lambert_pars_fragment>', LIGHT)
       .replace('#include <map_fragment>', card ? 'vec3 tc=vec3(vT,vI.x); vec4 tx=texture(uLeaf,tc); { vec2 q=vT*512.; float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))); tx.a*=1.+l*.3; } diffuseColor=vec4(tx.rgb*mix(vec3(.85,.9,.85),vec3(1.12,1.05,.95),vI.y),tx.a);'
         : 'vec3 gr=mix(vec3(.105,.165,.035),vec3(.19,.235,.062),vI.y); gr=mix(gr,vec3(.34,.29,.13),step(.93,fract(vI.z*9.7+vI.y))*.8); diffuseColor=vec4(gr*mix(.5,1.3,vUpT)*(.8+.4*vI.z),1.);')
       .replace('#include <normal_fragment_begin>', /* glsl */ `vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), fc=normalize(cross(dFdx(-vViewPosition),dFdy(-vViewPosition))); gFace=fc; vec3 normal=normalize(mix(up,fc,.3)), nonPerturbedNormal=normal; gLeaf=1.; gThin=.7; gAo=mix(.3,1.,smoothstep(0.,.7,vUpT));`)

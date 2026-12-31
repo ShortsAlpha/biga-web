@@ -1,3 +1,4 @@
+import { karli } from '../../render/kar';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { LAMP_GLSL, U } from '../../world/shared';
@@ -452,7 +453,7 @@ export function shellMaterial(o: { glass?: boolean; parked?: boolean } = {}): TH
         .replace('// Parts of other', `${PARKED_TRIM}\n// Parts of other`)
         .replace('? instanceColor :', '? getBatchingColor(who).rgb :')
         .replace('modelMatrix*instanceMatrix*', 'modelMatrix*batchingMatrix*');
-    s.fragmentShader = s.fragmentShader
+    s.fragmentShader = (o.glass ? s.fragmentShader : karli(s.fragmentShader, 'room=.85*(1.-inside)*(1.-.8*pane)*smoothstep(.35,.8,open); kp=vObj.xyz*1.7+vOwn.y*31.;'))
       .replace('#include <common>', `#include <common>${FRAGMENT}${LAMP_GLSL}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
