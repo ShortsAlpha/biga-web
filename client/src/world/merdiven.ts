@@ -7,7 +7,7 @@ type H = (x: number, z: number) => number;
 export interface Flight { x: number; z: number; tx: number; tz: number; len: number; n: number; half: number }
 export const FLIGHT: Flight = { x: -126.5, z: 464.7, tx: -0.9333, tz: -0.359, len: 33.6, n: 38, half: 2.05 };
 /** The blue steps of Merdivenli Sokak, painted from side to side, up from Yıldız Sokak (Street View, August 2024). */
-export const MAVI: Flight = { x: -134.1, z: -204.1, tx: -0.858, tz: 0.513, len: 27.5, n: 32, half: 3.4 };
+export const MAVI: Flight = { x: -136.76, z: -202.51, tx: -0.858, tz: 0.513, len: 24.4, n: 29, half: 3.4 };
 /** Broken concrete steps on the slope across from the school, where Yeniyol Caddesi goes on; no car ever drove up there. */
 export const PATIKA: Flight = { x: -165.6, z: 440.4, tx: -0.809, tz: -0.588, len: 25, n: 24, half: 1.15 };
 export const FLIGHTS: readonly Flight[] = [FLIGHT, MAVI, PATIKA];
@@ -23,9 +23,12 @@ export function stepY(k: number, h: H, F: Flight = FLIGHT): number {
   for (const u of [k * w, (k + 1) * w]) for (const d of [-F.half, 0, F.half]) y = Math.max(y, h(...flightAt(u, d, F)));
   return y + 0.03;
 }
-/** Before the first of the blue steps, which lies as high as the hill beside it: some more, from the pavement up. */
-export const GIRIS = { n: 5, w: 0.42 } as const;
-export function girisY(i: number, h: H, F: Flight = MAVI): number { const g = h(...flightAt(-GIRIS.n * GIRIS.w - 0.2, 0, F)) + 0.1; return Math.max(g + ((stepY(0, h, F) - g) * (i + 1)) / (GIRIS.n + 1), ...[-F.half, 0, F.half].map((d) => h(...flightAt(-(GIRIS.n - i - 0.5) * GIRIS.w, d, F)) + 0.02)); }
+/**
+ * Before the first of the blue steps, which lies as high as the hill beside it: some more, from the pavement up. The hill falls to one side, so they run
+ * out into it on the other. They end well behind the kerb, which passes at an angle: once they stood on the asphalt.
+ */
+export const GIRIS = { n: 4, w: 0.42 } as const;
+export function girisY(i: number, h: H, F: Flight = MAVI): number { const g = h(...flightAt(-GIRIS.n * GIRIS.w - 0.1, -F.half, F)); return g + ((stepY(0, h, F) - g) * (i + 1)) / (GIRIS.n + 1); }
 /** How far the steps stand above the ground. */
 export function flightLift(x: number, z: number, h: H): number {
   if (x < -190 || x > -123) return 0;
