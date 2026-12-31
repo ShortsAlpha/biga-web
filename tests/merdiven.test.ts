@@ -33,7 +33,7 @@ describe.skipIf(!real)('Yeniyol basamakları', () => {
   });
   it('end on the pavement: no step stands on the asphalt, and the first is no wall', () => {
     for (const F of FLIGHTS) for (let u = F === MAVI ? -GIRIS.n * GIRIS.w : 0; u < F.len; u += 0.3) for (let d = -F.half; d <= F.half + 0.01; d += F.half / 4) {
-      const [x, z] = flightAt(u, d, F), car = S.surface.near(x, z).c; expect(car, `${x.toFixed(1)},${z.toFixed(1)}`).toBeGreaterThan(F === MAVI && u < F.len / 2 ? 1 : 0);
+      const [x, z] = flightAt(u, d, F), car = S.surface.near(x, z).c; expect(car, `${x.toFixed(1)},${z.toFixed(1)}`).toBeGreaterThan(F !== MAVI ? 0 : u < F.len / 2 ? 1 : 0.4);
     }
     for (const d of [-MAVI.half, 0, MAVI.half]) expect(girisY(0, h) - h(...flightAt(-GIRIS.n * GIRIS.w - 0.1, d, MAVI))).toBeLessThan(0.22);
   });
