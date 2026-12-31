@@ -764,8 +764,8 @@
   },
   "buildings": {
     "m1a1daab6ca": {"drop": true}, "w1323972531": {"drop": true}, "w1323974570": {"drop": true},
-    "w1323974174": {"f": 1, "h": 3.9, "yanYuz": {"1": ["Lato Cafe & Pastane {pastane} [krem, kahverengi]"]}},
-    "w1323974162": {"yanYuz": {"14": ["Contento Cafe {kafe}"], "16": ["Sülünoğlu Cafe {kafe}"]}},
+    "w1323974174": {"f": 1, "h": 3.9, "roof": "hip", "rc": "#b2583c", "wc": "#f1efe9", "yanYuz": {"9": ["Lato Cafe & Pastane {pastane} [krem, kahverengi]"]}},
+    "w1323974162": {"yanYuz": {"10": ["Beyhan Kafe {kafe} [kahverengi, krem]"]}},
     "e219": {"open": true, "bosKenar": [0, 1, 2, 3]},
     "w1323976816": {"f": 3, "h": 11.5},
     "w1323976843": {"f": 5, "h": 15.6},
@@ -1552,6 +1552,7 @@
     "w678495170.1": ""
   },
   "addBuildings": [
+    {"id": "e242", "kind": "shed", "f": 1, "h": 2.6, "roof": "hip", "rc": "#963e30", "wc": "#d6c4a4", "look": "plaster", "p": [75.6, 364.2, 78, 363.9, 78.4, 366.6, 76, 367], "bosKenar": [0, 1, 2, 3], "not": "Lato sokağındaki çay bahçelerinin ocağı (buildings/park100.ts)"},
     {"id": "e232", "kind": "shed", "f": 1, "h": 2.6, "roof": "flat", "rc": "#cfcac0", "wc": "#d8d4ca", "look": "plaster", "p": [-445.7, 1387.6, -445.2, 1386.8, -446, 1386.3, -446.5, 1387.1], "bosKenar": [0, 1, 2, 3], "not": "Çiçeklidede Mezarlığı kapısı (buildings/mezarlik.ts)"},
     {"id": "e240", "kind": "shed", "f": 1, "h": 2.6, "roof": "flat", "rc": "#cfcac0", "wc": "#d8d4ca", "look": "plaster", "p": [-134.6, -208.4, -133.8, -208.9, -133.4, -208.3, -134.2, -207.8], "bosKenar": [0, 1, 2, 3], "not": "mavi basamaklar (buildings/merdiven.ts)"},
     {"id": "e241", "kind": "shed", "f": 1, "h": 2.6, "roof": "flat", "rc": "#cfcac0", "wc": "#d8d4ca", "look": "plaster", "p": [-163.6, 437.2, -162.9, 436.6, -162.4, 437.2, -163.1, 437.8], "bosKenar": [0, 1, 2, 3], "not": "Yeniyol patikası (buildings/merdiven.ts)"},
@@ -1835,6 +1836,7 @@
       {"id": 9000232, "like": "w1204538243", "tags": {"genislik": 7.6}, "nodes": ["hal_m7", "hal_m8", "hal_m9", "3292788257", "1293168778", "hal_m10", "hal_m11", "3125948126"], "not": "halka"},
       {"id": 9000236, "like": "w322513740", "tags": {"genislik": 5.6, "oneway": "-1"}, "nodes": ["3292881252", "hal_c6", "hal_c7", "3292881362"], "not": "halka"},
       {"id": 9000237, "like": "w322513740", "tags": {"genislik": 4.6, "oneway": "-1"}, "nodes": ["3292881362", "hal_c8", "3292881369", "3292881371", "3292881380", "3292881389", "3292881392"], "not": "halka"},
+      {"id": 9000240, "like": "w322507739", "tags": {"highway": "pedestrian", "genislik": 3.4, "surface": "paving_stones"}, "nodes": ["3292788257", "hal_r1", "3292788256", "3292788255"], "not": "lato: araba geçmez (Yağız, 31 Aralık)"},
       {"id": 9000202, "like": "w322513746", "tags": {"oneway": "yes"}, "nodes": ["3292882177", "12951559164", "12951559163", "3292882181", "3292882197", "3292882216", "12091704630", "3292882233", "13352675760"], "not": "akış: İnönü'den ayrılan ağız yalnız kuzeye (Yağız, 30 Aralık)"},
       {"id": 9000200, "like": "w1204538244", "nodes": ["11163891214", "11163891215", "12319143490", "12319143499"], "not": "Yeniyol Caddesi'nin alt ucu; basamaklara kadar"},
       {"id": 9000201, "like": "w1204538244", "tags": {"highway": "footway", "name": "", "genislik": 4}, "nodes": ["12319143499", "11163891216", "1293169133"], "not": "Okul Sokak'a çıkan basamaklar (client/src/world/merdiven.ts)"},
@@ -1940,7 +1942,7 @@
       {"way": "w322513871", "from": "3292881657", "to": "3292881656", "nodes": ["3292881657", "s1", "3292881656"]},
       {"way": "w1204538243", "from": "1293169319", "nodes": ["1293169319"], "not": "halka: kuzeyi 9000230-232"},
       {"way": "w1204538252", "nodes": ["3292881252", "hal_k3", "hal_k2", "hal_k1", "3292788250"], "tags": {"oneway": "-1", "genislik": 4.4}, "not": "halka: Kavaklık, Muammer'den Çan'a"},
-      {"way": "w322507739", "to": "3292788256", "nodes": ["3292788257", "hal_r1", "3292788256"], "not": "halka"},
+      {"way": "w322507739", "to": "3292788255", "nodes": ["3292788255"], "not": "lato: kuzeyi 9000240, yaya"},
       {"way": "w114113669", "to": "3292881611", "nodes": ["3292881611"], "not": "cs"},
       {"way": "w114113706", "from": "1293168155", "nodes": ["1293168155"], "not": "hb: gerisi 9000072 ve 9000073"},
       {"way": "w1305535362", "nodes": ["12091704658", "ada_w0", "ada_w1", "ada_w2", "ada_w3", "ada_w4", "ada_w5", "ada_w6", "ada_w7", "ada_w8", "ada_w9", "ada_w10", "ada_w11", "ada_w12", "ada_w13", "ada_w14", "ada_w15", "ada_w16", "ada_w17", "ada_w18", "ada_w19", "ada_w20", "12091704633", "ada_w22", "ada_w23", "ada_w24", "ada_w25", "ada_w26", "ada_w27", "ada_w28", "ada_w29", "ada_w30", "ada_w31", "1293169087", "12091704630"], "tags": {"genislik": 5}, "not": "ada: çay boyundaki beton yürüyüş yolu"},

@@ -35,3 +35,21 @@ function huzurTaksi(c: Ctx): void {
   { const p = xy(f, W + 0.7, 0.6), q = c.hAt(...p); lathe(g, p[0], p[1], [[0.05, q - 0.1], [0.04, q + 4.2]], 7, col([224, 226, 228])); const k = Frame.at(p[0], p[1], f.tx, f.tz); k.box(g, 0.05, 1.35, q + 3.2, q + 4.1, -0.01, 0.01, board([206, 32, 38]), ''); }
 }
 export const PARK100: Record<string, (c: Ctx) => void> = { w1590127599: cayEvi, m08c747cacb: huzurTaksi };
+
+/** Lato'nun sokağı: Rafet Gürkaynak'ın arabaya kapalı başı. İki parça, güneydoğuya; `n` sokağın çay bahçesi yanına (kuzeydoğu) bakar. Street View girmemiş: iki ucundan görülen kadarı (Eylül 2023, Ağustos 2024) ve uydu. */
+const LATO = [{ x: 54, z: 351, tx: 0.653, tz: 0.757 }, { x: 79, z: 380, tx: 0.768, tz: 0.64 }] as const;
+/** Kaynanalar ve Avcılar'ın çardakları: çamların altında kızıl çatılı, ince direkli uzun sundurmalar, beyaz ve turuncu plastik sandalyeler. */
+function latoSokagi(c: Ctx): void {
+  const { f: k, W, D, bot } = govde(c, -0.76, 0.65), g = c.o.solid, Y = yuzler(k, W, D), y0 = c.P.y0 + 0.1, w = siva([214, 196, 164]); duvarlar(c, Y, bot, y0 + 2.5, w); c.solidRing(Y.flatMap((e) => [e.ox, e.oz])); cati(c, Y, y0 + 2.5, { egim: 0.32, sacak: 0.4, renk: KIZIL, duvar: w }); boyCam(c, k, 0.3, W - 0.3, y0 + 0.95, y0 + 2.1, 0.02, [104, 66, 46], 2, 'S_CAFE');
+  const demir: Surf = col([226, 226, 222]), cat: Surf = { layer: 'TILE', col: [156, 74, 56] }, san: RGB[] = [[240, 240, 236], [232, 110, 44], [240, 240, 236]];
+  for (const [s, a, b, ad] of [[0, 19.5, 36.5, 'KAYNANALAR AİLE ÇAY BAHÇESİ'], [1, 2.4, 12.4, ''], [1, 15, 26, 'AVCILAR ÇAY BAHÇESİ']] as const) {
+    const q = LATO[s], f = Frame.at(q.x, q.z, q.tx, q.tz), d0 = 2.3, d1 = 5.3, h = (u: number): number => c.hAt(...xy(f, u, -(d0 + d1) / 2)), H = Math.max(h(a), h((a + b) / 2), h(b)) + 2.55, n = Math.max(2, Math.round((b - a) / 2.8));
+    // f sokağa bakar; `d` sokağın ortasından çamlara doğru
+    const P = (u: number, d: number, y: number) => f.p(u, y, -d); g.quad(P(a, d0 - 0.35, H - 0.05), P(b, d0 - 0.35, H - 0.05), P(b, d1 + 0.3, H + 0.75), P(a, d1 + 0.3, H + 0.75), cat); g.quad(P(b, d0 - 0.35, H - 0.1), P(a, d0 - 0.35, H - 0.1), P(a, d1 + 0.3, H + 0.7), P(b, d1 + 0.3, H + 0.7), { layer: 'WOOD', col: [120, 82, 58] });
+    f.box(g, a, b, H - 0.28, H, -d0 + 0.28, -d0 + 0.36, { layer: 'WOOD', col: [126, 78, 54] }, 'B'); if (ad) yaz(c, f, ad, (a + b) / 2, H - 0.22, 0.17, 5.6, -d0 + 0.375, BEYAZ);
+    for (let i = 0; i <= n; i++) for (const d of [d0, d1]) { const u = a + ((b - a) * i) / n, [x, z] = xy(f, u, -d), y = c.hAt(x, z); lathe(g, x, z, [[0.045, y - 0.1], [0.045, d === d0 ? H - 0.1 : H + 0.68]], c.lod ? 5 : 8, demir); c.solidRing([x - 0.06, z - 0.06, x + 0.06, z - 0.06, x + 0.06, z + 0.06, x - 0.06, z + 0.06]); }
+    for (let i = 0; i < n; i++) { const [x, z] = xy(f, a + ((b - a) * (i + 0.5)) / n, -(d0 + d1) / 2); masaTakim(c, x, z, 0.4 + (i % 3) * 0.3, c.hAt(x, z), [230, 228, 220], san[i % 3]!, 'plastik', 4); }
+  }
+  for (const [x, z, h, r] of [[72.6, 360.4, 13, 4.2], [80.6, 368.8, 14, 4.6], [88.4, 377, 13, 4.4], [101.6, 389.6, 14.5, 4.8], [78, 360, 11, 3.8]] as const) agac(c, x > 100 ? 'sedir' : 'fistikcami', x, z, h, r);
+}
+PARK100['e242'] = latoSokagi;

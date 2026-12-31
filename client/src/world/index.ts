@@ -9,7 +9,7 @@ import { Collision, type Footing, type Hit } from './collision';
 import { shopsAs } from './interiors/open';
 import { bbox, Grid, hash2, inPoly, segDist } from './geo';
 import { BOARDS } from './isiklar';
-import { FORECOURTS, GRAVEL_LOTS, PLACED_TREES, ROAD_SIGNS } from './places';
+import { FORECOURTS, GRAVEL_LOTS, PLACED_TREES, ROAD_SIGNS, PARK_YOLLARI } from './places';
 import { AMFI_SEATS, inAmfi } from './amfi';
 import { inMemorial } from './sehitlik'; import { inMezarlik, onLane } from './mezarlik';
 import { bare, BARRIERS, inGrounds, OPEN_STANDS } from './stadyum';
@@ -391,6 +391,7 @@ async function greenMap(renderer: THREE.WebGLRenderer, sat: { rt: THREE.WebGLRen
     for (const k of walks.at(x, z)) if (segDist(x, z, walk[k * 5]!, walk[k * 5 + 1]!, walk[k * 5 + 2]!, walk[k * 5 + 3]!) < walk[k * 5 + 4]!) return null; // nothing grows on footpaths
     const n = s.near(x, z); if (n.s < 0.05 || n.c < 0.25 || n.pl < 0.1) return null; const c = s.inChannel(x, z); if (c) { const k = c.c.prof[c.i]!; return k === 'canal' || k === 'walled' || s.inWater(x, z, 0.1) ? null : k === 'reed' ? (hash2(x, z) < 0.4 ? 'saz' : 'ot') : 'ot'; }
     if (inMezarlik(x, z)) return onLane(x, z) || hash2(x * 0.7, z * 0.7) > 0.3 ? null : 'ot'; // needles and bare earth under the pines
+    if (x > 215 && x < 283 && z > 96 && z < 160 && PARK_YOLLARI.some((p) => inPoly(x, z, p))) return null;
     if (bare(x, z) || inMemorial(x, z, 0.3) || inAmfi(x, z, 0.2) || FORECOURTS.some((p) => inPoly(x, z, p))) return null; const own = adaLawn(x, z) ?? mahalleLawn(x, z); if (own !== undefined) return own && s.wallAt(x, z, 0.4) >= 0.4 ? 'cim' : null; let soft = false; for (const a of areas) if (x > a.b[0] && x < a.b[2] && z > a.b[1] && z < a.b[3] && inPoly(x, z, a.p)) { if (hard.has(a.k)) return null; if (a.k === 'pitch') return null; if (lawn.has(a.k)) soft = true; } if (inHead(x, z) && (onZigzag(x, z) || s.medianH(x, z, 0.1) || YARDS.some((q) => q.c !== 26 && inPoly(x, z, q.p)))) return null; if (x > 1240 && x < 1712 && z < -840 && z > -1540 && (FLOORS.some((q) => q.c !== 26 && inPoly(x, z, q.p)) || DIKIM_ZEMIN.some((q) => inPoly(x, z, q.p)))) return null; const garden = x > 1240 && x < 1712 && z < -840 && z > -1540 && DIKIM_CIM.some((p) => inPoly(x, z, p));
     if (s.wallAt(x, z, 0.4) < 0.4 || s.decksAt(x, z).some((d) => s.onDeck(d, x, z, 0.3))) return null; if (soft || garden) return 'cim';
     const u = (x - sat.box.x) * sat.box.z, v = (z - sat.box.y) * sat.box.w, green = tone[Math.min(N - 1, Math.max(0, Math.floor(v * N))) * N + Math.min(N - 1, Math.max(0, Math.floor(u * N)))]!; if (!green) return null;

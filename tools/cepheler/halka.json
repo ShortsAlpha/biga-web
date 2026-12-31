@@ -1287,38 +1287,170 @@
    "canak": 2
   },
   {
-   "bina": "w1323974174",
-   "yon": 323,
-   "kat": 1,
-   "renk": "#1f2022",
+   "bina": "w1323974162",
+   "yon": 46,
+   "kat": 5,
+   "renk": "#b08478",
+   "katlar": [
+    "P B P G P"
+   ],
    "dukkanlar": [
     {
-     "pay": 9,
+     "pay": 4.6,
+     "ad": "Contento Cafe",
+     "tur": "kafe",
+     "tabela": {
+      "yazi": "CONTENTO",
+      "zemin": "#f0ece2",
+      "harf": "#7a3a2c",
+      "tip": "bant",
+      "h": 0.9,
+      "y": 2.95
+     },
+     "dograma": "beyaz",
+     "teras": {
+      "d": 1.7,
+      "ust": "tente",
+      "cevre": "cam",
+      "renk": "beyaz"
+     }
+    },
+    {
+     "pay": 4.6,
+     "ad": "Sülünoğlu Cafe",
+     "tur": "kafe",
+     "tabela": {
+      "yazi": "SÜLÜNOĞLU CAFE",
+      "zemin": "#2c4a3a",
+      "harf": "#f0d9a0",
+      "tip": "bant",
+      "h": 0.9,
+      "y": 2.95
+     },
+     "dograma": "beyaz",
+     "teras": {
+      "d": 1.7,
+      "ust": "tente",
+      "cevre": "cam",
+      "renk": "yeşil"
+     }
+    },
+    {
+     "pay": 5,
      "ad": "Belezza",
      "tur": "kafe",
      "tabela": {
       "yazi": "BELEZZA",
       "zemin": "#1f2022",
-      "harf": "#e6d9b0",
+      "harf": "#e6e2d6",
       "tip": "bant",
-      "h": 1
+      "bicim": "serif",
+      "h": 1.1,
+      "y": 2.95
      },
      "dograma": "siyah",
-     "onu": [
-      "saksi*2"
-     ],
      "teras": {
-      "d": 2,
+      "d": 1.7,
       "ust": "tente",
-      "cevre": "saksi",
+      "cevre": "cam",
       "renk": "siyah"
      }
     }
    ],
-   "kaplama": "panel",
-   "sacak": {
-    "tip": "parapet",
-    "renk": "siyah"
+   "zemin_h": 4.2,
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a06a5e",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323974162",
+   "yon": 330,
+   "kat": 5,
+   "renk": "#b08478",
+   "katlar": [
+    "G"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 1.6,
+     "tur": "kafe",
+     "tabela": {
+      "yazi": "?",
+      "zemin": "#1f2022",
+      "harf": "#e6e2d6",
+      "tip": "bant"
+     },
+     "dograma": "siyah"
+    },
+    {
+     "pay": 4,
+     "ad": "İddaa Bayii",
+     "tur": "ganyan",
+     "tabela": {
+      "yazi": "iddaa",
+      "zemin": "#f0dc28",
+      "harf": "#1f7a3c",
+      "tip": "bant",
+      "h": 1
+     },
+     "dograma": "mavi",
+     "vitrin": "film",
+     "ayak": {
+      "renk": "#1f5fc0",
+      "en": 0.35
+     },
+     "tente": {
+      "renk": "#2f6fc0",
+      "d": 1
+     }
+    }
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#a06a5e",
+    "kapama": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323974174",
+   "yon": 233,
+   "kat": 1,
+   "renk": "#f1efe9",
+   "dukkanlar": [
+    {
+     "pay": 11,
+     "ad": "Lato Cafe & Pastane",
+     "tur": "pastane",
+     "tabela": {
+      "yazi": "LATO CAFE & PASTANE",
+      "zemin": "#f4efe4",
+      "harf": "#6a3a24",
+      "tip": "bant",
+      "bicim": "serif",
+      "h": 0.8
+     },
+     "dograma": "beyaz",
+     "onu": [
+      "saksi*3",
+      "pano"
+     ],
+     "tente": {
+      "renk": "krem",
+      "d": 1
+     }
+    }
+   ],
+   "cati": {
+    "tip": "kirma",
+    "renk": "#b2583c"
    }
   },
   {
@@ -1700,6 +1832,24 @@
   }
  ],
  "duzelt": [
+  {
+   "bina": "w1323974095",
+   "yon": 49,
+   "degis": {
+    "dukkanlar.0.teras": {
+     "d": 2.6,
+     "ust": "tente",
+     "cevre": "cam",
+     "renk": "sarı"
+    },
+    "dukkanlar.1.teras": {
+     "d": 2.6,
+     "ust": "tente",
+     "cevre": "cam",
+     "renk": "beyaz"
+    }
+   }
+  },
   {
    "bina": "w1323974257",
    "yon": 266,

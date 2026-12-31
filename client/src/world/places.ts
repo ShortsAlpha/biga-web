@@ -69,11 +69,13 @@ export const FORECOURTS: number[][] = [
 ];
 /** Grass between the two mouths of the Petrol Ofisi near the bus terminal: no crash barrier, no tree, only the price sign (buildings/landmarks2.ts draws its kerb). */
 export const STATION_ISLAND = [-1285.6, -1714, -1267, -1694.6, -1273, -1689.8, -1287.4, -1705];
+/** Paths of 100. Yıl Parkı: no grass on them. */
+export const PARK_YOLLARI: number[][] = [[279.4, 97, 282.6, 97, 282, 119, 263, 125.6, 240.6, 122.6, 217, 126, 216.6, 123, 240.6, 119.6, 262.4, 122.6, 279.4, 116.6], [261.4, 124, 264, 124, 264.6, 157, 236, 159.4, 235.6, 157, 262, 154.6]];
 /** Coloured rubber and sports floors: 0 = blue with yellow islands, 1 = brick red, 2 = pale stone, 3 = rose stone, 4 = yellow court. */
 export const PATCHES: { c: number; p: number[] }[] = [
   ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND }, { c: 35, p: MEMORIAL }, ...MEZAR_ZEMIN,
   { c: 21, p: [-22.6, 414.5, -18, 424.5, -10, 432.5, -2, 440, 3.4, 445.6, 1.6, 453, -0.1, 453.3, -6.3, 440.2, -15.1, 444.4, -16.4, 449, -19, 449.3, -23.4, 448.6, -23.6, 430] }, { c: 21, p: [4, 447, 9, 449.8, 17, 457.4, 13.4, 462, 9, 454.7, 5.2, 452.4] }, // before Alişdede Camii and the bakery opposite
-  { c: 24, p: [54.8, 284, 63, 284, 63, 308, 54.8, 308] }, { c: 1, p: [199.2, 161.2, 229.6, 158, 231.2, 172.8, 200.8, 176] }, ...[[279.4, 97, 282.6, 97, 282, 119, 263, 125.6, 240.6, 122.6, 217, 126, 216.6, 123, 240.6, 119.6, 262.4, 122.6, 279.4, 116.6], [261.4, 124, 264, 124, 264.6, 157, 236, 159.4, 235.6, 157, 262, 154.6]].map((p) => ({ c: 30, p })), // 100. Yıl Parkı: court and paths
+  { c: 24, p: [54.8, 284, 63, 284, 63, 308, 54.8, 308] }, { c: 1, p: [199.2, 161.2, 229.6, 158, 231.2, 172.8, 200.8, 176] }, ...PARK_YOLLARI.map((p) => ({ c: 30, p })), // 100. Yıl Parkı: court and paths
   { c: 24, p: [-163.4, 434.6, -176.2, 428.6, -186, 424.6, -190, 432.6, -177, 443.4, -173.9, 439.9, -167, 443.3, -165.4, 445.6] }, // the bare slope beside the broken steps
   { c: 21, p: [54.8, 308, 59.6, 308, 59.6, 317, 57, 322.6, 58, 340, 55, 343, 50, 341, 50.4, 318] }, // the tea garden and the forecourt of Bayram Market { c: 27, p: circle(AMFI.x, AMFI.z, AMFI.in + 0.5) },
   { c: 21, p: [-63, -173.6, -57.6, -176.4, -51.6, -171.4, -46.6, -164, -48.4, -159.6, -53.7, -160, -54.2, -160.8] }, // in front of Kurşunlu Camii
