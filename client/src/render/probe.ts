@@ -1,3 +1,4 @@
+import { VIEW } from './patch';
 import * as THREE from 'three';
 import { programsOf } from './programs';
 
@@ -40,7 +41,7 @@ export class Probe {
       this.wait = this.filled ? QUIET : 0; const r = this.renderer, auto = r.shadowMap.autoUpdate, old = r.toneMappingExposure, hidden = this.skip.filter((o) => o.visible);
       r.shadowMap.autoUpdate = false; r.toneMappingExposure = -1; for (const o of hidden) o.visible = false; if (!this.filled && first) scene.environment = first;
       const programs = programsOf(r), missing = programs.missing;
-      r.setRenderTarget(this.cubes[0]!, this.side); programs.gate = true; try { r.render(scene, this.rig.children[this.side] as THREE.PerspectiveCamera); } finally { programs.gate = false; }
+      r.setRenderTarget(this.cubes[0]!, this.side); programs.gate = true; VIEW[21] = 1; /* snow counts as dark here: lit by its own picture it would grow brighter with every one */ try { r.render(scene, this.rig.children[this.side] as THREE.PerspectiveCamera); } finally { programs.gate = false; VIEW[21] = 0; }
       if (programs.missing > missing) this.hour = -99; // something had no program yet: the next picture follows at once
       r.shadowMap.autoUpdate = auto; r.toneMappingExposure = old; for (const o of hidden) o.visible = true;
       if (++this.side > 5) { this.side = -1; this.mixing = this.filled ? 0 : 0.999; }

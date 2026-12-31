@@ -13,7 +13,7 @@ import * as THREE from 'three';
  * One block of values that all materials read by reference:
  * [0] direction of the sun, haze per metre · [1] glow of the haze towards the sun, haze per metre of height
  * [2] white balance, night 0..1 · [3] reflection strength, height of the town's ground, colourfulness of the soft light, 1 = old picture
- * [5] snow, 0..1 (kar.ts)
+ * [5] snow, 0..1 (kar.ts) · 1 while the surroundings are photographed (probe.ts)
  * [4] colour of the haze: the horizon of the sky, a little greyer · how much of the plain distance fog stays
  */
 export const VIEW = new Float32Array(24);

@@ -28,7 +28,7 @@ export function karli(frag: string, room = ''): string {
 #ifdef USE_FOG
   if(uView[5].x>.001){ float room=1.,kn; vec3 kp=cameraPosition+vFogRay; ${room}
     float kk=karOrt(kp,inverseTransformDirection(normal,viewMatrix).y,room,1.-smoothstep(18.,90.,vFogDepth),kn);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.71,.78)*(1.06-.16*kn),kk);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.71,.78)*(1.06-.16*kn)*(1.-.62*uView[5].y),kk);
     #ifdef STANDARD
       roughnessFactor=mix(roughnessFactor,.92,kk); metalnessFactor*=1.-kk;
     #endif

@@ -36,11 +36,11 @@ export class Mood {
   }
   /** Under snow clouds: a pale, even sky, little sun; by night the white ground gives back the light of the town. After `apply`. */
   kapali(dome: Record<string, THREE.IUniform> | null, sun: THREE.DirectionalLight | null, hemi: THREE.HemisphereLight | null, k: number, dark: number): void {
-    if (dome) { const zen = dome.zen!.value as THREE.Color, hor = dome.hor!.value as THREE.Color, disc = dome.sunCol!.value as THREE.Color; for (const c of [zen, hor, disc]) this.keep(c); const l = (hor.r * 0.3 + hor.g * 0.59 + hor.b * 0.11) * 0.46; zen.lerp(this.grey.setRGB(l * 0.86, l * 0.95, l * 1.08), 0.88 * k); hor.lerp(this.grey.setRGB(l * 0.92, l * 0.99, l * 1.1), 0.85 * k); disc.multiplyScalar(1 - 0.92 * k); }
+    if (dome) { const zen = dome.zen!.value as THREE.Color, hor = dome.hor!.value as THREE.Color, disc = dome.sunCol!.value as THREE.Color; for (const c of [zen, hor, disc]) this.keep(c); const l = (hor.r * 0.3 + hor.g * 0.59 + hor.b * 0.11) * 0.46; zen.lerp(this.grey.setRGB(l * 0.86, l * 0.95, l * 1.08), 0.97 * k); hor.lerp(this.grey.setRGB(l * 0.92, l * 0.99, l * 1.1), 0.97 * k); disc.multiplyScalar(1 - 0.985 * k); }
     if (sun) { const p = sun.intensity; sun.intensity = p * (1 - 0.72 * k); this.back.push(() => { sun.intensity = p; }); }
     if (hemi) { const p = hemi.intensity; hemi.intensity = p * (1 + (0.04 + 0.7 * dark) * k); this.back.push(() => { hemi.intensity = p; }); }
   }
-  restore(): void { while (this.back.length) this.back.pop()!(); for (const [c, was] of this.kept) c.copy(was); this.kept.length = 0; }
+  restore(): void { while (this.back.length) this.back.pop()!(); while (this.kept.length) { const [c, was] = this.kept.pop()!; c.copy(was); } /* last kept, first back: a colour may be kept twice */ }
 }
 
 /** Pollen, and now and then a leaf, drifting past: one cloud of points that travels with the camera and wraps around. */

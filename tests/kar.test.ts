@@ -16,3 +16,15 @@ describe('yılbaşı karı', () => {
     expect(s.match(/float karOrt/g)).toHaveLength(1); expect(s.indexOf('room=.5;')).toBeLessThan(s.lastIndexOf('#include <emissivemap_fragment>'));
   });
 });
+
+/** The sky is changed twice for one picture, by the hour and by the clouds; afterwards it has to be as it was, or it grows darker with every picture. */
+describe('gökyüzü', () => {
+  it('gets its colours back after a picture under snow clouds', async () => {
+    const [{ Mood }, THREE] = await Promise.all([import('../client/src/render/mood'), import('three')]);
+    const u = { zen: { value: new THREE.Color(0.2, 0.4, 0.8) }, hor: { value: new THREE.Color(0.7, 0.8, 0.9) }, sunCol: { value: new THREE.Color(1, 0.9, 0.8) }, sun: { value: new THREE.Vector3(0.3, 0.7, 0.2) } };
+    const sun = new THREE.DirectionalLight(0xffeedd, 3), hemi = new THREE.HemisphereLight(0xddeeff, 0x888888, 1), m = new Mood();
+    const now = () => JSON.stringify([u.zen.value, u.hor.value, u.sunCol.value, sun.color, hemi.color].map((c) => c.toArray().map((v) => +v.toFixed(6))).concat([[sun.intensity, hemi.intensity]]));
+    const before = now();
+    for (let i = 0; i < 50; i++) { m.look(0.7); m.apply(u, sun, hemi); m.kapali(u, sun, hemi, 1, 0); expect(now()).not.toBe(before); m.restore(); expect(now(), `kare ${i}`).toBe(before); }
+  });
+});
