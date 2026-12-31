@@ -56,7 +56,7 @@ const MAIN = /^((Kıbrıs Şehitleri|İnönü|İstiklal|Çan) Caddesi|(Kasaplar|
 const TURNS = ['İnönü Caddesi', '', 'Kıbrıs Şehitleri Caddesi', 'İnönü Caddesi', 'İstiklal Caddesi', '', 'Çan Caddesi', 'İnönü Caddesi', 'Hasan Özden Sokak'];
 
 /** Nobody drives through here, so that whoever appears at the stadium always finds parked cars (fleet.ts): with every other map the rounds could sweep all streets of the workshops. */
-const STILL = 'Sanayi 4. Sokak';
+const STILL = 'w947383193'; // Sanayi 4. Sokak
 
 /** Speed limits of a small town, km/h, by the class of the street. */
 const LIMIT: Record<string, number> = { motorway: 82, trunk: 80, motorway_link: 45, trunk_link: 45, primary: 47, primary_link: 35, secondary: 42, secondary_link: 35, tertiary: 40, tertiary_link: 30, unclassified: 36, residential: 28 };
@@ -73,7 +73,7 @@ export function network(data: WorldData, allowed: (x: number, z: number) => bool
   const zone = zones(data);
   for (const edge of data.graph.edges) {
     const road = data.roads[edge.road];
-    if (!road || road.name === STILL || edge.len < 1 || edge.p.length < 4) continue;
+    if (!road || road.id === STILL || edge.len < 1 || edge.p.length < 4) continue;
     let stays = true;
     for (let i = 0; i < edge.p.length && stays; i += 2) stays = allowed(edge.p[i]!, edge.p[i + 1]!);
     if (!stays) continue;

@@ -1420,6 +1420,65 @@
    }
   },
   {
+   "bina": "w1323974162",
+   "yon": 90.7,
+   "kat": 5,
+   "renk": "#b08478",
+   "katlar": [
+    "P P"
+   ],
+   "dukkanlar": [
+    {
+     "pay": 6.6,
+     "ad": "Beyhan Kafe",
+     "tur": "kafe",
+     "tabela": {
+      "yazi": "BEYHAN KAFE",
+      "zemin": "#4a2f24",
+      "harf": "#f0e2c4",
+      "tip": "bant",
+      "h": 0.9,
+      "y": 2.95
+     },
+     "dograma": "kahve",
+     "teras": {
+      "d": 1.5,
+      "ust": "tente",
+      "cevre": "cam",
+      "renk": "kahve"
+     }
+    }
+   ],
+   "zemin_h": 4.2,
+   "pencere": {
+    "dograma": "beyaz"
+   }
+  },
+  {
+   "bina": "w1323974174",
+   "yon": 323,
+   "kat": 1,
+   "renk": "#f1efe9",
+   "dukkanlar": [
+    {
+     "pay": 5,
+     "tur": "pastane",
+     "tabela": {
+      "yazi": "LATO",
+      "zemin": "#f4efe4",
+      "harf": "#6a3a24",
+      "tip": "bant",
+      "bicim": "serif",
+      "h": 1
+     },
+     "dograma": "beyaz",
+     "onu": [
+      "saksi*2"
+     ]
+    }
+   ]
+  },
+  {
    "bina": "w1323974174",
    "yon": 233,
    "kat": 1,

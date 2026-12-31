@@ -764,8 +764,7 @@
   },
   "buildings": {
     "m1a1daab6ca": {"drop": true}, "w1323972531": {"drop": true}, "w1323974570": {"drop": true},
-    "w1323974174": {"f": 1, "h": 3.9, "roof": "hip", "rc": "#b2583c", "wc": "#f1efe9", "yanYuz": {"9": ["Lato Cafe & Pastane {pastane} [krem, kahverengi]"]}},
-    "w1323974162": {"yanYuz": {"10": ["Beyhan Kafe {kafe} [kahverengi, krem]"]}},
+    "w1323974174": {"f": 1, "h": 3.9, "roof": "hip", "rc": "#b2583c", "wc": "#f1efe9"},
     "e219": {"open": true, "bosKenar": [0, 1, 2, 3]},
     "w1323976816": {"f": 3, "h": 11.5},
     "w1323976843": {"f": 5, "h": 15.6},
