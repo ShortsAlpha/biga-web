@@ -18,6 +18,8 @@ import { ISTEK } from './istek';
 import { CAYBOYU } from './cayboyu';
 import { GUNCAD } from './guncad';
 import { OKUL } from './okul';
+import { HALKA_MODEL } from './halka';
+import { MEZARLIK_MODEL } from './mezarlik';
 import { SEHITLIK_MAH } from './sehitlikmah';
 import { STADYUM } from './stadyum';
 import { ekli, ELLE_G } from './carsi-g';
@@ -32,5 +34,5 @@ import type { Prep } from './prep';
 const YOL: Record<string, (c: Ctx) => void> = { w1323974183: kemerliGecit, e70: otogarPetrol, m7de3750355: yaySundurma };
 export function landmarkFor(P: Prep): ((c: Ctx) => void) | null {
   if (P.b.id === 'w1323975862') return btm; if (P.b.id === 'e15') return kahve;
-  return ISTEK[P.b.id] ?? CAYBOYU[P.b.id] ?? GUNCAD[P.b.id] ?? OKUL[P.b.id] ?? AMFI_MODEL[P.b.id] ?? ADAPARK[P.b.id] ?? TEKEL[P.b.id] ?? ELLE_G[P.b.id] ?? KOSDERE[P.b.id] ?? YOL[P.b.id] ?? SEHITLIK[P.b.id] ?? SEHITLIK_MAH[P.b.id] ?? MERDIVEN[P.b.id] ?? KIBRIS[P.b.id] ?? CARSI[P.b.id] ?? VILLALAR[P.b.id] ?? STADYUM[P.b.id] ?? TOKI[P.b.id] ?? LANDMARKS[P.b.id] ?? LANDMARKS2[P.b.id] ?? MEYDAN[P.b.id] ?? DOGANKENT[P.b.id] ?? EVLER[P.b.id] ?? ekli(P.b.id, kayitli(P.b.id)) ?? (P.b.kind === 'mosque' ? camii : null);
+  return ISTEK[P.b.id] ?? CAYBOYU[P.b.id] ?? GUNCAD[P.b.id] ?? OKUL[P.b.id] ?? HALKA_MODEL[P.b.id] ?? MEZARLIK_MODEL[P.b.id] ?? AMFI_MODEL[P.b.id] ?? ADAPARK[P.b.id] ?? TEKEL[P.b.id] ?? ELLE_G[P.b.id] ?? KOSDERE[P.b.id] ?? YOL[P.b.id] ?? SEHITLIK[P.b.id] ?? SEHITLIK_MAH[P.b.id] ?? MERDIVEN[P.b.id] ?? KIBRIS[P.b.id] ?? CARSI[P.b.id] ?? VILLALAR[P.b.id] ?? STADYUM[P.b.id] ?? TOKI[P.b.id] ?? LANDMARKS[P.b.id] ?? LANDMARKS2[P.b.id] ?? MEYDAN[P.b.id] ?? DOGANKENT[P.b.id] ?? EVLER[P.b.id] ?? ekli(P.b.id, kayitli(P.b.id)) ?? (P.b.kind === 'mosque' ? camii : null);
 }

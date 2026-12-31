@@ -5,6 +5,7 @@
  * No names anywhere: neither here nor in the game.
  */
 import { inPoly, polyDist, segDist } from './geo';
+import { inMezarlik } from './mezarlik';
 import { inHazire } from './sehitlikmah';
 
 type P2 = readonly [number, number];
@@ -27,8 +28,8 @@ export const FRAMED: readonly P2[] = Array.from({ length: 5 }, (_, i): P2 => [-4
 export const FRAMED_T: P2 = [0.936, 0.351];
 
 export const inMemorial = (x: number, z: number, margin = 0): boolean => x > -506 && x < -443 && z > -269 && z < -208 && (inPoly(x, z, MEMORIAL) || (margin > 0 && polyDist(x, z, MEMORIAL) < margin));
-/** Both graveyards, this one and the old one beside Ulu Cami: nobody of the town has a place in there, no animal, no vehicle; a visitor walks. */
-export const inQuiet = (x: number, z: number, margin = 0): boolean => inMemorial(x, z, margin) || inHazire(x, z, margin);
+/** All graveyards, this one, the old one beside Ulu Cami and Karaçayır: nobody of the town has a place in there, no animal, no vehicle; a visitor walks. */
+export const inQuiet = (x: number, z: number, margin = 0): boolean => inMemorial(x, z, margin) || inHazire(x, z, margin) || inMezarlik(x, z, margin);
 /** How far the terrace stands above the ground. */
 export const terraceLift = (x: number, z: number): number => (x > -470.5 && x < -453 && z > -240.5 && z < -221.5 && inPoly(x, z, TERRACE.p) ? TERRACE.up : 0);
 

@@ -12,8 +12,11 @@ import { inTekel, TEKEL_BARK, TEKEL_BAY, TEKEL_BEDS, TEKEL_FLOORS, TEKEL_ISLES, 
  * tools/overrides.json (lines marked "cs"); the centre lines below are the same. A street listed here gets nothing by chance.
  */
 export const CARSI = [-112, -126, 92, 345] as const;
+/** South of it: Çan, Kavaklık and Muammer Aksoy down to the bend at Bağlar. */
+export const HALKA = [-45, 345, 60, 515] as const;
+const inHalka = (x: number, z: number) => x > HALKA[0] && x < HALKA[2] && z >= HALKA[1] && z < HALKA[3];
 /** The shopping quarter, or a square further out that is laid out by hand. */
-export const inside = (x: number, z: number) => (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) || inHamdibey(x, z) || inTekel(x, z) || inSakarya(x, z);
+export const inside = (x: number, z: number) => (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) || inHalka(x, z) || inHamdibey(x, z) || inTekel(x, z) || inSakarya(x, z);
 /** Centre line and half width, in the drawing direction of the road. */
 const IST = { h: 2.3, p: [14.7, -27.9, 10.6, -17.5, 7.4, -7, 3.6, 3, 0.9, 11, -2.6, 21.5, -7, 33, -11, 41, -13.7, 47, -19, 62, -24.2, 74, -30.8, 88.9] };
 const BAY = { h: 2.25, p: [-35.6, 105, -41.6, 116, -44.2, 121.5, -44.9, 127, -48, 136, -51.7, 145.7, -81.8, 221.4] };
@@ -22,6 +25,8 @@ const CAN = { h: 2, p: [-27, 248.7, -28.4, 222, -29.2, 203, -29.7, 187, -30, 147
 const ISN = { h: 2.3, p: [-14.2, -130.1, 12.7, -92.4, 18.5, -83.4, 21.5, -76.1, 23.9, -69.6, 24.4, -58.4, 18.9, -41, 14.7, -27.9] };
 const PAR = { h: 2.1, p: [-35.6, 105, 5.3, 114.3, 65.9, 126] };
 const HAS = { h: 2, p: [-81.8, 221.4, -27, 248.7, 15, 267.5, 49.7, 282] };
+/** On from Hasan Özden to the bend at Bağlar, down Çan and up Muammer Aksoy (the owner's drawing of 31 December 2026). */
+const CANG = { h: 2.6, p: [-27, 248.7, -26.5, 278, -28, 316, -26.1, 356, -25.5, 410, -27.3, 451, -27.4, 485, -23.3, 511.5] }, MUAG = { h: 3.4, p: [-23.3, 511.5, 12.4, 462.8, 26, 440.6, 33.6, 422.4, 38.2, 378, 43, 344.5, 46.4, 300, 49.7, 282] };
 const MUA = { h: 2.6, p: [49.7, 282, 50.5, 250, 52, 220, 56.5, 190, 58.5, 175, 60.5, 160, 63.6, 146, 66.2, 133, 65.9, 126] };
 const MUK = { h: 3.5, p: [65.9, 126, 65.7, 95, 66, 72, 67.3, 54.2] };
 const INO = { h: 6, p: [67.3, 54.2, 69.6, 42, 71.5, 30, 72.2, 20, 73, 5, 73.2, -3.5] };
@@ -92,7 +97,7 @@ export const FLOW: { name: string; from: readonly [number, number]; to: readonly
 /** Block paving with pale arrows across it, close together or every eight metres; old cobbles laid in fans. */
 export const ROADS = { sik: 212, /** lighter blocks, as in Hasan Özden Sokak */ acik: 222, ok: 228, /** the same blocks without arrows, at junctions */ duz: 237, /** no gutter either: the open space before the bridge */ acikalan: 239, kup: 190, /** the same stones, paler: Kesenkeş */ acikkup: 165, /** smooth, pale old asphalt */ soluk: 120 } as const;
 /** Metres along the whole street, across its pieces: bands and arrows run on without a jump. */
-const LINES: Record<string, Line[]> = { 'İstiklal Caddesi': [IST, { h: 3.4, p: [-30.8, 88.9, -33.4, 98, -35.6, 105] }, ISN], 'Bayram Sokak': [BAY, TEKEL_BAY], 'Okul Sokak': [TEKEL_OKUL, TEKEL_UP], 'Çan Caddesi': [{ ...CAN, back: 400 }], 'Hasan Özden Sokak': [HAS], 'Muammer Aksoy Caddesi': [MUA, MUK], 'Kasaplar Sokak': [{ ...KAS, back: 400 }], 'Park Sokak': [{ ...PAR, back: 400 }], 'İnönü Caddesi': [INO], 'Kurtuluş Caddesi': [KUR], 'Atatürk Caddesi': [ATA], 'Kesenkes Sokak': [KES] };
+const LINES: Record<string, Line[]> = { 'İstiklal Caddesi': [IST, { h: 3.4, p: [-30.8, 88.9, -33.4, 98, -35.6, 105] }, ISN], 'Bayram Sokak': [BAY, TEKEL_BAY], 'Okul Sokak': [TEKEL_OKUL, TEKEL_UP], 'Çan Caddesi': [{ ...CAN, back: 400 }, CANG], 'Hasan Özden Sokak': [HAS], 'Muammer Aksoy Caddesi': [MUA, MUK, MUAG], 'Kasaplar Sokak': [{ ...KAS, back: 400 }], 'Park Sokak': [{ ...PAR, back: 400 }], 'İnönü Caddesi': [INO], 'Kurtuluş Caddesi': [KUR], 'Atatürk Caddesi': [ATA], 'Kesenkes Sokak': [KES] };
 export function runOf(name: string, x: number, z: number): number | undefined { const l = LINES[name]; if (!l || !inside(x, z)) return undefined; let best = 1e9, run = 0; for (const q of l) { const t = along(q.p, x, z), [px, pz] = lineAt(q.p, t), d = Math.hypot(px - x, pz - z); if (d < best) (best = d), (run = q.back ? q.back - t : t); } return best < 14 ? run : undefined; }
 export interface Row { k: Kind; /** 1 = right of the drawing direction, -1 = left. */ g: 1 | -1; /** Metres from the kerb, negative on the carriageway. */ off: number; step: number; /** First one after so many metres of street. */ t?: number; tint?: readonly number[]; yaw?: number; /** Only inside x0, z0, x1, z1. */ in?: readonly number[] }
 export interface Look { name: string; in?: readonly number[]; road?: keyof typeof ROADS; walk?: keyof typeof WALKS; /** Left side, where it differs. */ left?: keyof typeof WALKS; /** Yellow and white kerb on the right side. */ kerb?: boolean; rows: Row[]; cars?: { g: 1 | -1; off: number; step: number; fill: number; in: readonly number[]; /** Nose to the kerb instead of nose to tail. */ nose?: true }[] }
@@ -101,6 +106,9 @@ export const LOOKS: Look[] = [
   { name: 'İstiklal Caddesi', in: [-45, -28, 14, 110], road: 'ok', walk: 'bant', rows: [...posts(4.6), { k: 'yay', g: 1, off: 0.5, step: 27, t: 12 }, { k: 'kova', g: -1, off: 0.7, step: 47, t: 33 }], cars: [{ g: 1, off: 1.05, step: 5.6, fill: 0.85, in: [-14, 24, 0, 41] }] },
   { name: 'İstiklal Caddesi', in: [-14, -126, 40, -26], road: 'ok', walk: 'bant', rows: [{ k: 'baba', g: 1, off: 0.32, step: 4.6, t: 3, in: [0, -61, 40, -26] }, { k: 'baba', g: -1, off: 0.32, step: 4.6, t: 5, in: [0, -61, 40, -26] }, { k: 'yay', g: -1, off: 0.5, step: 27, t: 14 }, { k: 'kova', g: 1, off: 0.7, step: 44, t: 38 }] },
   { name: 'Çan Caddesi', in: [-40, 100, -20, 250], road: 'soluk', walk: 'bant', rows: [...posts(4.5), { k: 'direk', g: 1, off: 0.5, step: 18, t: 8, in: [-40, 118, -20, 250] }, { k: 'kova', g: -1, off: 0.7, step: 52, t: 30, in: [-40, 132, -20, 250] }] },
+  { name: 'Çan Caddesi', in: [-40, 250, -15, 513], road: 'duz', walk: 'bant', rows: [...posts(3.2), { k: 'yay', g: 1, off: 0.5, step: 27, t: 12 }] },
+  { name: 'Muammer Aksoy Caddesi', in: [-30, 345, 60, 513], road: 'kup', walk: 'bant', rows: [{ k: 'direk', g: -1, off: 0.5, step: 28, t: 12 }] },
+  { name: 'Kavaklık Caddesi', in: [-30, 405, 22, 460], road: 'duz', walk: 'bant', rows: [{ k: 'baba', g: 1, off: 0.32, step: 3, t: 4 }, { k: 'baba', g: -1, off: 0.32, step: 3, t: 4 }] },
   { name: 'Bayram Sokak', in: [-90, 100, -30, 226], road: 'ok', walk: 'krem', rows: [{ k: 'teker', g: 1, off: 0.2, step: 7.5, t: 4 }, { k: 'teker', g: -1, off: 0.2, step: 7.5, t: 6, in: [-72, 100, -30, 194] }, { k: 'baba', g: -1, off: 0.32, step: 1.5, in: [-90, 195, -60, 219] }, { k: 'yay', g: -1, off: 0.5, step: 25, t: 14 }], cars: [{ g: 1, off: 0.8, step: 5.8, fill: 0.7, in: [-80, 170, -57, 210] }] },
   { name: 'Bayram Sokak', in: [-126, 226, -80, 318], road: 'ok', walk: 'levha', rows: [{ k: 'teker', g: 1, off: 0.2, step: 2.6, t: 14 }, { k: 'teker', g: -1, off: 0.2, step: 2.6, t: 14 }, { k: 'yay', g: 1, off: 0.5, step: 26, t: 20 }] },
   { name: 'Okul Sokak', in: [-140, 314, -112, 372], road: 'ok', walk: 'parke', rows: [], cars: [{ g: 1, off: 1.05, step: 5.7, fill: 0.8, in: [-134, 331, -120, 349] }, { g: -1, off: 1.05, step: 5.7, fill: 0.7, in: [-130, 356, -116, 361.5] }] },
@@ -135,6 +143,7 @@ export const PIECES: readonly (readonly [Kind, number, number, number, number?])
   ...[[62.6, 150], [61.6, 157], [60, 167], [56.4, 192], [54.7, 203], [52.4, 222]].map(([x, z]) => ['reklam', x! + 8.4, z!, 1.5] as const),
   ['bank', 62.2, 197.4, -1.45], ['bank', 60, 217, -1.45], ['kova', 58.9, 200.5, 1.6],
   ...TEKEL_PIECES,
+  ...Array.from({ length: 11 }, (_, i) => ['beyazcit', 54.9, 285.5 + i * 2, Math.PI / 2] as const), ...[[54, 345.2], [52.4, 338], [52.2, 331]].map(([x, z]) => ['saksi', x!, z!, 0.2] as const), ['camdurak', 53.6, 324, -Math.PI / 2] as const, // tea garden and Bayram Market
   // motorcycles where they always stand: x, z of the first, how many, metres between them
   ...([[BAY, -1, 0.9, -51.2, 147, 6, 1.15], [MUA, -1, 1.1, 60.6, 160, 5, 1.05], [MUA, -1, 1.1, 57.9, 180, 6, 1.05], [MUA, -1, 1.1, 55.1, 200, 6, 1.05], [HAS, 1, 0.9, 20, 269.6, 3, 1.1], [IST, 1, 1, -17.6, 58, 3, 1.1]] as const).flatMap(([q, g, o, x, z, n, d], k) => Array.from({ length: n }, (_, i) => { const t = along(q.p, x, z) + i * d, [px, pz, dx, dz] = lineAt(q.p, t), w = g * (q.h + o); return ['moto', px - dz * w, pz + dx * w, Math.atan2(dz * g, -dx * g) + ((i * 7 + k) % 5) * 0.06, [0xb01e22, 0x202225, 0xe8e8e8, 0x1d3a8e, 0x9e1b1b, 0x5b6066][(i + k) % 6]!] as const; })),
   // Kurtuluş, Atatürk, Kesenkes: planters before the bank, signs, buckets, cabinets, lamps

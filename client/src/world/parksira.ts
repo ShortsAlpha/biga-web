@@ -6,6 +6,8 @@ import type { Road } from '@shared/world';
  */
 const ROWS: readonly { name: string; w: number; side: -1 | 0 | 1; fill: number; z: readonly [number, number] }[] = [
   { name: 'İnönü Caddesi', w: 9, side: 0, fill: 0.92, z: [-1045, -330] },
+  { name: 'Muammer Aksoy Caddesi', w: 6.6, side: -1, fill: 0.92, z: [284, 503] }, // from the bend at Bağlar to Hasan Özden, along the shops
+  { name: 'Çan Caddesi', w: 5.5, side: -1, fill: 0.8, z: [357, 407] },
   { name: 'İstiklal Caddesi', w: 6.2, side: 1, fill: 0.92, z: [-640, -186] }, // not on the square of Hamdibey, nor in the lanes of the çarşı
 ];
 /** Depth of the row from the kerb, m. */

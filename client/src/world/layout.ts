@@ -4,6 +4,7 @@ import { wholeRoads } from './yollar';
 import { BEDS, FENCES, FLOW, inPocket, lookOf, OPEN_SPACE, PIECES, TREES as STANDING } from './carsi';
 import { AMFI, amfiAt } from './amfi';
 import { inMemorial, MEMORIAL } from './sehitlik';
+import { MEZARLIK, mezarlar } from './mezarlik';
 import { FACILITY_TREES, HAZIRE, HAZIRE_TREES, inFacility, inHazire, ULU_TERRACE, ULU_TREES } from './sehitlikmah';
 import { BENCHES_ALONG, HEDGES, LAMPS_ALONG, OPEN, ROWS, TOPIARY } from './dogankent';
 import { HAMDIBEY_BEDS, HAMDIBEY_PIECES, HAMDIBEY_TREES, PARKS_CARS, PARKS_PIECES, PARKS_TREES } from './hamdibey';
@@ -24,7 +25,7 @@ import { LOT_COACHES, LOT_FREE } from '../game/birlik';
 import { type Surface } from './surface';
 
 /** Decides where trees and street furniture stand. Runs in a worker; the same data always gives the same town. */
-export const KINDS = [ 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duba', 'yay', 'raf', 'kafes', 'reklam', 'dolap', 'yuk', 'kova', 'teker', 'havuz', 'oymabank', 'misir', 'koni', 'sarma', 'ayrac', 'tabla', 'izgara', 'camdurak', 'moloz', 'trafikkoni', 'solayok', 'ilerisag', 'heykel', 'sebil', 'firinci', 'kitabe', 'duvarresmi', 'kabirlevha', 'yesilset', 'basamak', 'caykirmizi', 'caymavi', 'golgelik', 'beyazcit', 'demircit', 'tasset', 'tirtiltas', 'rampabasamak', 'uzunbasamak', 'ramparay', 'tuglaset', 'lastik', 'yesiltotem', 'tascesme', 'pota', 'sporalet', 'dortkol', 'kemerdurak', 'vezne', 'flama', 'fici', 'girilmez', 'tekyon', 'duraklevha', 'dur', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet', 'ovalsaksi', 'sagayok', 'levhacik', 'halatcit'] as const;
+export const KINDS = [ 'mezar', 'mezartas', 'lamba', 'kivrik', 'direk', 'cift', 'bank', 'cop', 'baba', 'durak', 'bayrak', 'cit', 'saksi', 'servili', 'lale', 'parmaklik', 'anitcesme', 'cesme', 'ulucinar', 'taksi', 'kemer', 'isik', 'oyun', 'parkcit', 'sarmal', 'top', 'saz', 'bariyer', 'ikiz', 'dortlu', 'katmer', 'duba', 'yay', 'raf', 'kafes', 'reklam', 'dolap', 'yuk', 'kova', 'teker', 'havuz', 'oymabank', 'misir', 'koni', 'sarma', 'ayrac', 'tabla', 'izgara', 'camdurak', 'moloz', 'trafikkoni', 'solayok', 'ilerisag', 'heykel', 'sebil', 'firinci', 'kitabe', 'duvarresmi', 'kabirlevha', 'yesilset', 'basamak', 'caykirmizi', 'caymavi', 'golgelik', 'beyazcit', 'demircit', 'tasset', 'tirtiltas', 'rampabasamak', 'uzunbasamak', 'ramparay', 'tuglaset', 'lastik', 'yesiltotem', 'tascesme', 'pota', 'sporalet', 'dortkol', 'kemerdurak', 'vezne', 'flama', 'fici', 'girilmez', 'tekyon', 'duraklevha', 'dur', 'koprutabela', 'midibus', 'minibus', 'pano', 'levha', 'moto', 'sedan', 'hatch', 'suv', 'kamyonet', 'ovalsaksi', 'sagayok', 'levhacik', 'halatcit'] as const;
 export type Kind = (typeof KINDS)[number];
 /** Trees by species; height and crown radius in metres, `kirec` = trunk whitewashed. The order is the number stored in `Layout.trees`. */
 export const SPECIES = ['cinar', 'fistikcami', 'cam', 'sedir', 'ladin', 'servi', 'palmiye', 'akcaagac', 'ihlamur', 'kavak', 'sogut', 'akasya', 'zeytin', 'meyve', 'fidan'] as const;
@@ -89,6 +90,7 @@ export function buildLayout(s: Surface): Layout {
   for (const [sp, x, z, h, r] of PLANTED) { plant(sp, x, z, { h, r, own: true }); put(x, z, 0.5); } for (const j of JUNCTIONS) put(j.x, j.z, j.r + 1); // the traced junction has its own plants, and signals.ts fills its island
   for (const q of PLACED_TREES) { plant(q.kind, q.x, q.z, { h: q.h, r: q.r, kirec: q.kirec ?? false, own: q.own ?? false }); put(q.x, q.z, 0.8); }
   for (const q of PLANTING) { plant(q.kind, q.x, q.z, { h: q.h, r: q.r, own: true }); put(q.x, q.z, 0.6); } // round the stadium
+  { const m = mezarlar(hash2); for (const q of m.taslar) { add(q.k, q.x, q.z, q.yaw, 1, q.tint); put(q.x, q.z, 1.1); } for (const q of m.agaclar) { plant(q.k, q.x, q.z, { h: q.h, r: q.r, own: true, kirec: hash2(q.x, q.z) < 0.4 }); put(q.x, q.z, 0.6); } } // Karaçayır, the cemetery behind the terminal
   for (const q of PLACED) { const y = s.groundAt(q.x, q.z, s.h(q.x, q.z) + 0.5) + s.lift(q.x, q.z); add(q.kind, q.x, q.z, q.yaw ?? 0, 1, q.tint ?? 0xffffff, y + (q.dy ?? 0)); put(q.x, q.z, 0.4); if (q.kind === 'cift') lights.push(q.x - Math.sin(q.yaw ?? 0) * 0.9, y + 6.4, q.z - Math.cos(q.yaw ?? 0) * 0.9); }
   const durs: { x: number; z: number }[] = []; for (const q of DUR_SIGNS) { // on the right of the street that ends there, facing whoever arrives
     let best = 14, at: { x: number; z: number; yaw: number } | null = null;
@@ -339,7 +341,7 @@ export function buildLayout(s: Surface): Layout {
     const sp = speciesAt(x, z);
     for (let i = 0; i < 13; i++) { const r = i ? (i < 7 ? 1.3 : 2.6) : 0, a = i * 1.047, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!free(px, pz, gap, 0.45, 0.9)) continue; const n = s.near(px, pz), room = wall(px, pz, 7) + 0.6, g = GROWN[sp], big = hash2(pz, px), r0 = g[2] + (g[3] - g[2]) * big, k = clamp(room / r0, 0.45, 1); plant(sp, px, pz, { h: (g[0] + (g[1] - g[0]) * big) * (0.45 + 0.55 * k), r: r0 * k, kirec: s.zoneAt(px, pz) === 2 && n.s < 6 && sp !== 'palmiye' }); put(px, pz, gap); return; } // crowns stay clear of walls
   };
-  const open = [...OPEN, MEMORIAL, HAZIRE, ULU_TERRACE, Array.from({ length: 24 }, (_, i) => amfiAt(AMFI.out + 1.5, i * 15)).flat()].map((p) => ({ p, b: bbox(p) })), kept0 = (x: number, z: number) => TEKEL_OPEN(x, z) || inAdapark(x, z) || inFacility(x, z) || open.some(({ p, b }) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, p));
+  const open = [...OPEN, MEZARLIK, MEMORIAL, HAZIRE, ULU_TERRACE, Array.from({ length: 24 }, (_, i) => amfiAt(AMFI.out + 1.5, i * 15)).flat()].map((p) => ({ p, b: bbox(p) })), kept0 = (x: number, z: number) => TEKEL_OPEN(x, z) || inAdapark(x, z) || inFacility(x, z) || open.some(({ p, b }) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoly(x, z, p));
   // these parks have their trees one by one
   const groves = areas.filter((a) => a.kind === 'park' && [...KAVAKLIK_TREES, ...PARKS_TREES].some(([, x, z]) => inPoly(x, z, a.p))), own = (x: number, z: number) => (x > TOKI_ROW[0] && x < TOKI_ROW[2] && z > TOKI_ROW[1] && z < TOKI_ROW[3]) || groves.some((a) => inPoly(x, z, a.p));
   for (let i = 0; i < d.trees.length; i += 2) if (!own(d.trees[i]!, d.trees[i + 1]!) && !kept0(d.trees[i]!, d.trees[i + 1]!) && !(s.lookAt(d.trees[i]!, d.trees[i + 1]!) && (s.near(d.trees[i]!, d.trees[i + 1]!).s < 0.5 || s.medianH(d.trees[i]!, d.trees[i + 1]!, 1) > 0))) tree(d.trees[i]!, d.trees[i + 1]!, 0.7);

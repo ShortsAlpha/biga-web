@@ -4,6 +4,7 @@ import { KARAKOL, SAHA_ZEMIN } from './istek';
 import { ADA_CARPARK } from './adapark';
 import { TEKEL_LOT, TEKEL_TAXIS } from './tekel';
 import { AMFI } from './amfi';
+import { MEZAR_ZEMIN } from './mezarlik';
 import { GATE, MEMORIAL, TREES } from './sehitlik';
 
 /* The car parks along the river lie on the old flood plain, some metres under the streets; steps lead down to them and every
@@ -26,7 +27,7 @@ export const CORE = { minX: -330, maxX: 470, minZ: -262, maxZ: 500 };
 /** Streets that keep that look beyond the core. */
 export const CORE_STREETS = ['İstiklal Caddesi', 'İnönü Caddesi', 'Kıbrıs Şehitleri Caddesi', 'Kevser Özengil Caddesi'];
 /** Stretches of them that are laid with blocks all the same: name, from z, to z (docs/gezi/sakarya.md). */
-export const BLOCK_STRETCHES: readonly (readonly [string, number, number])[] = [['Çan Caddesi', 500, 900]];
+export const BLOCK_STRETCHES: readonly (readonly [string, number, number])[] = [['Çan Caddesi', 250, 900]];
 /** Side streets inside the town are block paving (docs/gezi/*.md); these are the exceptions. */
 export const ASPHALT_STREETS = ['Çan Caddesi', 'Açıkgöz Caddesi', '501. Sokak', 'Gölmeşe Sokak'];
 /** Kerbs painted yellow and white. */
@@ -70,7 +71,9 @@ export const FORECOURTS: number[][] = [
 export const STATION_ISLAND = [-1285.6, -1714, -1267, -1694.6, -1273, -1689.8, -1287.4, -1705];
 /** Coloured rubber and sports floors: 0 = blue with yellow islands, 1 = brick red, 2 = pale stone, 3 = rose stone, 4 = yellow court. */
 export const PATCHES: { c: number; p: number[] }[] = [
-  ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND }, { c: 35, p: MEMORIAL }, { c: 27, p: circle(AMFI.x, AMFI.z, AMFI.in + 0.5) },
+  ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND }, { c: 35, p: MEMORIAL }, ...MEZAR_ZEMIN,
+  { c: 21, p: [-22.6, 414.5, -18, 424.5, -10, 432.5, -2, 440, 3.4, 445.6, 1.6, 453, -0.1, 453.3, -6.3, 440.2, -15.1, 444.4, -16.4, 449, -19, 449.3, -23.4, 448.6, -23.6, 430] }, { c: 21, p: [4, 447, 9, 449.8, 17, 457.4, 13.4, 462, 9, 454.7, 5.2, 452.4] }, // before Alişdede Camii and the bakery opposite
+  { c: 24, p: [54.8, 284, 63, 284, 63, 308, 54.8, 308] }, { c: 21, p: [54.8, 308, 59.6, 308, 59.6, 317, 57, 322.6, 58, 340, 55, 343, 50, 341, 50.4, 318] }, // the tea garden and the forecourt of Bayram Market { c: 27, p: circle(AMFI.x, AMFI.z, AMFI.in + 0.5) },
   { c: 21, p: [-63, -173.6, -57.6, -176.4, -51.6, -171.4, -46.6, -164, -48.4, -159.6, -53.7, -160, -54.2, -160.8] }, // in front of Kurşunlu Camii
   ...FLOORS, // stadium: 5..11, see stadyum.ts
   ...SAHA_ZEMIN, { c: 8, p: KARAKOL },

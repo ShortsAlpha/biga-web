@@ -50,6 +50,15 @@ describe.skipIf(!real)('the drawn flow of traffic', () => {
     return seen;
   };
 
+  it('the loop below Hasan Özden runs as he drew it on 31 December: down Çan, up Muammer Aksoy, over Kavaklık back to Çan', () => {
+    const near = (x: number, z: number) => { const n = node(x, z); expect(Math.hypot(nodes[n * 2]! - x, nodes[n * 2 + 1]! - z), `${x} ${z}`).toBeLessThan(3); return n; };
+    const [top, fork, bend, corner, out] = [near(-27, 248.7), near(-25.5, 408.5), near(-25, 510), near(19.5, 455.5), near(49.7, 282)], box = [-60, 240, 70, 520];
+    for (const [name, a, b] of [['Çan Caddesi', top, fork], ['Çan Caddesi', fork, bend], ['Muammer Aksoy Caddesi', bend, corner], ['Muammer Aksoy Caddesi', corner, out], ['Kavaklık Caddesi', corner, fork]] as const) {
+      expect(along(name, a, box).has(b), `${name} ${a}-${b}`).toBe(true);
+      expect(along(name, b, box).has(a), `${name} ${b}-${a}`).toBe(false);
+    }
+  });
+
   it('İnönü meets the D200 as he drew it: both ways as far as Çayır, every turn open, no road beside the highway', () => {
     const near = (x: number, z: number) => { const n = node(x, z); expect(Math.hypot(nodes[n * 2]! - x, nodes[n * 2 + 1]! - z), `${x} ${z}`).toBeLessThan(3); return n; };
     const [cayir, south, north] = [near(-481.1, -1041.8), near(-493.8, -1119.1), near(-493.7, -1133.8)];
