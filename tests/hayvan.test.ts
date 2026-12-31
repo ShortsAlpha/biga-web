@@ -209,11 +209,14 @@ describe.runIf(real)('Biga', { timeout: 900_000 }, () => {
       // First a look at what is there, so that nobody only appears.
       const eye = cam(w.x + 5, w.z + 5);
       for (let i = 0; i < 3; i++) zooNow.update(1 / 60, (time += 1000 / 60), 13, eye, [], [], []);
+      // The car comes out of nothing, 2,2 seconds away; whoever sleeps in that very place had no chance to hear it.
+      const under0 = new Set<number>(); let first = true;
       for (let s = -v * 2.2; s < v * 0.8; s += v / 60) {
         const c = { x: w.x - Math.sin(go) * s, z: w.z - Math.cos(go) * s, yaw: go };
         const t = ap.of(id, c.x, c.z, go, -Math.sin(go) * v, -Math.cos(go) * v, W, L, 1 / 60);
         zooNow.update(1 / 60, (time += 1000 / 60), 13, eye, [t], [], []);
-        for (const n of zooNow.seen()) if (n.is !== 'ucuyor' && n.y - flat(n.x, n.z) < 0.4 && under(c, n.x, n.z)) { if (zoo.walkers.some((q) => q.id === n.id && q.where !== 'yer')) { raised.add(n.id); continue; } hit++; if (worst.length < 12) worst.push(`${n.cins} ${n.is} ${v} m/s ${n.x.toFixed(1)} ${n.z.toFixed(1)}`); }
+        for (const n of zooNow.seen()) if (n.is !== 'ucuyor' && n.y - flat(n.x, n.z) < 0.4 && under(c, n.x, n.z)) { if (zoo.walkers.some((q) => q.id === n.id && q.where !== 'yer')) { raised.add(n.id); continue; } if (first) under0.add(n.id); if (under0.has(n.id)) continue; hit++; if (worst.length < 12) worst.push(`${n.cins} ${n.is} ${v} m/s ${n.x.toFixed(1)} ${n.z.toFixed(1)}`); }
+        first = false;
       }
       time += 60_000;
     }

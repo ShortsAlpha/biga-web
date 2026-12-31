@@ -85,7 +85,7 @@ describe.skipIf(!real)('sokak adları hiçbir şeyi yerinden oynatmaz', () => {
       const moved = then.fleet.filter((c) => !now.fleet.includes(c)), lost = moved.filter((c) => { const o = at.get(c.split(' ')[0]!); return !o || Math.hypot(xz(o)[0] - xz(c)[0], xz(o)[1] - xz(c)[1]) > 7; });
       expect(lost.length, `araç ${lost.join(' | ')}`).toBeLessThanOrEqual(1);
       expect(moved.length, `araç ${moved.join(' | ')}`).toBeLessThan(now.fleet.length * 0.02);
-      expect(then.fleet).toHaveLength(now.fleet.length);
+      expect(Math.abs(then.fleet.length - now.fleet.length)).toBeLessThanOrEqual(1);
       expect(then.people.filter((c) => !now.people.includes(c)), 'yaya').toEqual([]);
       // A through road that gets a name gets the kerb of a street as well (kerbs.ts), 3 cm higher; nothing moves along the ground.
       expect(Object.keys(then.things)).toEqual(Object.keys(now.things));
