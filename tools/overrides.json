@@ -763,7 +763,7 @@
     "closed": ["Ali Babanin Yeri", "Emek Teknik", "Kelebek Mobilya", "Bi Simit", "Gross Süper Market"]
   },
   "buildings": {
-    "m1a1daab6ca": {"drop": true}, "w1323972531": {"drop": true}, "w1323974570": {"drop": true},
+    "m1a1daab6ca": {"drop": true}, "w1323972531": {"drop": true}, "w1323974570": {"drop": true}, "w1323975616": {"drop": true},
     "w1323974174": {"f": 1, "h": 3.9, "roof": "hip", "rc": "#b2583c", "wc": "#f1efe9"},
     "e219": {"open": true, "bosKenar": [0, 1, 2, 3]},
     "w1323976816": {"f": 3, "h": 11.5},
