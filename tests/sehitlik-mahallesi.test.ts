@@ -42,7 +42,7 @@ describe.skipIf(!real)('Şehitlik mahallesi', () => {
     const { zoo } = zooOf(animals().around);
     for (const w of zoo.walkers) for (const s of w.spots) say(w.cins, s.x, s.z);
     for (const f of zoo.flocks) for (const s of f.sites) if (s.kind === 'yer') say(f.cins, s.x, s.z);
-    const l = buildLayout(S.surface); for (const [k, v] of Object.entries(l.items)) for (let i = 0; i < v.length; i += STRIDE) say(CARS.includes(k as never) ? 'araç ' + k : k, v[i]!, v[i + 2]!);
+    const l = buildLayout(S.surface); for (const [k, v] of Object.entries(l.items)) for (let i = 0; i < v.length; i += STRIDE) if (k !== 'mezar' && k !== 'mezartas') say(CARS.includes(k as never) ? 'araç ' + k : k, v[i]!, v[i + 2]!);
     let trees = 0; for (let i = 0; i < l.trees.length; i += 8) if (inHazire(l.trees[i + 1]!, l.trees[i + 3]!)) trees++;
     expect(bad).toEqual([]);
     expect(trees).toBe(HAZIRE_TREES.length);

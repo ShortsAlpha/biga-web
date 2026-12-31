@@ -169,7 +169,8 @@ describe.runIf(existsSync(dir + 'world.json'))('Biga', { timeout: 150_000 }, () 
   it('konuşanı bulur, araçtan kaçar, bütçede kalır', () => {
     const n = createNpcs({ data, groundAt: ground, quality: 'yuksek', collide, slots, fittings });
     const cam = new THREE.PerspectiveCamera(60, 1.8, 0.1, 500);
-    const p = scene.people.find((q) => q.kind === 'esnaf' && q.stops && q.tur && q.rank < 0.4)!;
+    // Somebody with room before the shop: one who is hemmed in between two things cannot give way (tests/kacma.test.ts counts those).
+    const p = scene.people.find((q) => q.kind === 'esnaf' && q.stops && q.tur && q.rank < 0.4 && [0.4, 0.8, 1.2].every((d) => !collide(q.x - Math.sin(q.yaw) * d, q.z - Math.cos(q.yaw) * d, 0.3, ground(q.x, q.z)).hit))!;
     const now = Date.UTC(2026, 5, 1, 8);
     cam.position.set(p.x + 4, ground(p.x, p.z) + 1.7, p.z);
     cam.lookAt(p.x, ground(p.x, p.z) + 1.2, p.z);

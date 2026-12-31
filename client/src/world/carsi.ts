@@ -13,7 +13,7 @@ import { inTekel, TEKEL_BARK, TEKEL_BAY, TEKEL_BEDS, TEKEL_FLOORS, TEKEL_ISLES, 
  */
 export const CARSI = [-112, -126, 92, 345] as const;
 /** South of it: Çan, Kavaklık and Muammer Aksoy down to the bend at Bağlar. */
-export const HALKA = [-45, 345, 60, 515] as const;
+export const HALKA = [-45, 345, 60, 510.5] as const;
 const inHalka = (x: number, z: number) => x > HALKA[0] && x < HALKA[2] && z >= HALKA[1] && z < HALKA[3];
 /** The shopping quarter, or a square further out that is laid out by hand. */
 export const inside = (x: number, z: number) => (x > CARSI[0] && x < CARSI[2] && z > CARSI[1] && z < CARSI[3]) || inHalka(x, z) || inHamdibey(x, z) || inTekel(x, z) || inSakarya(x, z);

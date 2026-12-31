@@ -39,6 +39,8 @@ describe.skipIf(!real)('kaldırımdaki yayalar', () => {
     expect(all.left).toBeGreaterThan(100);
     expect(all.due).toBeGreaterThan(100);
     expect(all.hit / all.due).toBeLessThan(FEW);
+    // Who stands right where the car climbs the kerb has no time at all; that must stay as rare.
+    expect(all.soon / all.due).toBeLessThan(FEW);
     expect(all.onto).toBe(0);
     expect(all.inWall).toBe(0);
     expect(all.jumps).toBe(0);

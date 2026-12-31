@@ -112,11 +112,12 @@ describe.skipIf(!real)('the drawn flow of traffic', () => {
     expect(names).toContain('Bayram Sokak'); // it keeps its name as far as Tekel Meydanı, as the street sign says
   });
 
-  it('who comes up Çan from the south has to turn off at Hasan Özden', () => {
+  it('nobody comes up Çan from the south; who comes down it may go on or turn into Hasan Özden', () => {
     const from = net.ways.filter((w) => w.to === node(-27, 248.7) && town.roads[w.edge.road]!.name === 'Çan Caddesi' && w.p[1]! > 249);
-    expect(from).toHaveLength(1);
-    const on = net.next[from[0]!.to]!.map((i) => net.ways[i]!).filter((w) => w.edge !== from[0]!.edge);
-    expect(on.map((w) => town.roads[w.edge.road]!.name)).toEqual(['Hasan Özden Sokak']);
+    expect(from).toHaveLength(0);
+    const down = net.ways.find((w) => w.to === node(-27, 248.7) && town.roads[w.edge.road]!.name === 'Çan Caddesi')!;
+    const on = net.next[down.to]!.map((i) => net.ways[i]!).filter((w) => w.edge !== down.edge);
+    expect(on.map((w) => town.roads[w.edge.road]!.name).sort()).toEqual(['Hasan Özden Sokak', 'Çan Caddesi'].sort());
   });
 
   it('from everywhere in the middle one gets out, and in again', () => {

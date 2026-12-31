@@ -200,10 +200,12 @@ export function townsfolk(T: Town, path: { x: number; z: number }[], seconds: nu
   return out;
 }
 
-export interface Count { people: number; /** Beside the carriageway, and left their way. */ left: number; ran: number; /** From beside it onto it. */ onto: number; /** Beside the carriageway and in the way of a car that has left it: knocked down if he stayed on his own way. */ due: number; /** Knocked down. */ hit: number; inWall: number; inOther: number; /** Most changes of direction of anybody. */ turns: number; crossing: number; crossingHit: number; crossingMoved: number; jumps: number; who: string[]; /** Everything that should not happen, for a closer look. */ bad: string[]; ms: number }
-export const none = (): Count => ({ people: 0, left: 0, ran: 0, onto: 0, due: 0, hit: 0, inWall: 0, inOther: 0, turns: 0, crossing: 0, crossingHit: 0, crossingMoved: 0, jumps: 0, who: [], bad: [], ms: 0 });
+export interface Count { people: number; /** Beside the carriageway, and left their way. */ left: number; ran: number; /** From beside it onto it. */ onto: number; /** Beside the carriageway and in the way of a car that has left it: knocked down if he stayed on his own way. */ due: number; /** Knocked down. */ hit: number; /** Of those in its way: reached sooner after it left the carriageway than anybody can start. */ soon: number; inWall: number; inOther: number; /** Most changes of direction of anybody. */ turns: number; crossing: number; crossingHit: number; crossingMoved: number; jumps: number; who: string[]; /** Everything that should not happen, for a closer look. */ bad: string[]; ms: number }
+export const none = (): Count => ({ people: 0, left: 0, ran: 0, onto: 0, due: 0, hit: 0, soon: 0, inWall: 0, inOther: 0, turns: 0, crossing: 0, crossingHit: 0, crossingMoved: 0, jumps: 0, who: [], bad: [], ms: 0 });
 export const plus = (a: Count, b: Count): Count => ({ ...(Object.fromEntries((Object.keys(a) as (keyof Count)[]).map((k) => [k, k === 'turns' ? Math.max(a.turns, b.turns) : k === 'who' || k === 'bad' ? [...a[k], ...b[k]] : (a[k] as number) + (b[k] as number)])) as unknown as Count) });
 
+/** Seconds from the kerb within which nobody gets going. */
+const START = 0.7;
 /** One car goes by. `stays`: only counts what happens while it has been on the carriageway for the last and the next second and a half. */
 export function pass(T: Town, ride: Ride, folk: Human[], decide: Decide, stays: boolean): Count {
   const c = none();
@@ -218,7 +220,7 @@ export function pass(T: Town, ride: Ride, folk: Human[], decide: Decide, stays: 
   };
   const w = place() as Where & { v: number };
   const w2 = place() as Where & { v: number };
-  const met = folk.map(() => ({ seen: false, left: false, ran: false, onto: false, due: false, hit: false, wall: false, other: false, cross: false, crossMoved: false, turns: 0, idle: 0, /** Whether he crosses a carriageway just now; not known yet. */ ways: -1, dx: 0, dz: 0, was: null as { x: number; z: number } | null }));
+  const met = folk.map(() => ({ seen: false, left: false, ran: false, onto: false, due: false, hit: false, soon: false, wall: false, other: false, cross: false, crossMoved: false, turns: 0, idle: 0, /** Whether he crosses a carriageway just now; not known yet. */ ways: -1, dx: 0, dz: 0, was: null as { x: number; z: number } | null }));
   const id = {};
   const until = at.length + 4 * FPS;
   for (let f = 0; f < until; f++) {
@@ -284,7 +286,7 @@ export function pass(T: Town, ride: Ride, folk: Human[], decide: Decide, stays: 
         };
         if (!m.due && touched(w.x, w.z)) m.due = true;
         if (touched(x, z)) {
-          if (!m.hit) tell('çarptı', f, h);
+          if (!m.hit) tell('çarptı', f, h), (m.soon = (f - out) / FPS < START);
           (m.hit = true), (m.cross ||= crosses);
         }
       }
@@ -333,7 +335,7 @@ export function pass(T: Town, ride: Ride, folk: Human[], decide: Decide, stays: 
     c.people++;
     c.turns = Math.max(c.turns, m.turns);
     if (m.cross) c.crossing++, (c.crossingHit += +m.hit), (c.crossingMoved += +m.crossMoved);
-    else (c.left += +m.left), (c.ran += +m.ran), (c.onto += +m.onto), (c.due += +m.due), (c.hit += +m.hit);
+    else (c.left += +m.left), (c.ran += +m.ran), (c.onto += +m.onto), (c.due += +(m.due && !m.soon)), (c.hit += +(m.hit && !m.soon)), (c.soon += +m.soon);
     c.inWall += +m.wall;
     c.inOther += +m.other;
   }
