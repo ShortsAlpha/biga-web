@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BED_BUSHES, BEDS, bedAt, FLIGHT, flightAt, flightLift, stepY } from '../client/src/world/merdiven';
+import { BED_BUSHES, BEDS, bedAt, FLIGHT, flightAt, flightLift, MAVI, PATIKA, stepY } from '../client/src/world/merdiven';
 import { newOut } from '../client/src/world/buildings/geo';
 import { real } from './hayvan-sehir';
 import { solids } from './sokak';
@@ -21,6 +21,14 @@ describe.skipIf(!real)('Yeniyol basamakları', () => {
       const [x, z] = flightAt(u, d), [a, b] = flightAt(u + 0.2, d), y = floor(x, z);
       expect(S.ground.collide(x, z, 0.3, y).hit, `u ${u.toFixed(1)} d ${d}`).toBe(false);
       expect(Math.abs(floor(a, b) - y), `u ${u.toFixed(1)} d ${d}`).toBeLessThan(0.5);
+    }
+  });
+  it('the blue steps and the broken ones climb as evenly, from the pavement to the street above', () => {
+    for (const F of [MAVI, PATIKA]) {
+      let last = -Infinity;
+      for (let k = 0; k < F.n; k++) { const y = stepY(k, h, F); if (k) { expect(y - last, `basamak ${k}`).toBeGreaterThan(-0.05); expect(y - last, `basamak ${k}`).toBeLessThan(0.45); } last = y; }
+      expect(last - stepY(0, h, F)).toBeGreaterThan(2.5);
+      for (let u = -0.6; u < F.len + 0.6; u += 0.2) { const [x, z] = flightAt(u, 0, F), [a, b] = flightAt(u + 0.2, 0, F), y = floor(x, z); expect(S.ground.collide(x, z, 0.3, y).hit, `u ${u.toFixed(1)}`).toBe(false); expect(Math.abs(floor(a, b) - y), `u ${u.toFixed(1)}`).toBeLessThan(0.5); }
     }
   });
   it('no car drives there', () => {

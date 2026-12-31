@@ -186,7 +186,7 @@
           {
             "at": 40.22659,
             "binalar": [
-              {"bina": "w1323975211", "dukkan": ["MAĞAZA {magaza} [gri]"]},
+              {"bina": "w1323975211", "dukkan": ["Yaşar Kuyumculuk {kuyumcu} [siyah, altın]"]},
               {"bina": "w1323975235", "dukkan": ["Ada Kuyumculuk [beyaz]"]},
               {"kat": 5, "duvar": "#eeece6", "kaplama": "stone", "dukkan": ["{kuyumcu} [kırmızı, beyaz]"]},
               {"dukkan": ["Luqka Silver {kuyumcu} [siyah]"]},
@@ -931,6 +931,14 @@
     "w1323973937": {"dukkan": {"1": ["Tatlıses Çiğköfte {cigkofte}"]}, "ust": ["Sinobil@1"]},
     "w1323973932": {"dukkan": {"0": ["Beylerbeyi Erkek Kuaförü {kuafor} [antrasit]", "Marshall {hirdavat} [mavi]"]}},
     "w1323973902": {"dukkan": {"3": [null, "Arı Kömürcülük {hirdavat}"]}},
+    "w1590127598": {"kind": "shed", "f": 1, "h": 3, "roof": "hip", "rc": "#96463a", "wc": "#8c5f45", "look": "plaster", "bosKenar": [0,1,2,3]},
+    "w1590127600": {"kind": "shed", "f": 1, "h": 3, "roof": "hip", "rc": "#96463a", "wc": "#8c5f45", "look": "plaster", "bosKenar": [0,1,2,3]},
+    "w1590127601": {"kind": "shed", "f": 1, "h": 3, "roof": "hip", "rc": "#96463a", "wc": "#8c5f45", "look": "plaster", "bosKenar": [0,1,2,3]},
+    "m39939f3ae8": {"kind": "shed", "f": 1, "h": 3, "roof": "hip", "rc": "#96463a", "wc": "#8c5f45", "look": "plaster", "bosKenar": [0,1,2,3]},
+    "w1590127599": {"kind": "shed", "f": 1, "h": 4.4, "roof": "hip", "rc": "#96463a", "wc": "#8c5f45", "look": "plaster", "bosKenar": [0,1,2,3]},
+    "madd79cc91d": {"kind": "shed", "f": 1, "h": 3, "roof": "flat", "rc": "#6a6a68", "wc": "#b8b2a6", "look": "plaster", "bosKenar": [0,1,2,3]},
+    "w1323974868": {"kind": "public", "p": [197.5, 137.5, 208, 135.8, 211.5, 153.8, 200.5, 156], "f": 1, "h": 5, "roof": "metal", "rc": "#eceae4", "wc": "#e6e2d8", "look": "panel"},
+    "m08c747cacb": {"kind": "shed", "f": 1, "h": 3.2, "roof": "hip", "rc": "#b2583c", "wc": "#f6c630", "look": "plaster", "bosKenar": [0,1,2,3]},
     "w1323973973": {"f": 3, "h": 10.2, "p": [-6.3, 440.2, -15.1, 444.4, -8.9, 457.5, -0.1, 453.3]},
     "w1323973943": {"kind": "public", "f": 1, "h": 4.4, "roof": "dome", "rc": "#c9a24c", "wc": "#d9d2c2", "look": "stone", "bosKenar": [0, 1, 2, 3, 4, 5, 6, 7]},
     "w1323976926": {"f": 2, "h": 6.2, "wc": "#b2b4b4"},
@@ -1203,6 +1211,8 @@
     "mf5d4e9e012": {"kind": "shed", "open": true, "f": 1, "h": 3.2, "roof": "metal", "rc": "#e8e6de", "wc": "#e6e4dc", "look": "panel", "bosKenar": [0, 1, 2, 3]}
   },
   "areas": [
+    {"kind": "parking", "p": [189, 100, 213, 100, 213.5, 133.5, 197, 135], "not": "park yanındaki otopark, uydu"},
+    {"kind": "park", "name": "100. Yıl Parkı", "p": [216, 99, 240, 98.5, 276, 99.5, 290, 98, 291, 128, 298, 131, 297, 141, 288, 152, 268, 158, 232, 157, 215, 139], "not": "uydu; notlar 6528a9 7cf07c ccb36f e1dbd5"},
     {"kind":"parking","p":[-560,-1117.5,-515,-1110.5,-513,-1101,-560,-1104],"not":"Minar ve Bektaş önü, Street View Mar 2026"},
     {"kind":"parking","p":[-464,-1106,-414,-1104.5,-414,-1094,-464,-1095],"not":"Çimen Yapı önü, Street View Mar 2026"},
     {"kind":"park","p":[-143.4,-432.1,-158.2,-449.8,-163.5,-446,-153.3,-424.8],"not":"Jandarma yanındaki çocuk parkı, Street View Kasım 2014"},
@@ -1542,6 +1552,9 @@
     "w678495170.1": ""
   },
   "addBuildings": [
+    {"id": "e232", "kind": "shed", "f": 1, "h": 2.6, "roof": "flat", "rc": "#cfcac0", "wc": "#d8d4ca", "look": "plaster", "p": [-445.7, 1387.6, -445.2, 1386.8, -446, 1386.3, -446.5, 1387.1], "bosKenar": [0, 1, 2, 3], "not": "Çiçeklidede Mezarlığı kapısı (buildings/mezarlik.ts)"},
+    {"id": "e240", "kind": "shed", "f": 1, "h": 2.6, "roof": "flat", "rc": "#cfcac0", "wc": "#d8d4ca", "look": "plaster", "p": [-134.6, -208.4, -133.8, -208.9, -133.4, -208.3, -134.2, -207.8], "bosKenar": [0, 1, 2, 3], "not": "mavi basamaklar (buildings/merdiven.ts)"},
+    {"id": "e241", "kind": "shed", "f": 1, "h": 2.6, "roof": "flat", "rc": "#cfcac0", "wc": "#d8d4ca", "look": "plaster", "p": [-163.6, 437.2, -162.9, 436.6, -162.4, 437.2, -163.1, 437.8], "bosKenar": [0, 1, 2, 3], "not": "Yeniyol patikası (buildings/merdiven.ts)"},
     {"id": "e230", "kind": "shed", "f": 1, "h": 3.4, "roof": "flat", "rc": "#e2e2de", "wc": "#f0f0ec", "look": "plaster", "p": [-1516.4, -1698.6, -1517.2, -1699.0, -1516.8, -1699.8, -1516.0, -1699.4], "bosKenar": [0, 1, 2, 3], "not": "Karaçayır Mezarlığı kapısı (buildings/mezarlik.ts)"},
     {"id": "e231", "kind": "shed", "f": 1, "h": 2.8, "roof": "hip", "rc": "#aa543c", "wc": "#e2dac8", "look": "plaster", "p": [59.6, 308.4, 62.6, 308.4, 62.6, 313.4, 59.6, 313.4], "bosKenar": [0, 1, 2, 3], "not": "Bayram Market yanındaki çay bahçesinin ocağı"},
     {"id": "e90", "kind": "apt", "f": 5, "h": 15.4, "roof": "flat", "rc": "#8a8a88", "wc": "#ddd8cc", "look": "plaster", "p": [1534.6, -609.1, 1546.9, -600.6, 1559.1, -616.5, 1546.8, -625.0], "not": "ik: Işık Kent Sitesi, TAHMİN: bitmiş hâlinin karesi yok, blok sayısı ve kat bilinmiyor"},
@@ -1934,7 +1947,7 @@
       {"way": "w1305535363", "nodes": ["12441802535", "ada_a1", "ada_a2", "ada_a3", "ada_a4", "ada_a5", "ada_a6", "ada_a7", "ada_a8", "ada_a9", "ada_a10", "ada_a11", "ada_a12", "12091704633"], "tags": {"genislik": 2.6}, "not": "ada: çiçekli meydandan geçen yol"},
       {"way": "w1204538241", "to": "1293169133", "nodes": ["1293169133"], "not": "tekel"},
       {"way": "w322513839", "to": "3292881365", "nodes": ["3292881376", "tk_c1", "tk_c2", "3292881365"], "not": "tekel"},
-      {"way": "w1204538244", "from": "11163891224", "nodes": ["11163891224", "tk_y1", "tk_b3"], "not": "tekel"},
+      {"way": "w1204538244", "from": "11163891224", "nodes": ["11163891224", "tk_y1", "tk_b3"], "tags": {"highway": "footway", "genislik": 2.6}, "not": "tekel; basamaklı patika, araba çıkmaz (notlar d29f09 4c9808)"},
       {"way": "w322513745", "to": "3292881383", "nodes": ["tk_b2", "3292881383"], "not": "tekel"},
       {"way": "w1331433421", "from": "12319143485", "to": "12319143484", "nodes": ["12319143485", "tk_u4", "12319143484"], "not": "tekel"},
       {"way": "w322513740", "nodes": ["1293169319", "hal_c1", "hal_c2", "11163891214", "hal_c3", "hal_c4", "hal_c5", "3292881252"], "tags": {"oneway": "-1", "genislik": 5.4}, "not": "halka: kuzeyi 9000236-237"},

@@ -37,7 +37,7 @@ export function town() {
   h.fill(NaN);
   for (const house of data.buildings) {
     if (!landmarkFor({ b: house } as Prep)) continue;
-    const b = bbox(house.p), m = house.id === 'e230' ? 330 : 90; // the gate of the cemetery draws the wall all round it
+    const b = bbox(house.p), m = house.id === 'e230' || house.id === 'e232' ? 330 : 90; // the gate of the cemetery draws the wall all round it
     const [i0, j0, i1, j1] = [b[0] - frame.minX, b[1] - frame.minZ, b[2] - frame.minX, b[3] - frame.minZ].map((v, q) => Math.max(0, Math.min(q % 2 ? frame.rows - 1 : frame.cols - 1, Math.round((v + (q < 2 ? -m : m)) / frame.step)))) as [number, number, number, number];
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Number.isNaN(h[j * frame.cols + i])) h[j * frame.cols + i] = heightAt(frame.minX + i * frame.step, frame.minZ + j * frame.step);
   }

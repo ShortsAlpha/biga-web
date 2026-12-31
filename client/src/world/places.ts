@@ -73,7 +73,9 @@ export const STATION_ISLAND = [-1285.6, -1714, -1267, -1694.6, -1273, -1689.8, -
 export const PATCHES: { c: number; p: number[] }[] = [
   ...TERMINAL_FLOORS, ...FORECOURTS.map((p) => ({ c: 7, p })), { c: 9, p: STATION_ISLAND }, { c: 35, p: MEMORIAL }, ...MEZAR_ZEMIN,
   { c: 21, p: [-22.6, 414.5, -18, 424.5, -10, 432.5, -2, 440, 3.4, 445.6, 1.6, 453, -0.1, 453.3, -6.3, 440.2, -15.1, 444.4, -16.4, 449, -19, 449.3, -23.4, 448.6, -23.6, 430] }, { c: 21, p: [4, 447, 9, 449.8, 17, 457.4, 13.4, 462, 9, 454.7, 5.2, 452.4] }, // before Alişdede Camii and the bakery opposite
-  { c: 24, p: [54.8, 284, 63, 284, 63, 308, 54.8, 308] }, { c: 21, p: [54.8, 308, 59.6, 308, 59.6, 317, 57, 322.6, 58, 340, 55, 343, 50, 341, 50.4, 318] }, // the tea garden and the forecourt of Bayram Market { c: 27, p: circle(AMFI.x, AMFI.z, AMFI.in + 0.5) },
+  { c: 24, p: [54.8, 284, 63, 284, 63, 308, 54.8, 308] }, { c: 1, p: [199.2, 161.2, 229.6, 158, 231.2, 172.8, 200.8, 176] }, ...[[279.4, 97, 282.6, 97, 282, 119, 263, 125.6, 240.6, 122.6, 217, 126, 216.6, 123, 240.6, 119.6, 262.4, 122.6, 279.4, 116.6], [261.4, 124, 264, 124, 264.6, 157, 236, 159.4, 235.6, 157, 262, 154.6]].map((p) => ({ c: 30, p })), // 100. Yıl Parkı: court and paths
+  { c: 24, p: [-163.4, 434.6, -176.2, 428.6, -186, 424.6, -190, 432.6, -177, 443.4, -173.9, 439.9, -167, 443.3, -165.4, 445.6] }, // the bare slope beside the broken steps
+  { c: 21, p: [54.8, 308, 59.6, 308, 59.6, 317, 57, 322.6, 58, 340, 55, 343, 50, 341, 50.4, 318] }, // the tea garden and the forecourt of Bayram Market { c: 27, p: circle(AMFI.x, AMFI.z, AMFI.in + 0.5) },
   { c: 21, p: [-63, -173.6, -57.6, -176.4, -51.6, -171.4, -46.6, -164, -48.4, -159.6, -53.7, -160, -54.2, -160.8] }, // in front of Kurşunlu Camii
   ...FLOORS, // stadium: 5..11, see stadyum.ts
   ...SAHA_ZEMIN, { c: 8, p: KARAKOL },
@@ -184,7 +186,7 @@ export const EXTRA_LIGHTS = [{ x: 34.6, z: 16.4, h: 2.5 }, { x: 30.6, z: 15.8, h
 export const GROVES: { x: number; z: number; r: number; mix: [number, 'cinar' | 'fistikcami' | 'cam' | 'sedir' | 'ladin' | 'servi' | 'palmiye' | 'akcaagac' | 'ihlamur'][] }[] = [
   { x: 978, z: -392, r: 50, mix: [[1, 'fistikcami']] }, { x: 1140, z: -556, r: 16, mix: [[1, 'cinar']] },
   { x: 330, z: 85, r: 45, mix: [[0.8, 'fistikcami'], [0.2, 'sedir']] }, { x: 290, z: 20, r: 95, mix: [[0.55, 'fistikcami'], [0.25, 'palmiye'], [0.2, 'sedir']] }, { x: 250, z: -85, r: 45, mix: [[0.5, 'ladin'], [0.5, 'fistikcami']] }, { x: 430, z: -90, r: 110, mix: [[0.6, 'fistikcami'], [0.4, 'sedir']] },
-  { x: 1890, z: -1330, r: 170, mix: [[0.7, 'fistikcami'], [0.3, 'sedir']] }, { x: -170, z: -105, r: 42, mix: [[0.6, 'cinar'], [0.2, 'palmiye'], [0.2, 'cam']] }, { x: -30, z: 66, r: 30, mix: [[1, 'cinar']] }, { x: 88, z: -120, r: 45, mix: [[0.4, 'cinar'], [0.35, 'sedir'], [0.25, 'fistikcami']] },
+  { x: 1890, z: -1330, r: 170, mix: [[0.7, 'fistikcami'], [0.3, 'sedir']] }, { x: -170, z: -105, r: 42, mix: [[0.55, 'palmiye'], [0.3, 'akcaagac'], [0.15, 'cam']] }, { x: -30, z: 66, r: 30, mix: [[1, 'cinar']] }, { x: 88, z: -120, r: 45, mix: [[0.4, 'cinar'], [0.35, 'sedir'], [0.25, 'fistikcami']] },
   { x: 88, z: -20, r: 60, mix: [[0.45, 'fistikcami'], [0.35, 'cinar'], [0.2, 'sedir']] }, { x: 150, z: 190, r: 120, mix: [[0.75, 'cinar'], [0.15, 'ihlamur'], [0.1, 'fistikcami']] }, { x: -35, z: 385, r: 35, mix: [[1, 'cinar']] },
 ];
 /** Stops of the town minibuses (docs/sozlesme.md, "Belediye minibüsleri"): both sides of the nearest street get a sign, `cam` adds a glass shelter. */
@@ -195,7 +197,7 @@ export const BUS_STOPS: { name: string; lat: number; lon: number; cam?: boolean 
 /** Streets whose median is planted and fenced as in the photo of the town minibus. */
 export const DRESSED_MEDIANS = ['Kıbrıs Şehitleri Caddesi'];
 /** Yellow taxis waiting by the kiosk at the roundabout. */
-export const TAXIS = [[400.1, 76.4, 1.45], [406.1, 76.9, 1.45], [412.1, 76.9, 1.45], [63.9, 7.6, -0.5], [63.1, 17.4, -0.24], [63.3, 24.8, -0.42], [63.2, 30.1, -0.3], [63.1, 35.4, -0.22], ...TEKEL_TAXIS, [-1369.9, -1761.6, 0.787], [-1374.5, -1766.2, 0.787], [-1379.1, -1770.8, 0.787], [-157, 685, -0.22], [-155.6, 678.6, -0.22], [-154.1, 672.2, -0.22]] as const; // then the rank before the bus terminal and the one at Çiçeklidede
+export const TAXIS = [[-154.2, -122.6, 2.434], [-156.6, -124.7, 2.434], [-159, -126.8, 2.434], [400.1, 76.4, 1.45], [406.1, 76.9, 1.45], [412.1, 76.9, 1.45], [63.9, 7.6, -0.5], [63.1, 17.4, -0.24], [63.3, 24.8, -0.42], [63.2, 30.1, -0.3], [63.1, 35.4, -0.22], ...TEKEL_TAXIS, [-1369.9, -1761.6, 0.787], [-1374.5, -1766.2, 0.787], [-1379.1, -1770.8, 0.787], [-157, 685, -0.22], [-155.6, 678.6, -0.22], [-154.1, 672.2, -0.22]] as const; // then the rank before the bus terminal and the one at Çiçeklidede
 
 /** Painted map of the municipality square, metres. */
 export const SQUARE = { x: 282, z: 86, w: 112, h: 84 };

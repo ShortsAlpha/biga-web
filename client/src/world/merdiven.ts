@@ -4,22 +4,37 @@
  */
 type H = (x: number, z: number) => number;
 /** Foot of the steps, direction up, length, number of steps, half the width. `d` counts to the side of the school. */
-export const FLIGHT = { x: -126.5, z: 464.7, tx: -0.9333, tz: -0.359, len: 33.6, n: 38, half: 2.05 } as const;
+export interface Flight { x: number; z: number; tx: number; tz: number; len: number; n: number; half: number }
+export const FLIGHT: Flight = { x: -126.5, z: 464.7, tx: -0.9333, tz: -0.359, len: 33.6, n: 38, half: 2.05 };
+/** The blue steps of Merdivenli Sokak, painted from side to side, up from Yıldız Sokak (Street View, August 2024). */
+export const MAVI: Flight = { x: -134.1, z: -204.1, tx: -0.858, tz: 0.513, len: 27.5, n: 32, half: 3.4 };
+/** Broken concrete steps on the slope across from the school, where Yeniyol Caddesi goes on; no car ever drove up there. */
+export const PATIKA: Flight = { x: -165.6, z: 440.4, tx: -0.809, tz: -0.588, len: 25, n: 24, half: 1.15 };
+export const FLIGHTS: readonly Flight[] = [FLIGHT, MAVI, PATIKA];
 /** Beds: from, to along the flight, inner and outer edge. */
 export const BEDS: readonly (readonly [number, number, number, number])[] = [[5, 25.4, 2.05, 3.5], [17, 31, -3.1, -2.05]];
-export const flightAt = (u: number, d: number): [number, number] => [FLIGHT.x + FLIGHT.tx * u - FLIGHT.tz * d, FLIGHT.z + FLIGHT.tz * u + FLIGHT.tx * d];
+export const flightAt = (u: number, d: number, F: Flight = FLIGHT): [number, number] => [F.x + F.tx * u - F.tz * d, F.z + F.tz * u + F.tx * d];
+/** The ground a flight covers and a little beside it: nothing grows or stands there. */
+export const flightGround = (F: Flight, e = F === MAVI ? 4.2 : 0.8, v = F === MAVI ? 5 : 1): number[] => [...flightAt(-v, -F.half - e, F), ...flightAt(F.len + 1, -F.half - e, F), ...flightAt(F.len + 1, F.half + e, F), ...flightAt(-v, F.half + e, F)];
 /** Top of a step: as high as the hill under it, so nothing of it looks through. */
-export function stepY(k: number, h: H): number {
-  const w = FLIGHT.len / FLIGHT.n;
+export function stepY(k: number, h: H, F: Flight = FLIGHT): number {
+  const w = F.len / F.n;
   let y = -Infinity;
-  for (const u of [k * w, (k + 1) * w]) for (const d of [-FLIGHT.half, 0, FLIGHT.half]) y = Math.max(y, h(...flightAt(u, d)));
+  for (const u of [k * w, (k + 1) * w]) for (const d of [-F.half, 0, F.half]) y = Math.max(y, h(...flightAt(u, d, F)));
   return y + 0.03;
 }
+/** Before the first of the blue steps, which lies as high as the hill beside it: some more, from the pavement up. */
+export const GIRIS = { n: 5, w: 0.42 } as const;
+export function girisY(i: number, h: H, F: Flight = MAVI): number { const g = h(...flightAt(-GIRIS.n * GIRIS.w - 0.2, 0, F)) + 0.1; return Math.max(g + ((stepY(0, h, F) - g) * (i + 1)) / (GIRIS.n + 1), ...[-F.half, 0, F.half].map((d) => h(...flightAt(-(GIRIS.n - i - 0.5) * GIRIS.w, d, F)) + 0.02)); }
 /** How far the steps stand above the ground. */
 export function flightLift(x: number, z: number, h: H): number {
-  if (x < -162 || x > -123 || z < 448 || z > 470) return 0;
-  const F = FLIGHT, [a, b] = [x - F.x, z - F.z], u = a * F.tx + b * F.tz, d = -a * F.tz + b * F.tx;
-  return u < 0 || u >= F.len || Math.abs(d) > F.half ? 0 : Math.max(0, stepY(Math.floor((u / F.len) * F.n), h) - h(x, z));
+  if (x < -190 || x > -123) return 0;
+  for (const F of FLIGHTS) {
+    const [a, b] = [x - F.x, z - F.z], u = a * F.tx + b * F.tz, d = -a * F.tz + b * F.tx;
+    if (F === MAVI && u < 0 && u >= -GIRIS.n * GIRIS.w && Math.abs(d) <= F.half) return Math.max(0, girisY(Math.floor(u / GIRIS.w) + GIRIS.n, h) - h(x, z));
+    if (u >= 0 && u < F.len && Math.abs(d) <= F.half) return Math.max(0, stepY(Math.floor((u / F.len) * F.n), h, F) - h(x, z));
+  }
+  return 0;
 }
 /** Bushes in the beds: x, z, size. */
 export const BED_BUSHES: readonly [number, number, number][] = BEDS.flatMap(([a, b, p, q], j) => Array.from({ length: Math.floor((b - a) / 1.3) }, (_, i): [number, number, number] => [...flightAt(a + 0.7 + i * 1.3, (p + q) / 2 + ((i * 7 + j) % 3 - 1) * 0.15), 0.45 + ((i * 5 + j * 3) % 4) * 0.08]));

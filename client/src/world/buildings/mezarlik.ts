@@ -1,5 +1,5 @@
 // Biga Belediyesi Karaçayır Mezarlığı: kapı ve çevre duvarı (Street View Ağustos 2024). Mezarlar, ağaçlar ve yollar: ../mezarlik.ts (layout.ts diker). Taşlarda ad yazmaz.
-import { DUVAR, KAPI } from '../mezarlik';
+import { DUVAR, DUVAR2, KAPI, KAPI2 } from '../mezarlik';
 import { kati, yaz } from './adapark';
 import { bahceDuvari } from './cayboyu';
 import { siva } from './evler';
@@ -31,4 +31,12 @@ function kapi(c: Ctx): void {
   { const p = f.p(7.4, 0, 1.6), Y = c.hAt(p[0], p[2]), k = Frame.at(p[0], p[2], f.tx, f.tz), m: Surf = { layer: 'METAL', col: [168, 174, 176] }; k.box(g, -0.6, 0.6, Y + 0.2, Y + 1.15, -0.45, 0.45, m, 'uB'); for (const u of [-0.5, 0.5]) lathe(g, ...((): [number, number] => { const q = k.p(u, 0, 0); return [q[0], q[2]]; })(), [[0.08, Y], [0.08, Y + 0.2]], 6, col([40, 40, 44])); kati(c, k, -0.6, 0.6, -0.45, 0.45); }
   bahceDuvari(c, DUVAR.map((p) => [p[0], p[1]] as [number, number]), { h: 0.85, s: TAS });
 }
-export const MEZARLIK_MODEL: Record<string, (c: Ctx) => void> = { e230: kapi };
+/** Çiçeklidede Mezarlığı: tek kemerli beyaz kapı, içi yeşil kuşaklı; badanalı alçak taş duvar. */
+function kapi2(c: Ctx): void {
+  const g = c.o.solid, f = Frame.at(KAPI2.x, KAPI2.z, KAPI2.t[0], KAPI2.t[1]), y = c.hAt(KAPI2.x, KAPI2.z), a = 2.35, b = 3.3, H = 5.6, n = c.lod === 2 ? 8 : 18;
+  for (const s of [-1, 1]) { const [p, q] = s > 0 ? [a, b] : [-b, -a]; f.box(g, p, q, y - 0.8, y + H, -0.4, 0.4, AK, 'B'); f.box(g, p - 0.06, q + 0.06, y - 0.8, y + 0.9, -0.46, 0.46, siva([206, 220, 206]), 'B'); kati(c, f, p, q, -0.4, 0.4, y - 0.8, y + H); }
+  const K = y + 2.9, R = a + 0.02, k = (u: number): number => K + Math.sqrt(Math.max(0, R * R - u * u)) * 0.95; for (const d of [0.32, -0.32]) for (let i = 0; i < n; i++) { const u0 = -R + (2 * R * i) / n, u1 = u0 + (2 * R) / n, P = f.p(u0, k(u0), d), Q = f.p(u1, k(u1), d), V = f.p(u1, y + H, d), W = f.p(u0, y + H, d), P2 = f.p(u0, k(u0) + 0.24, d * 1.02), Q2 = f.p(u1, k(u1) + 0.24, d * 1.02), s = siva([70, 138, 104]); if (d > 0) { g.quad(P, Q, V, W, AK); g.quad(f.p(u0, k(u0), d * 1.02), f.p(u1, k(u1), d * 1.02), Q2, P2, s); g.quad(f.p(u0, k(u0), -d), f.p(u1, k(u1), -d), Q, P, AK); } else { g.quad(Q, P, W, V, AK); g.quad(f.p(u1, k(u1), d * 1.02), f.p(u0, k(u0), d * 1.02), P2, Q2, s); } }
+  f.box(g, -b - 0.35, b + 0.35, y + H, y + H + 0.3, -0.62, 0.62, col([234, 234, 230]), 'uB'); for (const e of [-1, 1]) { const p = f.p(e * 2.3, 0, -0.4); kanat(c, Frame.at(p[0], p[2], f.tz, -f.tx), 2, 1.6, y); }
+  bahceDuvari(c, DUVAR2.map((p) => [p[0], p[1]] as [number, number]), { h: 0.6, s: { layer: 'RUBBLE', col: [240, 240, 234] } });
+}
+export const MEZARLIK_MODEL: Record<string, (c: Ctx) => void> = { e230: kapi, e232: kapi2 };

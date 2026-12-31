@@ -6,7 +6,7 @@
       "bina": "w1323975211", "kat": 5, "zemin_h": 3.6, "kat_h": 2.9, "kaplama": "siva", "renk": "beyaz",
       "katlar": ["G", "G", "F", "G"], "pencere": { "dograma": "beyaz" }, "sacak": { "tip": "parapet", "renk": "beyaz" }, "cati": { "tip": "duz" },
       "dukkanlar": [
-        { "ad": "MAĞAZA", "tur": "magaza", "tabela": { "tip": "kutu", "yazi": "MAĞAZA", "zemin": "gri", "harf": "beyaz", "bicim": "kalin", "h": 0.8 }, "dograma": "pembe", "ayak": { "renk": "pembe", "en": 0.3 }, "onu": ["dolap"] }
+        { "ad":"Yaşar Kuyumculuk", "tur":"kuyumcu", "tabela": { "tip": "kutu", "yazi":"YAŞAR KUYUMCULUK", "zemin": "gri", "harf": "beyaz", "bicim": "kalin", "h": 0.8 }, "dograma": "pembe", "ayak": { "renk": "pembe", "en": 0.3 }, "onu": ["dolap"] }
       ],
       "ust_tabela": [
         { "yazi": "NESRİN KUAFÖR", "kat": 1, "yer": [0.05, 0.95], "dy": 1.9, "h": 0.6, "zemin": "açık pembe", "harf": "bordo" },

@@ -1,0 +1,81 @@
+{
+ "sokak": "Hükümet Meydanı",
+ "yan": "güney",
+ "yon": 13,
+ "_": "Kaymakamlık göbeğinin güney yanı. Street View Ağustos 2024; kıraathane ve harita bürosu ziyaretçi notlarından (fcdf58, 90a088, 628b54), 31 Aralık 2026.",
+ "binalar": [
+  {
+   "bina": "w1323975673",
+   "yon": 13,
+   "kat": 4,
+   "renk": "#c9a98a",
+   "katlar": [
+    "P G P"
+   ],
+   "pencere": {
+    "dograma": "kahve"
+   },
+   "balkon": {
+    "korkuluk": "duvar",
+    "renk": "#b08e70"
+   },
+   "dukkanlar": [
+    {
+     "pay": 8,
+     "ad": "Muhtarlar Kıraathanesi",
+     "tur": "cayevi",
+     "tabela": {
+      "yazi": "MUHTARLAR KIRAATHANESİ",
+      "zemin": "#5a2420",
+      "harf": "krem",
+      "tip": "bant",
+      "h": 0.9
+     },
+     "dograma": "kahve",
+     "tente": {
+      "renk": "bordo",
+      "d": 1.4
+     },
+     "onu": [
+      "masa*2",
+      "tabure*5"
+     ]
+    }
+   ]
+  },
+  {
+   "bina": "w1323975691",
+   "yon": 20,
+   "kat": 5,
+   "renk": "#d9cdb8",
+   "katlar": [
+    "P B P"
+   ],
+   "pencere": {
+    "dograma": "beyaz"
+   },
+   "balkon": {
+    "korkuluk": "demir",
+    "renk": "gri"
+   },
+   "dukkanlar": [
+    {
+     "pay": 4,
+     "ad": "Biga Truva Harita",
+     "tur": "ofis",
+     "tabela": {
+      "yazi": "BİGA TRUVA HARİTA",
+      "zemin": "#1f4fa8",
+      "harf": "beyaz",
+      "h": 0.9
+     },
+     "dograma": "gri"
+    },
+    {
+     "pay": 1.4,
+     "tur": "apartman"
+    }
+   ]
+  }
+ ]
+}
