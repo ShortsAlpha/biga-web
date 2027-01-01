@@ -3,7 +3,7 @@
 import { ER, on, SPOR, STAT, TIMSAH, type Saha } from '../istek';
 import { cift, disk, kati, kopruluTakim, tahterevalli, tel, yaz } from './adapark';
 import { doseme, eksen, xy, type P2 } from './dogankent';
-import { cati, duvarlar, govde, kapi, pen, siva, yuzler, boyCam } from './evler';
+import { agac, cati, duvarlar, govde, kapi, pen, siva, yuzler, boyCam } from './evler';
 import { Frame, lathe, type Surf, type V3 } from './geo';
 import { col } from './kit';
 import { board, ring, type Ctx } from './landmarks';
@@ -116,6 +116,9 @@ function timsah(c: Ctx): void {
   c.zeminKat([]);
   const T = TIMSAH, f = Frame.at(T.x, T.z, T.tx, T.tz), g = c.o.solid, y = c.hAt(T.x, T.z) + 0.04, yes: Surf = { layer: 'WHITE', col: [40, 132, 66] }, koyu: Surf = { layer: 'WHITE', col: [24, 92, 48] }, kar: Surf = { layer: 'WHITE', col: [198, 204, 116] }, sari = col([240, 190, 44]), kirmizi = col([204, 40, 44]), bz = col([250, 250, 244]);
   doseme(c, f, -13, 9.5, -6, 5.2, 0.03, { layer: 'RAW', col: [74, 78, 86] }, 4);
+  // çevresi tel çit, kenarları ağaçlık (not 04bd96); dört yanından girilir
+  cevre(c, [[577.2, 99], [589.6, 98.2], [617, 102.8], [614.6, 105.4], [604.6, 116], [590.8, 113.8], [581.8, 108.8], [577.2, 99]], 1.15, [[6, 9], [30, 34], [58, 62], [86, 90]], 2.6);
+  for (const [x, z, h, r] of [[580, 101, 9, 3.4], [585.6, 99.8, 10, 3.6], [612, 103.4, 9.5, 3.4], [606.6, 102.2, 8.5, 3], [609.6, 111.4, 10, 3.6], [596, 114.4, 9, 3.2], [586, 111, 9.5, 3.4]] as const) agac(c, 'ihlamur', x, z, h, r);
   govdeSar(c, f, y, [[-5.6, 1.9, 0.14, 0.05, 0.06], [-4.6, 1.5, 0.26, 0.22, 0.22], [-3.5, 0.8, 0.5, 0.46, 0.48], [-2.2, 0.15, 0.95, 0.85, 0.95], [-0.8, 0, 1.3, 1.08, 1.3], [0.7, 0, 1.22, 1.02, 1.22], [1.9, 0, 1.12, 0.78, 0.86], [2.7, 0, 1.28, 0.72, 0.64], [3.3, 0, 1.36, 0.66, 0.56]], yes, kar);
   // çeneler: üst kalkık, alt yere yakın; arada kırmızı ağız
   govdeSar(c, f, y, [[3, 0, 1.62, 0.66, 0.34], [3.8, 0, 1.86, 0.56, 0.24], [4.8, 0, 2.1, 0.44, 0.18], [5.5, 0, 2.28, 0.34, 0.17], [5.72, 0, 2.3, 0.02, 0.02]], yes, kirmizi);
