@@ -13,6 +13,8 @@ import { outerAtlas } from '../client/src/world/interiors/atlas';
 import { L } from '../client/src/world/interiors/kit';
 import { OPEN, shopsAs } from '../client/src/world/interiors/open';
 import { OPEN_STANDS } from '../client/src/world/stadyum';
+/** Playgrounds (buildings/parklar.ts): the footprint is only the anchor of the model, no house stands on it. The two with a tea house, e251 and e252, are still looked at. */
+const PARKS = ['e250', 'e253', 'e254', 'e255', 'e258', 'e259'];
 import { KADEME, TEL } from '../client/src/telefon/butce';
 
 // Neither pictures nor people matter here, only whether something stands there.
@@ -87,7 +89,7 @@ describe.skipIf(!real)('nobody looks through a house', () => {
     const ground = Float32Array.from(data.buildings.flatMap((b) => Array.from({ length: b.p.length / 2 }, (_, i) => high(b.p[i * 2]!, b.p[i * 2 + 1]!)))), builder = new Builder({ buildings: data.buildings, places: data.places, roads: data.roads, areas: data.areas, ground, hm: { ...frame, h }, photos: {}, cell: CELL });
     const bad: string[] = []; let sides = 0;
     data.buildings.forEach((b, k) => {
-      if (b.open || b.id === D200 || OPEN_STANDS.includes(b.id)) return; // canopies and sheds without walls
+      if (b.open || b.id === D200 || OPEN_STANDS.includes(b.id) || PARKS.includes(b.id)) return; // canopies and sheds without walls
       for (const lod of b.shops?.length ? [0, 1, 2] : [1]) {
         const o = newOut(); try { builder.one(o, k, lod); } catch { return; } // builder.test.ts tells about it
         const wall = new Wall(); for (const g of [o.solid.raw(), o.cut.raw()]) wall.add(g.position, g.index);
