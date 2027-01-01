@@ -299,7 +299,7 @@
      "tur": "apartman"
     }
    ],
-   "not": "Ziyaretçi notu doğru: burada manav var, Sami Aşkı bir yan (güneydeki) bina."
+   "not": "Ziyaretçi notu doğru: burada manav var, lokanta bir yan (güneydeki) bina."
   },
   {
    "bina": "w1323974458",
@@ -318,14 +318,11 @@
    },
    "dukkanlar": [
     {
-     "ad": "Sami Aşkı Lokantası",
+     "ad": "LOKANTA",
      "tur": "lokanta",
      "tabela": {
       "tip": "bant",
-      "yazi": [
-       "Sami Aşkı",
-       "Lokantası"
-      ],
+      "yazi": "LOKANTA",
       "zemin": "#4a3a30",
       "harf": "#d0a85a",
       "h": 1.3,
@@ -380,7 +377,7 @@
    },
    "dukkanlar": [
     {
-     "ad": "Sami Aşkı Lokantası",
+     "ad": "LOKANTA",
      "tur": "lokanta",
      "tabela": {
       "tip": "bant",

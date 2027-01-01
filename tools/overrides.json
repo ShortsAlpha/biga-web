@@ -1351,7 +1351,8 @@
     {"iz": "0e397deefc6c047a9826", "x": -281, "z": -606, "r": 300, "yerine": "MAĞAZA"},
     {"iz": "1c895d9ef813a661f196", "x": -39, "z": 88, "r": 300, "yerine": "EMLAK"},
     {"iz": "bb0508d5422d0156e227", "x": 32.5, "z": 32, "r": 80, "yerine": "KAMU BİNASI"},
-    {"iz": "6e581a5976418fc6de59", "x": 32.5, "z": 32, "r": 80, "yerine": "KAMU BİNASI"}
+    {"iz": "6e581a5976418fc6de59", "x": 32.5, "z": 32, "r": 80, "yerine": "KAMU BİNASI"},
+    {"iz": "a19fa948544d90252fe6", "x": -89, "z": 256, "r": 60, "yerine": "LOKANTA"}
   ],
   "addPlaces": [
     {"name": "Çiçeklidede Mustafa Münib Efendi Kabri", "x": -143, "z": 662, "cat": "anit"},
