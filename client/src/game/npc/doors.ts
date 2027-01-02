@@ -13,7 +13,10 @@ const RECORDED = new Set<string>(recorded);
 export const FISH_LANE = { building: 'e16', edge: 0, tables: [0.07, 0.21, 0.35, 0.52, 0.68, 0.84, 0.96], tableAt: 3.38, piers: [0.49 * 0.62, 0.49, 0.83], customers: [0.373, 0.58, 0.635, 0.755], step: 0.17, floor: 0.04 } as const;
 /** Where a shop has its door and the tables in front of it, in metres along the wall. */
 export interface Front { u0: number; u1: number; door: number; doorWidth: number; tables: number[]; goods: boolean }
+/** Cafés in a glass front built out to the sidewalk (buildings/avm.ts): guests sit inside, nothing and nobody stands before the wall of the map. */
+const GLAZED = new Set(['w1323975031']);
 export function frontOf(b: Building, s: ShopSlot, length: number, place: Place, clear: number, room: number): Front | null {
+  if (GLAZED.has(b.id)) return null;
   const p = planShop(b.id, s, length, place, clear, room);
   if (p.u1 - p.u0 < 0.75) return null;
   return { u0: p.u0, u1: p.u1, door: p.door[0], doorWidth: p.door[1] - p.door[0], tables: BY_HAND.has(b.id) || RECORDED.has(b.id) ? [] : p.tables, goods: p.goods };
