@@ -270,8 +270,10 @@ export function buildLayout(s: Surface): Layout {
   if (SQUARE_LAWNS.length && s.zoneAt(330, 110) === 2) {
     for (const [x, z] of [[300, 104], [300, 122], [318, 108], [336, 104], [336, 122], [352, 112], [368, 104], [366, 124]] as const) if (free(x, z, 0.3)) lamp('cift', x, z, x < 335 ? 0.3 : -0.3);
     for (const [x, z, w] of [[306, 97.5, 0], [314, 97, 0], [322, 96, 0], [364, 94.5, 0], [374, 104, 1.57], [375, 112, 1.57], [362, 128, 0.27], [374, 124.6, 0.27]] as const) if (free(x, z, 0.8)) { add('bank', x, z, w + Math.PI); put(x, z, 1); }
+    const hedge = (p: number[]) => { for (let t = 0.75, L = lineLen(p); t < L; t += 1.45) { const [x, z, dx, dz] = lineAt(p, t); if (free(x, z, 0.3, 0.2)) { add('cit', x, z, Math.atan2(-dz, dx), 1, 0xffffff); put(x, z, 0.4); } } };
     const rail = (p: number[]) => { for (let t = 0.75, L = lineLen(p); t < L; t += 1.5) { const [x, z, dx, dz] = lineAt(p, t); if (s.near(x, z).c > 0.3 && wall(x, z, 1) > 0.4) add('parmaklik', x, z, Math.atan2(-dz, dx)); } }; rail([296, 87.5, 322, 85, 346, 81, 358, 87.5, 372, 91.5]);
     for (const [x, z] of [[303, 90], [311, 88], [320, 87.6], [329, 86.5], [338, 85.4], [346, 86]] as const) if (free(x, z, 0.6)) { plant('fistikcami', x, z, { h: 9 + R() * 1.6, r: 4.7 + hash2(x, z) * 0.7, kirec: true }); put(x, z, 1); }
+    hedge([298, 84, 321, 81.1]); // only behind the bus shelter: further east the way from the stop to the town hall stays open
     for (const [x, z] of [[342.5, 133.6], [344.5, 133.6], [346.5, 133.6]] as const) if (free(x, z, 0.2)) add('bayrak', x, z, 0.6);
   }
 
