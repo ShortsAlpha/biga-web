@@ -215,8 +215,8 @@ export const SQUARE_NAME = 'Belediye Meydanı';
 export const SQUARE_RING = [286, 97, 326, 93, 366, 91.5, 375, 95, 378, 118.5, 388, 117, 389, 121.5, 353, 131.5, 355, 135.5, 390, 136, 391, 141, 378, 142, 378, 167, 296, 168, 288, 160, 288, 138, 286, 128];
 export const SQUARE_LAWNS = [
   [297, 82.5, 322, 80, 345, 76.5, 357, 84.5, 374, 90, 366, 91.4, 326, 92.9, 297, 95.8],
-  [377, 95, 379, 93, 386, 106, 387, 116.8, 378.4, 118],
-  [354, 131.6, 389, 122, 389.5, 135.5, 355.4, 135.2],
+  [378.3, 94.8, 380, 93.6, 384.9, 105.7, 385.7, 116.4, 378.6, 117.6],
+  [355, 131.4, 387.5, 122.3, 388.5, 135.1, 355.6, 134.9],
 ];
 
 /** Park at the mouth of Açıkgöz Caddesi, traced from the satellite picture: round square with an eight-pointed star, playground, small court, brick paths. The first floor in the list lies on top. */

@@ -107,8 +107,8 @@ export const FLOOD_BOX = [1035, -545, 1190, -350] as const;
 export function flood(x: number, z: number): number { const [u, v] = uvOf(x, z), d = Math.hypot(Math.max(0, Math.abs(u - FIELD.u) - 34), Math.max(0, Math.abs(v - FIELD.v) - 54)) / 20; return d >= 1 ? 0 : 1.5 * (1 - d * d) ** 2; }
 /** Buildings drawn by hand whose footprints are not solid: people walk on the stands, and under the car dealer's canopy on Kıbrıs Şehitleri (buildings/kibris.ts). */
 export const OPEN_STANDS = ['m1eeda47134', 'm03f2e67a27', 'mf61e024839', 'm6dbb592f89'];
-/** No utility poles stand along the stadium's side of the street. */
-export const poleFree = (x: number, z: number): boolean => { const a = x - STREET.x, b = z - STREET.z, s = a * STREET.dx + b * STREET.dz, d = a * -0.6604 + b * -0.7508; return s > -64 && s < 200 && d > -2 && d < 13; };
+/** No utility poles stand along the stadium's side of the street, nor on Terminal Caddesi between the square and the covered market. */
+export const poleFree = (x: number, z: number): boolean => { if ((x > 376 && x < 412 && z > 88 && z < 204) || (x > 400 && x < 456 && z > 152 && z < 170) || (x > 400 && x < 456 && z > 86 && z < 97)) return true; const a = x - STREET.x, b = z - STREET.z, s = a * STREET.dx + b * STREET.dz, d = a * -0.6604 + b * -0.7508; return s > -64 && s < 200 && d > -2 && d < 13; };
 export const inGrounds = (x: number, z: number): boolean => inBox(x, z) && inPoly(x, z, GROUNDS);
 /** Nothing grows by itself on the hard floors. */
 export const bare = (x: number, z: number): boolean => onSaha(x, z) || (inBox(x, z) || (x > 940 && x < 1290 && z > -470 && z < -340)) && FLOORS.some((q) => q.c !== 9 && inPoly(x, z, q.p));

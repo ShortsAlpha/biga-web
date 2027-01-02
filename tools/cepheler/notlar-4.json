@@ -95,11 +95,11 @@
    "bina": "w1323974371",
    "yon": 290,
    "degis": {
-    "dukkanlar.0.ad": "Aşçı Sami",
+    "dukkanlar.0.ad": "LOKANTA",
     "dukkanlar.0.tur": "lokanta",
     "dukkanlar.0.tabela": {
      "tip": "bant",
-     "yazi": "AŞÇI SAMİ",
+     "yazi": "LOKANTA",
      "zemin": "#f2f0ea",
      "harf": "#2f3338",
      "h": 0.9
